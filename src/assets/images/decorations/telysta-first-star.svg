@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="946" height="450" viewBox="100 10 946 450" role="img" aria-labelledby="title desc">
+  <title id="title">Telysta 与第一颗星</title>
+  <desc id="desc">Telysta 的半侧像。深红长发和镶着细金叶纹的披风向右扬起，末端散入几点星光。</desc>
+  <defs>
+    <linearGradient id="hair" x1="0" y1="0" x2="0.72" y2="1">
+      <stop stop-color="#c9767d"/>
+      <stop offset=".44" stop-color="#a04459"/>
+      <stop offset="1" stop-color="#59273c"/>
+    </linearGradient>
+    <linearGradient id="stream" x1="0" y1=".38" x2="1" y2=".64">
+      <stop stop-color="#94465d"/>
+      <stop offset=".47" stop-color="#b36171"/>
+      <stop offset=".84" stop-color="#a64a61"/>
+      <stop offset="1" stop-color="#b77b81"/>
+    </linearGradient>
+    <linearGradient id="cape" x1="0" y1="1" x2=".91" y2=".1">
+      <stop stop-color="#4d2338"/>
+      <stop offset=".28" stop-color="#702d46"/>
+      <stop offset=".64" stop-color="#9c4159"/>
+      <stop offset="1" stop-color="#77354d"/>
+    </linearGradient>
+    <linearGradient id="lining" x1=".04" y1=".34" x2=".94" y2=".76">
+      <stop stop-color="#462c42"/>
+      <stop offset=".54" stop-color="#71465c"/>
+      <stop offset=".83" stop-color="#98566b"/>
+      <stop offset="1" stop-color="#b77580"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1=".49" x2="1" y2=".72">
+      <stop stop-color="#e7c0b7"/>
+      <stop offset=".64" stop-color="#d4a6a5"/>
+      <stop offset="1" stop-color="#ad7786"/>
+    </linearGradient>
+    <linearGradient id="uniform" x1=".12" y1=".25" x2=".81" y2=".99">
+      <stop stop-color="#3c313e"/>
+      <stop offset=".57" stop-color="#241e2e"/>
+      <stop offset="1" stop-color="#181923"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1=".38" x2="1" y2=".56">
+      <stop stop-color="#94736a"/>
+      <stop offset=".4" stop-color="#e1bc92"/>
+      <stop offset=".77" stop-color="#ba8f79"/>
+      <stop offset="1" stop-color="#ddba97"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0C3-8 9-12 15-11C12-5 8-1 0 0Z"/>
+  </defs>
+
+  <!-- A handful of fine outer strands leave room for the broad forms. -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M272 74C410 64 453 198 572 146C629 121 671 64 747 54C798 46 840 60 848 84" stroke="#ad6373" stroke-width="1.2" opacity=".65"/>
+    <path d="M467 142C559 155 620 54 714 28C755 17 806 18 829 35" stroke="#c4878a" stroke-width="1.1" opacity=".47"/>
+    <path d="M674 132C761 117 777 58 888 54C956 51 997 83 980 107" stroke="#9c4c61" stroke-width="1.35" opacity=".57"/>
+    <path d="M885 329C938 308 1000 309 1017 341C1024 355 1016 370 1000 379" stroke="#a25a70" stroke-width="1.4" opacity=".63"/>
+    <path d="M453 404C595 455 715 407 776 395C816 387 859 394 867 414" stroke="#b4717f" stroke-width="1.25" opacity=".52"/>
+  </g>
+
+  <!-- Long red locks, each with its own silhouette and a single lit edge. -->
+  <g fill="url(#stream)">
+    <path d="M309 92C363 88 395 130 450 147C515 167 565 145 622 101C693 46 767 48 813 70C855 90 849 116 819 123C834 111 834 91 803 82C754 65 705 70 653 104C591 144 553 173 498 174C429 176 381 136 337 124Z"/>
+    <path d="M319 132C377 130 427 190 499 197C572 205 612 193 677 153C752 106 827 108 874 127C909 141 932 168 915 192C914 174 900 163 876 154C809 124 771 140 699 176C635 208 581 226 521 223C440 219 375 170 332 165Z"/>
+    <path d="M307 153C342 181 375 213 417 233C474 260 533 263 600 243C660 225 706 199 763 199C780 199 793 205 805 215C776 208 745 216 713 230C651 258 580 282 511 278C435 274 379 250 331 220Z" opacity=".73"/>
+    <path d="M286 157C338 187 350 258 424 289C466 306 525 290 550 291C517 302 475 320 430 313C364 303 330 248 303 236Z" opacity=".60"/>
+  </g>
+  <g fill="none" stroke="#efb2ac" stroke-width="1.35" stroke-linecap="round">
+    <path d="M346 112C417 134 439 167 506 166C567 164 616 117 664 91C724 59 772 65 806 77" opacity=".55"/>
+    <path d="M383 162C429 184 463 207 506 209C567 214 613 198 658 173C714 142 766 118 829 131" opacity=".61"/>
+    <path d="M396 225C434 248 479 266 526 266C580 265 621 246 657 234" opacity=".43"/>
+  </g>
+  <g fill="#dda2a0" opacity=".46">
+    <path d="M362 122C407 134 449 169 487 172C432 171 399 143 362 122Z"/>
+    <path d="M552 209C626 197 675 149 738 134C678 155 624 205 552 209Z"/>
+    <path d="M402 240C454 272 510 273 544 270C491 281 446 269 402 240Z"/>
+  </g>
+  <path d="M368 200C445 247 511 250 578 225C602 216 624 203 647 193C621 210 601 222 579 232C513 260 443 252 368 200Z" fill="#a15b70" opacity=".5"/>
+
+  <!-- The lining falls below the main sweep, with open space between the folds. -->
+  <path d="M298 298C434 342 535 394 672 361C776 336 840 283 927 289C1001 294 1030 334 1007 363C1014 337 979 319 931 319C854 318 794 369 691 400C589 430 482 401 399 383L310 390Z" fill="url(#lining)" opacity=".81"/>
+  <path d="M302 364C390 385 471 426 575 428C658 430 726 392 815 380C865 373 916 387 925 416C905 392 865 390 829 394C750 403 685 445 588 449C479 454 387 421 301 411Z" fill="#71354c" opacity=".81"/>
+  <path d="M398 390C504 417 607 429 690 404C796 373 846 318 927 319" fill="none" stroke="#cc8b94" stroke-width="1.4" opacity=".62"/>
+  <path d="M763 366C825 339 860 315 912 312C862 321 805 355 763 366Z" fill="#d3989c" opacity=".33"/>
+
+  <!-- High collar and dark fitted jacket. -->
+  <path d="M254 167C275 149 307 140 315 171C296 202 278 213 281 245C265 238 261 226 251 216Z" fill="#49293b"/>
+  <path d="M211 217C215 235 206 251 192 265C213 283 243 282 273 263C255 254 248 229 252 204Z" fill="url(#skin)"/>
+  <path d="M230 224C235 238 242 245 255 248L243 259C229 254 222 242 219 231Z" fill="#925d72" opacity=".55"/>
+  <path d="M196 250L208 243Q228 252 248 239L261 257C278 254 298 249 323 251C345 255 366 268 372 289C385 327 352 370 345 397C306 401 273 405 234 425C209 437 189 434 170 424C190 406 196 385 190 363C185 342 159 321 160 298C162 282 176 273 188 267Z" fill="url(#uniform)" stroke="#654151" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M196 250Q219 266 247 245M190 268C202 276 218 277 238 265L255 254" fill="none" stroke="#bd9582" stroke-width="1.4" opacity=".85"/>
+  <path d="M189 278C177 296 177 315 194 336C219 367 210 398 188 418M244 270C215 294 205 318 214 343C222 366 217 385 209 399M284 277C254 306 254 346 248 378C245 395 235 410 220 423" fill="none" stroke="#836379" stroke-width="1.45" opacity=".69"/>
+  <path d="M165 309C180 327 205 335 230 330C260 324 288 305 313 283M175 331C190 350 223 357 254 346C285 335 305 317 327 288" fill="none" stroke="url(#gold)" stroke-width="1.9" stroke-linecap="round" opacity=".91"/>
+  <path d="M170 309C182 326 204 332 226 329M184 336C203 353 230 353 250 347" fill="none" stroke="#e0b591" stroke-width=".65" stroke-dasharray="1.4 2.3" opacity=".8"/>
+  <path d="M221 265Q215 271 209 273L201 267L209 260Z" fill="#9e6e67" stroke="#e3b996" stroke-width="1.3"/>
+  <path d="M209 263L213 267L209 270L205 267Z" fill="#e6bf98"/>
+
+  <!-- The broad upper face of the cape passes behind the shoulder braid. -->
+  <path d="M306 250C380 246 432 309 526 318C627 328 708 257 811 221C916 184 1000 203 1027 245C1036 258 1037 273 1029 285C1027 251 978 224 934 227C859 231 812 275 754 306C705 333 657 345 608 349C576 351 550 348 526 340C492 353 467 375 438 390C397 412 347 409 303 431C304 403 293 366 297 332C299 301 308 274 306 250Z" fill="url(#cape)" stroke="#a35c70" stroke-width="1.35" stroke-linejoin="round"/>
+  <path d="M317 264C393 278 436 325 527 328C625 333 707 272 806 233C895 198 963 201 1005 227C950 208 886 226 822 256C735 295 663 342 580 341C506 340 464 329 423 309C374 287 345 282 312 289Z" fill="#e6a0a0" opacity=".15"/>
+  <path d="M312 273C353 277 374 295 400 311C453 344 500 352 526 340C495 357 471 380 437 391C397 408 350 413 303 431C305 396 292 370 298 339Z" fill="#4d2840" opacity=".39"/>
+  <path d="M318 290C325 331 313 369 316 411C358 394 400 397 437 377C466 361 495 339 524 330C562 346 609 344 649 336C724 321 771 285 829 252C879 223 940 210 987 230" fill="none" stroke="url(#gold)" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M313 303C318 338 305 378 310 420C358 402 403 406 445 381C472 365 496 349 525 338C587 361 661 345 721 318C769 297 796 269 849 246" fill="none" stroke="#d99887" stroke-width="1" opacity=".73" stroke-linecap="round"/>
+  <path d="M354 282C415 315 460 335 508 336M685 321C742 300 792 260 853 237C906 218 956 213 991 229" fill="none" stroke="#d08b87" stroke-width="1.25" opacity=".43" stroke-linecap="round"/>
+
+  <!-- Leaf engraving sits along the tailored border and thins downwind. -->
+  <g fill="none" stroke="#d5ad89" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M320 405C330 384 347 367 369 365C381 365 386 373 383 378C379 384 371 381 374 375M325 402C346 387 363 390 380 387C409 384 427 372 437 360" stroke-width="1.55"/>
+    <path d="M321 405C332 385 329 368 328 356C327 346 330 339 337 340C343 341 343 348 338 349M353 391C363 379 365 369 358 362C353 357 346 363 350 368M387 386Q400 377 402 367Q404 358 397 359Q392 359 392 365" stroke-width="1.32"/>
+    <path d="M419 377C444 366 458 344 478 341C484 340 487 343 485 347M506 338C513 332 515 325 512 320C525 323 522 331 522 332C523 344 532 352 549 352C562 352 565 348 561 345M535 335C547 329 560 330 568 335M653 334C681 330 701 312 713 315C721 318 711 324 709 322M722 316Q742 302 753 303Q761 305 755 309" stroke-width="1.28"/>
+  </g>
+  <g fill="#d4a885" opacity=".87">
+    <use href="#leaf" transform="translate(333 387) rotate(-16) scale(.9)"/>
+    <use href="#leaf" transform="translate(337 394) rotate(25) scale(.72)"/>
+    <use href="#leaf" transform="translate(350 373) rotate(-78) scale(.67)"/>
+    <use href="#leaf" transform="translate(374 389) rotate(-17) scale(.58)"/>
+    <use href="#leaf" transform="translate(407 381) rotate(-23) scale(.85)"/>
+    <use href="#leaf" transform="translate(436 367) rotate(-14) scale(.71)"/>
+    <use href="#leaf" transform="translate(454 355) rotate(-50) scale(.68)"/>
+    <use href="#leaf" transform="translate(544 344) rotate(37) scale(.58)"/>
+    <use href="#leaf" transform="translate(658 334) rotate(-14) scale(.70)"/>
+    <use href="#leaf" transform="translate(678 330) rotate(-23) scale(.64)"/>
+    <use href="#leaf" transform="translate(729 314) rotate(-14) scale(.47)"/>
+  </g>
+
+  <!-- Half-turned face. Clean profile, one eye, a quiet mouth. -->
+  <path d="M173 118C184 94 211 87 238 91C269 96 282 122 277 152C275 177 264 200 244 214C230 224 213 232 195 233C181 234 167 226 165 218C167 214 167 208 163 205L158 203C158 200 161 198 164 197C157 195 151 195 149 191C147 188 151 184 155 180C163 171 164 163 163 151C163 139 167 126 173 118Z" fill="url(#skin)" stroke="#7f4a5c" stroke-width="1.55" stroke-linejoin="round"/>
+  <path d="M239 114C250 125 254 145 245 163C237 176 230 187 215 193C237 193 248 181 251 170C253 161 260 157 265 161C270 166 267 178 260 184C254 203 233 216 218 223C246 218 263 200 271 181C286 145 271 111 239 114Z" fill="#a8697d" opacity=".28"/>
+  <path d="M250 171C254 159 266 156 268 165C270 173 262 182 256 184Q251 186 249 180" fill="#c89492" stroke="#90576b" stroke-width="1.35"/>
+  <path d="M254 175C259 166 264 164 264 169C264 172 260 175 258 176" fill="none" stroke="#986074" stroke-linecap="round" stroke-width="1.15"/>
+  <path d="M158 202Q164 201 169 203M165 208Q170 206 174 207" fill="none" stroke="#905467" stroke-width="1.22" stroke-linecap="round"/>
+  <path d="M152 189Q155 187 158 189" fill="none" stroke="#9d6472" stroke-width="1.05" stroke-linecap="round"/>
+  <path d="M171 149C179 143 191 142 200 148C191 145 181 147 173 152Z" fill="#763848"/>
+  <path d="M169 162C173 159 177 156 185 156C193 156 201 160 205 164C195 161 191 159 184 160C178 160 174 163 171 164Z" fill="#4c273a"/>
+  <path d="M170 163L165 159L172 161M174 162L169 156L178 159" fill="#4c273a"/>
+  <path d="M176 164C181 168 190 169 195 165C186 167 182 166 176 164Z" fill="#f1c9be" opacity=".81"/>
+  <path d="M179 162C180 160 185 159 190 161C190 164 187 167 183 166C180 166 179 164 179 162Z" fill="#9c3d52"/>
+  <path d="M184 161C186 161 186 164 184 165C183 165 183 163 184 161Z" fill="#4b253a"/>
+  <circle cx="182" cy="161.8" r=".83" fill="#f7dacc"/>
+  <path d="M172 173Q180 176 190 172M186 182Q194 181 202 177" stroke="#ba7f89" stroke-width="1" fill="none" opacity=".78" stroke-linecap="round"/>
+
+  <!-- Crown and shaped bangs preserve the characteristic Telysta fringe. -->
+  <path d="M144 150C140 121 146 94 170 75C187 62 208 55 228 57C243 49 267 48 290 58C331 71 354 104 350 143C346 183 330 201 311 214C330 232 348 255 335 279C328 293 310 298 298 291C319 292 327 280 319 268C310 255 288 249 281 232C272 208 289 188 294 175C306 149 302 126 284 115C272 108 260 110 251 121C247 143 227 165 201 170C215 161 219 149 222 140C215 150 204 154 195 154C201 148 204 141 203 135C195 144 185 147 179 147C182 140 181 132 180 129C171 145 165 158 156 165C156 155 157 146 157 143C152 147 149 150 144 150Z" fill="url(#hair)" stroke="#89475c" stroke-width="1.45" stroke-linejoin="round"/>
+  <path d="M157 127C161 98 181 83 209 75C224 71 239 72 250 77C210 80 179 95 157 127Z" fill="#e6a0a2" opacity=".55"/>
+  <path d="M152 145C155 137 165 126 181 112C174 123 165 141 152 145Z" fill="#e7a1a4" opacity=".50"/>
+  <path d="M158 114C169 88 192 77 218 74C199 79 174 92 158 114ZM191 141C196 127 206 109 214 99C208 115 204 129 191 141ZM210 158C227 146 235 133 238 119C238 135 227 150 210 158Z" fill="#efb1a9" opacity=".34"/>
+  <path d="M181 99C184 108 183 118 180 129M209 93C211 109 205 126 203 135M233 102C232 118 228 131 222 140M254 109C253 142 224 164 201 169" fill="none" stroke="#78384f" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M218 65C249 58 286 67 310 91C330 111 334 136 331 156C322 120 296 92 267 81C252 75 236 70 218 65Z" fill="#2a2330" stroke="#93606e" stroke-width="1.35"/>
+  <path d="M231 65C270 65 310 86 326 124" fill="none" stroke="#b89a95" stroke-width="1.05" opacity=".67"/>
+  <path d="M269 60C300 65 329 88 338 116M281 86C297 100 308 121 310 143C312 170 292 190 290 214C289 225 293 236 300 243M255 81C272 94 280 109 285 127M203 83C174 96 160 115 157 137" fill="none" stroke="#edacaa" stroke-width="1.3" stroke-linecap="round" opacity=".59"/>
+  <path d="M265 111C286 127 282 151 272 169C268 179 265 190 269 199C254 196 254 185 261 169C271 149 271 133 265 111Z" fill="#b65e70"/>
+  <path d="M263 125C272 149 258 169 257 185" fill="none" stroke="#e1a2a4" stroke-width="1.1" opacity=".64" stroke-linecap="round"/>
+  <path d="M198 229C191 248 170 253 152 262C131 274 133 290 142 299C144 285 158 280 171 275C188 269 198 261 205 250Q199 240 198 229Z" fill="url(#hair)"/>
+  <path d="M150 153C132 161 121 175 127 190C130 197 138 201 144 199C130 195 127 176 150 163M179 235C174 248 151 249 134 262C116 276 121 297 134 305" fill="none" stroke="#b96d7d" stroke-width="1.35" stroke-linecap="round"/>
+  <path d="M281 105C296 100 307 109 310 122C299 118 291 113 281 105ZM292 119C307 114 320 123 321 136C307 133 300 128 292 119ZM302 133C315 129 328 138 328 149C316 147 307 143 302 133ZM308 147C320 145 331 152 330 163C318 161 312 157 308 147Z" fill="#2d222f" stroke="#b36f79" stroke-width="1.2"/>
+  <path d="M286 106L305 117M297 121L316 132M305 136L324 145M311 150L327 159" stroke="#d29a95" stroke-width=".9" opacity=".67" stroke-linecap="round"/>
+  <path d="M322 151L333 161L323 171L313 161Z" fill="#573447" stroke="#d7ab8b" stroke-width="1.65"/>
+  <path d="M323 155L329 161L323 167L317 161Z" fill="#b77977" stroke="#e2bb94" stroke-width=".9"/>
+  <path d="M323 158L326 161L323 164L320 161Z" fill="#ebc49b"/>
+
+  <!-- The right shoulder is the point from which the fabric travels. -->
+  <path d="M285 258Q307 242 343 252L357 268C330 265 310 269 287 281L277 271Z" fill="url(#gold)" stroke="#6d4a55" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M287 265C304 253 324 253 344 260M287 272C309 261 329 260 351 265" fill="none" stroke="#6b4655" stroke-width="1.3"/>
+  <path d="M299 262Q308 254 315 260Q324 252 333 257M320 258L323 255L326 257" fill="none" stroke="#7b5257" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M288 278L279 309M292 276L285 311M297 274L292 310M302 272L299 308M307 270L307 306M312 269L314 305M317 268L322 302M322 268L330 299M327 267L338 297M332 267L345 292M337 267L352 288M342 268L358 284" fill="none" stroke="url(#gold)" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M278 309C308 312 339 297 357 285" fill="none" stroke="#a77b6f" stroke-width="1.1" opacity=".67"/>
+
+  <!-- The ties and hair at the temple stay narrow across the shoulder. -->
+  <path d="M317 166C296 192 302 219 283 242C268 261 249 265 241 256C236 251 240 243 246 242C236 244 231 256 238 262C250 273 273 271 294 250C316 230 311 201 325 170Z" fill="url(#hair)" stroke="#8c465b" stroke-width="1.25"/>
+  <path d="M315 179C300 202 304 226 286 244C271 260 253 265 245 259" fill="none" stroke="#e3a1a1" stroke-width="1.2" opacity=".69" stroke-linecap="round"/>
+  <path d="M328 167C337 196 362 215 388 229C377 225 364 222 355 216C338 205 326 190 323 171ZM322 168C319 194 329 222 343 235L331 232C320 220 313 191 318 169Z" fill="#312430" stroke="#9f6572" stroke-width="1.45" stroke-linejoin="round"/>
+
+  <!-- First light lies beyond the pointed ends of the fabric. -->
+  <g fill="#e2b697">
+    <path d="M958 133C959 145 962 148 973 150C962 151 959 154 958 166C957 154 954 151 943 150C954 148 957 145 958 133Z"/>
+    <path d="M930 109Q931 115 937 116Q931 117 930 123Q929 117 923 116Q929 115 930 109Z" opacity=".66"/>
+    <circle cx="985" cy="146" r="1.8" opacity=".67"/>
+    <circle cx="938" cy="174" r="1.45" opacity=".67"/>
+    <circle cx="906" cy="93" r="1.5" opacity=".49"/>
+  </g>
+</svg>
