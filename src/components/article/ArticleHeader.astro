@@ -3,6 +3,7 @@ import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
 import type { PostListItem } from '../../lib/blogPosts';
 import { formatArticleDate, formatFullDate, formatPostDate } from '../../lib/blogPosts';
 import type { PublishedPostAuthor } from '../../lib/postPublicationSource';
+import DiscussionLink from '../DiscussionLink.astro';
 
 type Props = {
 	post: PostListItem;
@@ -42,6 +43,7 @@ const { header } = ARTICLE_PAGE_CONFIG;
 				aria-label={formatPostDate(post.updatedAt)}
 			>{formatArticleDate(post.updatedAt)}</time>
 		</span>
+		<DiscussionLink />
 	</div>
 </header>
 
@@ -95,7 +97,7 @@ const { header } = ARTICLE_PAGE_CONFIG;
 	.article-header__dates {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		min-width: 0;
 		color: rgba(190, 199, 214, 0.66);
 		font-family: var(--type-meta-font);
@@ -103,7 +105,7 @@ const { header } = ARTICLE_PAGE_CONFIG;
 		line-height: 1.6;
 	}
 
-	.article-header__dates > * + *::before {
+	.article-header__dates > span + span::before {
 		margin: 0 10px;
 		color: rgba(139, 149, 167, 0.5);
 		content: "·";
