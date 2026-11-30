@@ -1,0 +1,351 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import { ART_DIRECTIONS, LOGO_CANDIDATES, PRIMARY_NAV } from '../data/directions';
+---
+
+<LabShell title="Logo, Navigation & OKLCH Color" labRoute="/identity" initialSection="prologue">
+	<div class="canvas-wide">
+		<header class="study-head">
+			<h1>Logo, Navigation &amp; Unified OKLCH Color</h1>
+			<p>
+				所有方案均去除堆砌装饰与冗余中英双排。点击任意 Logo 或方向即可同步应用至左侧真实导航栏，下方实时测算当前浏览器渲染的 sRGB WCAG 2.1 对比度。
+			</p>
+		</header>
+
+		<!-- 1. Three Restrained Logo Candidates -->
+		<section class="study-block" aria-labelledby="logo-study-heading">
+			<h2 id="logo-study-heading" class="block-title">Three Logo Candidates</h2>
+			<div class="logo-study-grid">
+				{LOGO_CANDIDATES.map((cand) => (
+					<div class="logo-specimen">
+						<div class="logo-specimen__stage">
+							<BrandLogo variant={cand.id} previewMode />
+						</div>
+						<div class="logo-specimen__foot">
+							<div>
+								<strong>{cand.code} · {cand.name}</strong>
+								<p>{cand.rationale}</p>
+							</div>
+							<button type="button" class="text-action" data-logo-btn={cand.id} aria-pressed="false">
+								Apply to sidebar
+							</button>
+						</div>
+					</div>
+				))}
+			</div>
+		</section>
+
+		<!-- 2. Three Complete Unified OKLCH Color Systems -->
+		<section class="study-block" aria-labelledby="color-study-heading">
+			<h2 id="color-study-heading" class="block-title">Three Unified OKLCH Color Systems</h2>
+			<div class="direction-list">
+				{ART_DIRECTIONS.map((dir) => (
+					<div class="direction-item">
+						<div class="direction-item__head">
+							<div>
+								<h3>{dir.code} · {dir.name}</h3>
+								<p class="direction-item__sub">{dir.chineseName} · {dir.originNote}</p>
+							</div>
+							<button type="button" class="text-action" data-dir-btn={dir.id} aria-pressed="false">
+								Activate
+							</button>
+						</div>
+						<p class="direction-item__body">{dir.summary}</p>
+						<p class="direction-item__meta">{dir.colorPhilosophy}</p>
+					</div>
+				))}
+			</div>
+
+			<!-- Live OKLCH Neutral & Accent Continuity Strip + Real Rendered WCAG Meter -->
+			<div class="color-audit">
+				<div class="swatch-row" aria-label="当前主题中性与强调色阶连续性">
+					<div class="swatch"><span class="swatch__chip" style="background: var(--bg)"></span><span>bg</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--bg-elevated)"></span><span>elevated</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--bg-subtle)"></span><span>subtle</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--rule)"></span><span>rule</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--ink-muted)"></span><span>muted</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--ink-secondary)"></span><span>secondary</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--ink)"></span><span>ink</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--accent)"></span><span>accent</span></div>
+				</div>
+
+				<div class="section-hue-strip" role="group" aria-label="检验同色温体系下 7 栏目极微调">
+					{PRIMARY_NAV.map((item) => (
+						<button type="button" class="section-hue-btn" data-section-btn={item.id}>
+							{item.label}
+						</button>
+					))}
+				</div>
+
+				<div class="wcag-bar" aria-live="polite">
+					<span>Body (--ink): <strong data-wcag="body">—</strong></span>
+					<span>Secondary: <strong data-wcag="secondary">—</strong></span>
+					<span>Muted: <strong data-wcag="muted">—</strong></span>
+					<span>Accent: <strong data-wcag="accent">—</strong></span>
+					<span>Rendered bg: <code data-wcag="bg">—</code></span>
+				</div>
+			</div>
+		</section>
+	</div>
+</LabShell>
+
+<style>
+	.study-head {
+		max-width: 620px;
+		margin-bottom: 56px;
+	}
+
+	.study-head h1 {
+		margin: 0 0 14px;
+		font-family: var(--font-display);
+		font-size: clamp(1.75rem, 3vw, 2.3rem);
+		font-weight: var(--title-weight);
+		letter-spacing: var(--title-tracking);
+		line-height: 1.2;
+	}
+
+	.study-head p {
+		margin: 0;
+		font-size: 14.5px;
+		color: var(--ink-secondary);
+	}
+
+	.study-block {
+		padding-top: 36px;
+		border-top: 1px solid var(--rule);
+		margin-bottom: 60px;
+	}
+
+	.logo-study-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 32px;
+	}
+
+	.logo-specimen {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+	}
+
+	.logo-specimen__stage {
+		min-height: 92px;
+		display: flex;
+		align-items: center;
+		padding: 18px 20px;
+		background: var(--bg-elevated);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.logo-specimen__foot strong {
+		display: block;
+		font-size: 14px;
+		font-weight: 500;
+		margin-bottom: 6px;
+	}
+
+	.logo-specimen__foot p {
+		margin: 0 0 12px;
+		font-size: 13.5px;
+		line-height: 1.75;
+		color: var(--ink-secondary);
+	}
+
+	.text-action {
+		font-size: 13px;
+		color: var(--ink-secondary);
+		text-decoration: underline;
+		text-decoration-color: var(--rule-strong);
+		text-underline-offset: 4px;
+		transition: color var(--dur-ink) var(--ease-calm), text-decoration-color var(--dur-ink) var(--ease-calm);
+	}
+
+	.text-action:hover,
+	.text-action[aria-pressed='true'] {
+		color: var(--accent);
+		text-decoration-color: var(--accent);
+	}
+
+	.direction-list {
+		display: flex;
+		flex-direction: column;
+		gap: 30px;
+		margin-bottom: 36px;
+	}
+
+	.direction-item__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 6px;
+	}
+
+	.direction-item h3 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 18px;
+		font-weight: 500;
+	}
+
+	.direction-item__sub {
+		margin: 2px 0 0;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.direction-item__body {
+		margin: 8px 0 6px;
+		font-size: 14.5px;
+		color: var(--ink);
+		max-width: 66ch;
+	}
+
+	.direction-item__meta {
+		margin: 0;
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+		max-width: 66ch;
+	}
+
+	.color-audit {
+		padding-top: 28px;
+		border-top: 1px solid var(--rule);
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	.swatch-row {
+		display: grid;
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+		gap: 10px;
+	}
+
+	.swatch {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-family: var(--font-mono);
+		font-size: 11px;
+		color: var(--ink-muted);
+	}
+
+	.swatch__chip {
+		display: block;
+		height: 36px;
+		border: 1px solid var(--rule);
+	}
+
+	.section-hue-strip {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 20px;
+	}
+
+	.section-hue-btn {
+		font-size: 13px;
+		color: var(--ink-muted);
+		padding-bottom: 3px;
+		border-bottom: 1px solid transparent;
+	}
+
+	.section-hue-btn:hover,
+	.section-hue-btn[aria-current='true'] {
+		color: var(--accent);
+		border-bottom-color: var(--accent);
+	}
+
+	.wcag-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 24px;
+		font-size: 13px;
+		color: var(--ink-secondary);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.wcag-bar strong {
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	.wcag-bar code {
+		font-family: var(--font-mono);
+		font-size: 12px;
+	}
+
+	@media (max-width: 900px) {
+		.logo-study-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.swatch-row {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+</style>
+
+<script>
+	const probeCanvas = document.createElement('canvas');
+	probeCanvas.width = 1;
+	probeCanvas.height = 1;
+	const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+
+	function toRenderedSrgb(cssColor: string): [number, number, number] {
+		if (!probeCtx) return [0, 0, 0];
+		probeCtx.clearRect(0, 0, 1, 1);
+		probeCtx.fillStyle = '#000000';
+		probeCtx.fillStyle = cssColor;
+		probeCtx.fillRect(0, 0, 1, 1);
+		const d = probeCtx.getImageData(0, 0, 1, 1).data;
+		return [d[0], d[1], d[2]];
+	}
+
+	function luminance([r, g, b]: [number, number, number]): number {
+		const c = [r, g, b].map((v) => {
+			const s = v / 255;
+			return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+		});
+		return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+	}
+
+	function ratio(a: [number, number, number], b: [number, number, number]): number {
+		const l1 = luminance(a);
+		const l2 = luminance(b);
+		return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+	}
+
+	function probe(token: string): string {
+		const el = document.createElement('span');
+		el.style.color = `var(${token})`;
+		el.style.position = 'fixed';
+		el.style.visibility = 'hidden';
+		document.body.append(el);
+		const val = getComputedStyle(el).color;
+		el.remove();
+		return val;
+	}
+
+	function updateMeter() {
+		const bgStr = probe('--bg');
+		const bg = toRenderedSrgb(bgStr);
+		const body = ratio(toRenderedSrgb(probe('--ink')), bg);
+		const sec = ratio(toRenderedSrgb(probe('--ink-secondary')), bg);
+		const muted = ratio(toRenderedSrgb(probe('--ink-muted')), bg);
+		const accent = ratio(toRenderedSrgb(probe('--accent')), bg);
+
+		const set = (k: string, text: string) => {
+			const el = document.querySelector(`[data-wcag="${k}"]`);
+			if (el) el.textContent = text;
+		};
+		set('body', `${body.toFixed(2)}:1 ${body >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('secondary', `${sec.toFixed(2)}:1 ${sec >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('muted', `${muted.toFixed(2)}:1 ${muted >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('accent', `${accent.toFixed(2)}:1 ${accent >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('bg', `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`);
+	}
+
+	window.addEventListener('lab:update', () => window.setTimeout(updateMeter, 240));
+	updateMeter();
+</script>

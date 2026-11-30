@@ -1,0 +1,69 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import { FULL_ESSAYS } from '../data/realContent';
+
+const essayList = Object.values(FULL_ESSAYS);
+---
+
+<LabShell title="Essays" labRoute="/essay" initialSection="essays">
+	<div class="canvas-column">
+		<div class="essay-switcher" role="group" aria-label="选择真实文章样本">
+			{essayList.map((item, idx) => (
+				<button type="button" data-essay-switch={item.id} aria-pressed={idx === 0 ? 'true' : 'false'}>
+					{item.title}
+				</button>
+			))}
+		</div>
+
+		{essayList.map((essay, idx) => (
+			<article data-essay-panel={essay.id} hidden={idx !== 0}>
+				<header class="article-head">
+					<h1 class="article-head__title">{essay.title}</h1>
+					<p class="article-head__meta">
+						{essay.date} · {essay.category}
+					</p>
+				</header>
+
+				<div class="article-prose">
+					{essay.epigraph && (
+						<blockquote>
+							<p>{essay.epigraph.text}</p>
+							<footer>—— {essay.epigraph.attribution}</footer>
+						</blockquote>
+					)}
+
+					{essay.sections.map((sec) => (
+						<section>
+							{sec.heading && <h2>{sec.heading}</h2>}
+							{sec.subheading && <h3>{sec.subheading}</h3>}
+							{sec.paragraphs.map((p) => (
+								<p>{p}</p>
+							))}
+							{sec.callout && <p class="article-callout">{sec.callout}</p>}
+						</section>
+					))}
+				</div>
+			</article>
+		))}
+	</div>
+</LabShell>
+
+<script>
+	function showEssay(id: string) {
+		document.querySelectorAll<HTMLElement>('[data-essay-panel]').forEach((panel) => {
+			panel.hidden = panel.dataset.essayPanel !== id;
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-essay-switch]').forEach((btn) => {
+			btn.setAttribute('aria-pressed', String(btn.dataset.essaySwitch === id));
+		});
+	}
+
+	document.querySelectorAll<HTMLButtonElement>('[data-essay-switch]').forEach((btn) => {
+		btn.addEventListener('click', () => showEssay(btn.dataset.essaySwitch || 'byzantium'));
+	});
+
+	const postParam = new URLSearchParams(location.search).get('post');
+	if (postParam === 'lamy2000' || postParam === 'byzantium') {
+		showEssay(postParam);
+	}
+</script>
