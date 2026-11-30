@@ -1,0 +1,151 @@
+---
+import EditionBlock from './EditionBlock.astro';
+import type { ArchiveEdition } from '../../lib/archiveEdition';
+import { Image } from 'astro:assets';
+import ReactionButton from '../ReactionButton.astro';
+import Layout from '../../layouts/Layout.astro';
+import { archiveHref, type Archive, type ArchiveVolume } from '../../config/content/archives';
+import '../../styles/archives.scss';
+
+const { archive, volume, edition } = Astro.props as { archive: Archive; volume?: ArchiveVolume; edition?: ArchiveEdition };
+const noteIds = new Set(edition?.comments.map(note => note.id));
+const editorNotes: Array<{ id: string; chapter: string }> = [];
+let chapter = '卷首';
+for (const block of edition?.blocks ?? []) {
+	if (block.type === 'heading') chapter = block.text.trim();
+	if (block.type === 'paragraph' && block.editorNote) editorNotes.push({ id: block.id, chapter });
+}
+const title = volume ? `${volume.title} · ${archive.title}` : archive.title;
+const headings = edition ? edition.blocks.flatMap(block => block.type === 'heading' && block.level === 1
+	? [{ id: block.id, title: block.text }] : []) : volume?.sections ?? [
+	{ id: 'history', title: '从标签到共同编纂' },
+	{ id: 'circulation', title: '传播与版本' },
+	{ id: 'preservation', title: '保存状态' },
+];
+---
+<Layout title={`${title} · Telysta`} description={volume?.description ?? archive.description}
+	shareImage={archive.cover.src} shareImageAlt={archive.title} starfieldVariant="subtle" readingSurface>
+	<main class:list={['archive-reader', !volume && 'archive-reader--overview']}>
+		<div class="archive-reader__columns">
+			<div class="archive-reader__rail">
+				<nav class="archive-breadcrumb" aria-label="当前位置">
+					<a href="/resources/">资源</a><span aria-hidden="true">/</span>
+					{volume ? <a href={archiveHref(archive)}>{archive.title}</a> : <span aria-current="page">{archive.title}</span>}
+				</nav>
+				<nav class="archive-reader__nav" aria-label="卷目">
+					<details data-archive-nav open={Boolean(volume)}>
+						<summary>卷目</summary>
+					<ul>
+						<li><a href={archiveHref(archive)} aria-current={!volume ? 'page' : undefined}>总览</a></li>
+						{archive.volumes.map(item => (
+							<li><details open={volume?.id === item.id}>
+								<summary><a href={archiveHref(archive, item)} aria-current={volume?.id === item.id ? 'page' : undefined}>{item.title}</a></summary>
+								<ul>
+									{volume?.id === item.id && edition ? edition.blocks.map(block => block.type === 'heading' && (
+										<li class:list={[block.level > 1 && 'archive-reader__chapter']}><a href={`#${block.id}`}>{block.text}</a></li>
+									)) : item.sections.map(section => <li><a href={archiveHref(archive, item) + '#' + section.id}>{section.title}</a></li>)}
+								</ul>
+							</details></li>
+						))}
+					</ul>
+					</details>
+				</nav>
+			</div>
+			<article class:list={['archive-reader__main', volume && 'archive-reader__main--volume']}>
+				{!volume && <Image class="archive-reader__cover" src={archive.cover} width={768} height={1152} alt="海岸夕照中的人物插画" loading="eager" />}
+				<header class="archive-reader__header">
+					{volume && <p class="archive-reader__kicker">{archive.title} · {edition ? '中文转录' : '中文导读'}</p>}
+					<h1 class="text-article-title">{volume?.title ?? archive.title}</h1>
+					<p class="archive-reader__deck">{volume?.description ?? archive.subtitle}</p>
+					{!volume && <div class="archive-reader__actions"><ReactionButton kind="resource" id={archive.id} /></div>}
+					<div class="archive-reader__byline">
+						<p><span>{archive.credit}</span><span>{edition ? '底本 ' + edition.source.edition : archive.year}</span></p>
+					</div>
+				</header>
+				<div class="prose archive-reader__body">
+					{edition ? <div class="archive-edition">
+						{edition.blocks.map(block => <EditionBlock block={block} mediaBase={volume?.release?.mediaBase} noteIds={noteIds} />)}
+					</div> : volume ? <>
+						{volume.sections.map(section => (
+							<section class="archive-reader__guide-section"><h2 id={section.id}>{section.title}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>
+						))}
+					</> : <>
+						<p class="archive-reader__lead">{archive.description}</p>
+						<h2 id="history">从标签到共同编纂</h2>
+						<p>NovelAI 在 2022 年 10 月 3 日公开图像生成服务，支持用标签描述角色、构图和画面。很快，中文爱好者开始把试出的标签配方称为「咒语」，给可复现的画面命名。制作委员会在腾讯文档编排这些投稿，保留例图、参数和投稿者。序言也列出元素法典群、百度贴吧 Novel AI 吧及其管理组的参与。委员会同期发表的《元素同典》则记录了参与者对技术的理解与试验。</p>
+						<p>读者可以沿目录看到一个玩家社区如何给经验命名、检验别人的结果、修改并交换技术知识。模型、标签和加权记号后来发生了变化，文献仍留下了一段早期生成图像的协作史。</p>
+						<h2 id="circulation">传播与版本</h2>
+						<p>saip 在 2022 年 10 月于 note 发布第一卷及第一点五卷的日译，11 月又公开了第二卷的部分译稿，并标注了加权记号的转换。第二卷的发布说明记载，前两卷传播后投稿增加，编者增设风格、物象和经典三章。现存网页和工具转制可用于互证传播范围，首帖位置与各卷的最初完整面貌仍待考证。</p>
+						<ol class="archive-volumes">
+							{archive.volumes.map(item => <li><a href={archiveHref(archive, item)}><strong>{item.title}</strong><span>{item.description}</span></a></li>)}
+						</ol>
+						<h2 id="preservation">保存状态</h2>
+						<p>所收四份中文 DOCX 均标记 20221120。档案工程已在本地保存原件与校验值，建立可搜索的转录、插图关联和批注索引。整卷文献、图片和原件批注的公开授权仍在核查。</p>
+					</>}
+					<section><h2 id="sources">资料来源</h2>
+						<ul>
+							{volume ? <>
+								<li><a href={volume.source}>腾讯文档 · {volume.title}</a></li>
+								{volume.translation && <li><a href={volume.translation}>{volume.translationLabel ?? 'saip 的日语译本'}</a></li>}
+							</> : <>
+								<li><a href="https://journal.novelai.net/image-generation-announcement-jp-807b3cf0afec/">NovelAI 图像生成发布公告</a></li>
+								<li><a href="https://www.bilibili.com/read/cv19505389">制作委员会《元素同典》</a></li>
+								<li><a href="https://www.bilibili.com/list/12566101?bvid=BV1KK411S7fz&oid=474621459">第二卷发布记录</a></li>
+								<li><a href="https://github.com/aka7774/elemental_code">aka7774 的转制工程与四卷来源</a></li>
+							</>}
+						</ul>
+					</section>
+				</div>
+			</article>
+			<aside class="archive-reader__aside">
+				<nav aria-label="本页目录">
+					<p>本页</p>
+					<ul>{headings.map(heading => <li><a href={`#${heading.id}`}>{heading.title}</a></li>)}<li><a href="#sources">资料来源</a></li></ul>
+				</nav>
+				{edition && edition.comments.length > 0 && <details class="archive-source-notes">
+					<summary>原件批注</summary>
+					{edition.comments.map(note => <section id={`note-${note.id}`}>
+						<h2>批注 {note.id}{note.author && ` · ${note.author}`}</h2>
+						{note.locations.reference?.[0] && <a href={`#${note.locations.reference[0].block}`}>返回原文</a>}
+						{note.repliesTo && noteIds.has(note.repliesTo) && <a href={`#note-${note.repliesTo}`}>查看上条批注</a>}
+						{note.blocks.map(block => <EditionBlock block={block} noteIds={new Set()} />)}
+					</section>)}
+				</details>}
+				{editorNotes.length > 0 && <details class="archive-source-notes">
+					<summary>文内编者注</summary>
+					<ul>{editorNotes.map(note => <li><a href={`#${note.id}`}>{note.chapter} · {note.id}</a></li>)}</ul>
+				</details>}
+			</aside>
+		</div>
+	</main>
+</Layout>
+<script>
+	const nav = document.querySelector<HTMLDetailsElement>('[data-archive-nav]');
+	if (nav && matchMedia('(max-width: 900px)').matches && !location.hash) nav.open = false;
+	const main = document.querySelector<HTMLElement>('.archive-reader');
+	const headings = [...(main?.querySelectorAll<HTMLElement>('.archive-reader__body :is(h2, h3, h4, h5, h6)[id]') ?? [])];
+	const links = [...(main?.querySelectorAll<HTMLAnchorElement>('.archive-reader__nav li li a, .archive-reader__aside nav a') ?? [])]
+		.filter(link => link.pathname === location.pathname && link.hash);
+	let active = '';
+	let frame = 0;
+
+	function updateCurrent() {
+		const marker = Math.min(innerHeight * .35, 220);
+		const last = headings.findLast(heading => heading.getBoundingClientRect().top <= marker);
+		const next = last ?? headings[0];
+		if (!next || next.id === active) return;
+		active = next.id;
+		for (const link of links) {
+			if (link.hash === '#' + active) link.setAttribute('aria-current', 'location');
+			else link.removeAttribute('aria-current');
+		}
+	}
+
+	function scheduleCurrent() {
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(updateCurrent);
+	}
+	window.addEventListener('scroll', scheduleCurrent, { passive: true });
+	window.addEventListener('resize', scheduleCurrent);
+	scheduleCurrent();
+</script>

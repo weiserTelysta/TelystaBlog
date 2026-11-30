@@ -1,0 +1,41 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import { archives, archiveHref } from '../../config/content/archives';
+import '../../styles/archives.scss';
+
+const categories = Map.groupBy(archives, archive => archive.category);
+---
+<Layout title="资源 · Telysta" description="Telysta 收藏的互联网文献与公开资源。" starfieldVariant="subtle" readingSurface>
+	<script is:inline>
+		const params = new URLSearchParams(location.search);
+		if (['all', 'illustration', 'image', 'music', 'video', 'project', 'other'].includes(params.get('type')) || location.hash === '#works') {
+			location.replace('/gallery/' + location.search + location.hash);
+		}
+	</script>
+	<main class="archive-index">
+		<header class="archive-index__header">
+			<h1 class="text-page-title">资源</h1>
+			<p>收藏值得留下的互联网文献与公开资料。</p>
+		</header>
+		{Array.from(categories, ([category, items]) => (
+			<section class="archive-index__section">
+				<h2 class="text-section-title">{category}</h2>
+				{items.map(archive => (
+					<article class="archive-card">
+						<header>
+							<p class="archive-card__meta">{archive.year} · {archive.credit}</p>
+							<h3 class="text-item-title"><a href={archiveHref(archive)}>{archive.title}</a></h3>
+						</header>
+						<p class="archive-card__description">{archive.description}</p>
+						{archive.volumes.length > 0 && <p class="archive-card__status archive-card__meta">{archive.volumes.length} 卷 · 中文导读</p>}
+						<div class="archive-card__image">
+							<Image src={archive.cover} width={360} height={540} alt="" loading="eager" />
+						</div>
+					</article>
+				))}
+			</section>
+		))}
+		<a class="archive-index__related" href="/gallery/">浏览画廊作品 →</a>
+	</main>
+</Layout>

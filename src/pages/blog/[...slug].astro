@@ -68,7 +68,7 @@ const hasToc = tocHeadings.length >= ARTICLE_PAGE_CONFIG.toc.minHeadingCount;
 	shareImage={post.cover}
 	shareImageAlt={post.title}
 	article={{ title: articleTitle, publishedAt: post.publishedAt, updatedAt: post.updatedAt, tags: post.tags, author }}
-	starfieldVariant="subtle"
+	starfieldVariant="subtle" readingSurface
 >
 	<main class="article-page">
 		<article class="article-page__inner" data-telysta-post={entry.id} data-post-source={entry.data.sourceHash} data-post-revision={publication?.revision}>
@@ -92,8 +92,6 @@ const hasToc = tocHeadings.length >= ARTICLE_PAGE_CONFIG.toc.minHeadingCount;
 
 <style lang="scss">
 	.article-page {
-		--article-reading-width: 760px;
-
 		position: relative;
 		z-index: 1;
 		min-height: 100vh;
@@ -106,7 +104,7 @@ const hasToc = tocHeadings.length >= ARTICLE_PAGE_CONFIG.toc.minHeadingCount;
 	}
 
 	.article-page__body {
-		width: min(var(--article-reading-width), 100%);
+		width: min(var(--reading-measure), 100%);
 		margin-inline: auto;
 		min-height: 70vh;
 	}

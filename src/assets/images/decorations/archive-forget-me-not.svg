@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60" aria-hidden="true">
+	<defs>
+		<radialGradient id="petal-wash" cx="50%" cy="100%" r="100%">
+			<stop stop-color="#6b789f"/><stop offset=".55" stop-color="#94a8cb"/><stop offset="1" stop-color="#bac7dc"/>
+		</radialGradient>
+		<linearGradient id="leaf-wash" x2="0" y2="1" gradientUnits="objectBoundingBox">
+			<stop stop-color="#839994"/><stop offset="1" stop-color="#435b61"/>
+		</linearGradient>
+		<path id="petal" d="M0 1C-2-4-12-6-12-13c0-6 6-10 12-9 8-1 12 4 12 9C12-6 3-4 0 1Z"/>
+		<g id="corolla">
+			<g fill="url(#petal-wash)" stroke="#c2cbe0" stroke-opacity=".17">
+				<use href="#petal" data-petal="1"/>
+				<g transform="rotate(72)"><use href="#petal" data-petal="2"/></g>
+				<g transform="rotate(144)"><use href="#petal" data-petal="3"/></g>
+				<g transform="rotate(216)"><use href="#petal" data-petal="4"/></g>
+				<g transform="rotate(288)"><use href="#petal" data-petal="5"/></g>
+			</g>
+			<path d="m0-6 3 2 3 1v4L3 4l-3 2-4-2-2-3 1-4 3-1Z" fill="#d1b48a"/>
+			<circle r="2.3" fill="#796c81"/>
+		</g>
+	</defs>
+	<path d="M9 52C28 48 34 42 51 32m-9 5Q33 26 23 24" fill="none" stroke="#738983" stroke-width="1.15"/>
+	<path d="M25 47C32 36 38 42 46 42 39 49 33 51 25 47Zm30-14c6-12 11-12 22-11-4 9-14 12-22 11Z" fill="url(#leaf-wash)"/>
+	<use href="#corolla" transform="translate(21 23) rotate(-12) scale(.48)" opacity=".74"/>
+	<g transform="translate(54 29) rotate(14)"><use href="#corolla" data-bloom="primary"/></g>
+</svg>

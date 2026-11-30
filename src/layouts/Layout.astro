@@ -20,6 +20,7 @@ type Props = {
 	starfieldVariant?: 'immersive' | 'subtle';
 	noIndex?: boolean;
 	readingMode?: boolean;
+	readingSurface?: boolean;
 };
 
 const {
@@ -32,6 +33,7 @@ const {
 	starfieldVariant = 'immersive',
 	noIndex = false,
 	readingMode = false,
+	readingSurface = false,
 } = Astro.props;
 ---
 
@@ -53,7 +55,7 @@ const {
 		<ShareMetadata title={title} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
 		<TabIdentity />
 	</head>
-	<body class:list={{ 'is-reading': readingMode }}>
+	<body class:list={{ 'is-reading': readingMode, 'has-reading-surface': readingSurface }}>
 		{starfield && <StarfieldBackground variant={starfieldVariant} />}
 		{readingMode ? <slot /> : <>
 			<SiteHeader />

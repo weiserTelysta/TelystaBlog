@@ -3,6 +3,7 @@ import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
 import type { PostListItem } from '../../lib/blogPosts';
 import { formatArticleDate, formatFullDate, formatPostDate } from '../../lib/blogPosts';
 import type { PublishedPostAuthor } from '../../lib/postPublicationSource';
+import ReactionButton from '../ReactionButton.astro';
 import DiscussionLink from '../DiscussionLink.astro';
 
 type Props = {
@@ -27,6 +28,10 @@ const { header } = ARTICLE_PAGE_CONFIG;
 
 	<h1>{title}</h1>
 
+	<div class="article-header__actions">
+		<ReactionButton kind="post" id={post.id} />
+		<DiscussionLink />
+	</div>
 	<div class="article-header__dates" aria-label={header.metaAriaLabel}>
 		{author && <span>{author.name}</span>}
 		<span>
@@ -43,7 +48,6 @@ const { header } = ARTICLE_PAGE_CONFIG;
 				aria-label={formatPostDate(post.updatedAt)}
 			>{formatArticleDate(post.updatedAt)}</time>
 		</span>
-		<DiscussionLink />
 	</div>
 </header>
 
@@ -51,9 +55,9 @@ const { header } = ARTICLE_PAGE_CONFIG;
 	.article-header {
 		display: grid;
 		gap: clamp(12px, 1.6vw, 16px);
-		width: min(var(--article-reading-width), 100%);
+		width: min(var(--reading-measure), 100%);
 		margin-inline: auto;
-		padding: clamp(46px, 5vw, 72px) 0 clamp(36px, 5vw, 52px);
+		padding: clamp(46px, 5vw, 72px) 0 clamp(42px, 6vw, 70px);
 	}
 
 	.article-header__cover {
@@ -71,8 +75,8 @@ const { header } = ARTICLE_PAGE_CONFIG;
 		position: absolute;
 		inset: 0;
 		background:
-			linear-gradient(180deg, rgba(7, 10, 16, 0.08), rgba(7, 10, 16, 0.62)),
-			linear-gradient(90deg, rgba(7, 10, 16, 0.34), transparent 42%);
+			linear-gradient(180deg, rgba(7, 10, 16, 0.08), rgba(7, 10, 16, 0.34)),
+			linear-gradient(90deg, rgba(7, 10, 16, 0.21), transparent 42%);
 		pointer-events: none;
 	}
 
@@ -80,12 +84,12 @@ const { header } = ARTICLE_PAGE_CONFIG;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		filter: saturate(0.76) brightness(0.62);
+		filter: saturate(0.87) brightness(0.83);
 	}
 
 	.article-header h1 {
 		margin: 0;
-		color: rgba(216, 222, 233, 0.9);
+		color: var(--color-text-strong);
 		font-family: var(--type-article-title-font);
 		font-size: var(--type-article-title-size);
 		font-weight: var(--type-article-title-weight);
@@ -94,12 +98,21 @@ const { header } = ARTICLE_PAGE_CONFIG;
 		overflow-wrap: anywhere;
 	}
 
+	.article-header__cover + h1 { margin-top: clamp(.45rem, 2vw, 1.6rem); }
+
+	.article-header__actions {
+		display: flex;
+		align-items: center;
+		gap: .75rem;
+	}
+	.article-header__actions :global(.telysta-reaction__button) { padding-inline-start: 0; }
+
 	.article-header__dates {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		min-width: 0;
-		color: rgba(190, 199, 214, 0.66);
+		color: var(--color-text-muted);
 		font-family: var(--type-meta-font);
 		font-size: 0.78rem;
 		line-height: 1.6;

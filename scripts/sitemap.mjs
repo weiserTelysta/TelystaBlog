@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
-const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/ebooks/', '/gallery/', '/series/']);
+const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/ebooks/', '/gallery/', '/resources/', '/series/']);
 const ARTICLE_PATH = /^\/blog\/WEISER[0-9a-f]{12}\/$/;
 const BOOK_PATH = /^\/ebooks\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/$/;
 
@@ -8,6 +8,7 @@ const BOOK_PATH = /^\/ebooks\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/$/;
 export function isDiscoverablePath(pathname, publicLibraryPaths) {
  return PUBLIC_ENTRY_POINTS.has(pathname)
   || ARTICLE_PATH.test(pathname)
+  || /^\/resources(?:\/[a-z0-9-]+){1,2}\/$/.test(pathname)
   || /^\/(?:blog\/category|series)\/[a-z0-9-]+\/$/.test(pathname)
   || (pathname.startsWith('/ebooks/') && publicLibraryPaths?.has(pathname) === true);
 }

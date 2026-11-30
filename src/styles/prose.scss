@@ -1,5 +1,5 @@
 .prose {
-	color: rgba(216, 222, 233, 0.8);
+	color: color-mix(in srgb, var(--color-text) 93%, transparent);
 	font-size: var(--type-prose-size);
 	line-height: var(--type-prose-line);
 }
@@ -17,7 +17,7 @@
 .prose h4,
 .prose h5,
 .prose h6 {
-	color: rgba(237, 243, 251, 0.9);
+	color: var(--color-text-strong);
 	font-family: var(--type-prose-heading-font);
 	font-weight: var(--type-prose-heading-weight);
 	line-height: 1.35;
@@ -61,7 +61,7 @@
 .prose pre,
 .prose table,
 .prose figure {
-	margin: 1.18em 0;
+	margin: 1.24em 0;
 }
 
 .prose p {
@@ -93,7 +93,7 @@
 .prose blockquote {
 	padding: 0.1em 0 0.1em 1.2em;
 	border-left: 1px solid rgb(var(--color-accent-rgb) / 0.28);
-	color: rgba(190, 199, 214, 0.68);
+	color: var(--color-text-muted);
 }
 
 .prose code {
@@ -244,6 +244,11 @@
 	filter: saturate(0.86) brightness(0.82);
 }
 
+.has-reading-surface .prose img {
+	filter: none;
+	border-radius: .3rem;
+}
+
 .prose .music-score {
 	margin: 2.2em 0;
 	width: 100%;
@@ -371,7 +376,7 @@
 
 @media (max-width: 640px) {
 	.prose {
-		font-size: 0.98rem;
+		font-size: var(--type-prose-size);
 		line-height: 1.9;
 	}
 

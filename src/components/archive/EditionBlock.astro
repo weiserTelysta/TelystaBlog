@@ -1,0 +1,20 @@
+---
+import type { EditionBlock } from '../../lib/archiveEdition';
+import EditionSpans from './EditionSpans.astro';
+
+type Props = { block: EditionBlock; mediaBase?: string; noteIds: Set<string> };
+const { block, mediaBase, noteIds } = Astro.props;
+const imageOnly = !!mediaBase && block.type === 'paragraph' && block.spans.some(span => 'image' in span)
+	&& block.spans.every(span => 'image' in span || 'text' in span && !span.text.trim());
+const credit = block.type === 'paragraph' && /^(?:image\s*)?作者\s*[：:]/i.test(
+	block.spans.map(span => 'text' in span ? span.text : '').join('').trimStart(),
+);
+const Tag = block.type === 'heading' ? `h${block.level + 1}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6' : imageOnly ? 'figure' : 'p';
+---
+{block.type === 'table' ? (
+	<div class="archive-edition__table">
+		<table id={block.id}><tbody>{block.rows.map(row => <tr>{row.map(cell => (
+			<td>{cell.map(item => <Astro.self block={item} mediaBase={mediaBase} noteIds={noteIds} />)}</td>
+		))}</tr>)}</tbody></table>
+	</div>
+) : block.spans.length > 0 && <Tag id={block.id} class:list={[imageOnly && 'archive-edition__image', credit && 'archive-edition__credit']}><EditionSpans spans={block.spans} mediaBase={mediaBase} noteIds={noteIds} /></Tag>}

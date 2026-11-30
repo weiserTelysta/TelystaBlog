@@ -69,13 +69,13 @@ components:
 
 ## Colors
 
-主站和账户后台共用 `src/styles/tokens.css`。链接、按钮和轻量状态使用低饱和灰紫 `#b8b2ca`，边框与选中面使用同色低透明度。键盘焦点使用较亮的灰紫 `#c8c3de`，灰粉 `#d6a7c8` 用于局部装饰。插画和星空保有各自的色阶。
+主站和账户后台共用 `src/styles/tokens.css`。链接、按钮和轻量状态使用低饱和灰紫 `#b8b2ca`，边框与选中面使用同色低透明度。键盘焦点使用较亮的灰紫 `#c8c3de`，灰粉 `#d6a7c8` 用于局部装饰。插画和星空保有各自的色阶。Blog 正文和 Resources 使用灰蓝阅读底 `#141b23`、灰白正文和低透明蓝灰细线。资源卡片仅在可点击边缘使用 1px 边界，卷目主要用留白、字色和缩进组织。
 
 ## Typography
 
 品牌与英文导航使用 Cinzel，中文正文与表单使用系统无衬线字体，首页私密文案保留 LXGW WenKai。完整原字体在 src/assets/fonts/，构建生成 WOFF2 子集。
 
-同一语义角色使用同一变量：品牌 --type-brand-size，导航 --type-nav-size，页标题 --type-page-title-size，正文 --type-body-size，控件 --type-control-size，标签 --type-label-size。页标题上限40px，长书名详情使用独立的 --type-book-title-size、上限29.6px。首页身份Hero保持已有独立字号，不扩散到普通页面。
+同一语义角色使用同一变量：品牌 --type-brand-size，导航 --type-nav-size，页标题 --type-page-title-size，正文 --type-body-size，控件 --type-control-size，标签 --type-label-size。普通页标题上限40px，文章与文献标题上限44.8px、字重680。长书名详情使用独立的 --type-book-title-size、上限29.6px。首页身份Hero保持已有独立字号，不扩散到普通页面。
 
 阅读器书名属于紧凑工具栏标题，使用正文级字号，完整标题可悬停查看。长书名、作者和按钮文案不得挤出视口。
 
