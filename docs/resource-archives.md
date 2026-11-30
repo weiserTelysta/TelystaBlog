@@ -53,3 +53,9 @@
 - Telysta 网站沿用 Node 22.23.4 或更新版本和现有 lockfile。Mac 上可执行 `npm ci`、`npm ci --prefix workers/console`、`npm ci --prefix workers/library-gateway`，然后运行 `npm run check` 和 Worker 本地检查。
 - 独立档案需 Python 3.11+。将交接目录通过可信渠道复制到 Mac，再在档案仓库根目录运行 `python3 scripts/archive.py --source "/path/to/archive-input" --check`。可按需另存同目录的「星霞海」PNG。通过后打开 `local/index.html`，生成目录可以随时重建。
 - 在有 GitHub 授权的环境创建独立仓库，只推送处理器、文档和校验清单。出版完整文献需要记录相应授权。Mac 可用 `git clone git@github.com:weiserTelysta/TelystaBlog.git` 取回网站的基线。在克隆目录用 `git bundle verify /path/to/TelystaBlog-resources.bundle` 查验备份，再运行 `git fetch /path/to/TelystaBlog-resources.bundle resources-archive:resources-archive` 与 `git switch resources-archive`。独立档案直接用 `git clone /path/to/the-code-of-quintessence.bundle the-code-of-quintessence`。
+
+## 验证记录
+
+站点 `npm run check` 通过类型检查、164 项单元测试与 1,578 页静态构建。Console Worker 通过类型检查及 43 项本地测试。浏览器完成 32 项相关回归，最终卷目切换调整另在 390px 与 1440px 复测 Resources 导航、索引图裁切、无封面的登首页和点赞。320px 书页已复测点赞错误提示的宽度。
+
+本地预览验证用键盘逐卷切换到四份实际转录，并检查原件批注导航和媒体响应。以本地档案目录变量仍存在的环境构建，核对公开资源产物没有本地校勘标记或本地媒体地址。交接包内的四份 DOCX 重新通过档案清单校验，两份 Git bundle 均通过 `git bundle verify`。
