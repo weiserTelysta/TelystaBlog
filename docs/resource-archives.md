@@ -44,7 +44,19 @@
 
 点赞粒度为文章、资源集合、画廊作品和公开图书。多张图片组成的同一画廊作品共用点赞，资源子卷和章节都指向集合级认同。受限书目无公开点赞组件。新文章、图书和画廊作品需要维持 Console 基线目录的同步，已有脚本可生成相应种子。处理新版目录时先核对 D1 中的发布状态和公开权限。出错时客户端重新读取状态，恢复后允许再次点击。
 
-生产步骤依次为备份 D1、审阅并执行 `0008_reactions.sql` 与 `0009_comment_quotes.sql`、部署 Console Worker、再发布静态站点。迁移与部署属于各自的发布检查点。当前为本地工作分支，生产 D1、R2 与网站发布均未执行。公开档案授权和独立 GitHub 仓库是另两个检查点。GitHub 连接尚未启用，未创建远程仓库。
+生产步骤依次为备份 D1、审阅并执行 `0008_reactions.sql` 与 `0009_comment_quotes.sql`、部署 Console Worker、再发布静态站点。迁移与部署属于各自的发布检查点，2026-11-30 已按序执行，记录见下方「2026-11-30 上线记录」。独立档案仓库与 GitHub 连接同样已完成：`weiserTelysta/the-code-of-quintessence` 已公开，当前固定版本为 `v2022.11.20-r1`。文献的全文再分发、插图、批注和翻译授权范围仍以档案仓库的来源记录为准。
+
+## 2026-11-30 上线记录
+
+| 检查点 | 结果 |
+| --- | --- |
+| D1 备份与恢复 | 迁移前全量导出 `.tmp/archive-release/console-before-reactions.sql`（2,003,243 字节）；在隔离 SQLite 中恢复（2,322,432 字节）并核对表行数，与导出侧一致。 |
+| 迁移 | `0008_reactions.sql`、`0009_comment_quotes.sql` 已应用到生产 D1（`d1_migrations` 编号 8、9，`migrations list --remote` 无待执行）；`reactions`、`reaction_totals`、两个触发器与 `comments.quote_selector` 就位。 |
+| Console Worker | 部署 Version `df0303a1-4bde-48ee-bd6c-a41c15f68240`（2026-11-30T13:27Z）；`GET /console/api/reactions?kind=resource&id=quintessence` 返回 200 `{"count":0,"liked":false}`，讨论读取接口返回 200。 |
+| 独立档案 | `weiserTelysta/the-code-of-quintessence` 已公开；revision `f4540994f9142bcdef1c062b81963e5c836ece18`，release `v2022.11.20-r1` 归档 6 个文件；`SHA256SUMS` 对四份 DOCX 与中文离线包本地校验通过。 |
+| 素材与媒体 | `telysta-blog-assets` 的 `archives/quintessence/v2022.11.20-r1/` 前缀 219 个对象与本地发布目录一致；站点引用的 214 张媒体全部公网 200，浏览器在 1440px 与 390px 下分别加载 63/63 与 80/80 张，无失败请求；抽查文件名即内容散列，SHA-256 与本地一致。 |
+| 站点发布 | `resources-archive` 分支合入 `main` 提交 `d58707a`；Cloudflare Pages 生产部署 `8fae601b-9a4e-4481-a692-f25d937fe258` 由该提交构建成功，GitHub Actions 运行 46431276430 的 workers、build、deploy 三段均成功。 |
+| 线上核对 | `/resources/` 与 `/resources/quintessence/{1,1-5,2,2-5}/` 均为 200 并进入 sitemap；四个「下载原件（DOCX）」指向 GitHub release 的 200 响应；点赞 PUT→GET→撤销往返后计数回到 0，匿名评论读取 200、未登录发表 401。 |
 
 ## 换机续作
 
@@ -59,3 +71,5 @@
 站点 `npm run check` 通过类型检查、164 项单元测试与 1,578 页静态构建。Console Worker 通过类型检查及 43 项本地测试。浏览器完成 32 项相关回归，最终卷目切换调整另在 390px 与 1440px 复测 Resources 导航、索引图裁切、无封面的登首页和点赞。320px 书页已复测点赞错误提示的宽度。
 
 本地预览验证用键盘逐卷切换到四份实际转录，并检查原件批注导航和媒体响应。以本地档案目录变量仍存在的环境构建，核对公开资源产物没有本地校勘标记或本地媒体地址。交接包内的四份 DOCX 重新通过档案清单校验，两份 Git bundle 均通过 `git bundle verify`。
+
+发布后再次运行 `npm run check`：类型检查 0 错误、164 项单元测试通过、1,578 页静态构建完成。并对线上页面做 390px 与 1440px 的 Chromium 检查：媒体全部加载、无失败请求与脚本错误，页面无横向溢出。生产库只发生了点赞明细与评论引用列的变化，未写入测试评论；点赞往返测试的计数已撤销回 0。
