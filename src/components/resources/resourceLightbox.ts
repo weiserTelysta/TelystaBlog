@@ -1,3 +1,4 @@
+import { createReactionControl } from '../../lib/reactionsClient';
 import PhotoSwipe from 'photoswipe';
 import { RESOURCE_PAGE_CONFIG } from '../../config/pages/resources';
 const copy = RESOURCE_PAGE_CONFIG.viewer;
@@ -139,6 +140,7 @@ export function openResourceLightbox(resource: ResourceListItem, trigger: HTMLAn
      previous.classList.add('resource-viewer-arrow', 'resource-viewer-arrow--previous');
      next.classList.add('resource-viewer-arrow', 'resource-viewer-arrow--next');
     }
+    actions.append(createReactionControl('gallery', resource.id, abort.signal));
     if (downloads.length) {
      const download = button(copy.downloadLabel, ICONS.download, () => picker?.open(), actions);
      download.setAttribute('aria-haspopup', 'dialog');

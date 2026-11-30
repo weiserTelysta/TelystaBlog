@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import CloudComments from '../../components/CloudComments.astro';
+import ReactionButton from '../../components/ReactionButton.astro';
 import DiscussionLink from '../../components/DiscussionLink.astro';
 import { EBOOK_PAGE_CONFIG as copy } from '../../config/pages/ebooks';
 import { SITE_CONFIG } from '../../config/site';
@@ -34,6 +35,7 @@ const book = entry.data;
 				<div class="ebook-reading-links">
 					{book.files.map(file => { const link = readingLink(book.id, file); return <a href={link.href} target={link.target} rel={link.rel}>{link.label}</a>; })}
 					<DiscussionLink />
+					<ReactionButton kind="ebook" id={book.id} />
 				</div>
 				<h2>{copy.downloadLabel}</h2>
 				<ul class="ebook-formats">{book.files.map(file => <li><a href={fileDownloadHref(file.href)} target="_blank" rel={BOOK_FILE_LINK_REL} download aria-label={`下载 ${book.title}（${file.format}）`}>{file.format}{file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</a></li>)}</ul>
