@@ -29,7 +29,6 @@ const visibleTags = post.tags.slice(0, 2);
 	.blog-post {
 		position: relative;
 		min-width: 0;
-		animation: blog-post-reveal 0.38s ease both;
 	}
 
 	.blog-post article {
@@ -53,8 +52,15 @@ const visibleTags = post.tags.slice(0, 2);
 	}
 
 	.blog-post h3 a:hover {
-		color: var(--color-text);
+		color: var(--color-text-strong);
 		text-shadow: 0 0 22px rgb(var(--color-accent-rgb) / 0.12);
+	}
+
+	.blog-post h3 a:focus-visible {
+		color: var(--color-text-strong);
+		outline: 1px solid rgb(var(--color-accent-rgb) / 0.55);
+		outline-offset: 4px;
+		border-radius: var(--radius-compact);
 	}
 
 	.blog-post p {
@@ -106,21 +112,10 @@ const visibleTags = post.tags.slice(0, 2);
 		color: rgba(214, 167, 200, 0.76);
 	}
 
-	@keyframes blog-post-reveal {
-		from {
-			opacity: 0;
-			transform: translateY(6px);
-		}
-
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
 	@media (prefers-reduced-motion: reduce) {
-		.blog-post {
-			animation: none;
+		.blog-post h3 a,
+		.blog-post__meta a {
+			transition: none;
 		}
 	}
 </style>

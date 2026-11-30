@@ -6,6 +6,7 @@ import { BLOG_PAGE_CONFIG } from '../../config/pages/blog';
 import type { BlogCategoryId, CategoryPostCount } from '../../config/content/blogCategories';
 import type { BlogCategoryVisual } from '../../config/visuals/categoryVisuals';
 import { buildCategoryHref } from '../../lib/blogCategoryUtils';
+import { lockPageScroll, unlockPageScroll } from '../../lib/scrollRuntime';
 import {
 	RAIL_SNAP_DISTANCE_RATIO,
 	easeOutRailMotion,
@@ -103,8 +104,9 @@ export default function CategoryAccordion({
 		const body = document.body;
 		let focusFrame = 0;
 
-		root.classList.add('is-category-accordion-open');
+		root.classList.add('is-category-accordion-open', 'has-modal-open');
 		body.classList.add('is-category-accordion-open');
+		lockPageScroll();
 		focusFrame = window.requestAnimationFrame(() => {
 			closeButtonRef.current?.focus({ preventScroll: true });
 		});
@@ -134,8 +136,9 @@ export default function CategoryAccordion({
 			clearWheelScrollState();
 			disconnectRailResizeObserver();
 			window.removeEventListener('keydown', onKeyDown);
-			root.classList.remove('is-category-accordion-open');
+			root.classList.remove('is-category-accordion-open', 'has-modal-open');
 			body.classList.remove('is-category-accordion-open');
+			unlockPageScroll();
 		};
 	}, [open]);
 
@@ -230,6 +233,11 @@ export default function CategoryAccordion({
 			return;
 		}
 
+		if (reducedMotionRef.current) {
+			finishCloseAccordion();
+			return;
+		}
+
 		isClosingRef.current = true;
 		setRailMotionPhase('closing');
 		stopRailAnimation();
@@ -248,7 +256,7 @@ export default function CategoryAccordion({
 		setRailMotionPhase('idle');
 		setPreselectedId(undefined);
 		setArmedCategoryId(null);
-		document.documentElement.classList.remove('is-category-accordion-open');
+		document.documentElement.classList.remove('is-category-accordion-open', 'has-modal-open');
 		document.body.classList.remove('is-category-accordion-open');
 		triggerElementRef.current?.focus();
 	}

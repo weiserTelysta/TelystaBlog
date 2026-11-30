@@ -6,7 +6,7 @@ import { SITE_CONFIG } from '../../config/site';
 	<div class="hero">
 		<div class="home-intro home-intro--summoning" data-home-intro>
 			<div class="home-identity">
-				<a class="home-identity__avatar-shell" href="/console/" aria-label="打开个人空间">
+				<a class="home-identity__avatar-shell" href="/console/" aria-label="打开个人空间" data-astro-prefetch="false">
 					<img class="home-identity__avatar" alt="" width="128" height="128" decoding="async" fetchpriority="high" hidden />
 				</a>
 				<h1 class="home-identity__name" id="hero-title">{SITE_CONFIG.name}</h1>
@@ -68,8 +68,16 @@ import { SITE_CONFIG } from '../../config/site';
 		border-radius: 50%;
 	}
 	:global(.home-identity__avatar-shell:focus-visible) {
-		outline: 2px solid var(--color-focus);
+		outline: 1px solid rgb(var(--color-accent-rgb) / 0.55);
 		outline-offset: 8px;
+	}
+
+	:global(.home-identity__avatar-shell:hover .home-identity__avatar) {
+		border-color: rgb(var(--color-accent-rgb) / 0.28);
+	}
+
+	:global(.home-identity__avatar-shell:hover::before) {
+		opacity: 0.42;
 	}
 
 	:global(.home-identity__avatar-shell::before) {

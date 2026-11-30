@@ -22,7 +22,7 @@ const title = booklist || category ? `${label} · ${copy.meta.title}` : copy.met
 	<main class="ebook-page ebook-shelf" data-ebook-shelf data-category={category || ''} data-booklist={booklist || ''} data-page={page}>
 		<h1 class="ebook-sr-only">{copy.hero.title}</h1>
 		<div class="ebook-tools">
-			<form class="ebook-search" role="search" aria-label="搜索藏书" data-shelf-search hidden>
+			<form class="ebook-search" role="search" aria-label="搜索藏书" data-shelf-search>
 				<input type="search" name="q" aria-label="搜索书名或作者" placeholder="搜索书名、作者" autocomplete="off" />
 				<details class="ebook-format-picker" data-format-picker>
 					<summary aria-label="筛选文件格式"><span data-format-label>全部格式</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2" /></svg></summary>
@@ -30,7 +30,7 @@ const title = booklist || category ? `${label} · ${copy.meta.title}` : copy.met
 				</details>
 				<button type="button" data-search-clear hidden>清除</button>
 			</form>
-			<noscript><p class="ebook-noscript">搜索与格式筛选需要 JavaScript；分类和页码可直接使用。</p></noscript>
+			<noscript><style is:global>.ebook-search{display:none!important}</style><p class="ebook-noscript">搜索与格式筛选需要 JavaScript；分类和页码可直接使用。</p></noscript>
 		{categories.length > 0 && <details class="ebook-classification">
 			<summary>分类 <span>{label}</span></summary>
 			<nav aria-label="中图分类">
@@ -51,7 +51,7 @@ const title = booklist || category ? `${label} · ${copy.meta.title}` : copy.met
 			})}</nav>
 		</section>}
 		<p class="ebook-sr-only" role="status" aria-live="polite" data-search-status></p>
-		<ul class="ebook-grid" aria-label="藏书" data-shelf-grid>{items.map(book => <li><EbookCard book={book} /></li>)}</ul>
+		<ul class="ebook-grid" aria-label="藏书" data-shelf-grid>{items.map((book, index) => <li><EbookCard book={book} priority={index === 0 ? 'high' : index < 8 ? 'eager' : undefined} /></li>)}</ul>
 		<p class="ebook-empty" data-shelf-empty hidden={books.length > 0}>{books.length ? '没有找到匹配的藏书。' : booklists.length ? '请从上方书单进入浏览。' : copy.empty}</p>
 		<EbookPagination page={visiblePage} pageCount={pageCount} total={total} category={category} booklist={booklist} />
 	</main>

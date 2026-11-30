@@ -5,7 +5,7 @@
 	overflow: hidden;
 	pointer-events: none;
 	opacity: 0;
-	animation: starfield-reveal 2.2s ease-out forwards;
+	animation: starfield-reveal 0.65s ease-out forwards;
 	background:
 		radial-gradient(circle at 18% 18%, rgb(var(--color-accent-rgb) / 0.04), transparent 28rem),
 		radial-gradient(circle at 82% 28%, rgba(214, 167, 200, 0.026), transparent 24rem),
@@ -46,13 +46,15 @@
 @keyframes starfield-reveal {
 	from {
 		opacity: 0;
-		filter: saturate(0.82);
 	}
 
 	to {
 		opacity: 1;
-		filter: saturate(1);
 	}
+}
+
+.has-modal-open .starfield::before {
+	animation-play-state: paused;
 }
 
 @keyframes starfield-breathe {

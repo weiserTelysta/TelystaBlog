@@ -1,3 +1,4 @@
+import 'photoswipe/style.css';
 import PhotoSwipe from 'photoswipe';
 import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
 import { unlockPageScroll, lockPageScroll } from '../../lib/scrollRuntime';

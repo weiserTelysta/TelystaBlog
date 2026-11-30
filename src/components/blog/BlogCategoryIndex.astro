@@ -28,7 +28,7 @@ const visuals = await Promise.all(BLOG_CATEGORY_VISUALS.map(async (visual): Prom
 
 <section class="blog-category-index" aria-label={categoryIndex.ariaLabel}>
 	<CategoryAccordion
-		client:load
+		client:idle
 		visuals={visuals}
 		selectedCategoryId={selectedCategoryId}
 		postCounts={postCounts}

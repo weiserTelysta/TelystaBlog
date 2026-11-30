@@ -74,6 +74,7 @@
 	max-width: 100%;
 	aspect-ratio: var(--resource-card-ratio);
 	overflow: hidden;
+	background: rgb(var(--color-accent-rgb) / 0.028);
 	color: inherit;
 	cursor: zoom-in;
 	transition: opacity var(--motion-fast) ease;

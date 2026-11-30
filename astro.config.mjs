@@ -26,6 +26,10 @@ export default defineConfig({
   site: 'https://telysta.com',
   redirects,
   compressHTML: true,
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
   devToolbar: {
     enabled: false,
   },

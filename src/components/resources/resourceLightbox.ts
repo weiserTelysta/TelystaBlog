@@ -1,3 +1,5 @@
+import 'photoswipe/style.css';
+import './ResourceLightbox.scss';
 import { createReactionControl } from '../../lib/reactionsClient';
 import PhotoSwipe from 'photoswipe';
 import { RESOURCE_PAGE_CONFIG } from '../../config/pages/resources';
