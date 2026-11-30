@@ -27,6 +27,7 @@ async function openImage(image: HTMLImageElement, trigger: HTMLAnchorElement) {
 		const [{ openArticleImage }, loaded] = await Promise.all([
 			import('../components/article/articleImageViewer'),
 			waitForImage(image, request.signal),
+			import('photoswipe/style.css'),
 		]);
 		if (request.signal.aborted || !trigger.isConnected) return;
 		if (!loaded) {

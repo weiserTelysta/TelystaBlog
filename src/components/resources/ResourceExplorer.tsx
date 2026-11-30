@@ -51,7 +51,11 @@ export default function ResourceExplorer({ resources }: ResourceExplorerProps) {
 		openingRef.current = true;
 		trigger.setAttribute('aria-busy', 'true');
 		try {
-			const { openResourceLightbox } = await import('./resourceLightbox');
+			const [{ openResourceLightbox }] = await Promise.all([
+				import('./resourceLightbox'),
+				import('photoswipe/style.css'),
+				import('./ResourceLightbox.scss'),
+			]);
 			if (!mountedRef.current) return;
 			viewerRef.current = openResourceLightbox(resource, trigger, () => {
 				viewerRef.current = null;

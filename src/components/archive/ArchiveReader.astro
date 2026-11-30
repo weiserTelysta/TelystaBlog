@@ -72,21 +72,25 @@ const sources = volume ? [
 								))}
 							</ul>
 							{edition && edition.comments.length > 0 && (
-								<details class="archive-source-notes">
-									<summary>原件批注（{edition.comments.length}）</summary>
-									{edition.comments.map(note => <section id={`note-${note.id}`}>
-										<h2>批注 {note.id}{note.author && ` · ${note.author}`}</h2>
-										{note.locations.reference?.[0] && <a href={`#${note.locations.reference[0].block}`}>返回原文</a>}
-										{note.repliesTo && noteIds.has(note.repliesTo) && <a href={`#note-${note.repliesTo}`}>查看上条批注</a>}
-										{note.blocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
-									</section>)}
-								</details>
+								<section class="archive-source-notes">
+									<button type="button" class="archive-source-notes__toggle" aria-expanded="false" data-archive-notes-toggle>原件批注（{edition.comments.length}）</button>
+									<div class="archive-source-notes__body" hidden>
+										{edition.comments.map(note => <section id={`note-${note.id}`}>
+											<h2>批注 {note.id}{note.author && ` · ${note.author}`}</h2>
+											{note.locations.reference?.[0] && <a href={`#${note.locations.reference[0].block}`}>返回原文</a>}
+											{note.repliesTo && noteIds.has(note.repliesTo) && <a href={`#note-${note.repliesTo}`}>查看上条批注</a>}
+											{note.blocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
+										</section>)}
+									</div>
+								</section>
 							)}
 							{editorNotes.length > 0 && (
-								<details class="archive-source-notes">
-									<summary>文内编者注（{editorNotes.length}）</summary>
-									<ul>{editorNotes.map(note => <li><a href={`#${note.id}`}>{note.chapter} · {note.id}</a></li>)}</ul>
-								</details>
+								<section class="archive-source-notes">
+									<button type="button" class="archive-source-notes__toggle" aria-expanded="false" data-archive-notes-toggle>文内编者注（{editorNotes.length}）</button>
+									<div class="archive-source-notes__body" hidden>
+										<ul>{editorNotes.map(note => <li><a href={`#${note.id}`}>{note.chapter} · {note.id}</a></li>)}</ul>
+									</div>
+								</section>
 							)}
 						</div>
 					</details>
@@ -172,6 +176,14 @@ const sources = volume ? [
 			}
 		});
 		drawer.addEventListener('click', event => {
+			const toggle = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-archive-notes-toggle]');
+			if (toggle) {
+				const expanded = toggle.getAttribute('aria-expanded') === 'true';
+				toggle.setAttribute('aria-expanded', String(!expanded));
+				const body = toggle.nextElementSibling as HTMLElement | null;
+				if (body) body.hidden = expanded;
+				return;
+			}
 			const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
 			if (link && matchMedia('(max-width: 1180px)').matches) closeDrawer();
 		});

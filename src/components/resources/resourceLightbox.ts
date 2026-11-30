@@ -1,5 +1,3 @@
-import 'photoswipe/style.css';
-import './ResourceLightbox.scss';
 import { createReactionControl } from '../../lib/reactionsClient';
 import PhotoSwipe from 'photoswipe';
 import { RESOURCE_PAGE_CONFIG } from '../../config/pages/resources';
@@ -54,7 +52,7 @@ export function openResourceLightbox(resource: ResourceListItem, trigger: HTMLAn
   loop: false, preload: [1, 1], counter: false, zoom: false,
   close: false, arrowPrev: false, arrowNext: false,
   // Our scoped capture handler also accepts keys during the opening animation.
-  arrowKeys: false, escKey: false, returnFocus: false,
+  arrowKeys: false, escKey: false, trapFocus: false, returnFocus: false,
   errorMsg: copy.error,
   imageClickAction: 'zoom', bgClickAction: () => closeViewer(),
   tapAction: () => showInfo(), doubleTapAction: 'zoom',
@@ -223,6 +221,11 @@ export function openResourceLightbox(resource: ResourceListItem, trigger: HTMLAn
   }, { signal: abort.signal });
   root.addEventListener('pointerleave', () => { if (fine.matches) hideInfo(); }, { signal: abort.signal });
   root.addEventListener('focusin', () => { keyboardMode = true; showInfo(); }, { signal: abort.signal });
+  document.addEventListener('focusin', event => {
+   if (picker?.isOpen) return;
+   const target = event.target as Node | null;
+   if (target && target !== root && !root.contains(target)) root.focus({ preventScroll: true });
+  }, { signal: abort.signal });
  });
  viewer.on('destroy', () => {
   abort.abort();

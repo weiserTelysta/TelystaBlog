@@ -43,6 +43,9 @@ export async function safePath(
 			const info = await fs.lstat(current);
 			if (info.isSymbolicLink())
 				throw new AdminError('不支持符号链接或目录联接');
+			const siblings = await fs.readdir(path.dirname(current));
+			if (!siblings.includes(parts[i]))
+				throw new AdminError('路径大小写不一致');
 			const actual = await fs.realpath(current);
 			if (actual !== current && process.platform !== 'win32')
 				throw new AdminError('路径解析不一致');
@@ -50,9 +53,6 @@ export async function safePath(
 				!actual.toLowerCase().startsWith(resolvedRoot.toLowerCase() + path.sep)
 			)
 				throw new AdminError('路径超出仓库');
-			const siblings = await fs.readdir(path.dirname(current));
-			if (!siblings.includes(parts[i]))
-				throw new AdminError('路径大小写不一致');
 		} catch (error) {
 			if (
 				allowMissing &&

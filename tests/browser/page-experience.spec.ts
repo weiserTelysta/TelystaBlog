@@ -32,7 +32,7 @@ for (const width of [390, 1440]) {
 			if (path === '/ebooks/' || path === '/gallery/') {
 				await expect(heading).toHaveCSS('width', '1px');
 			} else {
-				const expectedFontSize = path === '/series/' ? 18 : width === 1440 ? 40 : 30.4;
+				const expectedFontSize = path === '/series/' ? 18 : path === article ? (width === 1440 ? 44.8 : 32) : width === 1440 ? 40 : 30.4;
 				await expect(heading).toHaveCSS('font-size', `${expectedFontSize}px`);
 				const lineHeight = await heading.evaluate(el => parseFloat(getComputedStyle(el).lineHeight));
 				expect(lineHeight, path).toBeCloseTo(expectedFontSize * (path === '/series/' ? 1.4 : 1.2), 1);

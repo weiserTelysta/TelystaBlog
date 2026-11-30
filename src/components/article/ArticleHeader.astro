@@ -139,6 +139,13 @@ const { header } = ARTICLE_PAGE_CONFIG;
 		padding-inline-start: 0;
 	}
 
+	@media (min-width: 601px) {
+		.article-header__actions :global(.telysta-reaction__status) {
+			inset-inline-start: auto;
+			inset-inline-end: 0;
+		}
+	}
+
 	@media (max-width: 760px) {
 		.article-header__cover {
 			aspect-ratio: 16 / 8;
