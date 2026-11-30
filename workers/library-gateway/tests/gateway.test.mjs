@@ -1,13 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 const books=JSON.parse(await readFile(new URL('./catalog.fixture.json',import.meta.url),'utf8'));
 const publicBook=books.find(book=>book.access==='public'),privateBook=books.find(book=>book.access==='protected');
 const origin='https://telysta.com',base='https://library.test';
+const quotaSecret='test-only-secret-not-a-production-key';
+const GIB=1024**3;
 async function fixture(t){
- const mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'library-test',modules:true,scriptPath:fileURLToPath(new URL('../.tmp/test-build/index.js',import.meta.url)),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{CATALOG_KEY:'fixture-v1',ALLOWED_ORIGINS:origin,ANONYMOUS_QUOTA_SECRET:'test-only-secret-not-a-production-key'},serviceBindings:{AUTH_SERVICE:{name:'account-test',entrypoint:'AuthService'}}},{name:'account-test',modules:true,compatibilityDate:'2026-11-14',script:`import {WorkerEntrypoint} from 'cloudflare:workers'; export class AuthService extends WorkerEntrypoint { async session(cookie){ if(cookie.includes('unavailable')) throw new Error('Unavailable'); return {user:/__Secure-telysta-session=(viewer|member)(;|$)/.test(cookie)?{id:'fixture'}:null,restricted:cookie.includes('__Secure-telysta-session=member')}; } } export default {fetch(){return new Response('fixture')}};`}]}));
+ const mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'library-test',modules:true,scriptPath:fileURLToPath(new URL('../.tmp/test-build/index.js',import.meta.url)),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{CATALOG_KEY:'fixture-v1',ALLOWED_ORIGINS:origin,ANONYMOUS_QUOTA_SECRET:quotaSecret},serviceBindings:{AUTH_SERVICE:{name:'account-test',entrypoint:'AuthService'}}},{name:'account-test',modules:true,compatibilityDate:'2026-11-14',script:`import {WorkerEntrypoint} from 'cloudflare:workers'; export class AuthService extends WorkerEntrypoint { async session(cookie){ if(cookie.includes('unavailable')) throw new Error('Unavailable'); return {user:/__Secure-telysta-session=(viewer|member)(;|$)/.test(cookie)?{id:'fixture'}:null,restricted:cookie.includes('__Secure-telysta-session=member')}; } } export default {fetch(){return new Response('fixture')}};`}]}));
  t.after(()=>mf.dispose());const bucket=await mf.getR2Bucket('LIBRARY_BUCKET','library-test'),content=new TextEncoder().encode('0123456789abcdefghijklmnopqrstuvwxyz');
  for(const book of books){for(const file of book.files)await bucket.put(decodeURIComponent(new URL(file.href).pathname.slice(1)),content,{httpMetadata:{contentType:'application/pdf'}});if(book.cover)await bucket.put(decodeURIComponent(new URL(book.cover).pathname.slice(1)),content,{httpMetadata:{contentType:'image/webp'}});}
  return{mf,content};
@@ -70,7 +73,50 @@ test('HEAD、304、416、封面和不存在对象不消耗下载额度',async t=
 test('每日额度由同一个Durable Object持久计数，另一天独立',async t=>{
  const{mf}=await fixture(t),ns=await mf.getDurableObjectNamespace('ANONYMOUS_DOWNLOADS','library-test'),until=Date.now()+60000;
  const stub=ns.getByName('isolated-quota');
- for(let i=0;i<10;i++)assert.equal((await stub.acquire('books/test/'+i,until)).allowed,true);
- assert.equal((await ns.getByName('isolated-quota').acquire('books/test/eleven',until)).allowed,false);
- assert.equal((await ns.getByName('next-day-quota').acquire('books/test/eleven',until)).remaining,9);
+ for(let i=0;i<10;i++)assert.equal((await stub.acquire('books/test/'+i,until,1,false)).allowed,true);
+ assert.equal((await ns.getByName('isolated-quota').acquire('books/test/eleven',until,1,false)).allowed,false);
+ assert.equal((await ns.getByName('next-day-quota').acquire('books/test/eleven',until,1,false)).remaining,9);
+});
+
+test('同一文件的重复下载和 Range 计入字节额度，账号与匿名分开',async t=>{
+ const {mf}=await fixture(t);
+ const path=new URL(publicBook.files[0].href).pathname;
+ const key=decodeURIComponent(path.slice(1));
+ const ip='192.0.2.55';
+ const day=Math.floor((Date.now()+8*3600000)/86400000);
+ const resetAt=(day+1)*86400000-8*3600000;
+ const ns=await mf.getDurableObjectNamespace('ANONYMOUS_DOWNLOADS','library-test');
+ const quota=(identity)=>ns.getByName(createHmac('sha256',quotaSecret).update(identity).digest('hex'));
+ await quota(day+':'+ip).acquire(key,resetAt,GIB-5,false);
+ const request=(query,headers={})=>mf.dispatchFetch(base+path+query,{headers:{'CF-Connecting-IP':ip,...headers}});
+ const ranges=await Promise.all([request('',{Range:'bytes=0-4'}),request('?download=1',{Range:'bytes=0-4'})]);
+ assert.deepEqual(ranges.map(r=>r.status).sort(),[206,429]);
+ const partial=ranges.find(r=>r.status===206), blocked=ranges.find(r=>r.status===429);
+ assert.equal(await partial.text(),'01234');
+ assert.equal(blocked.headers.get('Content-Range'),null);
+ assert.equal(blocked.headers.get('Content-Disposition'),null);
+ assert(Number(blocked.headers.get('Retry-After'))>0);
+ assert.equal((await blocked.json()).code,'library_transfer_limit');
+ assert.equal((await request('')).status,429);
+
+ const cookie={Cookie:'__Secure-telysta-session=viewer'};
+ assert.equal((await request('',cookie)).status,200);
+ await quota(day+':account:fixture').acquire(key,resetAt,4*GIB-36,true);
+ const accountBlocked=await request('',{...cookie,'CF-Connecting-IP':'192.0.2.56'});
+ assert.equal(accountBlocked.status,429);
+ assert.equal((await accountBlocked.json()).code,'library_transfer_limit');
+});
+
+test('文件域公开抓取规则，探针路径只返回不可索引的 404',async t=>{
+ const {mf}=await fixture(t);
+ const rules=await mf.dispatchFetch(base+'/robots.txt');
+ assert.equal(rules.status,200);
+ assert.match(await rules.text(),/Disallow: \/books\//);
+ const probe=await mf.dispatchFetch(base+'/api/catalog-export');
+ assert.equal(probe.status,404);
+ assert.equal(probe.headers.get('X-Robots-Tag'),'noindex');
+ assert.equal(await probe.text(),'Not found');
+ const catalog=await mf.dispatchFetch(base+'/api/catalog');
+ assert.equal(catalog.status,200);
+ assert.equal((await catalog.json()).length,1);
 });
