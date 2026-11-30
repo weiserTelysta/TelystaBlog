@@ -14,13 +14,18 @@ for (const { path, width } of [
   await page.route('**/console/api/comments?**', route => status === 401
    ? route.fulfill({ status, json: { error: '请先登录。' } })
    : route.fulfill({ status, body: 'Unavailable' }));
-  await page.goto(`${path}#discussion`);
+  await page.goto(path);
   const discussion = page.locator('#discussion');
-  const login = discussion.getByRole('link', { name: '登录后参与讨论' });
+  const jump = page.getByRole('link', { name: '查看讨论' });
+  await jump.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#discussion$/);
+  await expect(discussion.getByRole('heading', { name: '讨论' })).toBeInViewport();
+  const login = discussion.getByRole('link', { name: '登录参与' });
   expect(new URL(await login.getAttribute('href') ?? '', 'https://telysta.com').searchParams.get('returnTo')).toBe(`${path}#discussion`);
-  await expect(discussion.getByRole('status')).toBeEmpty();
-  await expect(login.locator('[data-petal]')).toHaveCount(4);
-  await expect(login.locator('[data-comments-login-label]')).toHaveCSS('text-decoration-line', 'none');
+  await expect(discussion.locator('[data-comments-status]')).toBeEmpty();
+  await expect(discussion.getByRole('heading').locator('.discussion-icon__petal')).toHaveCount(1);
+  await expect(login).toHaveCSS('text-decoration-line', 'none');
   await expect(discussion.locator('form')).toBeHidden();
   await discussion.getByRole('button', { name: '刷新' }).focus();
   await page.keyboard.press('Tab');
@@ -31,7 +36,7 @@ for (const { path, width } of [
 
   status = 503;
   await discussion.getByRole('button', { name: '刷新' }).click();
-  await expect(discussion.getByRole('status')).toContainText('讨论暂时无法加载');
+  await expect(discussion.locator('[data-comments-status]')).toContainText('讨论暂时无法加载');
   await expect(login).toBeVisible();
  });
 }
@@ -42,7 +47,7 @@ test('关闭脚本时，文章的登录回跳链接仍在页面上', async ({ br
   const page = await context.newPage();
   await page.goto(`/blog/${post}/#discussion`);
   const discussion = page.locator('#discussion');
-  const login = discussion.getByRole('link', { name: '登录后参与讨论' });
+  const login = discussion.getByRole('link', { name: '登录参与' });
   await expect(login).toBeVisible();
   expect(new URL(await login.getAttribute('href') ?? '', 'https://telysta.com').searchParams.get('returnTo')).toBe(`/blog/${post}/#discussion`);
   await expect(discussion.getByRole('button', { name: '刷新' })).toHaveCount(0);
@@ -51,25 +56,70 @@ test('关闭脚本时，文章的登录回跳链接仍在页面上', async ({ br
  }
 });
 
+test('匿名读者加载较早的主评论后，回复会归入原讨论', async ({ page }) => {
+ const parent = { id: 'parent', authorName: '读者甲', body: '这是一条主评论', parentId: null, parentAuthorName: null, createdAt: 1780000000, updatedAt: 1780000000, canEdit: false, canDelete: false };
+ const reply = { ...parent, id: 'reply', authorName: '读者乙', body: '这是同一条讨论的回复', parentId: parent.id, parentAuthorName: parent.authorName, createdAt: 1780000001 };
+ await page.route('**/console/api/comments?**', route => {
+  const older = new URL(route.request().url()).searchParams.has('before');
+  return route.fulfill({ json: { records: [older ? parent : reply], nextCursor: older ? null : 'older', viewer: null } });
+ });
+ await page.goto(`/blog/${post}/#discussion`);
+ const discussion = page.locator('#discussion');
+ await expect(discussion.getByText(reply.body)).toBeVisible();
+ await expect(discussion.getByText('回复 读者甲')).toBeVisible();
+ await expect(discussion.getByRole('textbox')).toBeHidden();
+ await discussion.getByRole('button', { name: '更早的评论' }).click();
+ const thread = discussion.locator('.cloud-comment-thread').filter({ hasText: parent.body });
+ await expect(thread.locator('.cloud-comment-thread__replies')).toContainText(reply.body);
+ await expect(discussion.getByText(reply.body)).toHaveCount(1);
+});
+
+test('未获授权时，受限书页不显示讨论入口或内容', async ({ page }) => {
+ await page.route('**/console/api/comments?**', route => route.fulfill({ status: 404, json: { error: '此讨论暂时不可访问。' } }));
+ await page.goto('/ebooks/WEISER2c9bb8942cfd/#discussion');
+ await expect(page.locator('#discussion')).toBeAttached();
+ await expect(page.locator('#discussion')).toBeHidden();
+ await expect(page.getByRole('link', { name: '查看讨论' })).toHaveCount(0);
+});
+
 for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦点、文本安全及双语管理：'+width,async({page,context},info)=>{
  test.setTimeout(60000);const fixture=await createPlatformFixture();const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  try{
   await fixture.attach(context);await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});
   await fixture.db.prepare("INSERT INTO documents(id,kind,title,source,state,access,updated_at,imported_at) VALUES(?1,'ebook','Fixture book','{}','published','public',0,0)").bind('ebook_'+book).run();
   await page.goto('https://telysta.com/ebooks/'+book+'/');const discussion=page.locator('[data-cloud-comments]');
-  await expect(discussion.getByRole('link',{name:'登录后参与讨论'})).toBeVisible();await expect(discussion.locator('form')).toBeHidden();
-  const loginHref=await discussion.getByRole('link',{name:'登录后参与讨论'}).getAttribute('href');expect(loginHref).toContain('returnTo=');
+  await expect(discussion.getByRole('link',{name:'登录参与'})).toBeVisible();await expect(discussion.locator('form')).toBeHidden();
+  const loginHref=await discussion.getByRole('link',{name:'登录参与'}).getAttribute('href');expect(loginHref).toContain('returnTo=');
   await fixture.login(page,'discussion@example.com');await expect(page.locator('#account')).toBeVisible();
-  await page.goto('https://telysta.com/ebooks/'+book+'/#discussion');await expect(discussion.locator('form')).toBeVisible();await expect(discussion.getByRole('link',{name:'登录后参与讨论'})).toBeHidden();
-  const text=discussion.getByRole('textbox',{name:'评论内容',exact:true});await text.fill('<img src=x onerror=alert(1)> 阅读中的一个问题');await discussion.getByRole('button',{name:'发表评论',exact:true}).click();await expect(discussion.locator('article')).toHaveCount(1);
+  await page.goto('https://telysta.com/ebooks/'+book+'/#discussion');await expect(discussion.locator('form')).toBeVisible();await expect(discussion.getByRole('link',{name:'登录参与'})).toBeHidden();
+  const text=discussion.getByRole('textbox',{name:'写评论',exact:true});await text.fill('<img src=x onerror=alert(1)> 阅读中的一个问题');await discussion.getByRole('button',{name:'发表评论',exact:true}).click();await expect(discussion.locator('article')).toHaveCount(1);
   expect(await discussion.locator('article img').count()).toBe(0);
-  await discussion.getByRole('button',{name:'回复',exact:true}).click();await discussion.getByRole('button',{name:'取消回复',exact:true}).click();await expect(discussion.getByRole('button',{name:'回复',exact:true})).toBeFocused();
-  await discussion.getByRole('button',{name:'编辑',exact:true}).click();await discussion.getByRole('button',{name:'取消',exact:true}).click();await expect(discussion.getByRole('button',{name:'编辑',exact:true})).toBeFocused();
-  await discussion.getByRole('button',{name:'删除',exact:true}).click();await discussion.getByRole('button',{name:'取消',exact:true}).click();await expect(discussion.getByRole('button',{name:'删除',exact:true})).toBeFocused();
-  await page.screenshot({path:info.outputPath('discussion-'+width+'.png')});
+  const replyButton = discussion.getByRole('button',{name:'回复',exact:true});
+  const replies = discussion.locator('.cloud-comment-thread__replies');
+  await text.fill('另一个还没写完的问题');
+  await replyButton.click();
+  const replyInput = replies.getByRole('textbox', { name: /^回复 / });
+  await expect(replyInput).toBeFocused();
+  await expect(replyInput).toHaveValue('');
+  await replyInput.fill('我也读到了这里。');
+  await discussion.getByRole('button',{name:'取消回复',exact:true}).click();
+  await expect(replyButton).toBeFocused();
+  await expect(text).toHaveValue('另一个还没写完的问题');
+  await replyButton.click();
+  await expect(replyInput).toHaveValue('我也读到了这里。');
+  await replies.getByRole('button',{name:'发表评论',exact:true}).click();
+  await expect(replies.locator('article')).toContainText('我也读到了这里。');
+  await expect(text).toHaveValue('另一个还没写完的问题');
+  const mainComment = discussion.locator('article').filter({ hasText: '阅读中的一个问题' });
+  await mainComment.getByRole('button',{name:'编辑',exact:true}).click();await mainComment.getByRole('button',{name:'取消',exact:true}).click();await expect(mainComment.getByRole('button',{name:'编辑',exact:true})).toBeFocused();
+  await mainComment.getByRole('button',{name:'删除',exact:true}).click();await mainComment.getByRole('button',{name:'取消',exact:true}).click();await expect(mainComment.getByRole('button',{name:'删除',exact:true})).toBeFocused();
+  await discussion.screenshot({path:info.outputPath('discussion-'+width+'.png')});
   await context.clearCookies();
   await page.reload();
-  await discussion.getByRole('link',{name:'登录后参与讨论'}).click();
+  await expect(replies.locator('article')).toContainText('我也读到了这里。');
+  await expect(discussion.getByRole('textbox')).toBeHidden();
+  await discussion.screenshot({path:info.outputPath('anonymous-thread-'+width+'.png')});
+  await discussion.getByRole('link',{name:'登录参与'}).click();
   await expect(page).toHaveURL('https://telysta.com'+loginHref);
   await fixture.login(page,'discussion@example.com');
   await expect(page).toHaveURL('https://telysta.com/ebooks/'+book+'/#discussion');
@@ -80,8 +130,8 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   if(width<860)await page.getByRole('button',{name:'打开导航',exact:true}).click();
   await expect(page.getByRole('link',{name:'评论管理',exact:true})).toBeVisible();
   if(width<860)await page.getByRole('button',{name:'关闭导航',exact:true}).click();
-  await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Hide',exact:true})).toBeVisible();
+  await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Hide',exact:true}).first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath('moderation-'+width+'.png')});
-  await page.getByRole('button',{name:'Hide',exact:true}).click();await expect(page.getByRole('button',{name:'Restore',exact:true})).toBeVisible();expect(errors).toEqual([]);
+  await page.getByRole('button',{name:'Hide',exact:true}).first().click();await expect(page.getByRole('button',{name:'Restore',exact:true})).toBeVisible();expect(errors).toEqual([]);
  }finally{await fixture.mf.dispose();}
 });

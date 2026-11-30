@@ -64,7 +64,7 @@
 .ebook-detail h2 { margin-top: 28px; font-size: var(--type-body-size); font-weight: 550; }
 .ebook-detail .ebook-formats a { font-size: var(--type-control-size); }
 .ebook-body:not(:empty) { max-width: 760px; margin-top: 60px; }
-.ebook-reading-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 20px 0; font-size: var(--type-control-size); color: var(--color-accent); }
+.ebook-reading-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 20px 0; font-size: var(--type-control-size); color: var(--color-accent); }
 .library-inline-button, .ebook-reading-links button { border: 0; padding: 6px 0; background: transparent; color: var(--color-accent); font: inherit; font-size: var(--type-control-size); cursor: pointer; text-align: left; }
 .library-inline-button:focus-visible, .ebook-reading-links button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
 [data-library-book] [hidden] { display: none; }

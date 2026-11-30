@@ -1,0 +1,22 @@
+---
+import DiscussionIcon from './DiscussionIcon.astro';
+---
+
+<a class="discussion-link" href="#discussion" aria-label="查看讨论" title="查看讨论">
+	<DiscussionIcon />
+</a>
+
+<style>
+	.discussion-link {
+		display: inline-grid;
+		place-items: center;
+		min-inline-size: 44px;
+		min-block-size: 44px;
+		color: var(--color-accent);
+		border-radius: var(--radius-control);
+	}
+
+	.discussion-link :global(.discussion-icon) { width: 21px; height: 21px; }
+	.discussion-link:is(:hover, :focus-visible) { color: var(--color-text-strong); background: rgb(var(--color-accent-rgb) / .08); }
+	.discussion-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+</style>

@@ -1,35 +1,49 @@
 ---
 import '../styles/comments.scss';
-import FlowerOrnament from './site/FlowerOrnament.astro';
+import DiscussionIcon from './DiscussionIcon.astro';
 import { ebookHref } from '../lib/ebooks/ebookSchema';
 import { postHref } from '../lib/postLinks.mjs';
+
 type Props = { kind: 'post' | 'ebook'; id: string; restricted?: boolean };
 const { kind, id, restricted = false } = Astro.props;
 const threadPath = kind === 'post' ? postHref(id) : ebookHref(id);
 const loginHref = `/console/?${new URLSearchParams({ returnTo: `${threadPath}#discussion` })}`;
+const inputId = `comment-${kind}-${id}`;
 ---
-<section id="discussion" class="cloud-comments" data-cloud-comments data-thread-kind={kind} data-thread-id={id} data-restricted={restricted ? 'true' : undefined} aria-labelledby={`discussion-${id}`} hidden={restricted}>
- <div class="cloud-comments__head">
-  <h2 id={`discussion-${id}`} data-comments-heading tabindex="-1">讨论</h2>
-  <button type="button" data-comments-refresh hidden>刷新</button>
- </div>
- <p class="cloud-comments__status" role="status" aria-live="polite" data-comments-status></p>
- <div class="cloud-comments__list" data-comments-list></div>
- <button class="cloud-comments__more" type="button" data-comments-more hidden>更早的讨论</button>
- <div class="cloud-comments__sign-in" data-comments-sign-in>
-  <a class="cloud-comments__login text-link" href={loginHref} data-comments-login>
-   <FlowerOrnament tone={kind === 'post' ? 'lilac' : 'rose'}><span data-comments-login-label>登录后参与讨论</span></FlowerOrnament>
-  </a>
- </div>
- <form class="cloud-comments__composer" data-comments-form hidden>
-  <div class="cloud-comments__compose-head"><label data-comments-label>写下你的想法</label><span data-comments-reply></span></div>
-  <textarea data-comments-input maxlength="4000" rows="4" required aria-label="评论内容" placeholder="分享阅读感受或提出问题…"></textarea>
-  <div class="cloud-comments__actions"><span data-comments-identity></span><span data-comments-count>0 / 4000</span><button type="button" data-comments-cancel hidden>取消回复</button><button type="submit" data-comments-submit>发表评论</button></div>
- </form>
- <noscript>启用 JavaScript 后可以读取此处的讨论。</noscript>
+<section id="discussion" class="cloud-comments" data-cloud-comments data-thread-kind={kind} data-thread-id={id} data-restricted={restricted ? 'true' : undefined} aria-labelledby={`discussion-${id}`} tabindex="-1" hidden={restricted}>
+	<header class="cloud-comments__head">
+		<h2 id={`discussion-${id}`}><DiscussionIcon /><span data-comments-heading>讨论</span></h2>
+		<button class="cloud-comments__refresh" type="button" data-comments-refresh aria-label="刷新" title="刷新" hidden>
+			<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
+				<path d="M15.8 8a6.25 6.25 0 1 0 .15 4.2M16 4.5V8h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+			</svg>
+		</button>
+	</header>
+	<div data-comments-list></div>
+	<button class="cloud-comments__more" type="button" data-comments-more hidden>更早的评论</button>
+	<div class="cloud-comments__foot">
+		<p class="cloud-comments__status" role="status" data-comments-status></p>
+		<div data-comments-sign-in>
+			<a class="cloud-comments__login" href={loginHref} rel="nofollow" data-comments-login>登录参与</a>
+		</div>
+	</div>
+	<div data-comments-composer-home>
+		<form class="cloud-comments__composer" data-comments-form hidden>
+			<label for={inputId} data-comments-label>写评论</label>
+			<textarea id={inputId} data-comments-input maxlength="4000" rows="3" required placeholder="分享阅读感受或提出问题…"></textarea>
+			<div class="cloud-comments__actions">
+				<span class="cloud-comments__identity" data-comments-identity></span>
+				<span data-comments-count hidden></span>
+				<button type="button" data-comments-cancel hidden>取消回复</button>
+				<button type="submit" data-comments-submit>发表评论</button>
+			</div>
+			<p class="cloud-comments__status" role="status" data-comments-form-status></p>
+		</form>
+	</div>
+	<noscript>启用 JavaScript 后可以读取此处的讨论。</noscript>
 </section>
-<script>
- import { initCloudComments } from '../lib/commentsClient';
- initCloudComments();
 
+<script>
+	import { initCloudComments } from '../lib/commentsClient';
+	initCloudComments();
 </script>
