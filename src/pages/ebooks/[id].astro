@@ -21,7 +21,7 @@ const book = entry.data;
 	<main class="ebook-page" data-book-lastmod={book.access === 'public' ? (book.updatedAt ?? book.publishedAt)?.toISOString() : undefined}>
 		<a class="ebook-back" href="/ebooks/">← {copy.backLabel}</a>
 		{book.access === 'protected' ? <ProtectedBookView id={book.id} /> : <div class="ebook-detail">
-			{book.cover ? <img class="ebook-detail__cover" src={book.cover} alt={`${book.title}封面`} width="240" height="360" decoding="async" /> : <div class="ebook-cover-placeholder ebook-detail__cover">{book.title}</div>}
+			{book.cover ? <img class="ebook-detail__cover" src={book.cover} alt={`${book.title}封面`} width="240" height="360" loading="eager" fetchpriority="high" decoding="async" /> : <div class="ebook-cover-placeholder ebook-detail__cover">{book.title}</div>}
 			<div>
 				<header class="ebook-header"><h1>{book.title}</h1></header>
 				<dl>
@@ -31,7 +31,7 @@ const book = entry.data;
 					{book.publicationYear && <><dt>出版年份</dt><dd>{book.publicationYear}</dd></>}
 					{book.clcCode && <><dt>分类</dt><dd>{book.clcCode} · {book.clcName}</dd></>}
 				</dl>
-				{book.authorStatus === 'partial-collection' && <p class="ebook-card__authors">合集含多位作者，此处列出已核实的署名。</p>}
+				{book.authorStatus === 'partial-collection' && <p class="ebook-detail__note">合集含多位作者，此处列出已核实的署名。</p>}
 				<div class="ebook-reading-links">
 					{book.files.map(file => { const link = readingLink(book.id, file); return <a href={link.href} target={link.target} rel={link.rel}>{link.label}</a>; })}
 					<DiscussionLink />

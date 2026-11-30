@@ -125,6 +125,8 @@ const dialogId = 'home-contact-dialog';
 }
 
 <script>
+	import { lockPageScroll, unlockPageScroll } from '../../lib/scrollRuntime';
+
 	const socialNav = document.querySelector<HTMLElement>('[data-home-social]');
 	const contactDialog = document.querySelector<HTMLDialogElement>('#home-contact-dialog');
 
@@ -139,6 +141,7 @@ const dialogId = 'home-contact-dialog';
 		const closeButton = contactDialog.querySelector<HTMLElement>('[data-home-contact-close]');
 		let activeTrigger: HTMLElement | null = null;
 		let closeTimer = 0;
+		let scrollLocked = false;
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 		const finishClose = () => {
@@ -187,8 +190,12 @@ const dialogId = 'home-contact-dialog';
 					panel.hidden = panel !== activePanel;
 				});
 				contactDialog.setAttribute('aria-labelledby', `home-contact-${contactId}-title`);
-				document.documentElement.classList.add('is-home-contact-dialog-open');
+				document.documentElement.classList.add('is-home-contact-dialog-open', 'has-modal-open');
 				document.body.classList.add('is-home-contact-dialog-open');
+				if (!scrollLocked) {
+					lockPageScroll();
+					scrollLocked = true;
+				}
 				contactDialog.showModal();
 				window.requestAnimationFrame(() => {
 					contactDialog.classList.add('is-visible');
@@ -224,8 +231,12 @@ const dialogId = 'home-contact-dialog';
 			window.clearTimeout(closeTimer);
 			closeTimer = 0;
 			contactDialog.classList.remove('is-visible', 'is-closing');
-			document.documentElement.classList.remove('is-home-contact-dialog-open');
+			document.documentElement.classList.remove('is-home-contact-dialog-open', 'has-modal-open');
 			document.body.classList.remove('is-home-contact-dialog-open');
+			if (scrollLocked) {
+				unlockPageScroll();
+				scrollLocked = false;
+			}
 			activeTrigger?.focus({ preventScroll: true });
 			activeTrigger = null;
 		});

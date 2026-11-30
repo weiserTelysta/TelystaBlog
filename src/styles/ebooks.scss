@@ -23,7 +23,7 @@
 .ebook-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 24px; margin: 0; padding: 0; list-style: none; scroll-margin-top: 28px; }
 .ebook-grid > li { min-width: 0; }
 .ebook-card { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 18px; align-items: start; min-height: 150px; }
-.ebook-card__cover { display: block; aspect-ratio: 2 / 3; }
+.ebook-card__cover { display: block; aspect-ratio: 2 / 3; background: rgb(var(--color-accent-rgb) / .028); }
 .ebook-card__cover img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top left; }
 .ebook-cover-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 114px; padding: 12px 8px; overflow: hidden; background: rgb(var(--color-accent-rgb) / .035); color: var(--color-text-muted); font-size: var(--type-display-label-size); line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
 .ebook-card__copy { min-width: 0; }
@@ -62,6 +62,7 @@
 .ebook-detail dt { color: var(--color-text-muted); }
 .ebook-detail dd { margin: 0; overflow-wrap: anywhere; }
 .ebook-detail h2 { margin-top: 28px; font-size: var(--type-body-size); font-weight: 550; }
+.ebook-detail__note { margin: 0 0 16px; color: var(--color-text-muted); font-size: var(--type-label-size); line-height: 1.65; }
 .ebook-detail .ebook-formats a { font-size: var(--type-control-size); }
 .ebook-body:not(:empty) { max-width: 760px; margin-top: 60px; }
 .ebook-reading-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 20px 0; font-size: var(--type-control-size); color: var(--color-accent); }

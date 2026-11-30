@@ -291,13 +291,16 @@ export function createClickEffects({ bounds, isSubtle, reducedMotion }: ClickEff
 				context.stroke();
 			}
 
+			const haloRadius = particle.radius * (particle.released ? 2.4 : 3.2);
+			context.beginPath();
+			context.fillStyle = `rgba(${particle.color}, ${particle.alpha * 0.18})`;
+			context.arc(particle.x, particle.y, haloRadius, 0, Math.PI * 2);
+			context.fill();
+
 			context.beginPath();
 			context.fillStyle = `rgba(${particle.color}, ${particle.alpha})`;
-			context.shadowBlur = particle.released ? 5 : 8;
-			context.shadowColor = `rgba(${particle.color}, ${particle.alpha * 0.58})`;
 			context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
 			context.fill();
-			context.shadowBlur = 0;
 		}
 
 		for (const spark of sparks) {

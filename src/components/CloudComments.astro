@@ -25,7 +25,7 @@ const inputId = `comment-${kind}-${id}`;
 		<p class="cloud-comments__status" role="status" data-comments-status></p>
 		<div data-comments-sign-in>
 			<blockquote class="cloud-comment__quote" data-comments-guest-quote hidden></blockquote>
-			<a class="cloud-comments__login" href={loginHref} rel="nofollow" data-comments-login>登录参与</a>
+			<a class="cloud-comments__login" href={loginHref} rel="nofollow" data-comments-login data-astro-prefetch="false">登录参与</a>
 		</div>
 	</div>
 	<div data-comments-composer-home>

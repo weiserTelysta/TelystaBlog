@@ -4,6 +4,7 @@ import ArticleAside from '../../components/article/ArticleAside.astro';
 import ArticleComments from '../../components/article/ArticleComments.astro';
 import CloudComments from '../../components/CloudComments.astro';
 import ArticleHeader from '../../components/article/ArticleHeader.astro';
+import ArticleMathStyles from '../../components/article/ArticleMathStyles.astro';
 import ArticleSeriesNav from '../../components/article/ArticleSeriesNav.astro';
 import Layout from '../../layouts/Layout.astro';
 import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
@@ -17,8 +18,6 @@ import { getBlogSeriesById } from '../../lib/blogSeriesUtils';
 import { SITE_CONFIG } from '../../config/site';
 import publishedAuthors from '../../../data/post-authors.json';
 import { isPublishedPostAuthor } from '../../lib/postPublicationSource';
-import 'katex/dist/katex.min.css';
-import 'photoswipe/style.css';
 import '../../components/article/ArticleImageViewer.scss';
 
 export async function getStaticPaths() {
@@ -60,6 +59,7 @@ const tocHeadings = headings.filter(
 		heading.depth <= ARTICLE_PAGE_CONFIG.toc.maxDepth,
 );
 const hasToc = tocHeadings.length >= ARTICLE_PAGE_CONFIG.toc.minHeadingCount;
+const hasMath = typeof entry.body === 'string' && /(?:\$\$[\s\S]+?\$\$|(?<!\\)\$[^$\n]+\$)/.test(entry.body);
 ---
 
 <Layout
@@ -70,6 +70,7 @@ const hasToc = tocHeadings.length >= ARTICLE_PAGE_CONFIG.toc.minHeadingCount;
 	article={{ title: articleTitle, publishedAt: post.publishedAt, updatedAt: post.updatedAt, tags: post.tags, author }}
 	starfieldVariant="subtle" readingSurface
 >
+	{hasMath && <ArticleMathStyles />}
 	<main class="article-page">
 		<article class="article-page__inner" data-telysta-post={entry.id} data-post-source={entry.data.sourceHash} data-post-revision={publication?.revision}>
 			<ArticleHeader post={post} title={articleTitle} author={author} />

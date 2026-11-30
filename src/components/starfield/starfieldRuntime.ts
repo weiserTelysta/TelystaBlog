@@ -74,8 +74,8 @@ export function startStarfield(canvas: HTMLCanvasElement, variant: StarfieldVari
 	const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 	let reducedMotion = motionQuery.matches;
 	const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-	const frameInterval = 1000 / 30;
 	const isSubtle = variant === 'subtle';
+	const frameInterval = isSubtle ? 1000 / 24 : 1000 / 30;
 	const pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
 	const bounds = { width: 0, height: 0, dpr: 1 };
 	const stars: Star[] = [];
@@ -242,13 +242,18 @@ export function startStarfield(canvas: HTMLCanvasElement, variant: StarfieldVari
 			const cycleLift = 1 + cycleGlow * (star.special ? 0.2 : star.depth > 0.84 ? 0.12 : 0.04);
 			const alpha = Math.max(0, star.alpha + twinkle + breath + blinkGlow) * brightness * cycleLift;
 
+			if (star.depth > 0.84) {
+				const haloRadius = star.radius * (2.6 + cycleGlow * (star.special ? 0.8 : 0.45) + blinkGlow * 2.4);
+				context.beginPath();
+				context.fillStyle = `rgba(${star.color}, ${alpha * 0.16})`;
+				context.arc(x, y, haloRadius, 0, Math.PI * 2);
+				context.fill();
+			}
+
 			context.beginPath();
 			context.fillStyle = `rgba(${star.color}, ${alpha})`;
-			context.shadowBlur = star.depth > 0.84 ? 4 + cycleGlow * (star.special ? 2.4 : 1.4) + blinkGlow * 8 : 0;
-			context.shadowColor = `rgba(${star.color}, ${alpha * 0.52})`;
 			context.arc(x, y, star.radius, 0, Math.PI * 2);
 			context.fill();
-			context.shadowBlur = 0;
 		}
 	};
 
@@ -413,12 +418,14 @@ export function startStarfield(canvas: HTMLCanvasElement, variant: StarfieldVari
 			const alpha = Math.max(0, reveal * (0.22 + lifeLift + shimmer));
 
 			context.beginPath();
+			context.fillStyle = `rgba(214, 167, 200, ${alpha * 0.18})`;
+			context.arc(point.x, point.y, point.radius * 2.8, 0, Math.PI * 2);
+			context.fill();
+
+			context.beginPath();
 			context.fillStyle = `rgba(214, 167, 200, ${alpha})`;
-			context.shadowBlur = 6;
-			context.shadowColor = `rgba(214, 167, 200, ${alpha * 0.42})`;
 			context.arc(point.x, point.y, point.radius, 0, Math.PI * 2);
 			context.fill();
-			context.shadowBlur = 0;
 		}
 	};
 
