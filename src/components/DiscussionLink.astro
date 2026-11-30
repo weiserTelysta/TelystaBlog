@@ -12,11 +12,11 @@ import DiscussionIcon from './DiscussionIcon.astro';
 		place-items: center;
 		min-inline-size: 44px;
 		min-block-size: 44px;
-		color: var(--color-accent);
+		color: var(--discussion-rose, var(--color-accent-soft));
 		border-radius: var(--radius-control);
 	}
 
 	.discussion-link :global(.discussion-icon) { width: 21px; height: 21px; }
-	.discussion-link:is(:hover, :focus-visible) { color: var(--color-text-strong); background: rgb(var(--color-accent-rgb) / .08); }
-	.discussion-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+	.discussion-link:is(:hover, :focus-visible) { color: var(--discussion-gold); background: color-mix(in srgb, var(--discussion-rose) 10%, transparent); }
+	.discussion-link:focus-visible { outline: 2px solid var(--discussion-gold, var(--color-focus)); outline-offset: 2px; }
 </style>
