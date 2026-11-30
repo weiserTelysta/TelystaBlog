@@ -62,6 +62,8 @@
 .archive-reader__nav li ul { padding-inline-start: 1rem; }
 .archive-reader__nav a,
 .archive-reader__aside a { display: inline-block; padding-block: .26rem; }
+.archive-reader__nav .archive-reader__volume-link { display: block; padding-block: .45rem; }
+.archive-reader__nav .archive-reader__sections { margin-block: .06rem .45rem; }
 .archive-reader :is(.archive-reader__nav, .archive-reader__aside) a[aria-current] { color: var(--color-text); font-weight: 700; }
 .archive-reader__header { margin-bottom: clamp(2.65rem, 5vw, 4.35rem); }
 .archive-reader__header h1 { margin: 0; color: var(--color-text-strong); }

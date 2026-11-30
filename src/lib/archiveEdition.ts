@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { z } from 'astro/zod';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -73,9 +75,23 @@ export async function loadArchiveEdition(volume: string, release?: EditionReleas
 	if (createHash('sha256').update(bytes).digest('hex') !== release.sha256) {
 		throw new Error(`Archive edition ${volume} differs from the pinned release.`);
 	}
+	return parseEdition(bytes, volume, release.includeSourceNotes === true);
+}
+
+export async function loadLocalArchiveEdition(archiveId: string, volume: string) {
+	const directory = process.env.TELYSTA_LOCAL_ARCHIVE_DIR;
+	if (!import.meta.env?.DEV || !directory || archiveId !== 'quintessence' || !/^(?:1|1-5|2|2-5)$/.test(volume)) {
+		return undefined;
+	}
+	const bytes = await readFile(join(directory, `volume-${volume}.json`));
+	return parseEdition(bytes, volume, true);
+}
+
+function parseEdition(bytes: Buffer, volume: string, withNotes: boolean) {
+	if (bytes.byteLength > maxEditionBytes) throw new Error(`Archive edition ${volume} exceeds its import limit.`);
 	const edition = editionSchema.parse(JSON.parse(bytes.toString('utf8')));
 	if (edition.source.volume !== volume) throw new Error(`Archive edition ${volume} declares a different volume.`);
-	if (!release.includeSourceNotes) edition.comments = [];
+	if (!withNotes) edition.comments = [];
 	const ids = new Set(edition.blocks.map(block => block.id));
 	if (ids.size !== edition.blocks.length) throw new Error(`Archive edition ${volume} contains duplicate block IDs.`);
 	return edition;

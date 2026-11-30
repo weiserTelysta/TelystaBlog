@@ -6,7 +6,10 @@ import Layout from '../../layouts/Layout.astro';
 import { archiveHref, type Archive, type ArchiveVolume } from '../../config/content/archives';
 import '../../styles/archives.scss';
 
-const { archive, volume, edition } = Astro.props as { archive: Archive; volume?: ArchiveVolume; edition?: ArchiveEdition };
+const { archive, volume, edition, localPreview = false } = Astro.props as {
+	archive: Archive; volume?: ArchiveVolume; edition?: ArchiveEdition; localPreview?: boolean;
+};
+const mediaBase = localPreview ? '/__local-archive-media/' : volume?.release?.mediaBase;
 const noteIds = new Set(edition?.comments.map(note => note.id));
 const editorNotes: Array<{ id: string; chapter: string }> = [];
 let chapter = '卷首';
@@ -22,7 +25,7 @@ const sources = volume ? [
 	...(volume.translation ? [{ title: volume.translationLabel ?? '译本', href: volume.translation }] : []),
 ] : archive.sources;
 ---
-<Layout title={`${title} · Telysta`} description={volume?.description ?? archive.description} starfieldVariant="subtle" readingSurface>
+<Layout title={`${title} · Telysta`} description={volume?.description ?? archive.description} starfieldVariant="subtle" readingSurface noIndex={localPreview}>
 	<main class:list={['archive-reader', !volume && 'archive-reader--overview']}>
 		<div class="archive-reader__columns">
 			<div class="archive-reader__rail">
@@ -31,27 +34,27 @@ const sources = volume ? [
 					{volume ? <a href={archiveHref(archive)}>{archive.title}</a> : <span aria-current="page">{archive.title}</span>}
 				</nav>
 				{archive.volumes.length > 0 && <nav class="archive-reader__nav" aria-label="卷目">
-					<details data-archive-nav open={Boolean(volume)}>
+					<details data-archive-nav open>
 						<summary>卷目</summary>
-					<ul>
-						<li><a href={archiveHref(archive)} aria-current={!volume ? 'page' : undefined}>总览</a></li>
-						{archive.volumes.map(item => (
-							<li><details open={volume?.id === item.id}>
-								<summary><a href={archiveHref(archive, item)} aria-current={volume?.id === item.id ? 'page' : undefined}>{item.title}</a></summary>
-								<ul>
-									{volume?.id === item.id && edition ? edition.blocks.map(block => block.type === 'heading' && (
-										<li class:list={[block.level > 1 && 'archive-reader__chapter']}><a href={`#${block.id}`}>{block.text}</a></li>
-									)) : item.sections.map(section => <li><a href={archiveHref(archive, item) + '#' + section.id}>{section.title}</a></li>)}
-								</ul>
-							</details></li>
-						))}
-					</ul>
+						<ul>
+							<li><a class="archive-reader__volume-link" href={archiveHref(archive)} aria-current={!volume ? 'page' : undefined}>总览</a></li>
+							{archive.volumes.map(item => (
+								<li>
+									<a class="archive-reader__volume-link" href={archiveHref(archive, item)} aria-current={volume?.id === item.id ? 'page' : undefined}>{item.title}</a>
+									{volume?.id === item.id && <ul class="archive-reader__sections">
+										{edition ? edition.blocks.map(block => block.type === 'heading' && (
+											<li class:list={[block.level > 1 && 'archive-reader__chapter']}><a href={`#${block.id}`}>{block.text}</a></li>
+										)) : item.sections.map(section => <li><a href={`#${section.id}`}>{section.title}</a></li>)}
+									</ul>}
+								</li>
+							))}
+						</ul>
 					</details>
 				</nav>}
 			</div>
 			<article class:list={['archive-reader__main', volume && 'archive-reader__main--volume']}>
 				<header class="archive-reader__header">
-					{volume && <p class="archive-reader__kicker">{archive.title} · {edition ? '中文转录' : '中文导读'}</p>}
+					{volume && <p class="archive-reader__kicker">{archive.title} · {localPreview ? '本地校勘' : edition ? '中文转录' : '中文导读'}</p>}
 					<h1 class="text-article-title">{volume?.title ?? archive.title}</h1>
 					<p class="archive-reader__deck">{volume?.description ?? archive.subtitle}</p>
 					{!volume && <div class="archive-reader__actions"><ReactionButton kind="resource" id={archive.id} /></div>}
@@ -61,7 +64,7 @@ const sources = volume ? [
 				</header>
 				<div class="prose archive-reader__body">
 					{edition ? <div class="archive-edition">
-						{edition.blocks.map(block => <EditionBlock block={block} mediaBase={volume?.release?.mediaBase} noteIds={noteIds} />)}
+						{edition.blocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
 					</div> : volume ? <>
 						{volume.sections.map(section => (
 							<section class="archive-reader__guide-section"><h2 id={section.id}>{section.title}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>
@@ -75,7 +78,7 @@ const sources = volume ? [
 							</section>
 						))}
 						{archive.volumes.length > 0 && <section>
-							<h2 id="volumes">各卷导读</h2>
+							<h2 id="volumes">各卷</h2>
 							<ol class="archive-volumes">
 								{archive.volumes.map(item => <li><a href={archiveHref(archive, item)}><strong>{item.title}</strong><span>{item.description}</span></a></li>)}
 							</ol>
@@ -90,7 +93,7 @@ const sources = volume ? [
 			<aside class="archive-reader__aside">
 				<nav aria-label="本页目录">
 					<p>本页</p>
-					<ul>{headings.map(heading => <li><a href={`#${heading.id}`}>{heading.title}</a></li>)}{!volume && archive.volumes.length > 0 && <li><a href="#volumes">各卷导读</a></li>}{sources.length > 0 && <li><a href="#sources">资料来源</a></li>}</ul>
+					<ul>{headings.map(heading => <li><a href={`#${heading.id}`}>{heading.title}</a></li>)}{!volume && archive.volumes.length > 0 && <li><a href="#volumes">各卷</a></li>}{sources.length > 0 && <li><a href="#sources">资料来源</a></li>}</ul>
 				</nav>
 				{edition && edition.comments.length > 0 && <details class="archive-source-notes">
 					<summary>原件批注</summary>
@@ -98,7 +101,7 @@ const sources = volume ? [
 						<h2>批注 {note.id}{note.author && ` · ${note.author}`}</h2>
 						{note.locations.reference?.[0] && <a href={`#${note.locations.reference[0].block}`}>返回原文</a>}
 						{note.repliesTo && noteIds.has(note.repliesTo) && <a href={`#note-${note.repliesTo}`}>查看上条批注</a>}
-						{note.blocks.map(block => <EditionBlock block={block} noteIds={new Set()} />)}
+						{note.blocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
 					</section>)}
 				</details>}
 				{editorNotes.length > 0 && <details class="archive-source-notes">
