@@ -1,7 +1,6 @@
 ---
 import EditionBlock from './EditionBlock.astro';
 import type { ArchiveEdition } from '../../lib/archiveEdition';
-import { Image } from 'astro:assets';
 import ReactionButton from '../ReactionButton.astro';
 import Layout from '../../layouts/Layout.astro';
 import { archiveHref, type Archive, type ArchiveVolume } from '../../config/content/archives';
@@ -23,8 +22,7 @@ const sources = volume ? [
 	...(volume.translation ? [{ title: volume.translationLabel ?? '译本', href: volume.translation }] : []),
 ] : archive.sources;
 ---
-<Layout title={`${title} · Telysta`} description={volume?.description ?? archive.description}
-	shareImage={archive.cover.src} shareImageAlt={archive.coverAlt ?? archive.title} starfieldVariant="subtle" readingSurface>
+<Layout title={`${title} · Telysta`} description={volume?.description ?? archive.description} starfieldVariant="subtle" readingSurface>
 	<main class:list={['archive-reader', !volume && 'archive-reader--overview']}>
 		<div class="archive-reader__columns">
 			<div class="archive-reader__rail">
@@ -52,7 +50,6 @@ const sources = volume ? [
 				</nav>}
 			</div>
 			<article class:list={['archive-reader__main', volume && 'archive-reader__main--volume']}>
-				{!volume && <Image class="archive-reader__cover" src={archive.cover} width={archive.cover.width} height={archive.cover.height} alt={archive.coverAlt ?? ''} loading="eager" />}
 				<header class="archive-reader__header">
 					{volume && <p class="archive-reader__kicker">{archive.title} · {edition ? '中文转录' : '中文导读'}</p>}
 					<h1 class="text-article-title">{volume?.title ?? archive.title}</h1>

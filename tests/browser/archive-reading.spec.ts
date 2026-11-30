@@ -8,15 +8,12 @@ for (const width of [390, 1440]) {
 		await page.goto('/resources/');
 		await expect(page.getByRole('heading', { name: '互联网档案' })).toBeVisible();
 		await expect(page.locator('.archive-card')).toHaveCount(1);
+		await expect(page.locator('.archive-card img')).toHaveCount(1);
+		await expect(page.locator('.archive-card img')).toHaveCSS('object-fit', 'cover');
 		await page.screenshot({ path: info.outputPath(`resources-${width}.png`) });
 		await page.getByRole('link', { name: '元素法典', exact: true }).click();
 		await expect(page.getByRole('heading', { name: '元素法典', exact: true })).toBeVisible();
-		const cover = page.locator('.archive-reader__cover');
-		await expect(cover).toHaveCSS('object-fit', 'contain');
-		expect(await cover.evaluate(async (image: HTMLImageElement) => {
-			await image.decode();
-			return Math.abs(image.clientWidth / image.clientHeight - image.naturalWidth / image.naturalHeight);
-		})).toBeLessThan(.015);
+		await expect(page.locator('.archive-reader__main img')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: '点赞，3 次' })).toBeVisible();
 		await page.locator('.archive-volumes').getByRole('link', { name: /^第二卷 / }).click();
 		await expect(page.getByRole('heading', { name: '第二卷' })).toBeVisible();
