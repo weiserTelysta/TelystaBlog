@@ -52,7 +52,7 @@ const sources = volume ? [
 				</nav>}
 			</div>
 			<article class:list={['archive-reader__main', volume && 'archive-reader__main--volume']}>
-				{!volume && <Image class="archive-reader__cover" src={archive.cover} width={768} height={1152} alt={archive.coverAlt ?? ''} loading="eager" />}
+				{!volume && <Image class="archive-reader__cover" src={archive.cover} width={archive.cover.width} height={archive.cover.height} alt={archive.coverAlt ?? ''} loading="eager" />}
 				<header class="archive-reader__header">
 					{volume && <p class="archive-reader__kicker">{archive.title} · {edition ? '中文转录' : '中文导读'}</p>}
 					<h1 class="text-article-title">{volume?.title ?? archive.title}</h1>

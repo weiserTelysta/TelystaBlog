@@ -53,7 +53,7 @@
 	line-height: 1.5;
 }
 .archive-reader__rail { padding-inline-end: 1rem; }
-.archive-reader--overview .archive-reader__aside { margin-block-start: clamp(12rem, 28vw, 25rem); }
+.archive-reader--overview .archive-reader__aside { margin-block-start: min(57svh, 36rem); }
 .archive-reader__nav summary { cursor: pointer; padding-block: .3rem; }
 .archive-reader__nav > details > summary,
 .archive-reader__aside p { color: var(--color-text); font-weight: 650; }
@@ -67,12 +67,12 @@
 .archive-reader__header h1 { margin: 0; color: var(--color-text-strong); }
 .archive-reader__cover {
 	display: block;
-	width: 100%;
+	width: auto;
 	height: auto;
-	aspect-ratio: 1.95;
-	object-fit: cover;
-	object-position: center top;
-	margin-bottom: clamp(2.25rem, 5vw, 4.2rem);
+	max-width: 100%;
+	max-height: min(64svh, 650px);
+	object-fit: contain;
+	margin: 0 auto clamp(2.25rem, 5vw, 4.2rem);
 	border-radius: .45rem;
 }
 .archive-reader__kicker { margin: 0 0 .75rem; color: var(--color-accent); font-size: .88rem; }
@@ -120,7 +120,6 @@
 }
 @media (max-width: 540px) {
 	.archive-card__image { grid-row: 1; }
-	.archive-reader__cover { aspect-ratio: 1.7; }
 	.archive-card__description,
 	.archive-card__status { grid-column: 1 / -1; }
 }

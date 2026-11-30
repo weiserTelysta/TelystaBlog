@@ -30,7 +30,7 @@ const categories = Map.groupBy(archives, archive => archive.category);
 						<p class="archive-card__description">{archive.description}</p>
 						{archive.volumes.length > 0 && <p class="archive-card__status archive-card__meta">{archive.volumes.length} 卷 · 中文导读</p>}
 						<div class="archive-card__image">
-							<Image src={archive.cover} width={360} height={540} alt="" loading="eager" />
+							<Image src={archive.cover} width={360} alt="" loading="eager" />
 						</div>
 					</article>
 				))}
