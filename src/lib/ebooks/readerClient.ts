@@ -65,6 +65,12 @@ export function initLibraryReader() {
 			};
 			{
 				const response = await fetch(file.href, { credentials: 'include', signal });
+				if (response.status === 429) {
+					if (request !== revision) return;
+					surface.hidden = true;
+					state.textContent = '今日书籍读取额度不足，北京时间零点恢复。';
+					return;
+				}
 				if (!response.ok) throw new Error('Book unavailable');
 				const data = await response.blob();
 				if (request !== revision) return;

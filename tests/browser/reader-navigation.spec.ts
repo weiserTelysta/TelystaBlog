@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { browserTestOrigin } from '../../scripts/browser-test-address.mjs';
 
 const host = 'https://telysta.com', library = 'https://library-files.telysta.com';
-async function attach(page: Page, bytes: Buffer, format = 'EPUB') {
+async function attach(page: Page, bytes: Buffer, format = 'EPUB', status = 200) {
  await page.route(host + '/**', async route => {
   if (route.request().url().includes('/ebooks/search-index.json')) {
    await route.fulfill({ json: [{ id: 'reader-fixture', title: 'Reader fixture', files: [{ format, href: library + '/books/reader-fixture.' + format.toLowerCase() }] }] }); return;
@@ -13,10 +13,16 @@ async function attach(page: Page, bytes: Buffer, format = 'EPUB') {
  });
  await page.route(library + '/**', async route => {
   if (route.request().url().endsWith('/api/session')) { await route.fulfill({ json: { authenticated: false } }); return; }
-  await route.fulfill({ body: format === 'PDF' ? '<title>Native PDF target</title>' : bytes, contentType: format === 'PDF' ? 'text/html' : 'application/epub+zip', headers: { 'access-control-allow-origin': host, 'access-control-allow-credentials': 'true' } });
+  await route.fulfill({ status, body: format === 'PDF' ? '<title>Native PDF target</title>' : bytes, contentType: format === 'PDF' ? 'text/html' : 'application/epub+zip', headers: { 'access-control-allow-origin': host, 'access-control-allow-credentials': 'true' } });
  });
  await page.goto(host + '/ebooks/read/?book=reader-fixture&format=' + format);
 }
+test('达到文件传输额度时在阅读器内显示恢复时间', async ({ page }) => {
+ await attach(page, Buffer.alloc(0), 'EPUB', 429);
+ await expect(page.locator('[data-reader-state]')).toContainText('北京时间零点恢复');
+ await expect(page.locator('[data-reader-surface]')).toBeHidden();
+});
+
 export async function epubFixture() {
  const zip = new JSZip(); zip.file('mimetype', 'application/epub+zip');
  zip.file('META-INF/container.xml', '<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
