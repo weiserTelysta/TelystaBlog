@@ -4,40 +4,45 @@ import '../styles/themes.css';
 import '../styles/lab-shell.css';
 import BrandLogo from '../components/BrandLogo.astro';
 import {
-	ART_DIRECTIONS,
+	COMPOSITIONS,
 	LOGO_CANDIDATES,
+	PALETTES,
 	PATTERNS,
 	PRIMARY_NAV,
 	SECONDARY_NAV,
-	type DirectionId,
+	type CompositionId,
 	type LogoVariantId,
-	type PatternId,
+	type PaletteId,
+	type PatternMode,
 	type SectionId,
 } from '../data/directions';
 
 interface Props {
 	title: string;
-	labRoute: '/' | '/essay' | '/identity' | '/patterns';
-	initialDirection?: DirectionId;
+	labRoute: '/' | '/essay' | '/system' | '/patterns';
+	initialComposition?: CompositionId;
+	initialPalette?: PaletteId;
 	initialSection?: SectionId;
 	initialLogo?: LogoVariantId;
-	initialPattern?: PatternId;
+	initialPattern?: PatternMode;
 }
 
 const {
 	title,
 	labRoute,
-	initialDirection = 'editorial',
+	initialComposition = 'folio',
+	initialPalette = 'warm',
 	initialSection = 'prologue',
 	initialLogo = 'silhouette',
-	initialPattern = 'rococo-filigree',
+	initialPattern = 'auto',
 } = Astro.props;
 ---
 
 <!doctype html>
 <html
 	lang="zh-CN"
-	data-direction={initialDirection}
+	data-composition={initialComposition}
+	data-palette={initialPalette}
 	data-section={initialSection}
 	data-logo={initialLogo}
 	data-pattern={initialPattern}
@@ -52,37 +57,29 @@ const {
 			(() => {
 				const params = new URLSearchParams(location.search);
 				const root = document.documentElement;
-				const validDirs = ['editorial', 'stone', 'nocturne'];
+				const validComps = ['folio', 'sanctuary', 'archive'];
+				const validPalettes = ['warm', 'cool', 'nocturne'];
 				const validLogos = ['wordmark', 'silhouette', 'emblem'];
-				const patternMeta = {
-					'rococo-filigree': { file: '/patterns/rococo-filigree.webp', size: '400px' },
-					'rococo-camellia': { file: '/patterns/rococo-camellia.webp', size: '420px' },
-					wind: { file: '/patterns/wind-paper.svg', size: '280px' },
-				};
 
-				const dir = params.get('direction') || localStorage.getItem('vt.v2.direction') || root.dataset.direction || 'editorial';
-				if (validDirs.includes(dir)) root.dataset.direction = dir;
+				const comp = params.get('comp') || localStorage.getItem('vt.v3.comp') || root.dataset.composition || 'folio';
+				if (validComps.includes(comp)) root.dataset.composition = comp;
+
+				const pal = params.get('palette') || localStorage.getItem('vt.v3.palette') || root.dataset.palette || 'warm';
+				if (validPalettes.includes(pal)) root.dataset.palette = pal;
 
 				const sec = params.get('section') || root.dataset.section || 'prologue';
 				root.dataset.section = sec;
 
-				const logo = params.get('logo') || localStorage.getItem('vt.v2.logo') || root.dataset.logo || 'silhouette';
+				const logo = params.get('logo') || localStorage.getItem('vt.v3.logo') || root.dataset.logo || 'silhouette';
 				if (validLogos.includes(logo)) root.dataset.logo = logo;
 
-				const pat = params.get('pattern') || localStorage.getItem('vt.v2.pattern') || root.dataset.pattern || 'none';
+				const pat = params.get('pattern') || localStorage.getItem('vt.v3.pattern') || root.dataset.pattern || 'auto';
 				root.dataset.pattern = pat;
-				if (patternMeta[pat]) {
-					root.style.setProperty('--pattern-url', `url('${patternMeta[pat].file}')`);
-					root.style.setProperty('--pattern-size', patternMeta[pat].size);
-					root.style.setProperty('--pattern-opacity', 'var(--pattern-base-opacity)');
-				} else {
-					root.style.setProperty('--pattern-url', 'none');
-					root.style.setProperty('--pattern-opacity', '0');
-				}
 
-				const sidebar = params.get('sidebar') || localStorage.getItem('vt.v2.sidebar') || 'expanded';
+				const sidebar = params.get('sidebar') || localStorage.getItem('vt.v3.sidebar') || 'expanded';
 				root.dataset.sidebar = sidebar === 'collapsed' ? 'collapsed' : 'expanded';
 
+				if (params.get('static') === '1') root.dataset.static = '1';
 				if (params.get('naked') === '1') root.dataset.naked = '1';
 				if (params.get('clean') === '1') root.dataset.clean = '1';
 			})();
@@ -91,10 +88,11 @@ const {
 	<body>
 		<a class="skip-link" href="#lab-main">Skip to content</a>
 
-		<!-- Fixed Atmospheric Gradient + Seamless Painted Rococo Damask Layer -->
+		<!-- Fixed Atmospheric Gradient + Dual-Layer Crossfading Bespoke Rococo Damask -->
 		<div class="atmosphere-layer" aria-hidden="true"></div>
 		<div class="pattern-backdrop" aria-hidden="true">
-			<div class="pattern-backdrop__mask"></div>
+			<div class="pattern-backdrop__mask" data-pat-layer="a" data-active="0"></div>
+			<div class="pattern-backdrop__mask" data-pat-layer="b" data-active="0"></div>
 			<div class="pattern-backdrop__calm"></div>
 		</div>
 
@@ -160,7 +158,7 @@ const {
 			</div>
 		</dialog>
 
-		<!-- Desktop Two-Column Shell -->
+		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
 		<div class="app-shell">
 			<aside class="sidebar" aria-label="Primary navigation">
 				<div>
@@ -177,8 +175,9 @@ const {
 									class="nav-link"
 									href={item.labHref}
 									data-nav-section={item.id}
+									data-tip={item.label}
+									aria-label={item.label}
 									aria-current={item.id === initialSection ? 'page' : undefined}
-									title={item.label}
 								>
 									<span class="nav-link__full">{item.label}</span>
 									<span class="nav-link__short" aria-hidden="true">{item.shortCode}</span>
@@ -189,8 +188,9 @@ const {
 									class="nav-link"
 									data-section-btn={item.id}
 									data-nav-section={item.id}
+									data-tip={item.label}
+									aria-label={item.label}
 									aria-current={item.id === initialSection ? 'true' : undefined}
-									title={item.label}
 								>
 									<span class="nav-link__full">{item.label}</span>
 									<span class="nav-link__short" aria-hidden="true">{item.shortCode}</span>
@@ -206,7 +206,6 @@ const {
 							<a
 								class="nav-link nav-link--secondary"
 								href={`#${item.id}`}
-								title={`${item.label} (${item.internalRoute})`}
 								onclick="return false;"
 							>
 								{item.label}
@@ -220,7 +219,6 @@ const {
 						data-sidebar-toggle
 						aria-label="Collapse or expand navigation sidebar ([)"
 						aria-expanded="true"
-						title="Toggle sidebar ( [ )"
 					>
 						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
 							<path d="M10 3.5 5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -241,21 +239,57 @@ const {
 				<span class="lab-dock__label">Page</span>
 				<a class="lab-dock__link" href="/" aria-current={labRoute === '/' ? 'page' : undefined}>Prologue</a>
 				<a class="lab-dock__link" href="/essay" aria-current={labRoute === '/essay' ? 'page' : undefined}>Essay</a>
-				<a class="lab-dock__link" href="/identity" aria-current={labRoute === '/identity' ? 'page' : undefined}>Logo&amp;Color</a>
+				<a class="lab-dock__link" href="/system" aria-current={labRoute === '/system' ? 'page' : undefined}>System</a>
 				<a class="lab-dock__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>Patterns</a>
 			</div>
 
-			<div class="lab-dock__group" role="group" aria-label="Art Direction">
-				<span class="lab-dock__label">Dir</span>
-				{ART_DIRECTIONS.map((dir) => (
+			<div class="lab-dock__group" role="group" aria-label="Homepage Composition">
+				<span class="lab-dock__label">Comp</span>
+				{COMPOSITIONS.map((comp) => (
 					<button
 						type="button"
 						class="lab-dock__btn"
-						data-dir-btn={dir.id}
-						aria-pressed={dir.id === initialDirection ? 'true' : 'false'}
-						title={`${dir.code} · ${dir.chineseName}`}
+						data-comp-btn={comp.id}
+						aria-pressed={comp.id === initialComposition ? 'true' : 'false'}
+						title={`${comp.code} · ${comp.chineseName}`}
 					>
-						{dir.code}
+						{comp.code.replace('Comp ', '')}
+					</button>
+				))}
+			</div>
+
+			<div class="lab-dock__group" role="group" aria-label="Temperature-Locked Palette">
+				<span class="lab-dock__label">Color</span>
+				{PALETTES.map((pal) => (
+					<button
+						type="button"
+						class="lab-dock__btn"
+						data-palette-btn={pal.id}
+						aria-pressed={pal.id === initialPalette ? 'true' : 'false'}
+						title={`${pal.code} · ${pal.chineseName}`}
+					>
+						{pal.id === 'warm' ? 'Warm' : pal.id === 'cool' ? 'Cool' : 'Dark'}
+					</button>
+				))}
+			</div>
+
+			<div class="lab-dock__group" role="group" aria-label="Background Pattern">
+				<span class="lab-dock__label">Pat</span>
+				<button type="button" class="lab-dock__btn" data-pat-btn="auto" aria-pressed="true" title="按导航栏目自动切换专属洛可可暗纹">
+					Auto
+				</button>
+				<button type="button" class="lab-dock__btn" data-pat-btn="none" aria-pressed="false" title="仅纯净氛围渐变">
+					Clean
+				</button>
+				{PATTERNS.slice(0, 3).map((pat) => (
+					<button
+						type="button"
+						class="lab-dock__btn"
+						data-pat-btn={pat.id}
+						aria-pressed="false"
+						title={`${pat.sectionLabel} · ${pat.chineseName}`}
+					>
+						{pat.code}
 					</button>
 				))}
 			</div>
@@ -275,23 +309,10 @@ const {
 				))}
 			</div>
 
-			<div class="lab-dock__group" role="group" aria-label="Background Pattern">
-				<span class="lab-dock__label">Pat</span>
-				<button type="button" class="lab-dock__btn" data-pat-btn="none" aria-pressed="true">None</button>
-				{PATTERNS.map((pat) => (
-					<button
-						type="button"
-						class="lab-dock__btn"
-						data-pat-btn={pat.id}
-						aria-pressed="false"
-						title={pat.chineseName}
-					>
-						{pat.code.replace('Pattern ', '')}
-					</button>
-				))}
-			</div>
-
-			<button type="button" class="lab-dock__btn" data-naked-toggle aria-pressed="false" title="关闭全部 OC 图片、纹样与动画进行裸版自检">
+			<button type="button" class="lab-dock__btn" data-static-toggle aria-pressed="false" title="关闭全部动效验证静态优雅度">
+				Static
+			</button>
+			<button type="button" class="lab-dock__btn" data-naked-toggle aria-pressed="false" title="隐藏全部图片、渐变与纹样检验纯版式">
 				Naked
 			</button>
 			<button type="button" class="lab-dock__btn" data-dock-hide>Hide</button>
@@ -299,23 +320,94 @@ const {
 		<button type="button" class="lab-dock-reopen" data-dock-show hidden>Lab</button>
 
 		<script>
+			const SECTION_PATTERN: Record<string, string> = {
+				prologue: 'rococo-filigree',
+				essays: 'rococo-camellia',
+				gallery: 'rococo-lily',
+				library: 'rococo-acanthus',
+				resources: 'rococo-celestial',
+				salon: 'rococo-porcelain',
+				links: 'rococo-foliate',
+			};
+
 			const PATTERN_META: Record<string, { file: string; size: string }> = {
 				'rococo-filigree': { file: '/patterns/rococo-filigree.webp', size: '400px' },
 				'rococo-camellia': { file: '/patterns/rococo-camellia.webp', size: '420px' },
-				wind: { file: '/patterns/wind-paper.svg', size: '280px' },
+				'rococo-lily': { file: '/patterns/rococo-lily.webp', size: '410px' },
+				'rococo-acanthus': { file: '/patterns/rococo-acanthus.webp', size: '400px' },
+				'rococo-celestial': { file: '/patterns/rococo-celestial.webp', size: '420px' },
+				'rococo-porcelain': { file: '/patterns/rococo-porcelain.webp', size: '400px' },
+				'rococo-foliate': { file: '/patterns/rococo-foliate.webp', size: '420px' },
 			};
 
 			const root = document.documentElement;
+			const layerA = document.querySelector<HTMLElement>('[data-pat-layer="a"]');
+			const layerB = document.querySelector<HTMLElement>('[data-pat-layer="b"]');
+			let activeLayer: 'a' | 'b' = 'a';
+			let currentResolvedPattern = '';
+
+			function applyPatternLayer(immediate = false) {
+				const mode = root.dataset.pattern || 'auto';
+				const sec = root.dataset.section || 'prologue';
+				const resolvedKey = mode === 'none' ? 'none' : mode === 'auto' ? SECTION_PATTERN[sec] || 'rococo-filigree' : mode;
+				root.dataset.activePattern = resolvedKey;
+
+				if (!layerA || !layerB) return;
+				if (resolvedKey === 'none' || !PATTERN_META[resolvedKey]) {
+					layerA.dataset.active = '0';
+					layerB.dataset.active = '0';
+					currentResolvedPattern = 'none';
+					return;
+				}
+				if (resolvedKey === currentResolvedPattern) return;
+
+				const meta = PATTERN_META[resolvedKey];
+				const nextLayerName: 'a' | 'b' = immediate ? 'a' : activeLayer === 'a' ? 'b' : 'a';
+				const incoming = nextLayerName === 'a' ? layerA : layerB;
+				const outgoing = nextLayerName === 'a' ? layerB : layerA;
+
+				incoming.style.setProperty('--layer-url', `url('${meta.file}')`);
+				incoming.style.setProperty('--layer-size', meta.size);
+
+				if (immediate) {
+					incoming.dataset.active = '1';
+					outgoing.dataset.active = '0';
+				} else {
+					// Next frame crossfade between outgoing & incoming Rococo watermark
+					requestAnimationFrame(() => {
+						incoming.dataset.active = '1';
+						outgoing.dataset.active = '0';
+					});
+				}
+				activeLayer = nextLayerName;
+				currentResolvedPattern = resolvedKey;
+			}
+
+			function replayPanelMotion(compId: string) {
+				if (root.dataset.static === '1' || root.dataset.naked === '1') return;
+				const panel = document.querySelector<HTMLElement>(`.comp-panel[data-comp="${compId}"]`);
+				if (!panel) return;
+				panel.querySelectorAll<HTMLElement>('.reveal-art, .reveal-rule').forEach((el) => {
+					el.style.animation = 'none';
+					void el.offsetWidth;
+					el.style.animation = '';
+				});
+			}
 
 			function syncButtons() {
-				const dir = root.dataset.direction || 'editorial';
+				const comp = root.dataset.composition || 'folio';
+				const pal = root.dataset.palette || 'warm';
 				const logo = root.dataset.logo || 'silhouette';
-				const pat = root.dataset.pattern || 'none';
+				const pat = root.dataset.pattern || 'auto';
 				const sec = root.dataset.section || 'prologue';
+				const isStatic = root.dataset.static === '1';
 				const naked = root.dataset.naked === '1';
 
-				document.querySelectorAll<HTMLButtonElement>('[data-dir-btn]').forEach((b) => {
-					b.setAttribute('aria-pressed', String(b.dataset.dirBtn === dir));
+				document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
+					b.setAttribute('aria-pressed', String(b.dataset.compBtn === comp));
+				});
+				document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
+					b.setAttribute('aria-pressed', String(b.dataset.paletteBtn === pal));
 				});
 				document.querySelectorAll<HTMLButtonElement>('[data-logo-btn]').forEach((b) => {
 					b.setAttribute('aria-pressed', String(b.dataset.logoBtn === logo));
@@ -330,58 +422,67 @@ const {
 						el.removeAttribute('aria-current');
 					}
 				});
+				const staticBtn = document.querySelector<HTMLButtonElement>('[data-static-toggle]');
+				if (staticBtn) staticBtn.setAttribute('aria-pressed', String(isStatic));
 				const nakedBtn = document.querySelector<HTMLButtonElement>('[data-naked-toggle]');
 				if (nakedBtn) nakedBtn.setAttribute('aria-pressed', String(naked));
 				window.dispatchEvent(new CustomEvent('lab:update'));
 			}
 
-			function setDirection(id: string) {
-				root.dataset.direction = id;
-				try { localStorage.setItem('vt.v2.direction', id); } catch {}
+			function setComposition(id: string) {
+				try { localStorage.setItem('vt.v3.comp', id); } catch {}
+				if (!document.querySelector('.comp-panel')) {
+					location.href = `/?comp=${encodeURIComponent(id)}`;
+					return;
+				}
+				root.dataset.composition = id;
+				replayPanelMotion(id);
+				syncButtons();
+			}
+
+			function setPalette(id: string) {
+				root.dataset.palette = id;
+				try { localStorage.setItem('vt.v3.palette', id); } catch {}
 				syncButtons();
 			}
 
 			function setLogo(id: string) {
 				root.dataset.logo = id;
-				try { localStorage.setItem('vt.v2.logo', id); } catch {}
+				try { localStorage.setItem('vt.v3.logo', id); } catch {}
 				syncButtons();
 			}
 
 			function setPattern(id: string) {
 				root.dataset.pattern = id;
-				try { localStorage.setItem('vt.v2.pattern', id); } catch {}
-				const meta = PATTERN_META[id];
-				if (meta) {
-					root.style.setProperty('--pattern-url', `url('${meta.file}')`);
-					root.style.setProperty('--pattern-size', meta.size);
-					root.style.setProperty('--pattern-opacity', 'var(--pattern-base-opacity)');
-				} else {
-					root.style.setProperty('--pattern-url', 'none');
-					root.style.setProperty('--pattern-opacity', '0');
-				}
+				try { localStorage.setItem('vt.v3.pattern', id); } catch {}
+				applyPatternLayer(false);
 				syncButtons();
 			}
 
 			function setSection(id: string) {
 				root.dataset.section = id;
+				applyPatternLayer(false);
 				syncButtons();
 			}
 
 			function setSidebar(collapsed: boolean) {
 				root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
-				try { localStorage.setItem('vt.v2.sidebar', root.dataset.sidebar); } catch {}
+				try { localStorage.setItem('vt.v3.sidebar', root.dataset.sidebar); } catch {}
 				const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
 				if (toggle) toggle.setAttribute('aria-expanded', String(!collapsed));
 			}
 
-			document.querySelectorAll<HTMLButtonElement>('[data-dir-btn]').forEach((b) => {
-				b.addEventListener('click', () => setDirection(b.dataset.dirBtn || 'editorial'));
+			document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
+				b.addEventListener('click', () => setComposition(b.dataset.compBtn || 'folio'));
+			});
+			document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
+				b.addEventListener('click', () => setPalette(b.dataset.paletteBtn || 'warm'));
 			});
 			document.querySelectorAll<HTMLButtonElement>('[data-logo-btn]').forEach((b) => {
 				b.addEventListener('click', () => setLogo(b.dataset.logoBtn || 'silhouette'));
 			});
 			document.querySelectorAll<HTMLButtonElement>('[data-pat-btn]').forEach((b) => {
-				b.addEventListener('click', () => setPattern(b.dataset.patBtn || 'none'));
+				b.addEventListener('click', () => setPattern(b.dataset.patBtn || 'auto'));
 			});
 			document.querySelectorAll<HTMLButtonElement>('[data-section-btn]').forEach((b) => {
 				b.addEventListener('click', () => {
@@ -389,6 +490,12 @@ const {
 					const drawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
 					if (drawer?.open) drawer.close();
 				});
+			});
+
+			document.querySelector<HTMLButtonElement>('[data-static-toggle]')?.addEventListener('click', () => {
+				if (root.dataset.static === '1') delete root.dataset.static;
+				else root.dataset.static = '1';
+				syncButtons();
 			});
 
 			document.querySelector<HTMLButtonElement>('[data-naked-toggle]')?.addEventListener('click', () => {
@@ -437,6 +544,7 @@ const {
 				if (dockShow) dockShow.hidden = true;
 			});
 
+			applyPatternLayer(true);
 			syncButtons();
 			setSidebar(root.dataset.sidebar === 'collapsed');
 		</script>

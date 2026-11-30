@@ -13,18 +13,22 @@ html {
 	text-rendering: optimizeLegibility;
 }
 
+html[data-sidebar='collapsed'] {
+	--rail-w: var(--sidebar-collapsed-w);
+}
+
 body {
 	margin: 0;
 	min-height: 100vh;
 	background-color: var(--bg);
 	color: var(--ink);
-	font-family: var(--font-body);
-	font-size: 15.5px;
+	font-family: var(--font-sans);
+	font-size: var(--text-body);
 	line-height: var(--body-leading);
 	overflow-x: clip;
 	transition:
-		background-color var(--dur-layout) var(--ease-calm),
-		color var(--dur-ink) var(--ease-calm);
+		background-color 360ms ease,
+		color var(--dur-micro) var(--ease-editorial);
 }
 
 ::selection {
@@ -67,7 +71,8 @@ button {
 }
 
 /* ============================================================================
-   FIXED ATMOSPHERIC GRADIENT + SEAMLESS PAINTED ROCOCO DAMASK LAYER
+   BACKGROUND LAYER: ATMOSPHERIC GRADIENT + DUAL-LAYER CROSSFADING ROCOCO DAMASK
+   Flows continuously beneath BOTH the main canvas AND the translucent sidebar!
    ============================================================================ */
 .atmosphere-layer {
 	position: fixed;
@@ -75,7 +80,7 @@ button {
 	z-index: 0;
 	pointer-events: none;
 	background: var(--bg-atmosphere);
-	transition: opacity var(--dur-layout) var(--ease-calm);
+	transition: opacity 360ms ease;
 }
 
 .pattern-backdrop {
@@ -90,27 +95,31 @@ button {
 	position: absolute;
 	inset: 0;
 	background-color: var(--pattern-ink);
-	-webkit-mask-image: var(--pattern-url);
-	mask-image: var(--pattern-url);
+	-webkit-mask-image: var(--layer-url, none);
+	mask-image: var(--layer-url, none);
 	-webkit-mask-repeat: repeat;
 	mask-repeat: repeat;
-	-webkit-mask-size: var(--pattern-size) var(--pattern-size);
-	mask-size: var(--pattern-size) var(--pattern-size);
+	-webkit-mask-size: var(--layer-size, 400px) var(--layer-size, 400px);
+	mask-size: var(--layer-size, 400px) var(--layer-size, 400px);
 	-webkit-mask-position: 0 0;
 	mask-position: 0 0;
-	opacity: var(--pattern-opacity);
+	opacity: 0;
 	transition:
-		opacity var(--dur-layout) var(--ease-calm),
-		background-color var(--dur-layout) var(--ease-calm);
+		opacity var(--dur-pattern) ease,
+		background-color 360ms ease;
 }
 
-/* Soft central reading calm veil: lets Rococo filigree shine around margins while keeping center prose crystal-calm */
+.pattern-backdrop__mask[data-active='1'] {
+	opacity: var(--pattern-base-opacity);
+}
+
+/* Gentle reading calm mask centered over prose column while leaving sidebar & margins lush */
 .pattern-backdrop__calm {
 	position: absolute;
 	inset: 0;
 	background: radial-gradient(
-		ellipse 56% 62% at 56% 48%,
-		color-mix(in srgb, var(--bg) 42%, transparent),
+		ellipse 48% 58% at 60% 48%,
+		color-mix(in srgb, var(--bg) 34%, transparent),
 		transparent 82%
 	);
 }
@@ -122,82 +131,117 @@ html[data-naked='1'] .atmosphere-layer {
 	display: none;
 }
 
-/* Mandatory Naked Design Test: hide ALL OC art, creative thumbnails, patterns & animations */
-html[data-naked='1'] [data-non-naked],
-html[data-naked='1'] .pattern-backdrop {
+html[data-naked='1'] [data-non-naked] {
 	display: none !important;
 }
 
+/* Static mode & prefers-reduced-motion: 100% static elegance! */
+html[data-static='1'] *,
+html[data-static='1'] *::before,
+html[data-static='1'] *::after,
 html[data-naked='1'] *,
 html[data-naked='1'] *::before,
 html[data-naked='1'] *::after {
-	transition: none !important;
 	animation: none !important;
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
 }
 
 /* ============================================================================
-   APP SHELL — SLIM COLLAPSIBLE PURE-ENGLISH SIDEBAR + AIRY CANVAS
+   PURPOSEFUL MOTION KEYFRAMES (Artistic Curtain Reveal & Editorial Rule Draw)
+   ============================================================================ */
+@keyframes art-curtain-reveal {
+	from {
+		clip-path: inset(0 0 14% 0);
+		opacity: 0;
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+		opacity: 1;
+	}
+}
+
+@keyframes editorial-rule-draw {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.reveal-art {
+	animation: art-curtain-reveal var(--dur-artistic) var(--ease-artistic) both;
+}
+
+.reveal-rule {
+	transform-origin: left center;
+	animation: editorial-rule-draw var(--dur-editorial) var(--ease-editorial) both;
+}
+
+/* ============================================================================
+   GLOBAL SHELL — TRANSLUCENT CHOREOGRAPHED SIDEBAR + MONTECARLO CALLIGRAPHY RAIL
    ============================================================================ */
 .app-shell {
 	position: relative;
 	z-index: 1;
-	display: grid;
-	grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
 	min-height: 100vh;
-	transition: grid-template-columns var(--dur-layout) var(--ease-calm);
-}
-
-html[data-sidebar='collapsed'] .app-shell {
-	grid-template-columns: var(--sidebar-collapsed-w) minmax(0, 1fr);
 }
 
 .sidebar {
-	position: sticky;
+	position: fixed;
 	top: 0;
-	height: 100vh;
+	left: 0;
+	bottom: 0;
+	z-index: 40;
+	width: var(--rail-w);
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	padding: 34px 20px 26px 26px;
-	background-color: color-mix(in srgb, var(--bg) 92%, transparent);
-	border-right: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
-	overflow-y: auto;
-	overflow-x: hidden;
-	scrollbar-width: none;
+	padding: 32px 18px 26px 26px;
+	/* Translucent veil — Rococo damask pattern flows unbroken directly beneath sidebar! */
+	background-color: color-mix(in srgb, var(--bg) 14%, transparent);
+	border-right: 1px solid color-mix(in srgb, var(--rule) 52%, transparent);
+	overflow: visible;
 	transition:
-		padding var(--dur-layout) var(--ease-calm),
-		background-color var(--dur-layout) var(--ease-calm),
-		border-color var(--dur-layout) var(--ease-calm);
-}
-
-.sidebar::-webkit-scrollbar {
-	display: none;
+		width var(--dur-sidebar) var(--ease-editorial),
+		padding var(--dur-sidebar) var(--ease-editorial),
+		background-color 360ms ease,
+		border-color 360ms ease;
 }
 
 html[data-sidebar='collapsed'] .sidebar {
-	padding: 28px 8px 24px;
-	align-items: center;
+	padding: 32px 10px 26px 10px;
 }
 
 .sidebar__header {
+	height: 56px;
 	display: flex;
-	flex-direction: column;
-	gap: 10px;
+	align-items: center;
 }
 
 .sidebar__brand-link {
 	display: block;
+	width: 100%;
 	color: var(--ink);
-	transition: opacity var(--dur-ink) var(--ease-calm);
+	transition: opacity var(--dur-micro) var(--ease-editorial);
 }
 
 .sidebar__brand-link:hover {
-	opacity: 0.84;
+	opacity: 0.86;
 }
 
-/* ============================================================================
-   THREE RESTRAINED LOGO CANDIDATES (BrandLogo.astro)
-   ============================================================================ */
+/* THREE RESTRAINED LOGO CANDIDATES (Zero-jump smooth crossfade on sidebar collapse) */
 .brand-mark {
 	display: block;
 	width: 100%;
@@ -209,7 +253,6 @@ html[data-sidebar='collapsed'] .sidebar {
 	display: none;
 }
 
-/* Sync active logo variant on sidebar from <html data-logo="..."> unless previewMode overrides it */
 html[data-logo='wordmark'] .brand-mark:not([data-logo-preview]) .brand-mark__a,
 .brand-mark[data-logo-preview][data-logo-variant='wordmark'] .brand-mark__a {
 	display: block;
@@ -225,32 +268,57 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 	display: flex;
 }
 
-/* Logo A: Pure Editorial Wordmark */
+/* Logo A */
+.brand-mark__a {
+	position: relative;
+	height: 36px;
+}
+
 .brand-mark__a-full {
-	display: block;
+	display: inline-block;
 	font-family: var(--font-display);
 	font-size: 22px;
 	font-weight: var(--title-weight);
 	letter-spacing: -0.015em;
-	line-height: 1.15;
+	line-height: 36px;
 	color: var(--ink);
+	white-space: nowrap;
+	transition:
+		opacity var(--dur-crossfade) var(--ease-editorial),
+		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
 .brand-mark__a-mini {
-	display: none;
-	font-family: var(--font-display);
-	font-size: 21px;
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%) scale(0.84);
+	opacity: 0;
+	pointer-events: none;
+	font-family: var(--font-script);
+	font-size: 30px;
 	line-height: 1;
 	color: var(--ink);
-	text-align: center;
+	transition:
+		opacity var(--dur-crossfade) var(--ease-editorial),
+		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
-/* Logo B: Refined Monochrome Artist Silhouette + Wordmark Overlaid Directly Over Hair Sweep */
+/* Logo B (Approved default: Refined monochrome lifted-chin silhouette + MonteCarlo Telysta) */
+.brand-mark__b {
+	position: relative;
+	height: 54px;
+}
+
 .brand-mark__b-full {
 	position: relative;
 	display: block;
-	width: 156px;
-	height: 58px;
+	width: 148px;
+	height: 54px;
+	transform-origin: left center;
+	transition:
+		opacity var(--dur-crossfade) var(--ease-editorial),
+		transform var(--dur-sidebar) var(--ease-editorial);
 }
 
 .brand-mark__b-art {
@@ -271,26 +339,28 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 
 .brand-mark__b-word {
 	position: absolute;
-	left: 42px;
-	top: 14px;
+	left: 40px;
+	top: 13px;
 	font-family: var(--font-script);
-	font-size: 29px;
+	font-size: 28px;
 	font-weight: 400;
 	line-height: 1;
-	letter-spacing: 0.01em;
 	color: var(--ink);
-	/* Crisp optical knockout so calligraphy sits genuinely OVER & THROUGH the flowing hair strands */
-	-webkit-text-stroke: 3.4px var(--bg);
+	-webkit-text-stroke: 3px var(--bg);
 	paint-order: stroke fill;
 	white-space: nowrap;
 	pointer-events: none;
 }
 
 .brand-mark__b-mini {
-	display: none;
+	position: absolute;
+	left: 50%;
+	top: 50%;
 	width: 32px;
 	height: 32px;
-	margin: 0 auto;
+	transform: translate(-50%, -50%) scale(0.8);
+	opacity: 0;
+	pointer-events: none;
 	background-color: color-mix(in srgb, var(--accent) 68%, var(--ink));
 	-webkit-mask-image: url('/brand/telysta-profile-mark.png');
 	mask-image: url('/brand/telysta-profile-mark.png');
@@ -300,12 +370,16 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 	mask-repeat: no-repeat;
 	-webkit-mask-position: center;
 	mask-position: center;
+	transition:
+		opacity var(--dur-crossfade) var(--ease-editorial) 60ms,
+		transform var(--dur-sidebar) var(--ease-editorial) 30ms;
 }
 
-/* Logo C: Minimal Refined Profile Mark + Single-Line Wordmark */
+/* Logo C */
 .brand-mark__c {
 	align-items: center;
 	gap: 9px;
+	height: 36px;
 }
 
 .brand-mark__c-mark {
@@ -321,6 +395,7 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 	mask-repeat: no-repeat;
 	-webkit-mask-position: center;
 	mask-position: center;
+	transition: transform var(--dur-sidebar) var(--ease-editorial);
 }
 
 .brand-mark__c-word {
@@ -331,28 +406,45 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 	line-height: 1;
 	color: var(--ink);
 	white-space: nowrap;
+	transition:
+		opacity var(--dur-crossfade) var(--ease-editorial),
+		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
-/* Collapsed sidebar Logo transitions */
-html[data-sidebar='collapsed'] .sidebar .brand-mark__a-full,
-html[data-sidebar='collapsed'] .sidebar .brand-mark__b-full,
-html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
-	display: none;
+/* Smooth Brand Morph when Collapsed (Zero display:none popping!) */
+html[data-sidebar='collapsed'] .sidebar .brand-mark__a-full {
+	opacity: 0;
+	transform: translateX(-8px);
+	pointer-events: none;
 }
 
-html[data-sidebar='collapsed'] .sidebar .brand-mark__a-mini,
+html[data-sidebar='collapsed'] .sidebar .brand-mark__a-mini {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
+}
+
+html[data-sidebar='collapsed'] .sidebar .brand-mark__b-full {
+	opacity: 0;
+	transform: translateX(-10px) scale(0.92);
+	pointer-events: none;
+}
+
 html[data-sidebar='collapsed'] .sidebar .brand-mark__b-mini {
-	display: block;
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
 }
 
-html[data-sidebar='collapsed'] .sidebar .brand-mark__c {
-	justify-content: center;
+html[data-sidebar='collapsed'] .sidebar .brand-mark__c-mark {
+	transform: translateX(8px);
 }
 
-/* ============================================================================
-   PURE-ENGLISH NAVIGATION — ZERO ICONS, ZERO CHINESE, ZERO GROUP LABELS,
-   ZERO EXPANDED SUB-TREES, THOUGHTFUL EDITORIAL MARGIN-DASH ACTIVE STATE
-   ============================================================================ */
+html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
+	opacity: 0;
+	transform: translateX(-8px);
+	pointer-events: none;
+}
+
+/* PURE-ENGLISH NAVIGATION + MONTECARLO CALLIGRAPHY COLLAPSED RAIL */
 .sidebar__nav {
 	margin-top: 38px;
 	display: flex;
@@ -363,22 +455,22 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c {
 
 .nav-link {
 	position: relative;
-	display: inline-flex;
+	display: flex;
 	align-items: center;
 	width: 100%;
-	padding: 6px 0;
-	font-family: var(--font-body);
+	height: 36px;
+	padding: 0;
+	font-family: var(--font-sans);
 	font-size: 13.5px;
 	font-weight: 400;
-	letter-spacing: 0.01em;
+	letter-spacing: 0.015em;
 	line-height: 1.4;
 	color: var(--ink-muted);
 	transition:
-		color var(--dur-ink) var(--ease-calm),
-		padding-left var(--dur-ink) var(--ease-calm);
+		color var(--dur-micro) var(--ease-editorial),
+		padding-left var(--dur-crossfade) var(--ease-editorial);
 }
 
-/* Editorial margin em-dash indicator (replaces lazy vertical bar!) */
 .nav-link::before {
 	content: '';
 	position: absolute;
@@ -388,7 +480,9 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c {
 	height: 1px;
 	background-color: var(--accent);
 	transform: translateY(-50%);
-	transition: width var(--dur-ink) var(--ease-calm);
+	transition:
+		width var(--dur-crossfade) var(--ease-editorial),
+		opacity var(--dur-micro) ease;
 }
 
 .nav-link:hover {
@@ -399,7 +493,7 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c {
 .nav-link[aria-current='true'] {
 	color: var(--ink);
 	font-weight: 500;
-	padding-left: 18px;
+	padding-left: 17px;
 }
 
 .nav-link[aria-current='page']::before,
@@ -407,78 +501,159 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c {
 	width: 11px;
 }
 
-.nav-link__short {
-	display: none;
-	font-family: var(--font-display);
-	font-size: 12.5px;
-	letter-spacing: 0.02em;
+.nav-link__full {
+	white-space: nowrap;
+	opacity: 1;
+	transform: translateX(0);
+	transition:
+		opacity 210ms var(--ease-editorial),
+		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
-html[data-sidebar='collapsed'] .sidebar__nav {
-	align-items: center;
-	margin-top: 28px;
+/* MonteCarlo Calligraphic Monograms for Collapsed Rail (Pr, Es, Ga, Li, Re, Ts, Ln) */
+.nav-link__short {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%) scale(0.84);
+	opacity: 0;
+	pointer-events: none;
+	font-family: var(--font-script);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	letter-spacing: 0.01em;
+	color: inherit;
+	white-space: nowrap;
+	transition:
+		opacity var(--dur-crossfade) var(--ease-editorial) 70ms,
+		transform var(--dur-sidebar) var(--ease-editorial) 40ms,
+		color var(--dur-micro) ease;
+}
+
+/* Delicate active underline beneath collapsed calligraphic monogram */
+.nav-link__short::after {
+	content: '';
+	position: absolute;
+	left: 50%;
+	bottom: -4px;
+	width: 14px;
+	height: 1px;
+	background-color: var(--accent);
+	transform: translateX(-50%) scaleX(0);
+	opacity: 0;
+	transition:
+		transform var(--dur-crossfade) var(--ease-editorial),
+		opacity var(--dur-micro) ease;
+}
+
+/* Sleek Custom Right-Gliding Tooltip in Collapsed Mode (Never overlaps Logo!) */
+.sidebar__nav .nav-link::after {
+	content: attr(data-tip);
+	position: absolute;
+	left: calc(100% + 14px);
+	top: 50%;
+	transform: translate(-5px, -50%);
+	padding: 5px 11px;
+	background-color: var(--bg-elevated);
+	border: 1px solid var(--rule);
+	color: var(--ink);
+	font-family: var(--font-display);
+	font-size: 13px;
+	font-weight: 400;
+	letter-spacing: 0.01em;
+	line-height: 1.2;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	box-shadow: 0 6px 20px oklch(15% 0.01 255 / 0.08);
+	transition:
+		opacity 180ms var(--ease-editorial),
+		transform 200ms var(--ease-editorial);
+}
+
+html[data-sidebar='collapsed'] .sidebar__nav .nav-link:hover::after,
+html[data-sidebar='collapsed'] .sidebar__nav .nav-link:focus-visible::after {
+	opacity: 1;
+	transform: translate(0, -50%);
 }
 
 html[data-sidebar='collapsed'] .sidebar .nav-link {
-	width: 36px;
-	height: 32px;
-	justify-content: center;
-	padding: 0;
+	padding-left: 0;
 }
 
 html[data-sidebar='collapsed'] .sidebar .nav-link::before {
-	display: none;
+	width: 0;
+	opacity: 0;
+}
+
+html[data-sidebar='collapsed'] .sidebar .nav-link__full {
+	opacity: 0;
+	transform: translateX(-8px);
+	pointer-events: none;
+}
+
+html[data-sidebar='collapsed'] .sidebar .nav-link__short {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
 }
 
 html[data-sidebar='collapsed'] .sidebar .nav-link[aria-current='page'],
 html[data-sidebar='collapsed'] .sidebar .nav-link[aria-current='true'] {
 	color: var(--accent);
-	text-decoration: underline;
-	text-underline-offset: 5px;
-	text-decoration-thickness: 1px;
 }
 
-html[data-sidebar='collapsed'] .sidebar .nav-link__full {
-	display: none;
+html[data-sidebar='collapsed'] .sidebar .nav-link[aria-current='page'] .nav-link__short::after,
+html[data-sidebar='collapsed'] .sidebar .nav-link[aria-current='true'] .nav-link__short::after {
+	opacity: 1;
+	transform: translateX(-50%) scaleX(1);
 }
 
-html[data-sidebar='collapsed'] .sidebar .nav-link__short {
-	display: inline;
-}
-
-/* Secondary Quiet Links & Sidebar Collapse Control */
 .sidebar__bottom {
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
-	padding-top: 20px;
+	gap: 16px;
+	padding-top: 18px;
 }
 
 .sidebar__secondary {
 	display: flex;
 	flex-direction: column;
-	gap: 3px;
+	gap: 2px;
+	max-height: 120px;
+	opacity: 1;
+	transform: translateX(0);
+	overflow: hidden;
+	transition:
+		opacity 220ms var(--ease-editorial),
+		max-height var(--dur-sidebar) var(--ease-editorial),
+		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
 .nav-link--secondary {
+	height: 28px;
 	font-size: 12.5px;
-	padding: 4px 0;
-	color: var(--ink-muted);
 }
 
 html[data-sidebar='collapsed'] .sidebar__secondary {
-	display: none;
+	opacity: 0;
+	max-height: 0;
+	transform: translateX(-6px);
+	pointer-events: none;
 }
 
 .sidebar__toggle {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	align-self: flex-start;
-	padding: 4px 0;
+	gap: 7px;
+	height: 30px;
+	padding: 4px 2px;
 	font-size: 12px;
 	color: var(--ink-muted);
-	transition: color var(--dur-ink) var(--ease-calm);
+	white-space: nowrap;
+	transition:
+		color var(--dur-micro) var(--ease-editorial),
+		padding var(--dur-sidebar) var(--ease-editorial);
 }
 
 .sidebar__toggle:hover {
@@ -486,27 +661,35 @@ html[data-sidebar='collapsed'] .sidebar__secondary {
 }
 
 .sidebar__toggle svg {
+	flex-shrink: 0;
 	width: 14px;
 	height: 14px;
-	transition: transform var(--dur-layout) var(--ease-calm);
+	transition: transform var(--dur-sidebar) var(--ease-editorial);
+}
+
+.sidebar__toggle-text {
+	opacity: 1;
+	transform: translateX(0);
+	transition:
+		opacity 200ms var(--ease-editorial),
+		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
 html[data-sidebar='collapsed'] .sidebar__toggle {
-	align-self: center;
-	padding: 6px;
+	padding-left: 14px;
 }
 
 html[data-sidebar='collapsed'] .sidebar__toggle-text {
-	display: none;
+	opacity: 0;
+	transform: translateX(-6px);
+	pointer-events: none;
 }
 
 html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	transform: rotate(180deg);
 }
 
-/* ============================================================================
-   MOBILE HEADER & FOCUS-TRAPPED DRAWER (< 900px)
-   ============================================================================ */
+/* MOBILE HEADER & FOCUS-TRAPPED DRAWER */
 .mobile-header {
 	display: none;
 	position: sticky;
@@ -515,8 +698,9 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	align-items: center;
 	justify-content: space-between;
 	padding: 14px 20px;
-	background-color: color-mix(in srgb, var(--bg) 94%, transparent);
-	border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	background-color: color-mix(in srgb, var(--bg) 76%, transparent);
+	backdrop-filter: blur(8px);
+	border-bottom: 1px solid color-mix(in srgb, var(--rule) 64%, transparent);
 }
 
 .mobile-header__brand {
@@ -524,7 +708,6 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	font-size: 19px;
 	font-weight: var(--title-weight);
 	color: var(--ink);
-	letter-spacing: -0.01em;
 }
 
 .mobile-header__menu {
@@ -572,251 +755,227 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 }
 
 /* ============================================================================
-   MAIN EDITORIAL CANVAS — GENEROUS AIR & SPATIAL RHYTHM
+   MAIN CANVAS & SHARED EDITORIAL ELEMENTS
    ============================================================================ */
 .main-canvas {
 	position: relative;
+	margin-left: var(--rail-w);
 	min-width: 0;
-	padding: clamp(56px, 8.5vh, 108px) clamp(28px, 6.5vw, 96px) clamp(96px, 12vh, 148px);
+	padding: clamp(56px, 8vh, 100px) clamp(28px, 6vw, 88px) clamp(96px, 12vh, 148px);
+	transition: margin-left var(--dur-sidebar) var(--ease-editorial);
 }
 
 .canvas-column {
 	width: 100%;
-	max-width: 680px;
+	max-width: var(--measure);
 	margin-inline: auto;
 }
 
 .canvas-wide {
 	width: 100%;
-	max-width: 880px;
+	max-width: 1040px;
 	margin-inline: auto;
 }
 
-/* Direction 2 (Architectural Stone): Distinct Swiss-monograph asymmetric rhythm & crisp hairline rules */
-[data-direction='stone'] .canvas-column {
-	max-width: 760px;
+.section-label {
+	margin: 0 0 26px;
+	font-family: var(--font-display);
+	font-size: 16px;
+	font-weight: 400;
+	color: var(--ink-muted);
 }
 
-[data-direction='stone'] .prologue-intro {
-	padding-bottom: 44px;
-	border-bottom: 1px solid var(--rule);
+.hairline-rule {
+	border: 0;
+	height: 1px;
+	background: var(--rule);
+	margin: 0;
 }
 
-[data-direction='stone'] .prologue-intro__title {
-	font-size: clamp(2.25rem, 4.1vw, 3.15rem);
-	font-weight: 500;
-	letter-spacing: -0.03em;
+/* Unified Cohesive Artwork Matting — Harmonizes transparent portraits & botanical watercolors */
+.art-plate {
+	position: relative;
+	margin: 0;
+	overflow: hidden;
+	background: var(--mat-bg);
+	border: 1px solid color-mix(in srgb, var(--mat-border) 68%, transparent);
 }
 
-[data-direction='stone'] .essay-stream {
-	gap: 0;
+.art-plate--botanical {
+	padding: 24px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
-[data-direction='stone'] .essay-entry {
-	padding: 22px 0;
-	border-bottom: 1px solid color-mix(in srgb, var(--rule) 76%, transparent);
+.art-plate img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center 6%;
 }
 
-[data-direction='stone'] .essay-entry:first-child {
-	padding-top: 4px;
+.art-plate--contain img {
+	object-fit: contain;
+	object-position: center center;
 }
 
-[data-direction='stone'] .essay-entry a {
-	display: grid;
-	grid-template-columns: 112px minmax(0, 1fr);
-	gap: 4px 28px;
+.art-caption {
+	margin-top: 9px;
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	font-size: var(--text-meta);
+	color: var(--ink-muted);
+}
+
+.site-colophon {
+	padding-top: 28px;
+	border-top: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	display: flex;
+	flex-wrap: wrap;
 	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px 24px;
+	font-size: 13px;
+	color: var(--ink-muted);
 }
 
-[data-direction='stone'] .essay-entry__head {
-	display: contents;
-}
-
-[data-direction='stone'] .essay-entry__date {
-	grid-column: 1;
-	grid-row: 1;
-	font-family: var(--font-mono);
-	font-size: 12px;
-}
-
-[data-direction='stone'] .essay-entry__title {
-	grid-column: 2;
-	grid-row: 1;
-}
-
-[data-direction='stone'] .essay-entry__excerpt {
-	grid-column: 2;
-	grid-row: 2;
-	margin-top: 6px;
-}
-
-@media (max-width: 720px) {
-	[data-direction='stone'] .essay-entry a {
-		display: block;
-	}
-	[data-direction='stone'] .essay-entry__head {
-		display: flex;
-	}
+.site-colophon__motto {
+	font-family: var(--font-serif);
+	font-style: italic;
 }
 
 /* ============================================================================
-   PROLOGUE — EDITORIAL VISUAL ANCHOR + DIVERSE CONTENT RHYTHM
-   Left: Weiser's personal intro, positioning & quiet recent updates
-   Right: Single artistic curated artwork anchoring the page visually
-   Below: Varied content structures (Lead Essay + Compact Index, Visual Strip, Archival Shelf)
+   COMPOSITION VISIBILITY SWITCH (3 Materially Different Homepage Architectures)
    ============================================================================ */
-.canvas-prologue {
-	width: 100%;
-	max-width: 920px;
-	margin-inline: auto;
+.comp-panel {
+	display: none;
 }
 
-.prologue-spread {
+html[data-composition='folio'] .comp-panel[data-comp='folio'],
+html[data-composition='sanctuary'] .comp-panel[data-comp='sanctuary'],
+html[data-composition='archive'] .comp-panel[data-comp='archive'] {
+	display: block;
+}
+
+/* ============================================================================
+   COMPOSITION I — EDITORIAL ASYMMETRIC FOLIO (Beloved 01 Evolution)
+   7:5 Spread (with Quiet Personal Epigraph & Links) -> Left-Large/Right-Compact Serif Blog -> Gallery -> 3-Col Archive
+   ============================================================================ */
+.folio-hero {
 	display: grid;
-	grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-	gap: clamp(32px, 5vw, 68px);
-	align-items: center;
-	margin-bottom: clamp(68px, 10vh, 112px);
+	grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+	gap: clamp(36px, 5.5vw, 80px);
+	align-items: start;
+	margin-bottom: var(--space-section);
 }
 
-html[data-naked='1'] .prologue-spread {
+html[data-naked='1'] .folio-hero {
 	grid-template-columns: minmax(0, 660px);
 }
 
-.prologue-intro {
-	margin-bottom: 0;
-}
-
-.prologue-intro__kicker {
+.folio-hero__byline {
 	margin: 0 0 12px;
 	font-size: 13px;
 	color: var(--ink-muted);
 }
 
-.prologue-intro__title {
-	margin: 0 0 24px;
+.folio-hero__title {
+	margin: 0 0 28px;
 	font-family: var(--font-display);
-	font-size: clamp(2.1rem, 3.8vw, 2.95rem);
+	font-size: var(--text-display);
 	font-weight: var(--title-weight);
 	letter-spacing: var(--title-tracking);
-	line-height: 1.15;
+	line-height: 1.08;
 	color: var(--ink);
 }
 
-.prologue-intro__lead {
-	margin: 0 0 15px;
-	font-family: var(--font-prose);
-	font-size: 16px;
-	line-height: var(--prose-leading);
-	color: var(--ink);
+/* Complete Verbatim Personal Preface — 《一些多余的话》 */
+.personal-letter {
+	max-width: 54ch;
+	margin: 0 0 32px;
 }
 
-.prologue-intro__note {
-	margin: 0 0 28px;
-	font-family: var(--font-prose);
+.personal-letter__heading {
+	margin: 0 0 16px;
+	font-family: var(--font-editorial-title);
 	font-size: 15px;
-	line-height: var(--prose-leading);
-	color: var(--ink-secondary);
-}
-
-/* Quiet Recent Pulse inside Opening Spread */
-.prologue-pulse {
-	padding-top: 20px;
-	border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.prologue-pulse__label {
-	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
 	color: var(--ink-muted);
-	margin-bottom: 2px;
 }
 
-.prologue-pulse__list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
+.personal-letter p {
+	margin: 0 0 11px;
+	font-family: var(--font-prose);
+	font-size: 15.5px;
+	line-height: 1.94;
+	text-wrap: pretty;
+	color: var(--ink);
 }
 
-.prologue-pulse__list a {
-	display: inline-flex;
-	align-items: baseline;
-	gap: 12px;
-	font-size: 14px;
+.personal-letter__vows {
+	margin: 18px 0;
+	padding: 2px 0 2px 16px;
+	border-left: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+}
+
+.personal-letter__vows p {
+	margin: 0 0 4px;
+	line-height: 1.88;
+}
+
+.personal-letter__vows p:last-child {
+	margin-bottom: 0;
+}
+
+.personal-letter p.is-closing {
 	color: var(--ink-secondary);
-	transition: color var(--dur-ink) var(--ease-calm);
 }
 
-.prologue-pulse__list a:hover {
+.folio-signature {
+	padding-top: 18px;
+	border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+}
+
+.folio-signature__links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px 20px;
+	font-size: 13px;
+	color: var(--ink-muted);
+}
+
+.folio-signature__links a {
+	transition: color var(--dur-micro) var(--ease-editorial);
+}
+
+.folio-signature__links a:hover {
 	color: var(--accent);
 }
 
-.prologue-pulse__date {
-	font-size: 12px;
-	font-variant-numeric: tabular-nums;
-	color: var(--ink-muted);
-	min-width: 50px;
+.folio-hero__art {
+	margin: 12px 0 0;
 }
 
-/* Right Column: Single Expressive Artistic Featured Piece (NOT a game character HUD!) */
-.prologue-visual {
-	margin: 0;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-}
-
-.prologue-visual__frame {
-	position: relative;
-	width: 100%;
-	max-width: 340px;
+.folio-hero__plate {
 	aspect-ratio: 3 / 4.25;
-	overflow: hidden;
-	background: transparent;
 }
 
-.prologue-visual__frame img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	object-position: top center;
-}
-
-.prologue-visual__frame::after {
-	content: '';
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	height: 58px;
-	background: linear-gradient(to bottom, transparent, var(--bg));
-	pointer-events: none;
-}
-
-.prologue-visual figcaption {
-	margin-top: 10px;
-	font-size: 12px;
-	color: var(--ink-muted);
-	text-align: right;
-}
-
-/* Varied Content Area 1: Recent Essays — Featured Lead Essay + Crisp Compact Chronological Index */
-.writing-section {
-	padding-top: 42px;
+/* Folio Recent Essays — Beloved Left Large Lead + Right Compact List (Unified Literary Serif Typography!) */
+.folio-writing {
+	padding-top: 44px;
 	border-top: 1px solid var(--rule);
-	margin-bottom: clamp(64px, 9.5vh, 102px);
+	margin-bottom: var(--space-section);
 }
 
-.writing-split {
+.folio-writing__split {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-	gap: 32px clamp(32px, 5vw, 64px);
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+	gap: 36px clamp(40px, 6vw, 84px);
 	align-items: start;
 }
 
@@ -832,12 +991,13 @@ html[data-naked='1'] .prologue-spread {
 
 .lead-essay__title {
 	margin: 0 0 14px;
-	font-family: var(--font-display);
-	font-size: clamp(1.32rem, 2vw, 1.62rem);
+	font-family: var(--font-editorial-title);
+	font-size: clamp(1.42rem, 2.3vw, 1.72rem);
 	font-weight: 500;
-	line-height: 1.38;
+	line-height: 1.42;
+	letter-spacing: 0.015em;
 	color: var(--ink);
-	transition: color var(--dur-ink) var(--ease-calm);
+	transition: color var(--dur-micro) var(--ease-editorial);
 }
 
 .lead-essay:hover .lead-essay__title {
@@ -845,19 +1005,21 @@ html[data-naked='1'] .prologue-spread {
 }
 
 .lead-essay__excerpt {
-	margin: 0 0 16px;
+	margin: 0 0 18px;
 	font-family: var(--font-prose);
 	font-size: 15px;
-	line-height: 1.9;
+	line-height: 1.92;
 	color: var(--ink-secondary);
+	max-width: 44ch;
 }
 
 .lead-essay__more {
-	font-size: 13px;
+	display: inline-block;
+	font-family: var(--font-editorial-title);
+	font-size: 13.5px;
 	color: var(--accent);
-	text-decoration: underline;
-	text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
-	text-underline-offset: 4px;
+	border-bottom: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+	padding-bottom: 2px;
 }
 
 .compact-essays {
@@ -867,7 +1029,7 @@ html[data-naked='1'] .prologue-spread {
 }
 
 .compact-essays li {
-	border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+	border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
 }
 
 .compact-essays li:first-child a {
@@ -875,24 +1037,27 @@ html[data-naked='1'] .prologue-spread {
 }
 
 .compact-essays a {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 6px 18px;
+	display: flex;
 	align-items: baseline;
-	padding: 14px 0;
-	transition: color var(--dur-ink) var(--ease-calm);
+	justify-content: space-between;
+	gap: 18px;
+	padding: 15px 0;
+	transition: color var(--dur-micro) var(--ease-editorial);
+}
+
+/* Literary Serif instead of stiff system HeiTi! */
+.compact-essays__title {
+	font-family: var(--font-editorial-title);
+	font-size: 16px;
+	font-weight: 500;
+	line-height: 1.5;
+	letter-spacing: 0.015em;
+	color: var(--ink);
+	transition: color var(--dur-micro) var(--ease-editorial);
 }
 
 .compact-essays a:hover .compact-essays__title {
 	color: var(--accent);
-}
-
-.compact-essays__title {
-	font-size: 15px;
-	font-weight: 450;
-	line-height: 1.5;
-	color: var(--ink);
-	transition: color var(--dur-ink) var(--ease-calm);
 }
 
 .compact-essays__date {
@@ -902,364 +1067,480 @@ html[data-naked='1'] .prologue-spread {
 	white-space: nowrap;
 }
 
-/* Varied Content Area 2: Asymmetric Visual Gallery & Personal Creative Works Strip */
-.gallery-strip-section {
-	padding-top: 42px;
+/* Folio Gallery: Asymmetric 1 Large + Curatorial Note & 2 Sub-Plates on Unified Tonal Mat */
+.folio-gallery {
+	padding-top: 44px;
 	border-top: 1px solid var(--rule);
-	margin-bottom: clamp(64px, 9.5vh, 102px);
+	margin-bottom: var(--space-section);
 }
 
-.gallery-strip-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px 24px;
-	margin-bottom: 24px;
-}
-
-.gallery-strip-head p {
-	margin: 0;
-	font-size: 14px;
-	color: var(--ink-secondary);
-	max-width: 48ch;
-}
-
-.gallery-mosaic {
+.folio-gallery__grid {
 	display: grid;
-	grid-template-columns: 1.1fr 0.95fr 0.95fr;
-	gap: 22px;
-	align-items: end;
+	grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+	gap: 28px;
+	align-items: stretch;
 }
 
-.gallery-piece {
-	margin: 0;
+.folio-gallery__side {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 28px;
 }
 
-.gallery-piece__img-wrap {
-	position: relative;
-	overflow: hidden;
-	background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+.folio-gallery__note {
+	padding-top: 4px;
 }
 
-.gallery-piece--tall .gallery-piece__img-wrap {
-	aspect-ratio: 3 / 4.1;
-	background: transparent;
+.folio-gallery__note p {
+	margin: 0 0 14px;
+	font-family: var(--font-prose);
+	font-size: 14.5px;
+	line-height: 1.9;
+	text-wrap: pretty;
+	color: var(--ink-secondary);
+	max-width: 38ch;
 }
 
-.gallery-piece--tall .gallery-piece__img-wrap::after {
-	content: '';
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	height: 44px;
-	background: linear-gradient(to bottom, transparent, var(--bg));
-	pointer-events: none;
+.folio-gallery__link {
+	display: inline-block;
+	font-family: var(--font-editorial-title);
+	font-size: 13.5px;
+	color: var(--accent);
+	border-bottom: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+	padding-bottom: 2px;
 }
 
-.gallery-piece--medium .gallery-piece__img-wrap {
+.folio-gallery__subgrid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+}
+
+.folio-gallery__main-plate {
 	aspect-ratio: 4 / 4.8;
 }
 
-.gallery-piece img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	object-position: top center;
+.folio-gallery__sub-plate {
+	aspect-ratio: 3 / 4;
 }
 
-.gallery-piece figcaption {
-	margin-top: 9px;
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	font-size: 12.5px;
-	color: var(--ink-muted);
-}
-
-/* Varied Content Area 3: Quiet Archival Shelf (Library · Resources · Annals · Tea Salon) */
-.archive-shelf-section {
-	padding-top: 42px;
+/* Folio Archive: Open 3-column unboxed directory */
+.folio-archive {
+	padding-top: 40px;
 	border-top: 1px solid var(--rule);
-	margin-bottom: clamp(56px, 8vh, 84px);
+	margin-bottom: var(--space-8);
 }
 
-.archive-shelf {
+.folio-archive__cols {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 32px 56px;
-	margin-bottom: 34px;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 28px 44px;
 }
 
-.archive-pillar__name {
-	display: inline-block;
-	font-family: var(--font-display);
-	font-size: 19px;
-	font-weight: 500;
-	color: var(--ink);
-	margin-bottom: 8px;
-	transition: color var(--dur-ink) var(--ease-calm);
-}
-
-.archive-pillar a:hover .archive-pillar__name {
-	color: var(--accent);
-}
-
-.archive-pillar p {
-	margin: 0;
-	font-size: 14.5px;
-	line-height: 1.82;
-	color: var(--ink-secondary);
-}
-
-.archive-coda {
-	padding-top: 24px;
-	border-top: 1px solid color-mix(in srgb, var(--rule) 68%, transparent);
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 16px 40px;
-}
-
-.archive-coda__item {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	max-width: 380px;
-}
-
-.archive-coda__item strong {
-	font-family: var(--font-display);
-	font-size: 15.5px;
-	font-weight: 500;
-	color: var(--ink);
-	transition: color var(--dur-ink) var(--ease-calm);
-}
-
-.archive-coda__item:hover strong {
-	color: var(--accent);
-}
-
-.archive-coda__item span {
-	font-size: 13.5px;
-	color: var(--ink-secondary);
-}
-
-/* Section Heading — Quiet, Honest, Zero Uppercase Noise */
-.block-title {
-	margin: 0 0 28px;
+.folio-archive__cols h3 {
+	margin: 0 0 8px;
 	font-family: var(--font-display);
 	font-size: 17px;
-	font-weight: 400;
-	letter-spacing: 0.01em;
+	font-weight: 500;
+	color: var(--ink);
+	transition: color var(--dur-micro) var(--ease-editorial);
+}
+
+.folio-archive__cols a:hover h3 {
+	color: var(--accent);
+}
+
+.folio-archive__cols p {
+	margin: 0;
+	font-family: var(--font-prose);
+	font-size: 14px;
+	line-height: 1.85;
+	color: var(--ink-secondary);
+}
+
+/* ============================================================================
+   COMPOSITION II — MONOGRAPHIC VERTICAL SANCTUARY (Pure Air + Wide Panoramic Interlude)
+   ============================================================================ */
+.sanctuary-opening {
+	max-width: 640px;
+	margin: clamp(24px, 6vh, 68px) auto clamp(72px, 11vh, 128px);
+}
+
+.sanctuary-opening__place {
+	margin: 0 0 18px;
+	font-size: 13px;
 	color: var(--ink-muted);
 }
 
-/* Recent Writing Stream — Unboxed, Calm, Like Original telysta.com/blog/ & note.com */
-.writing-section {
-	margin-bottom: clamp(64px, 10vh, 104px);
+.sanctuary-opening__title {
+	margin: 0 0 32px;
+	font-family: var(--font-display);
+	font-size: clamp(2.5rem, 5vw, 3.85rem);
+	font-weight: var(--title-weight);
+	letter-spacing: var(--title-tracking);
+	line-height: 1.08;
+	color: var(--ink);
 }
 
-.essay-stream {
-	display: flex;
-	flex-direction: column;
-	gap: 32px;
+.sanctuary-opening p {
+	margin: 0 0 18px;
+	font-family: var(--font-prose);
+	font-size: 16.5px;
+	line-height: var(--prose-leading);
+	color: var(--ink);
+}
+
+.sanctuary-opening p + p {
+	color: var(--ink-secondary);
+}
+
+.sanctuary-interlude {
+	margin: 0 auto clamp(76px, 11vh, 124px);
+}
+
+.sanctuary-triptych {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 20px;
+}
+
+.sanctuary-triptych__plate {
+	aspect-ratio: 3 / 3.85;
+}
+
+.sanctuary-essays {
+	max-width: 640px;
+	margin: 0 auto clamp(72px, 10vh, 116px);
+}
+
+.sanctuary-essay-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 30px;
 }
 
-.essay-entry {
+.sanctuary-essay-list a {
 	display: block;
 }
 
-.essay-entry__head {
+.sanctuary-essay-list__head {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 16px;
 }
 
-.essay-entry__title {
+.sanctuary-essay-list__title {
 	margin: 0;
-	font-family: var(--font-body);
-	font-size: 17px;
+	font-family: var(--font-editorial-title);
+	font-size: 18px;
 	font-weight: 500;
-	line-height: 1.48;
+	letter-spacing: 0.015em;
 	color: var(--ink);
-	transition: color var(--dur-ink) var(--ease-calm);
+	transition: color var(--dur-micro) var(--ease-editorial);
 }
 
-.essay-entry a:hover .essay-entry__title {
+.sanctuary-essay-list a:hover .sanctuary-essay-list__title {
 	color: var(--accent);
 }
 
-.essay-entry__date {
-	flex-shrink: 0;
-	font-size: 13px;
+.sanctuary-essay-list__date {
+	font-size: 12.5px;
 	font-variant-numeric: tabular-nums;
 	color: var(--ink-muted);
+	white-space: nowrap;
 }
 
-.essay-entry__excerpt {
+.sanctuary-essay-list__excerpt {
 	margin: 7px 0 0;
+	font-family: var(--font-prose);
 	font-size: 14.5px;
-	line-height: 1.82;
+	line-height: 1.85;
 	color: var(--ink-secondary);
-	max-width: 58ch;
 }
 
-/* Quiet Destinations Index — Open 2-Column Rhythm, Zero Borders/Cards */
-.spaces-section {
+.sanctuary-ledger {
+	max-width: 640px;
+	margin: 0 auto clamp(64px, 9vh, 96px);
 	padding-top: 40px;
 	border-top: 1px solid var(--rule);
-	margin-bottom: clamp(64px, 10vh, 104px);
 }
 
-.spaces-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 28px 48px;
+.ledger-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
 
-.space-item__name {
-	display: inline-block;
+.ledger-list li {
+	border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+}
+
+.ledger-list a {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr);
+	gap: 8px 24px;
+	align-items: baseline;
+	padding: 18px 0;
+}
+
+.ledger-list strong {
 	font-family: var(--font-display);
 	font-size: 16px;
 	font-weight: 500;
 	color: var(--ink);
-	margin-bottom: 5px;
-	transition: color var(--dur-ink) var(--ease-calm);
+	transition: color var(--dur-micro) var(--ease-editorial);
 }
 
-.space-item a:hover .space-item__name {
+.ledger-list a:hover strong {
 	color: var(--accent);
 }
 
-.space-item__note {
-	margin: 0;
-	font-size: 14px;
-	line-height: 1.78;
-	color: var(--ink-secondary);
-}
-
-/* Lowered-Priority Personal Creative Corner (OC & Gallery — Secondary, Tasteful, Hidden in Naked Test) */
-.creative-corner {
-	padding-top: 44px;
-	border-top: 1px solid var(--rule);
-	margin-bottom: clamp(56px, 9vh, 92px);
-}
-
-.creative-corner__layout {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) 210px;
-	gap: 28px 44px;
-	align-items: end;
-}
-
-.creative-corner__copy p {
-	margin: 0 0 24px;
+.ledger-list span {
 	font-family: var(--font-prose);
-	font-size: 15px;
-	line-height: var(--prose-leading);
+	font-size: 14px;
+	line-height: 1.8;
 	color: var(--ink-secondary);
-}
-
-.creative-corner__studies {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 14px;
-}
-
-.creative-study {
-	margin: 0;
-}
-
-.creative-study img {
-	display: block;
-	width: 100%;
-	height: auto;
-	aspect-ratio: 3 / 4;
-	object-fit: cover;
-	object-position: top center;
-	background: var(--bg-subtle);
-}
-
-.creative-study figcaption {
-	margin-top: 7px;
-	font-size: 12px;
-	color: var(--ink-muted);
-}
-
-.creative-corner__figure {
-	margin: 0;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-}
-
-.creative-corner__portrait-frame {
-	position: relative;
-	width: 186px;
-	max-width: 100%;
-	overflow: hidden;
-}
-
-.creative-corner__portrait-frame::after {
-	content: '';
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	height: 54px;
-	background: linear-gradient(to bottom, transparent, var(--bg));
-	pointer-events: none;
-}
-
-.creative-corner__portrait-frame img {
-	display: block;
-	width: 100%;
-	height: auto;
-}
-
-.creative-corner__figure figcaption {
-	margin-top: 8px;
-	font-size: 12px;
-	color: var(--ink-muted);
-	text-align: center;
-}
-
-/* Quiet Personal Colophon */
-.site-colophon {
-	padding-top: 28px;
-	border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px 24px;
-	font-size: 13px;
-	color: var(--ink-muted);
-}
-
-.site-colophon__motto {
-	font-family: var(--font-display);
-	font-style: italic;
 }
 
 /* ============================================================================
-   REAL LONG-FORM ESSAY READING PAGE (/essay)
+   COMPOSITION III — CURATED ARCHIVE & SALON GRID (12-Col Architectural Index + Offset Wall)
    ============================================================================ */
+.archive-top {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 24px;
+	align-items: start;
+	padding-bottom: 48px;
+	border-bottom: 1px solid var(--rule);
+	margin-bottom: 56px;
+}
+
+.archive-top__statement {
+	grid-column: 1 / 8;
+}
+
+.archive-top__statement h1 {
+	margin: 0 0 20px;
+	font-family: var(--font-display);
+	font-size: clamp(2.25rem, 4.2vw, 3.3rem);
+	font-weight: var(--title-weight);
+	letter-spacing: var(--title-tracking);
+	line-height: 1.1;
+	color: var(--ink);
+}
+
+.archive-top__statement p {
+	margin: 0;
+	font-family: var(--font-prose);
+	font-size: 15.5px;
+	line-height: var(--prose-leading);
+	color: var(--ink-secondary);
+	max-width: 50ch;
+}
+
+.archive-top__map {
+	grid-column: 9 / 13;
+	padding-top: 6px;
+}
+
+.archive-map-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.archive-map-list a {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 12px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	font-size: 13.5px;
+	color: var(--ink);
+	transition: color var(--dur-micro) var(--ease-editorial);
+}
+
+.archive-map-list a:hover {
+	color: var(--accent);
+}
+
+.archive-map-list span {
+	font-size: 12.5px;
+	color: var(--ink-muted);
+}
+
+.archive-salon {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 28px;
+	align-items: start;
+	margin-bottom: var(--space-9);
+}
+
+.archive-salon__writing {
+	grid-column: 1 / 6;
+}
+
+html[data-naked='1'] .archive-salon__writing {
+	grid-column: 1 / 9;
+}
+
+.archive-pull {
+	margin: 0 0 28px;
+	padding: 0 0 26px;
+	border-bottom: 1px solid var(--rule);
+}
+
+.archive-pull__meta {
+	font-size: 12.5px;
+	color: var(--ink-muted);
+	margin-bottom: 8px;
+}
+
+.archive-pull h2 {
+	margin: 0 0 12px;
+	font-family: var(--font-editorial-title);
+	font-size: 1.5rem;
+	font-weight: 500;
+	line-height: 1.38;
+	letter-spacing: 0.015em;
+}
+
+.archive-pull p {
+	margin: 0 0 14px;
+	font-family: var(--font-prose);
+	font-size: 14.5px;
+	line-height: 1.9;
+	color: var(--ink-secondary);
+}
+
+.archive-pull__link {
+	font-family: var(--font-editorial-title);
+	font-size: 13px;
+	color: var(--accent);
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+.archive-compact-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.archive-compact-list li {
+	border-bottom: 1px solid color-mix(in srgb, var(--rule) 65%, transparent);
+}
+
+.archive-compact-list a {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 14px;
+	padding: 13px 0;
+	font-family: var(--font-editorial-title);
+	font-size: 15px;
+	font-weight: 500;
+	letter-spacing: 0.015em;
+	color: var(--ink);
+	transition: color var(--dur-micro) var(--ease-editorial);
+}
+
+.archive-compact-list a:hover {
+	color: var(--accent);
+}
+
+.archive-compact-list time {
+	font-family: var(--font-sans);
+	font-size: 12px;
+	font-weight: 400;
+	color: var(--ink-muted);
+	white-space: nowrap;
+}
+
+.archive-salon__wall {
+	grid-column: 7 / 13;
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+	gap: 22px;
+	align-items: start;
+}
+
+.archive-wall__offset {
+	margin-top: 52px;
+}
+
+.archive-wall__plate-a {
+	aspect-ratio: 3 / 4.2;
+}
+
+.archive-wall__plate-b {
+	aspect-ratio: 3 / 4;
+}
+
+.archive-epilogue {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 24px;
+	padding-top: 44px;
+	border-top: 1px solid var(--rule);
+	margin-bottom: var(--space-8);
+}
+
+.archive-epilogue__aside {
+	grid-column: 1 / 4;
+}
+
+.archive-epilogue__body {
+	grid-column: 5 / 12;
+}
+
+@media (max-width: 1080px) {
+	.archive-epilogue__aside,
+	.archive-epilogue__body {
+		grid-column: 1 / 13;
+	}
+}
+
+/* ============================================================================
+   REAL LONG-FORM ESSAY READING PAGE (/essay + Editorial Progress Thread + Serif Headings)
+   ============================================================================ */
+.reading-progress {
+	position: fixed;
+	top: 0;
+	left: var(--rail-w);
+	right: 0;
+	height: 2px;
+	z-index: 90;
+	pointer-events: none;
+	background: transparent;
+	transition: left var(--dur-sidebar) var(--ease-editorial);
+}
+
+.reading-progress__bar {
+	height: 100%;
+	width: 100%;
+	background: var(--accent);
+	transform-origin: left center;
+	transform: scaleX(0);
+	opacity: 0.72;
+}
+
 .essay-switcher {
 	display: flex;
-	gap: 20px;
+	gap: 22px;
 	margin-bottom: 44px;
-	font-size: 13.5px;
+	font-family: var(--font-editorial-title);
+	font-size: 14px;
 	color: var(--ink-muted);
 }
 
@@ -1267,8 +1548,8 @@ html[data-naked='1'] .prologue-spread {
 	padding-bottom: 4px;
 	border-bottom: 1px solid transparent;
 	transition:
-		color var(--dur-ink) var(--ease-calm),
-		border-color var(--dur-ink) var(--ease-calm);
+		color var(--dur-micro) var(--ease-editorial),
+		border-color var(--dur-micro) var(--ease-editorial);
 }
 
 .essay-switcher button:hover {
@@ -1286,11 +1567,11 @@ html[data-naked='1'] .prologue-spread {
 
 .article-head__title {
 	margin: 0 0 14px;
-	font-family: var(--font-body);
-	font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+	font-family: var(--font-editorial-title);
+	font-size: var(--text-h1);
 	font-weight: 600;
-	line-height: 1.3;
-	letter-spacing: -0.015em;
+	line-height: 1.32;
+	letter-spacing: 0.01em;
 	color: var(--ink);
 }
 
@@ -1323,20 +1604,19 @@ html[data-naked='1'] .prologue-spread {
 
 .article-prose h2 {
 	margin: 48px 0 18px;
-	font-family: var(--font-body);
-	font-size: 1.32rem;
+	font-family: var(--font-editorial-title);
+	font-size: 1.38rem;
 	font-weight: 600;
+	letter-spacing: 0.015em;
 	line-height: 1.4;
-	color: var(--ink);
 }
 
 .article-prose h3 {
 	margin: 34px 0 14px;
-	font-family: var(--font-body);
-	font-size: 1.08rem;
+	font-family: var(--font-editorial-title);
+	font-size: 1.12rem;
 	font-weight: 600;
-	line-height: 1.45;
-	color: var(--ink);
+	letter-spacing: 0.015em;
 }
 
 .article-prose p {
@@ -1347,12 +1627,11 @@ html[data-naked='1'] .prologue-spread {
 	margin: 28px 0;
 	padding: 0 0 0 18px;
 	border-left: 2px solid var(--accent);
-	color: var(--ink);
 	font-weight: 500;
 }
 
 /* ============================================================================
-   QUIET LAB CONTROL DOCK (Hidden cleanly in ?clean=1 screenshots)
+   QUIET LAB CONTROL DOCK (Hidden in ?clean=1 captures)
    ============================================================================ */
 .lab-dock {
 	position: fixed;
@@ -1429,79 +1708,55 @@ html[data-clean='1'] .lab-dock-reopen,
 /* ============================================================================
    RESPONSIVE BREAKPOINTS (1024px Tablet & 390px Mobile)
    ============================================================================ */
-@media (max-width: 1120px) {
+@media (max-width: 1080px) {
 	:root {
-		--sidebar-w: 184px;
+		--sidebar-w: 178px;
 	}
-	.canvas-column,
-	.canvas-wide {
-		margin-left: 0;
+	.archive-top__statement,
+	.archive-top__map,
+	.archive-salon__writing,
+	.archive-salon__wall {
+		grid-column: 1 / 13;
 	}
 }
 
 @media (max-width: 900px) {
-	.app-shell,
-	html[data-sidebar='collapsed'] .app-shell {
-		grid-template-columns: minmax(0, 1fr);
-	}
 	.sidebar {
 		display: none;
 	}
 	.mobile-header {
 		display: flex;
 	}
+	.reading-progress {
+		left: 0;
+		top: 52px;
+	}
 	.main-canvas {
+		margin-left: 0;
 		padding: 36px 22px 96px;
 	}
-	.prologue-spread {
+	.folio-hero,
+	.folio-writing__split,
+	.folio-gallery__grid,
+	.folio-archive__cols,
+	.sanctuary-triptych,
+	.archive-salon__wall {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 32px;
+		gap: 26px;
 	}
-	.prologue-visual {
-		align-items: flex-start;
+	.archive-wall__offset {
+		margin-top: 0;
 	}
-	.prologue-visual__frame {
-		max-width: 280px;
-	}
-	.prologue-visual figcaption {
-		text-align: left;
-	}
-	.writing-split,
-	.gallery-mosaic,
-	.archive-shelf {
+	.ledger-list a {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 24px;
+		gap: 4px;
 	}
-	.spaces-grid {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 22px;
-	}
-	.creative-corner__layout {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.creative-corner__figure {
-		order: -1;
-		align-items: flex-start;
-	}
-	.creative-corner__portrait-frame {
-		width: 152px;
-	}
-	.essay-entry__head {
+	.sanctuary-essay-list__head {
 		flex-direction: column;
 		gap: 3px;
 	}
-}
-
-/* ============================================================================
-   REDUCED MOTION SUPPORT
-   ============================================================================ */
-@media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
-		animation-duration: 0.001ms !important;
-		animation-iteration-count: 1 !important;
-		transition-duration: 0.001ms !important;
-		scroll-behavior: auto !important;
+	.folio-gallery__subgrid .art-caption {
+		flex-direction: column;
+		gap: 2px;
 	}
 }

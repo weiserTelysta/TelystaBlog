@@ -1,17 +1,34 @@
-export type DirectionId = 'editorial' | 'stone' | 'nocturne';
+export type CompositionId = 'folio' | 'sanctuary' | 'archive';
+export type PaletteId = 'warm' | 'cool' | 'nocturne';
 export type LogoVariantId = 'wordmark' | 'silhouette' | 'emblem';
-export type PatternId = 'none' | 'rococo-filigree' | 'rococo-camellia' | 'wind';
 export type SectionId = 'prologue' | 'essays' | 'gallery' | 'library' | 'resources' | 'salon' | 'links';
+export type PatternKey =
+	| 'rococo-filigree'
+	| 'rococo-camellia'
+	| 'rococo-lily'
+	| 'rococo-acanthus'
+	| 'rococo-celestial'
+	| 'rococo-porcelain'
+	| 'rococo-foliate';
+export type PatternMode = 'auto' | 'none' | PatternKey;
 
-export interface ArtDirectionSpec {
-	id: DirectionId;
+export interface CompositionSpec {
+	id: CompositionId;
 	code: string;
 	name: string;
 	chineseName: string;
-	originNote: string;
+	spatialConcept: string;
+	focalPoint: string;
+	rhythmSummary: string;
+}
+
+export interface PaletteSpec {
+	id: PaletteId;
+	code: string;
+	name: string;
+	chineseName: string;
+	temperatureRule: string;
 	summary: string;
-	colorPhilosophy: string;
-	typographyNote: string;
 }
 
 export interface NavItemSpec {
@@ -20,7 +37,7 @@ export interface NavItemSpec {
 	shortCode: string;
 	internalRoute: string;
 	labHref?: string;
-	gradientMood: string;
+	patternId: PatternKey;
 }
 
 export interface SecondaryNavItem {
@@ -35,10 +52,13 @@ export interface LogoCandidateSpec {
 	code: string;
 	name: string;
 	rationale: string;
+	approved?: boolean;
 }
 
 export interface PatternSpec {
-	id: Exclude<PatternId, 'none'>;
+	id: PatternKey;
+	sectionId: SectionId;
+	sectionLabel: string;
 	code: string;
 	name: string;
 	chineseName: string;
@@ -48,36 +68,60 @@ export interface PatternSpec {
 	designNote: string;
 }
 
-export const ART_DIRECTIONS: ArtDirectionSpec[] = [
+export const COMPOSITIONS: CompositionSpec[] = [
 	{
-		id: 'editorial',
-		code: '01',
-		name: 'Modern Editorial Neutral',
-		chineseName: '现代编辑柔和暖光',
-		originNote: '新增中性对照方案（柔和暖色渐变 + 暖纸中性阶）',
-		summary: '以独立艺术出版物与个人书房为基准：柔和暖色大气渐变托底、克制暖炭墨与赤绯强调，搭配极低显色洛可可手绘暗纹，华丽却绝不喧宾夺主。',
-		colorPhilosophy: '统一暖白纸中性阶 + 随栏目微调的极淡柔和氛围渐变（暖杏→冷雾空气→自然浅绿），全站明度连贯、零突兀跳变。',
-		typographyNote: '正常大小写人文标题 + 温润中文正文（650px 行宽 / 1.98 行高），靠版式比例与留白成立。',
+		id: 'folio',
+		code: 'Comp I',
+		name: 'Editorial Asymmetric Folio',
+		chineseName: '不对称出版扉页（01 演进）',
+		spatialConcept: '7:5 不对称黄金开篇构图，左右共享下沿水平基准线；写作区保留「左大右小」主推阅读 + 右侧编年目录双栏节奏。',
+		focalPoint: '左侧大尺度标题、个人自述与静谧个人铭文/链接（去重近期文章列表），与右侧温润衬底的精选艺术竖画形成从容平衡。',
+		rhythmSummary: '7:5 个人扉页 → 左大右小全宋体/文楷文章区 → 「一主二辅」统一衬底画廊组 → 开放三栏无框典藏索引。',
 	},
 	{
-		id: 'stone',
-		code: '02',
-		name: 'Architectural Stone',
-		chineseName: '清朗白石空气感（原 III 纠偏）',
-		originNote: '保留方向 III 并融入冷调空气渐变',
-		summary: '去除旧版杂乱装饰框，保留明净克制的建筑专著比例；以清透冷调空气渐变 + 瑞士双栏目录节奏呈现理性而通透的个人空间。',
-		colorPhilosophy: '统一清透浅石中性阶 + 柔和冷调空气渐变（浅天青/淡雾紫微光）+ 沉静石板青强调色。',
-		typographyNote: '干净现代无衬线标题搭配清晰双栏编目，理性、利落、通透。',
+		id: 'sanctuary',
+		code: 'Comp II',
+		name: 'Monographic Vertical Sanctuary',
+		chineseName: '纵轴诗意书斋',
+		spatialConcept: '以日本平面「間」留白与独立文学季刊为灵感：首屏先给极大呼吸留白与纯文字序言，下方以破栏全宽三联画带制造尺度张力。',
+		focalPoint: '上方纯粹个人文字宣言（零视觉干扰）→ 中部突破正文栏宽的全宽三联艺术展带。',
+		rhythmSummary: '大留白个人序言 → 破栏宽三联画带 → 640px 居中静谧宋体文章流 → 双列书册清帐典藏目录。',
+	},
+	{
+		id: 'archive',
+		code: 'Comp III',
+		name: 'Curated Archive & Salon Grid',
+		chineseName: '策展网格与档案墙',
+		spatialConcept: '12 列隐性建筑网格与美术馆数字档案馆思维：首屏直给个人宣言与全站档案地图，中段以错位展墙呈现写作与视觉创作。',
+		focalPoint: '左侧大字个人宣言（cols 1–7）+ 右侧安静的站内板块导览（cols 9–12），一眼理解整个数字档案馆全貌。',
+		rhythmSummary: '顶部宣言 + 档案地图 → 左栏主推长文与目录 / 右栏人物+植物水彩错位展墙 → 底部简洁版记。',
+	},
+];
+
+export const PALETTES: PaletteSpec[] = [
+	{
+		id: 'warm',
+		code: 'Palette A',
+		name: 'Warm Daylight Mist',
+		chineseName: '统一暖光纸系',
+		temperatureRule: '全站色温严格锁定在暖纸域（H 68°–82°），栏目仅作极微暖度/明度变化，绝不冷暖跳变。',
+		summary: '柔和暖杏米白氛围渐变 + 温润炭墨正文 + 克制深赤绯单一强调色，适合温厚书房与日常随笔。',
+	},
+	{
+		id: 'cool',
+		code: 'Palette B',
+		name: 'Cool Gallery Air',
+		chineseName: '统一冷调空气系（原 III 演进）',
+		temperatureRule: '全站色温严格锁定在清透冷石域（H 220°–260°），零发灰发闷，绝不突跳暖橙。',
+		summary: '极淡天青雾紫空气渐变 + 清朗石墨正文 + 沉静石板蓝单一强调色，明亮通透、具现代画廊感。',
 	},
 	{
 		id: 'nocturne',
-		code: '03',
-		name: 'Unified Nocturne',
-		chineseName: '沉夜氛围书房（原 V 纠偏）',
-		originNote: '保留方向 V · 全局一致深色氛围渐变',
-		summary: '承接原 telysta.com 的暗夜静谧感，叠加极柔和的深靛/暗梅夜色氛围渐变与暗浮雕洛可可暗纹，从首页到长文一以贯之的低眩光护眼深色空间。',
-		colorPhilosophy: '统一深墨夜色 OKLCH 阶 + 低饱和深色氛围微光渐变 + 柔和月光雾绯点缀（WCAG 全面高于 6.5:1）。',
-		typographyNote: '针对深底微增行距（2.02）与温和雾白文字，避免高对比刺眼，夜间沉浸与阅读俱佳。',
+		code: 'Palette C',
+		name: 'Deep Nocturne Velvet',
+		chineseName: '统一沉夜氛围系（原 V 演进）',
+		temperatureRule: '全站（含长文阅读页）严格锁定在低眩光深墨夜色域（H 248°–278°），彻底告别暗亮割裂。',
+		summary: '深靛暗梅柔和氛围渐变 + 柔和雾白低眩光正文 + 月光淡绯强调色，承接原站暗夜静谧感。',
 	},
 ];
 
@@ -86,13 +130,14 @@ export const LOGO_CANDIDATES: LogoCandidateSpec[] = [
 		id: 'wordmark',
 		code: 'Logo A',
 		name: 'Pure Typographic Wordmark',
-		rationale: '零图形干扰，仅以精致字重、比例与克制字距建立识别，小尺寸与折叠态均绝对清晰。',
+		rationale: '零图形干扰，仅凭精致字重、比例与克制字距建立识别，小尺寸与折叠态均绝对清晰。',
 	},
 	{
 		id: 'silhouette',
 		code: 'Logo B',
 		name: 'Refined Silhouette & Overlaid Wordmark',
-		rationale: '提炼「线条 + 微抬头侧影 + 飞舞发丝」的干净单色轮廓，剔除原位图肩章与杂笔，让字标真正叠合在飞舞发丝之上，无多余副标题。',
+		rationale: '已获肯定：提炼「微抬头侧影 + 飞舞发丝」干净单色轮廓，让花体字标自然叠合于发丝之上；侧栏折叠时柔和过渡为精致侧影印记，与花体缩写呼应。',
+		approved: true,
 	},
 	{
 		id: 'emblem',
@@ -103,13 +148,13 @@ export const LOGO_CANDIDATES: LogoCandidateSpec[] = [
 ];
 
 export const PRIMARY_NAV: NavItemSpec[] = [
-	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', internalRoute: '/', labHref: '/', gradientMood: '柔和暖色渐变' },
-	{ id: 'essays', label: 'Essays', shortCode: 'Es', internalRoute: '/blog/', labHref: '/essay', gradientMood: '温润纸雾渐变' },
-	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', internalRoute: '/gallery/', gradientMood: '冷调空气渐变 / 深色氛围' },
-	{ id: 'library', label: 'Library', shortCode: 'Li', internalRoute: '/ebooks/', gradientMood: '自然色彩渐变' },
-	{ id: 'resources', label: 'Resources', shortCode: 'Re', internalRoute: '/resources/', gradientMood: '自然浅石渐变' },
-	{ id: 'salon', label: 'Tea Salon', shortCode: 'Ts', internalRoute: '/salon/', gradientMood: '柔和暖粉雾渐变' },
-	{ id: 'links', label: 'Links', shortCode: 'Ln', internalRoute: '/links/', gradientMood: '清浅暖白渐变' },
+	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', internalRoute: '/', labHref: '/', patternId: 'rococo-filigree' },
+	{ id: 'essays', label: 'Essays', shortCode: 'Es', internalRoute: '/blog/', labHref: '/essay', patternId: 'rococo-camellia' },
+	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', internalRoute: '/gallery/', patternId: 'rococo-lily' },
+	{ id: 'library', label: 'Library', shortCode: 'Li', internalRoute: '/ebooks/', patternId: 'rococo-acanthus' },
+	{ id: 'resources', label: 'Resources', shortCode: 'Re', internalRoute: '/resources/', patternId: 'rococo-celestial' },
+	{ id: 'salon', label: 'Tea Salon', shortCode: 'Ts', internalRoute: '/salon/', patternId: 'rococo-porcelain' },
+	{ id: 'links', label: 'Links', shortCode: 'Ln', internalRoute: '/links/', patternId: 'rococo-foliate' },
 ];
 
 export const SECONDARY_NAV: SecondaryNavItem[] = [
@@ -121,32 +166,135 @@ export const SECONDARY_NAV: SecondaryNavItem[] = [
 export const PATTERNS: PatternSpec[] = [
 	{
 		id: 'rococo-filigree',
-		code: 'Pattern 01',
+		sectionId: 'prologue',
+		sectionLabel: 'Prologue',
+		code: 'Filigree',
 		name: 'Rococo Filigree Arabesque',
-		chineseName: '洛可可法式卷草花丝（绘画四方连续）',
+		chineseName: '洛可可法式卷草花丝',
 		tilePx: 400,
 		file: '/patterns/rococo-filigree.webp',
-		medium: '手绘铜版线描 · 数学四向镜像无缝蒙版',
-		designNote: '直接绘画而成的 18 世纪法式洛可可 C 形卷草与空心涡卷锦缎，中心留有通透气口；经 4 向镜像校准实现像素级零接缝四方连续，在 5.5% 极低显色下华丽而克制。',
+		medium: '绘画铜版线描 · 数学四向镜像无缝蒙版',
+		designNote: 'Prologue 专属暗纹：18 世纪法式洛可可 C 形卷草与开敞涡卷，中心留有通透气口，若隐若现地铺展于正文与透明侧栏之下。',
 	},
 	{
 		id: 'rococo-camellia',
-		code: 'Pattern 02',
+		sectionId: 'essays',
+		sectionLabel: 'Essays',
+		code: 'Camellia',
 		name: 'Rococo Camellia Silk Damask',
-		chineseName: '洛可可茶花蔷薇织锦（绘画四方连续）',
+		chineseName: '洛可可茶花蔷薇织锦',
 		tilePx: 420,
 		file: '/patterns/rococo-camellia.webp',
-		medium: '手绘雕刻阴影 · 数学四向镜像无缝蒙版',
-		designNote: '结合重瓣茶花、古典蔷薇与阿坎瑟斯卷叶的华丽洛可可织锦浮雕纹样，支持浅底盲压与深底暗纹丝绒自适应着色，兼顾仪式感与长文空气感。',
+		medium: '绘画雕刻浮雕 · 数学四向镜像无缝蒙版',
+		designNote: 'Essays 专属暗纹：重瓣茶花、古典蔷薇与阿坎瑟斯卷叶织锦，在长文留白边缘形成极柔和的盲压书页质感。',
 	},
 	{
-		id: 'wind',
-		code: 'Pattern 03',
-		name: 'Wind & Handmade Paper',
-		chineseName: '微风长线与抄纸肌理（极简对照）',
-		tilePx: 280,
-		file: '/patterns/wind-paper.svg',
-		medium: '极简矢量对照',
-		designNote: '作为洛可可华丽暗纹的极简对照组：仅以连续风线与稀疏手工抄纸短纤衬托极简阅读情绪。',
+		id: 'rococo-lily',
+		sectionId: 'gallery',
+		sectionLabel: 'Gallery',
+		code: 'Lily',
+		name: 'Rococo Lily & Silk Ribbon',
+		chineseName: '洛可可百合丝带花环',
+		tilePx: 410,
+		file: '/patterns/rococo-lily.webp',
+		medium: '绘画铜版线描 · 数学四向镜像无缝蒙版',
+		designNote: 'Gallery 专属暗纹：舒展的百合花瓣、飘逸丝带结与洛可可花丝，与画廊水彩作品遥相呼应。',
+	},
+	{
+		id: 'rococo-acanthus',
+		sectionId: 'library',
+		sectionLabel: 'Library',
+		code: 'Acanthus',
+		name: 'French Bookbinding Acanthus',
+		chineseName: '法式古籍盲压阿坎瑟斯卷叶',
+		tilePx: 400,
+		file: '/patterns/rococo-acanthus.webp',
+		medium: '绘画铜版线描 · 数学四向镜像无缝蒙版',
+		designNote: 'Library 专属暗纹：源自 18 世纪法国珍本装帧的盲压阿坎瑟斯卷叶与月桂花饰，赋予私人电子书室典藏书卷气。',
+	},
+	{
+		id: 'rococo-celestial',
+		sectionId: 'resources',
+		sectionLabel: 'Resources',
+		code: 'Celestial',
+		name: 'Enlightenment Celestial Compass',
+		chineseName: '启蒙时代铜版星象蔷薇花丝',
+		tilePx: 420,
+		file: '/patterns/rococo-celestial.webp',
+		medium: '绘画铜版线描 · 数学四向镜像无缝蒙版',
+		designNote: 'Resources 专属暗纹：纤细罗盘蔷薇、微星与古典草木花丝，呼应《元素法典》与「sic itur ad astra」。',
+	},
+	{
+		id: 'rococo-porcelain',
+		sectionId: 'salon',
+		sectionLabel: 'Tea Salon',
+		code: 'Porcelain',
+		name: 'Sèvres Porcelain Tea Vine',
+		chineseName: '塞夫勒青瓷茶藤与忍冬细纹',
+		tilePx: 400,
+		file: '/patterns/rococo-porcelain.webp',
+		medium: '绘画铜版线描 · 数学四向镜像无缝蒙版',
+		designNote: 'Tea Salon 专属暗纹：法式瓷器细绘茶花、忍冬蔓与轻盈花枝，为访客留言沙龙增添温和雅致的茶室氛围。',
+	},
+	{
+		id: 'rococo-foliate',
+		sectionId: 'links',
+		sectionLabel: 'Links',
+		code: 'Foliate',
+		name: 'Rococo Foliate Cross-Vine',
+		chineseName: '洛可可四向阿坎瑟斯花蔓',
+		tilePx: 420,
+		file: '/patterns/rococo-foliate.webp',
+		medium: '绘画铜版线描 · 菱形错位四方连续无缝蒙版',
+		designNote: 'Links 专属暗纹：四向舒展的阿坎瑟斯花蔓经菱形错位拼接，枝梢彼此轻扣，象征四方延伸的友链脉络。',
+	},
+];
+
+export const SECTION_PATTERN_MAP: Record<SectionId, PatternKey> = {
+	prologue: 'rococo-filigree',
+	essays: 'rococo-camellia',
+	gallery: 'rococo-lily',
+	library: 'rococo-acanthus',
+	resources: 'rococo-celestial',
+	salon: 'rococo-porcelain',
+	links: 'rococo-foliate',
+};
+
+export const MOTION_SPEC = [
+	{
+		category: 'Artistic',
+		name: 'Editorial Image Curtain Reveal',
+		initial: 'clip-path: inset(0 0 14% 0); opacity: 0',
+		trigger: 'Initial viewport entry or composition switch',
+		transform: 'Quiet vertical curtain unveil + opacity fade (no bounce, no float)',
+		timing: '620ms · cubic-bezier(0.19, 1, 0.22, 1)',
+		final: 'clip-path: inset(0); opacity: 1',
+	},
+	{
+		category: 'Editorial',
+		name: 'Hairline Rule Extension & Reading Progress Thread',
+		initial: 'transform: scaleX(0) (origin left)',
+		trigger: 'Section reveal / scroll progress on Essay page',
+		transform: 'Horizontal hairline extension marking structural rhythm',
+		timing: '480ms · cubic-bezier(0.22, 1, 0.36, 1)',
+		final: 'transform: scaleX(1)',
+	},
+	{
+		category: 'Micro-interaction',
+		name: 'Choreographed Sidebar Morph (Full Text ↔ Calligraphic Script)',
+		initial: '196px translucent rail · full labels · Logo B silhouette',
+		trigger: 'Click collapse toggle or [ keyboard shortcut',
+		transform: 'Silky width & canvas margin glide + zero-jump crossfade to 64px MonteCarlo script monograms & profile mark + right-gliding tooltip',
+		timing: '380ms rail · 260ms crossfade · cubic-bezier(0.22, 1, 0.36, 1)',
+		final: '64px calligraphic rail over continuous Rococo damask; reversed cleanly on expand',
+	},
+	{
+		category: 'Ambient',
+		name: 'Section-Specific Damask Crossfade (Zero Loops)',
+		initial: 'Fixed atmospheric gradient + current section bespoke Rococo damask (~5.8% opacity)',
+		trigger: 'Navigation section switch or palette switch ONLY (zero idle loops)',
+		transform: 'Dual-layer gentle opacity crossfade between the 7 section watermarks',
+		timing: '460ms · ease',
+		final: 'Completely calm static plane; 100% elegant when all motion is off',
 	},
 ];

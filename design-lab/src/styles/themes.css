@@ -1,230 +1,239 @@
 /* ============================================================================
-   VADEMECUM TELYSTAE — UNIFIED OKLCH COLOR & ATMOSPHERIC GRADIENT SYSTEM
-   - Soft, painterly atmospheric gradients (never flat sterile white, never loud!)
-   - Section moods: Warm Soft (Prologue/About), Calm Paper (Essays),
-     Cool Airy (Gallery), Natural Botanical (Library/Resources),
-     Deep Atmospheric Velvet (Nocturne dark mode / Gallery dark)
-   - Seamless Painted Rococo Damask fixed over the ambient gradient at
-     whisper-low opacity (never competing with prose!)
-   - Every state verified for real rendered sRGB WCAG 2.1 AA (>= 4.5:1)
+   VADEMECUM TELYSTAE — COHERENT DESIGN SYSTEM TOKENS (Step C)
+   6 Pillars: Spacing · Typography · Temperature-Locked OKLCH Color · Depth/Mats
+              Optional Decoration · 4-Category Purposeful Motion
    ============================================================================ */
 
 :root {
+	/* 1. Spacing Scale */
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 48px;
+	--space-8: 64px;
+	--space-9: 96px;
+	--space-section: clamp(72px, 10vh, 116px);
+
+	/* 2. Layout Geometry */
 	--sidebar-w: 196px;
-	--sidebar-collapsed-w: 56px;
+	--sidebar-collapsed-w: 64px;
+	--rail-w: var(--sidebar-w);
 	--measure: 660px;
-	--canvas-max: 980px;
 
-	--ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
-	--dur-ink: 160ms;
-	--dur-layout: 220ms;
+	/* 3. Typography Scale (Deliberate scale contrast, refined literary CJK serif titles) */
+	--font-serif: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, serif;
+	--font-editorial-title: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', 'STSong', 'LXGW WenKai Lite', Georgia, serif;
+	--font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
+	--font-prose: 'LXGW WenKai Lite', 'Songti SC', 'PingFang SC', serif;
+	--font-mono: 'SFMono-Regular', ui-monospace, 'JetBrains Mono', monospace;
+	--font-script: 'MonteCarlo', Georgia, serif;
 
+	--text-display: clamp(2.45rem, 4.6vw, 3.65rem);
+	--text-h1: clamp(1.85rem, 3.2vw, 2.45rem);
+	--text-h2: clamp(1.3rem, 2.1vw, 1.65rem);
+	--text-body: 16px;
+	--text-sm: 14px;
+	--text-meta: 12.5px;
+
+	/* 4. Purposeful 4-Category Motion Tokens */
+	--ease-artistic: cubic-bezier(0.19, 1, 0.22, 1);
+	--ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+	--dur-micro: 160ms;
+	--dur-crossfade: 260ms;
+	--dur-sidebar: 380ms;
+	--dur-pattern: 460ms;
+	--dur-editorial: 480ms;
+	--dur-artistic: 620ms;
+
+	/* 5. Optional Fixed Pattern State */
 	--pattern-url: none;
 	--pattern-size: 400px;
 	--pattern-opacity: 0;
 }
 
 /* ============================================================================
-   DIRECTION 1: Modern Editorial Neutral (Warm Soft Atmospheric Gradient)
+   PALETTE A — WARM DAYLIGHT MIST (Temperature-Locked Warm Family: H 68°–82°)
+   Zero cold-blue jumps across sections; calm warm archival harmony everywhere.
    ============================================================================ */
-[data-direction='editorial'] {
+[data-palette='warm'] {
 	--is-dark: 0;
 
-	--bg: oklch(97.8% 0.008 74);
-	--bg-elevated: oklch(96.4% 0.010 72);
-	--bg-subtle: oklch(94.6% 0.011 72);
+	--bg: oklch(97.9% 0.007 74);
+	--bg-elevated: oklch(96.4% 0.009 73);
+	--mat-bg: oklch(95.4% 0.011 72);
+	--mat-border: oklch(89.5% 0.010 72);
 
-	/* Very soft warm atmospheric gradient (peach-cream -> ivory -> whisper blush) */
 	--bg-atmosphere:
-		radial-gradient(ellipse 76% 62% at 14% 12%, oklch(96.2% 0.022 52 / 0.72), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 88% 18%, oklch(96.6% 0.019 18 / 0.56), transparent 62%),
-		radial-gradient(ellipse 70% 60% at 62% 86%, oklch(96.8% 0.016 84 / 0.62), transparent 66%);
+		radial-gradient(ellipse 76% 62% at 14% 12%, oklch(96.2% 0.020 56 / 0.72), transparent 64%),
+		radial-gradient(ellipse 68% 58% at 88% 18%, oklch(96.6% 0.017 24 / 0.54), transparent 62%),
+		radial-gradient(ellipse 72% 62% at 62% 88%, oklch(96.8% 0.014 82 / 0.58), transparent 66%);
 
-	--ink: oklch(21.5% 0.012 56);
+	--ink: oklch(21.0% 0.012 56);
 	--ink-secondary: oklch(39.0% 0.012 60);
 	--ink-muted: oklch(48.0% 0.011 62);
 
-	--rule: oklch(88.0% 0.010 72);
-	--rule-strong: oklch(78.0% 0.012 70);
+	--rule: oklch(88.2% 0.010 72);
+	--rule-strong: oklch(78.5% 0.012 70);
 
-	--accent: oklch(42.0% 0.115 17);
-	--accent-muted: oklch(50.0% 0.084 18);
-	--accent-wash: oklch(93.8% 0.018 20);
+	--accent: oklch(41.8% 0.112 17);
+	--accent-wash: oklch(93.8% 0.017 20);
 
-	/* Rococo damask whisper tint — refined & never competing with prose */
-	--pattern-ink: oklch(36% 0.028 24);
-	--pattern-base-opacity: 0.068;
+	--pattern-ink: oklch(36% 0.026 28);
+	--pattern-base-opacity: 0.062;
 
-	--font-display: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', Georgia, serif;
-	--font-body: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
-	--font-prose: 'LXGW WenKai Lite', 'PingFang SC', 'Hiragino Sans GB', serif;
-	--font-mono: 'SFMono-Regular', ui-monospace, 'JetBrains Mono', monospace;
-	--font-script: 'MonteCarlo', 'Baskerville', Georgia, serif;
-
+	--font-display: var(--font-serif);
 	--title-weight: 400;
-	--title-tracking: -0.015em;
+	--title-tracking: -0.02em;
 	--body-leading: 1.92;
 	--prose-leading: 1.98;
 }
 
-/* Harmonious Section Atmospheric Gradients (Direction 1 — all light, whisper-soft, high AA) */
-[data-direction='editorial'][data-section='essays'] {
+/* Subtle Temperature-Locked Section Variations within Warm Family */
+[data-palette='warm'][data-section='essays'] {
 	--bg: oklch(98.3% 0.005 78);
-	--bg-atmosphere:
-		radial-gradient(ellipse 70% 55% at 86% 12%, oklch(96.9% 0.014 64 / 0.55), transparent 65%),
-		radial-gradient(ellipse 65% 58% at 18% 82%, oklch(97.0% 0.012 82 / 0.48), transparent 65%);
-	--accent: oklch(41.5% 0.100 22);
+	--accent: oklch(41.2% 0.100 22);
 }
-[data-direction='editorial'][data-section='gallery'] {
-	/* Cool Airy Gradient (pastel mist-blue & pale lilac breath) */
-	--bg: oklch(97.6% 0.005 245);
+[data-palette='warm'][data-section='gallery'] {
+	--bg: oklch(97.4% 0.006 70);
 	--bg-atmosphere:
-		radial-gradient(ellipse 74% 60% at 16% 14%, oklch(95.6% 0.020 232 / 0.7), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 86% 24%, oklch(95.8% 0.018 292 / 0.58), transparent 62%),
-		radial-gradient(ellipse 66% 58% at 54% 88%, oklch(96.4% 0.015 352 / 0.45), transparent 64%);
-	--accent: oklch(41.5% 0.086 254);
-	--pattern-ink: oklch(34% 0.025 255);
+		radial-gradient(ellipse 72% 60% at 18% 16%, oklch(95.6% 0.016 42 / 0.65), transparent 64%),
+		radial-gradient(ellipse 68% 58% at 86% 24%, oklch(96.2% 0.014 78 / 0.55), transparent 64%);
+	--accent: oklch(41.5% 0.095 16);
 }
-[data-direction='editorial'][data-section='library'],
-[data-direction='editorial'][data-section='resources'] {
-	/* Natural Botanical Gradient (whisper sage-mist & pale sunlit linen) */
-	--bg: oklch(97.7% 0.006 112);
+[data-palette='warm'][data-section='library'],
+[data-palette='warm'][data-section='resources'] {
+	--bg: oklch(97.7% 0.007 82);
 	--bg-atmosphere:
-		radial-gradient(ellipse 74% 60% at 18% 16%, oklch(95.8% 0.022 146 / 0.65), transparent 64%),
-		radial-gradient(ellipse 68% 56% at 85% 22%, oklch(96.4% 0.018 88 / 0.62), transparent 62%),
-		radial-gradient(ellipse 68% 58% at 55% 86%, oklch(96.4% 0.016 20 / 0.42), transparent 64%);
-	--accent: oklch(41.0% 0.075 152);
-	--pattern-ink: oklch(34% 0.024 148);
+		radial-gradient(ellipse 74% 60% at 18% 16%, oklch(96.0% 0.018 88 / 0.65), transparent 64%),
+		radial-gradient(ellipse 68% 56% at 84% 24%, oklch(96.4% 0.015 68 / 0.55), transparent 64%);
+	--accent: oklch(40.8% 0.078 44);
 }
-[data-direction='editorial'][data-section='salon'] {
-	--bg: oklch(97.9% 0.007 32);
-	--bg-atmosphere:
-		radial-gradient(ellipse 74% 58% at 22% 16%, oklch(96.0% 0.020 12 / 0.6), transparent 64%),
-		radial-gradient(ellipse 68% 56% at 84% 78%, oklch(96.2% 0.018 310 / 0.5), transparent 64%);
-	--accent: oklch(42.5% 0.095 12);
+[data-palette='warm'][data-section='salon'] {
+	--bg: oklch(98.0% 0.007 46);
+	--accent: oklch(42.2% 0.098 14);
 }
-[data-direction='editorial'][data-section='links'] {
+[data-palette='warm'][data-section='links'] {
 	--bg: oklch(97.9% 0.006 76);
-	--accent: oklch(41.5% 0.082 28);
+	--accent: oklch(41.5% 0.084 26);
 }
 
 /* ============================================================================
-   DIRECTION 2: Architectural Stone (Refined III — Cool Airy Atmospheric Gradient)
+   PALETTE B — COOL GALLERY AIR (Temperature-Locked Cool Family: H 220°–260°)
+   Luminous airy mist, zero muddy grey, zero warm-orange whiplash.
    ============================================================================ */
-[data-direction='stone'] {
+[data-palette='cool'] {
 	--is-dark: 0;
 
-	--bg: oklch(97.2% 0.006 245);
-	--bg-elevated: oklch(98.8% 0.003 245);
-	--bg-subtle: oklch(94.2% 0.009 245);
+	--bg: oklch(97.5% 0.005 244);
+	--bg-elevated: oklch(98.8% 0.003 244);
+	--mat-bg: oklch(95.2% 0.008 242);
+	--mat-border: oklch(88.2% 0.010 244);
 
-	/* Cool Airy Mist Gradient (pastel sky-mist -> luminous travertine -> soft lilac whisper) */
 	--bg-atmosphere:
-		radial-gradient(ellipse 76% 60% at 14% 12%, oklch(95.2% 0.020 228 / 0.72), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 88% 20%, oklch(95.8% 0.017 288 / 0.56), transparent 62%),
-		radial-gradient(ellipse 66% 58% at 58% 88%, oklch(96.2% 0.014 196 / 0.52), transparent 66%);
+		radial-gradient(ellipse 76% 62% at 14% 12%, oklch(95.4% 0.019 226 / 0.72), transparent 64%),
+		radial-gradient(ellipse 68% 58% at 88% 20%, oklch(95.8% 0.016 284 / 0.54), transparent 62%),
+		radial-gradient(ellipse 70% 60% at 58% 88%, oklch(96.2% 0.014 198 / 0.50), transparent 66%);
 
 	--ink: oklch(20.5% 0.016 254);
 	--ink-secondary: oklch(38.0% 0.015 250);
 	--ink-muted: oklch(47.0% 0.014 248);
 
-	--rule: oklch(86.8% 0.010 248);
-	--rule-strong: oklch(76.5% 0.014 248);
+	--rule: oklch(87.2% 0.010 246);
+	--rule-strong: oklch(77.0% 0.013 246);
 
 	--accent: oklch(40.5% 0.098 250);
-	--accent-muted: oklch(48.0% 0.072 248);
-	--accent-wash: oklch(93.0% 0.016 248);
+	--accent-wash: oklch(93.2% 0.016 248);
 
-	--pattern-ink: oklch(32% 0.026 248);
-	--pattern-base-opacity: 0.064;
+	--pattern-ink: oklch(32% 0.025 248);
+	--pattern-base-opacity: 0.058;
 
-	--font-display: 'Avenir Next', 'Helvetica Neue', -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif;
-	--font-body: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
-	--font-prose: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif;
-	--font-mono: 'SFMono-Regular', ui-monospace, 'JetBrains Mono', monospace;
-	--font-script: 'MonteCarlo', Georgia, serif;
-
+	--font-display: 'Avenir Next', 'Helvetica Neue', var(--font-sans);
 	--title-weight: 500;
-	--title-tracking: -0.028em;
-	--body-leading: 1.86;
-	--prose-leading: 1.94;
+	--title-tracking: -0.03em;
+	--body-leading: 1.88;
+	--prose-leading: 1.95;
 }
 
-[data-direction='stone'][data-section='essays'] {
-	--bg: oklch(98.0% 0.004 245);
-	--bg-atmosphere:
-		radial-gradient(ellipse 70% 56% at 86% 14%, oklch(96.2% 0.013 236 / 0.55), transparent 64%);
+[data-palette='cool'][data-section='essays'] {
+	--bg: oklch(98.1% 0.004 245);
+	--accent: oklch(40.8% 0.090 246);
 }
-[data-direction='stone'][data-section='library'],
-[data-direction='stone'][data-section='resources'] {
-	--bg: oklch(97.4% 0.006 196);
+[data-palette='cool'][data-section='gallery'] {
+	--bg: oklch(97.0% 0.006 252);
+	--accent: oklch(40.5% 0.088 262);
+}
+[data-palette='cool'][data-section='library'],
+[data-palette='cool'][data-section='resources'] {
+	--bg: oklch(97.5% 0.006 210);
 	--bg-atmosphere:
-		radial-gradient(ellipse 74% 60% at 16% 14%, oklch(95.4% 0.020 162 / 0.62), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 86% 24%, oklch(95.8% 0.016 226 / 0.54), transparent 62%);
-	--accent: oklch(41.0% 0.078 212);
+		radial-gradient(ellipse 74% 60% at 18% 14%, oklch(95.4% 0.018 192 / 0.65), transparent 64%),
+		radial-gradient(ellipse 68% 58% at 86% 24%, oklch(95.8% 0.015 234 / 0.55), transparent 64%);
+	--accent: oklch(40.8% 0.082 222);
+}
+[data-palette='cool'][data-section='salon'] {
+	--bg: oklch(97.6% 0.005 262);
+	--accent: oklch(41.5% 0.084 268);
+}
+[data-palette='cool'][data-section='links'] {
+	--bg: oklch(97.5% 0.005 240);
+	--accent: oklch(40.8% 0.080 238);
 }
 
 /* ============================================================================
-   DIRECTION 3: Unified Nocturne (Refined V — Deep Atmospheric Velvet Gradient)
-   Coherent global dark theme from Prologue through Essays & Gallery!
+   PALETTE C — DEEP NOCTURNE VELVET (Coherent Global Dark: H 248°–278°)
+   Low-glare midnight indigo from Prologue through long-form Essays.
    ============================================================================ */
-[data-direction='nocturne'] {
+[data-palette='nocturne'] {
 	--is-dark: 1;
 
-	--bg: oklch(16.8% 0.014 258);
-	--bg-elevated: oklch(20.0% 0.015 258);
-	--bg-subtle: oklch(23.0% 0.016 258);
+	--bg: oklch(16.6% 0.014 258);
+	--bg-elevated: oklch(19.8% 0.015 258);
+	--mat-bg: oklch(21.4% 0.016 258);
+	--mat-border: oklch(30.0% 0.015 258);
 
-	/* Deep Atmospheric Velvet Gradient (subtle midnight indigo -> muted plum-rose nebula) */
 	--bg-atmosphere:
-		radial-gradient(ellipse 76% 62% at 16% 14%, oklch(23.5% 0.036 276 / 0.68), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 86% 18%, oklch(22.5% 0.038 342 / 0.55), transparent 62%),
-		radial-gradient(ellipse 70% 60% at 56% 88%, oklch(21.5% 0.028 232 / 0.56), transparent 66%);
+		radial-gradient(ellipse 76% 62% at 16% 14%, oklch(23.2% 0.035 276 / 0.68), transparent 64%),
+		radial-gradient(ellipse 68% 58% at 86% 18%, oklch(22.2% 0.036 342 / 0.54), transparent 62%),
+		radial-gradient(ellipse 70% 60% at 56% 88%, oklch(21.2% 0.026 232 / 0.54), transparent 66%);
 
 	--ink: oklch(89.5% 0.008 82);
 	--ink-secondary: oklch(77.5% 0.010 252);
 	--ink-muted: oklch(68.2% 0.011 254);
 
 	--rule: oklch(28.5% 0.015 258);
-	--rule-strong: oklch(37.0% 0.016 256);
+	--rule-strong: oklch(37.5% 0.016 256);
 
 	--accent: oklch(76.8% 0.068 352);
-	--accent-muted: oklch(69.5% 0.052 350);
 	--accent-wash: oklch(24.5% 0.022 352);
 
-	/* Whisper moonlit Rococo silk relief on obsidian velvet */
-	--pattern-ink: oklch(84% 0.022 330);
-	--pattern-base-opacity: 0.058;
+	--pattern-ink: oklch(84% 0.020 330);
+	--pattern-base-opacity: 0.056;
 
-	--font-display: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', Georgia, serif;
-	--font-body: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
-	--font-prose: 'LXGW WenKai Lite', 'PingFang SC', 'Hiragino Sans GB', serif;
-	--font-mono: 'SFMono-Regular', ui-monospace, 'JetBrains Mono', monospace;
-	--font-script: 'MonteCarlo', Georgia, serif;
-
+	--font-display: var(--font-serif);
 	--title-weight: 400;
-	--title-tracking: -0.01em;
+	--title-tracking: -0.015em;
 	--body-leading: 1.96;
 	--prose-leading: 2.02;
 }
 
-[data-direction='nocturne'][data-section='essays'] {
-	--bg: oklch(16.6% 0.013 258);
-	--bg-atmosphere:
-		radial-gradient(ellipse 72% 58% at 84% 14%, oklch(22.0% 0.028 286 / 0.52), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 16% 84%, oklch(21.0% 0.026 346 / 0.42), transparent 64%);
+[data-palette='nocturne'][data-section='essays'] {
+	--bg: oklch(16.4% 0.013 258);
 }
-[data-direction='nocturne'][data-section='gallery'] {
-	--bg: oklch(15.2% 0.012 260);
-	--bg-atmosphere:
-		radial-gradient(ellipse 76% 62% at 24% 18%, oklch(22.5% 0.042 292 / 0.72), transparent 62%),
-		radial-gradient(ellipse 68% 58% at 82% 76%, oklch(21.5% 0.036 226 / 0.62), transparent 64%);
+[data-palette='nocturne'][data-section='gallery'] {
+	--bg: oklch(15.2% 0.012 262);
 }
-[data-direction='nocturne'][data-section='library'],
-[data-direction='nocturne'][data-section='resources'] {
-	--bg: oklch(17.0% 0.014 242);
-	--bg-atmosphere:
-		radial-gradient(ellipse 74% 60% at 18% 16%, oklch(22.5% 0.032 196 / 0.62), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 86% 78%, oklch(22.0% 0.028 262 / 0.52), transparent 64%);
-	--accent: oklch(77.5% 0.056 260);
+[data-palette='nocturne'][data-section='library'],
+[data-palette='nocturne'][data-section='resources'] {
+	--bg: oklch(16.8% 0.014 246);
+	--accent: oklch(77.5% 0.056 264);
+}
+[data-palette='nocturne'][data-section='salon'] {
+	--bg: oklch(16.9% 0.014 268);
+	--accent: oklch(76.8% 0.066 344);
+}
+[data-palette='nocturne'][data-section='links'] {
+	--bg: oklch(16.6% 0.014 256);
 }

@@ -1,59 +1,102 @@
 ---
 import LabShell from '../layouts/LabShell.astro';
-import { PERSONAL_CREATIVE_WORKS, PERSONAL_IDENTITY, RECENT_ESSAYS } from '../data/realContent';
+import {
+	PERSONAL_CREATIVE_WORKS,
+	PERSONAL_IDENTITY,
+	PERSONAL_SOCIALS,
+	QUIET_SPACES,
+	RECENT_ESSAYS,
+	SUPERFLUOUS_WORDS,
+} from '../data/realContent';
 
 const firstStarMs = Date.now() - Date.parse(`${PERSONAL_IDENTITY.firstStarDate}T00:00:00+08:00`);
 const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 
 const leadEssay = RECENT_ESSAYS.find((e) => e.slug === 'byzantium') || RECENT_ESSAYS[0];
 const compactEssays = RECENT_ESSAYS.filter((e) => e.slug !== leadEssay.slug);
-const recentPulse = RECENT_ESSAYS.slice(0, 3);
+
+const telystaArt = PERSONAL_CREATIVE_WORKS.featuredPortrait;
+const weiserDressArt = PERSONAL_CREATIVE_WORKS.studies[0];
+const botanicalArt = PERSONAL_CREATIVE_WORKS.studies[2];
+
+const archiveMapItems = [
+	{ name: 'Essays', note: '随笔与读书札记', href: '/essay' },
+	{ name: 'Library', note: '私人电子书架', href: '#library', section: 'library' },
+	{ name: 'Gallery', note: '插画委托与设定', href: '#gallery', section: 'gallery' },
+	{ name: 'Resources', note: '《元素法典》与资料', href: '#resources', section: 'resources' },
+	{ name: 'Annals ↗', note: '《龙冠枯荣》编年史', href: 'https://annals.telysta.com', external: true },
+	{ name: 'Tea Salon', note: '访客留言与茶室', href: '#salon', section: 'salon' },
+];
+
+const introLines = SUPERFLUOUS_WORDS.lines.slice(0, 3);
+const vowLines = SUPERFLUOUS_WORDS.lines.slice(3, 7);
+const closingLines = SUPERFLUOUS_WORDS.lines.slice(7);
 ---
 
-<LabShell title="Prologue" labRoute="/" initialSection="prologue" initialPattern="rococo-filigree">
-	<div class="canvas-prologue">
-		<!-- 1. Opening Editorial Spread: Left = Weiser's personal intro & recent pulse; Right = One expressive featured artwork -->
-		<header class="prologue-spread">
-			<div class="prologue-intro">
-				<p class="prologue-intro__kicker">Weiser’s Personal Space</p>
-				<h1 class="prologue-intro__title">{PERSONAL_IDENTITY.siteTitle}</h1>
-				<p class="prologue-intro__lead">{PERSONAL_IDENTITY.bioPrimary}</p>
-				<p class="prologue-intro__note">{PERSONAL_IDENTITY.bioSecondary}</p>
+<LabShell title="Prologue" labRoute="/" initialComposition="folio" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+	<!-- ========================================================================
+	     COMPOSITION I — EDITORIAL ASYMMETRIC FOLIO (01 演进版)
+	     7:5 个人扉页（完整呈现《一些多余的话》与个人外链）
+	     -> 左大右小全宋体/文楷文章区 -> 一主二辅策展画廊 -> 开放三栏典藏
+	     ======================================================================== -->
+	<div class="comp-panel canvas-wide" data-comp="folio">
+		<header class="folio-hero">
+			<div>
+				<p class="folio-hero__byline">Weiser · 宁波</p>
+				<h1 class="folio-hero__title">{PERSONAL_IDENTITY.siteTitle}</h1>
 
-				<div class="prologue-pulse">
-					<span class="prologue-pulse__label">近期动态</span>
-					<ul class="prologue-pulse__list">
-						{recentPulse.map((item) => (
-							<li>
-								<a href={item.featuredInReader ? `/essay?post=${item.slug}` : '/essay'}>
-									<time class="prologue-pulse__date">{item.date.replace(', 2026', '')}</time>
-									<span>{item.title}</span>
-								</a>
-							</li>
+				<div class="personal-letter" aria-label={SUPERFLUOUS_WORDS.title}>
+					<p class="personal-letter__heading">{SUPERFLUOUS_WORDS.title}</p>
+					{introLines.map((line) => (
+						<p>{line}</p>
+					))}
+					<div class="personal-letter__vows">
+						{vowLines.map((line) => (
+							<p>{line}</p>
 						))}
-					</ul>
+					</div>
+					{closingLines.map((line) => (
+						<p class="is-closing">{line}</p>
+					))}
+				</div>
+
+				<div class="folio-signature">
+					<div class="folio-signature__links" aria-label="Personal links">
+						{PERSONAL_SOCIALS.map((link) => (
+							<a
+								href={link.href}
+								target={link.external ? '_blank' : undefined}
+								rel={link.external ? 'noopener noreferrer' : undefined}
+							>
+								{link.label}
+							</a>
+						))}
+					</div>
 				</div>
 			</div>
 
-			<figure class="prologue-visual" data-non-naked>
-				<div class="prologue-visual__frame">
+			<figure class="folio-hero__art" data-non-naked>
+				<div class="art-plate folio-hero__plate reveal-art">
 					<img
 						src="/featured/weiser-artnouveau.webp"
 						width="760"
-						height="1520"
+						height="1519"
 						alt="Weiser 装饰画风委托作品"
 						loading="eager"
 						decoding="sync"
 					/>
 				</div>
-				<figcaption>Selected from Gallery · Weiser</figcaption>
+				<figcaption class="art-caption">
+					<span>Weiser · Art Nouveau</span>
+					<span>Gallery</span>
+				</figcaption>
 			</figure>
 		</header>
 
-		<!-- 2. Recent Essays: Varied Editorial Rhythm (Lead Reading Feature + Compact Chronological List) -->
-		<section class="writing-section" aria-labelledby="writing-heading">
-			<h2 id="writing-heading" class="block-title">Recent Essays</h2>
-			<div class="writing-split">
+		<!-- Beloved Left-Large Featured + Right-Compact Chronological List, unified in Literary Serif -->
+		<section class="folio-writing" aria-labelledby="folio-essays-heading">
+			<h2 id="folio-essays-heading" class="section-label">Recent Essays</h2>
+			<div class="folio-writing__split">
 				<a class="lead-essay" href="/essay?post=byzantium">
 					<div class="lead-essay__meta">{leadEssay.date} · {leadEssay.category}</div>
 					<h3 class="lead-essay__title">{leadEssay.title}</h3>
@@ -74,98 +117,340 @@ const recentPulse = RECENT_ESSAYS.slice(0, 3);
 			</div>
 		</section>
 
-		<!-- 3. Selected Gallery & Creative Works: Asymmetric Visual Mosaic (Telysta & original creative works as part of Weiser's world) -->
-		<section class="gallery-strip-section" aria-labelledby="gallery-heading" data-non-naked>
-			<div class="gallery-strip-head">
-				<h2 id="gallery-heading" class="block-title" style="margin-bottom: 0;">Selected Gallery</h2>
-				<p>{PERSONAL_CREATIVE_WORKS.intro}</p>
-			</div>
-
-			<div class="gallery-mosaic">
-				<figure class="gallery-piece gallery-piece--tall">
-					<div class="gallery-piece__img-wrap">
+		<section class="folio-gallery" aria-labelledby="folio-gallery-heading" data-non-naked>
+			<h2 id="folio-gallery-heading" class="section-label">Selected Works</h2>
+			<div class="folio-gallery__grid">
+				<figure style="margin: 0;">
+					<div class="art-plate folio-gallery__main-plate">
 						<img
-							src={PERSONAL_CREATIVE_WORKS.featuredPortrait.image.src}
-							width={PERSONAL_CREATIVE_WORKS.featuredPortrait.image.width}
-							height={PERSONAL_CREATIVE_WORKS.featuredPortrait.image.height}
+							src={telystaArt.image.src}
+							width={telystaArt.image.width}
+							height={telystaArt.image.height}
 							alt="Telysta 原创角色立绘"
 							loading="eager"
 							decoding="sync"
 						/>
 					</div>
-					<figcaption>
+					<figcaption class="art-caption">
+						<span>Telysta</span>
+						<span>Original Character · Gallery</span>
+					</figcaption>
+				</figure>
+
+				<div class="folio-gallery__side">
+					<div class="folio-gallery__note">
+						<p>{PERSONAL_CREATIVE_WORKS.intro}</p>
+						<button type="button" class="folio-gallery__link" data-section-btn="gallery">
+							进入画廊暗纹预览 →
+						</button>
+					</div>
+
+					<div class="folio-gallery__subgrid">
+						<figure style="margin: 0;">
+							<div class="art-plate folio-gallery__sub-plate">
+								<img
+									src={weiserDressArt.image.src}
+									width={weiserDressArt.image.width}
+									height={weiserDressArt.image.height}
+									alt={weiserDressArt.title}
+									loading="eager"
+									decoding="sync"
+								/>
+							</div>
+							<figcaption class="art-caption">
+								<span>{weiserDressArt.title}</span>
+								<span>Commission</span>
+							</figcaption>
+						</figure>
+
+						<figure style="margin: 0;">
+							<div class="art-plate art-plate--botanical art-plate--contain folio-gallery__sub-plate">
+								<img
+									src={botanicalArt.image.src}
+									width={botanicalArt.image.width}
+									height={botanicalArt.image.height}
+									alt={botanicalArt.title}
+									loading="eager"
+									decoding="sync"
+								/>
+							</div>
+							<figcaption class="art-caption">
+								<span>{botanicalArt.title}</span>
+								<span>Botanical</span>
+							</figcaption>
+						</figure>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="folio-archive" aria-labelledby="folio-archive-heading">
+			<h2 id="folio-archive-heading" class="section-label">Study &amp; Archive</h2>
+			<div class="folio-archive__cols">
+				<a href="#" data-section-btn="library" onclick="return false;">
+					<h3>Library</h3>
+					<p>电子书是人类进步的电梯。收纳个人私人藏书与在线阅读书架，支持流式阅读与中图分类检索。</p>
+				</a>
+				<a href="#" data-section-btn="resources" onclick="return false;">
+					<h3>Resources</h3>
+					<p>收藏值得留下的参考资料，涵盖《元素法典》特藏目录、全文检索与个人常用工具文档。</p>
+				</a>
+				<a href="https://annals.telysta.com" target="_blank" rel="noopener noreferrer">
+					<h3>Annals ↗</h3>
+					<p>一些过去的故事——独立的架空历史与世界观编年史站点《龙冠枯荣》。</p>
+				</a>
+			</div>
+		</section>
+
+		<footer class="site-colophon">
+			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
+			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
+		</footer>
+	</div>
+
+	<!-- ========================================================================
+	     COMPOSITION II — MONOGRAPHIC VERTICAL SANCTUARY (纵轴诗意书斋)
+	     Pure typographic opening with 《一些多余的话》 (640px) -> wide panoramic 3-plate interlude (1040px) -> 640px serif essays -> book ledger
+	     ======================================================================== -->
+	<div class="comp-panel" data-comp="sanctuary">
+		<header class="sanctuary-opening">
+			<p class="sanctuary-opening__place">Weiser · 宁波 · Personal Digital Study</p>
+			<h1 class="sanctuary-opening__title">{PERSONAL_IDENTITY.siteTitle}</h1>
+			<div class="personal-letter" style="margin-bottom: 0;" aria-label={SUPERFLUOUS_WORDS.title}>
+				<p class="personal-letter__heading">{SUPERFLUOUS_WORDS.title}</p>
+				{introLines.map((line) => (
+					<p>{line}</p>
+				))}
+				<div class="personal-letter__vows">
+					{vowLines.map((line) => (
+						<p>{line}</p>
+					))}
+				</div>
+				{closingLines.map((line) => (
+					<p class="is-closing">{line}</p>
+				))}
+			</div>
+		</header>
+
+		<section class="sanctuary-interlude canvas-wide" aria-label="Selected exhibition plates" data-non-naked>
+			<div class="sanctuary-triptych">
+				<figure style="margin: 0;">
+					<div class="art-plate sanctuary-triptych__plate reveal-art">
+						<img
+							src="/featured/weiser-artnouveau.webp"
+							width="760"
+							height="1519"
+							alt="Weiser 装饰画风委托作品"
+							loading="eager"
+							decoding="sync"
+						/>
+					</div>
+					<figcaption class="art-caption">
+						<span>Weiser · Art Nouveau</span>
+						<span>Gallery</span>
+					</figcaption>
+				</figure>
+
+				<figure style="margin: 0;">
+					<div class="art-plate sanctuary-triptych__plate reveal-art" style="animation-delay: 70ms;">
+						<img
+							src={telystaArt.image.src}
+							width={telystaArt.image.width}
+							height={telystaArt.image.height}
+							alt="Telysta 原创角色立绘"
+							loading="eager"
+							decoding="sync"
+						/>
+					</div>
+					<figcaption class="art-caption">
 						<span>Telysta</span>
 						<span>Character</span>
 					</figcaption>
 				</figure>
 
-				<figure class="gallery-piece gallery-piece--medium">
-					<div class="gallery-piece__img-wrap">
+				<figure style="margin: 0;">
+					<div class="art-plate art-plate--botanical art-plate--contain sanctuary-triptych__plate reveal-art" style="animation-delay: 140ms;">
 						<img
-							src={PERSONAL_CREATIVE_WORKS.studies[0].image.src}
-							width={PERSONAL_CREATIVE_WORKS.studies[0].image.width}
-							height={PERSONAL_CREATIVE_WORKS.studies[0].image.height}
-							alt={PERSONAL_CREATIVE_WORKS.studies[0].title}
+							src={botanicalArt.image.src}
+							width={botanicalArt.image.width}
+							height={botanicalArt.image.height}
+							alt={botanicalArt.title}
 							loading="eager"
 							decoding="sync"
 						/>
 					</div>
-					<figcaption>
-						<span>{PERSONAL_CREATIVE_WORKS.studies[0].title}</span>
-						<span>Study</span>
-					</figcaption>
-				</figure>
-
-				<figure class="gallery-piece gallery-piece--medium">
-					<div class="gallery-piece__img-wrap">
-						<img
-							src={PERSONAL_CREATIVE_WORKS.studies[2].image.src}
-							width={PERSONAL_CREATIVE_WORKS.studies[2].image.width}
-							height={PERSONAL_CREATIVE_WORKS.studies[2].image.height}
-							alt={PERSONAL_CREATIVE_WORKS.studies[2].title}
-							loading="eager"
-							decoding="sync"
-						/>
-					</div>
-					<figcaption>
-						<span>{PERSONAL_CREATIVE_WORKS.studies[2].title}</span>
+					<figcaption class="art-caption">
+						<span>{botanicalArt.title}</span>
 						<span>Botanical</span>
 					</figcaption>
 				</figure>
 			</div>
 		</section>
 
-		<!-- 4. Quiet Archival Shelf: Distinct Structural Rhythm for Library, Resources, Annals & Tea Salon -->
-		<section class="archive-shelf-section" aria-labelledby="archive-heading">
-			<h2 id="archive-heading" class="block-title">Study &amp; Archive</h2>
-			<div class="archive-shelf">
-				<div class="archive-pillar">
-					<a href="#" onclick="return false;">
-						<span class="archive-pillar__name">Library</span>
-						<p>电子书是人类进步的电梯。收纳个人私人藏书与在线阅读书架，支持流式阅读与书目检索。</p>
-					</a>
-				</div>
-				<div class="archive-pillar">
-					<a href="#" onclick="return false;">
-						<span class="archive-pillar__name">Resources</span>
-						<p>收藏值得留下的资料，涵盖《元素法典》特藏目录、全文检索与个人常用参考文档。</p>
-					</a>
-				</div>
+		<section class="sanctuary-essays" aria-labelledby="sanctuary-essays-heading">
+			<h2 id="sanctuary-essays-heading" class="section-label">Recent Essays</h2>
+			<ul class="sanctuary-essay-list">
+				{RECENT_ESSAYS.map((essay) => (
+					<li>
+						<a href={essay.featuredInReader ? `/essay?post=${essay.slug}` : '/essay'}>
+							<div class="sanctuary-essay-list__head">
+								<h3 class="sanctuary-essay-list__title">{essay.title}</h3>
+								<time class="sanctuary-essay-list__date">{essay.date}</time>
+							</div>
+							<p class="sanctuary-essay-list__excerpt">{essay.excerpt}</p>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+
+		<section class="sanctuary-ledger" aria-labelledby="sanctuary-ledger-heading">
+			<h2 id="sanctuary-ledger-heading" class="section-label">Archive Index</h2>
+			<ul class="ledger-list">
+				{QUIET_SPACES.map((space) => (
+					<li>
+						<a
+							href={space.external ? space.href : '#'}
+							target={space.external ? '_blank' : undefined}
+							rel={space.external ? 'noopener noreferrer' : undefined}
+							onclick={space.external ? undefined : 'return false;'}
+						>
+							<strong>{space.name}</strong>
+							<span>{space.note}</span>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+
+		<footer class="site-colophon" style="max-width: 640px; margin-inline: auto;">
+			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
+			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
+		</footer>
+	</div>
+
+	<!-- ========================================================================
+	     COMPOSITION III — CURATED ARCHIVE & SALON GRID (策展网格与档案墙)
+	     12-col statement + archive map -> split lead essay/serif index + offset wall -> 《一些多余的话》 quiet epilogue
+	     ======================================================================== -->
+	<div class="comp-panel canvas-wide" data-comp="archive">
+		<header class="archive-top">
+			<div class="archive-top__statement">
+				<p class="folio-hero__byline">Weiser · 个人网站与数字档案馆</p>
+				<h1>{PERSONAL_IDENTITY.siteTitle}</h1>
+				<p>{PERSONAL_IDENTITY.bioPrimary} {PERSONAL_IDENTITY.bioSecondary}</p>
 			</div>
 
-			<div class="archive-coda">
-				<a class="archive-coda__item" href="https://annals.telysta.com" target="_blank" rel="noopener noreferrer">
-					<strong>Annals · 《龙冠枯荣》 ↗</strong>
-					<span>一些过去的故事——独立的架空历史与世界观编年史站点。</span>
-				</a>
-				<a class="archive-coda__item" href="#" onclick="return false;">
-					<strong>Tea Salon</strong>
-					<span>留给来访者的安静留言簿与轻话题交流角落。</span>
-				</a>
+			<nav class="archive-top__map" aria-label="Archive overview">
+				<ul class="archive-map-list">
+					{archiveMapItems.map((item) => (
+						<li>
+							<a
+								href={item.href}
+								data-section-btn={item.section}
+								target={item.external ? '_blank' : undefined}
+								rel={item.external ? 'noopener noreferrer' : undefined}
+								onclick={item.href.startsWith('#') ? 'return false;' : undefined}
+							>
+								<strong>{item.name}</strong>
+								<span>{item.note}</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			</nav>
+		</header>
+
+		<section class="archive-salon" aria-label="Writing and selected exhibition wall">
+			<div class="archive-salon__writing">
+				<article class="archive-pull">
+					<div class="archive-pull__meta">{leadEssay.date} · {leadEssay.category}</div>
+					<h2><a href="/essay?post=byzantium">{leadEssay.title}</a></h2>
+					<p>{leadEssay.excerpt}</p>
+					<a class="archive-pull__link" href="/essay?post=byzantium">阅读全文 →</a>
+				</article>
+
+				<ul class="archive-compact-list">
+					{compactEssays.map((essay) => (
+						<li>
+							<a href={essay.featuredInReader ? `/essay?post=${essay.slug}` : '/essay'}>
+								<span>{essay.title}</span>
+								<time>{essay.date.replace(', 2026', '')}</time>
+							</a>
+						</li>
+					))}
+				</ul>
+			</div>
+
+			<div class="archive-salon__wall" data-non-naked>
+				<figure style="margin: 0;">
+					<div class="art-plate archive-wall__plate-a reveal-art">
+						<img
+							src="/featured/weiser-artnouveau.webp"
+							width="760"
+							height="1519"
+							alt="Weiser 装饰画风委托作品"
+							loading="eager"
+							decoding="sync"
+						/>
+					</div>
+					<figcaption class="art-caption">
+						<span>Weiser · Art Nouveau</span>
+						<span>Commission</span>
+					</figcaption>
+				</figure>
+
+				<figure class="archive-wall__offset" style="margin-inline: 0; margin-bottom: 0;">
+					<div class="art-plate art-plate--botanical art-plate--contain archive-wall__plate-b reveal-art" style="animation-delay: 90ms;">
+						<img
+							src={botanicalArt.image.src}
+							width={botanicalArt.image.width}
+							height={botanicalArt.image.height}
+							alt={botanicalArt.title}
+							loading="eager"
+							decoding="sync"
+						/>
+					</div>
+					<figcaption class="art-caption">
+						<span>{botanicalArt.title}</span>
+						<span>Botanical</span>
+					</figcaption>
+				</figure>
 			</div>
 		</section>
 
-		<!-- 5. Quiet Personal Colophon -->
+		<section class="archive-epilogue" aria-labelledby="archive-epilogue-heading">
+			<div class="archive-epilogue__aside">
+				<h2 id="archive-epilogue-heading" class="section-label" style="margin-bottom: 10px;">{SUPERFLUOUS_WORDS.title}</h2>
+				<div class="folio-signature__links" aria-label="Personal links">
+					{PERSONAL_SOCIALS.map((link) => (
+						<a
+							href={link.href}
+							target={link.external ? '_blank' : undefined}
+							rel={link.external ? 'noopener noreferrer' : undefined}
+						>
+							{link.label}
+						</a>
+					))}
+				</div>
+			</div>
+			<div class="archive-epilogue__body">
+				<div class="personal-letter" style="margin-bottom: 0; max-width: 56ch;">
+					{introLines.map((line) => (
+						<p>{line}</p>
+					))}
+					<div class="personal-letter__vows">
+						{vowLines.map((line) => (
+							<p>{line}</p>
+						))}
+					</div>
+					{closingLines.map((line) => (
+						<p class="is-closing">{line}</p>
+					))}
+				</div>
+			</div>
+		</section>
+
 		<footer class="site-colophon">
 			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
 			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
