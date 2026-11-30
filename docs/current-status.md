@@ -1,9 +1,10 @@
 # 当前状态
 
-2026-12-01：完成前端空气感与性能三阶段精修（本地分阶段提交，待本机安装 Node 22 后运行 `npm run check` 与浏览器回归再推送部署）：
-- **阶段 1（视觉止痛）**：重绘 `RESOURCES` 勿忘我 SVG（统一 `132×56` 比例、低饱和融夜透明度、展开直接 `data-petal` 补齐 hover 旋转舒展与碎瓣流势）；重构 `/resources/` 索引页，移除 52px 巨型可见标题、生硬方框卡片与遗留「浏览画廊作品」链接，改为无边框左侧淡线典籍陈列；统一文章页点赞与评论图标为 15px 极细单色线性风格并与日期合并至紧凑元信息行，SSR 预渲染 `ReactionButton` 骨架消除首屏 CLS；隐藏资源页原生滚动条；修复中屏（`<= 1359px`）文章页 `BackToTop` 与目录触发器重叠。
-- **阶段 2（空气感阅读）**：全站统一 `#070a10` 深夜底（取消阅读页 `#141b23` 灰青切色与顶栏宽幅跳变）；将文章、博客列表、About、系列与文献正文版心统一收敛至 `680px`；重构《元素法典》文献阅读页为单栏居中 + 仿 `note.com` 左侧默认收起的 `« / »` 可折叠卷目抽屉（整合分卷、章节、原件批注与编者注，彻底隐藏原生滚动条），并将正文开头重复的 DOCX 封面元信息收纳进低调扉页题记。
-- **阶段 3（轻盈提速）**：启用 Astro 悬停 `prefetch`（对 `/console/` 登录入口禁用预取以保护 Worker 配额）；`/blog/` 的 `CategoryAccordion` 改为 `client:idle` 消除首屏 React 水合阻塞；移除文章列表重复位移动画与星空 2.2s 全屏 `filter` 淡入；将 `photoswipe/style.css` 与 `katex/dist/katex.min.css` 改为按需载入（仅含公式文章载入 KaTeX）；优化书室首屏前 8 本封面 `eager` 载入与搜索条无脚本兜底消除 CLS；优化星空 Canvas 以双层柔光圆替代逐帧 `shadowBlur` 并对 `subtle` 页降频至 24fps；统一首页二维码弹窗与分类风琴接入 `lockPageScroll` / `has-modal-open` 暂停背景星空。
+2026-12-01：完成前端空气感与性能三阶段精修并通过完整构建、Worker 检查与 Playwright Chromium 回归（本地分阶段提交，尚未推送远端）：
+- **阶段 1（视觉止痛）**：重绘 `RESOURCES` 勿忘我 SVG（统一 `132×56` 比例、低饱和融夜透明度、展开直接 `data-petal` 补齐 hover 旋转舒展与碎瓣流势）；重构 `/resources/` 索引页，移除 52px 巨型可见标题、生硬方框卡片与遗留「浏览画廊作品」链接，改为无边框左侧淡线典籍陈列；统一文章页点赞与评论图标为 15px 极细单色线性风格并与日期合并至紧凑元信息行（桌面端点赞状态提示右对齐锚定防 200% 字号溢出），SSR 预渲染 `ReactionButton` 骨架消除首屏 CLS；隐藏资源页原生滚动条；修复中屏（`<= 1359px`）文章页 `BackToTop` 与目录触发器重叠。
+- **阶段 2（空气感阅读）**：全站统一 `#070a10` 深夜底（取消阅读页 `#141b23` 灰青切色与顶栏宽幅跳变）；将文章、博客列表、About、系列与文献正文版心统一收敛至 `680px`（`MarkdownPage` 保留 `text-page-title` 40px/30.4px 标题层级）；重构《元素法典》文献阅读页为单栏居中 + 仿 `note.com` 左侧默认收起的 `« / »` 可折叠卷目抽屉（整合分卷、章节、原件批注与编者注，彻底隐藏原生滚动条），并将正文开头重复的 DOCX 封面元信息收纳进低调扉页题记。
+- **阶段 3（轻盈提速）**：启用 Astro 悬停 `prefetch`（对 `/console/` 登录入口禁用预取以保护 Worker 配额）；`/blog/` 的 `CategoryAccordion` 改为 `client:idle` 消除首屏 React 水合阻塞；移除文章列表重复位移动画与星空 2.2s 全屏 `filter` 淡入；将 `photoswipe/style.css`、`ResourceLightbox.scss` 与 `katex/dist/katex.min.css` 改为按需载入（仅含公式文章载入 KaTeX），同时修正看图器 `trapFocus: false` + 作用域 `focusin` 守卫防止 PhotoSwipe 动画结束回调抢回下载按钮焦点；优化书室首屏前 8 本封面 `eager` 载入与搜索条无脚本兜底消除 CLS；优化星空 Canvas 以双层柔光圆替代逐帧 `shadowBlur` 并对 `subtle` 页降频至 24fps；统一首页二维码弹窗与分类风琴接入 `lockPageScroll` / `has-modal-open` 暂停背景星空。
+- **本地验证**：已在本机安装 Node.js `v22.23.5`（`~/.local/node`）、根目录与双 Worker 依赖及 Playwright Chromium；`npm run check`（`astro check && tsc --noEmit` 0 错误 0 警告、164/164 单元测试、1,194 份内容校验、简谱检查、1,578 页生产构建）、`workers/console`（43/43 测试）与 `workers/library-gateway`（11/11 测试）全部通过；17 组 Playwright Chromium 浏览器回归（覆盖首页、导航、目录、文章图片、系列导航、资源画廊、文献阅读、书室、云评论、划线引用、加载稳定性与原生滚动等 100+ 用例）全部通过。
 
 2026-11-27：文章发布从控制台快照进入 Git 校验和 Pages 构建，公开页面提供版本和原文指纹，站主可在控制台核对。隔离仓库通过推送、回滚和无效快照拒绝；生产 D1 导出恢复、书库公开 PDF 预览与下载、受保护书籍的匿名拒绝响应已核验。剩余验收见[功能复核](platform-roadmap-2026-11-16.md#2026-11-27-功能复核)。
 
