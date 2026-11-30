@@ -9,6 +9,7 @@
 .archive-index__header { margin-bottom: clamp(2.6rem, 6vw, 5rem); }
 .archive-index__header h1 { margin: 0; color: var(--color-text-strong); font-size: clamp(2.2rem, 5vw, 3.25rem); font-weight: 660; }
 .archive-index__header p { margin-block: .85rem 0; color: var(--color-text-muted); font-size: 1.05rem; }
+.archive-index__section + .archive-index__section { margin-top: 2.5rem; }
 .archive-index__section > h2 { margin: 0 0 .9rem; font-size: 1.05rem; color: var(--color-accent); }
 .archive-card {
 	position: relative;
@@ -22,6 +23,7 @@
 	border-radius: .62rem;
 	background: rgb(204 220 230 / .018);
 }
+.archive-card + .archive-card { margin-top: .9rem; }
 .archive-card h3 a::after { position: absolute; inset: 0; content: ""; }
 .archive-card:hover { border-color: rgb(204 220 230 / .2); }
 .archive-card h3 { margin: .55rem 0 .3rem; color: var(--color-text-strong); font-size: clamp(1.5rem, 3vw, 1.82rem); }

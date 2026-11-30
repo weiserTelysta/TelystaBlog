@@ -23,6 +23,9 @@ export type Archive = {
 	credit: string;
 	description: string;
 	cover: ImageMetadata;
+	coverAlt?: string;
+	overview: ArchiveSection[];
+	sources: Array<{ title: string; href: string }>;
 	volumes: ArchiveVolume[];
 };
 
@@ -36,6 +39,37 @@ export const archives: Archive[] = [
 		credit: '元素法典制作委员会',
 		description: '2022 年，NovelAI 开放图像生成后不久，中文社区把试出的标签、样张和投稿编成一部「魔导书」。这四卷留下了玩家怎样交流经验、共同编书，以及这些做法怎样传到日语社区的痕迹。Telysta 收录它，是为了保存这段互联网记忆。',
 		cover: quintessenceCover,
+		coverAlt: '海岸夕照中的人物插画',
+		overview: [
+			{
+				id: 'history',
+				title: '从标签到共同编纂',
+				paragraphs: [
+					'NovelAI 在 2022 年 10 月 3 日公开图像生成服务，支持用标签描述角色、构图和画面。很快，中文爱好者开始把试出的标签配方称为「咒语」，给可复现的画面命名。制作委员会在腾讯文档编排这些投稿，保留例图、参数和投稿者。序言也列出元素法典群、百度贴吧 Novel AI 吧及其管理组的参与。委员会同期发表的《元素同典》则记录了参与者对技术的理解与试验。',
+					'读者可以沿目录看到一个玩家社区如何给经验命名、检验别人的结果、修改并交换技术知识。模型、标签和加权记号后来发生了变化，文献仍留下了一段早期生成图像的协作史。',
+				],
+			},
+			{
+				id: 'circulation',
+				title: '传播与版本',
+				paragraphs: [
+					'saip 在 2022 年 10 月于 note 发布第一卷及第一点五卷的日译，11 月又公开了第二卷的部分译稿，并标注了加权记号的转换。第二卷的发布说明记载，前两卷传播后投稿增加，编者增设风格、物象和经典三章。现存网页和工具转制可用于互证传播范围，首帖位置与各卷的最初完整面貌仍待考证。',
+				],
+			},
+			{
+				id: 'preservation',
+				title: '保存状态',
+				paragraphs: [
+					'所收四份中文 DOCX 均标记 20221120。档案工程已在本地保存原件与校验值，建立可搜索的转录、插图关联和批注索引。整卷文献、图片和原件批注的公开授权仍在核查。',
+				],
+			},
+		],
+		sources: [
+			{ title: 'NovelAI 图像生成发布公告', href: 'https://journal.novelai.net/image-generation-announcement-jp-807b3cf0afec/' },
+			{ title: '制作委员会《元素同典》', href: 'https://www.bilibili.com/read/cv19505389' },
+			{ title: '第二卷发布记录', href: 'https://www.bilibili.com/list/12566101?bvid=BV1KK411S7fz&oid=474621459' },
+			{ title: 'aka7774 的转制工程与四卷来源', href: 'https://github.com/aka7774/elemental_code' },
+		],
 		volumes: [
 			{
 				id: '1', title: '第一卷',
