@@ -33,6 +33,15 @@ export function createReactionControl(kind: ReactionKind, id: string, signal?: A
 	let state: Reaction | undefined;
 	let pending = false;
 
+	function keepStatusInViewport() {
+		if (!status.textContent || !status.isConnected) return;
+		status.style.translate = '';
+		const { left, right } = status.getBoundingClientRect();
+		const width = document.documentElement.clientWidth;
+		const adjustment = Math.max(8 - left, Math.min(0, width - right - 8));
+		if (adjustment) status.style.translate = `${adjustment}px`;
+	}
+
 	async function update(liked?: boolean) {
 		if (pending) return;
 		pending = true;
@@ -67,12 +76,14 @@ export function createReactionControl(kind: ReactionKind, id: string, signal?: A
 			// A write may have made it to the server. The next click reconciles first.
 			state = undefined;
 			if (error instanceof Error && error.message === '429') status.textContent = '操作过于频繁，请稍后重试。';
+			keepStatusInViewport();
 		} finally {
 			pending = false;
 			button.removeAttribute('aria-busy');
 		}
 	}
 	button.addEventListener('click', () => { void update(state ? !state.liked : undefined); }, { signal });
+	window.addEventListener('resize', keepStatusInViewport, { signal, passive: true });
 	void update();
 	return control;
 }
