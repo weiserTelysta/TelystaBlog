@@ -26,7 +26,7 @@ test('评论组件只由博客文章路由引入，并位于正文和系列导�
 	const nonArticlePages = await Promise.all([
 		readProjectFile('src/pages/index.astro'),
 		readProjectFile('src/pages/blog.astro'),
-		readProjectFile('src/pages/resources.astro'),
+		readProjectFile('src/pages/resources/index.astro'),
 		readProjectFile('src/pages/series/[series].astro'),
 	]);
 

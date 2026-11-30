@@ -13,7 +13,7 @@ export type HomeSectionItem = {
 	description?: string;
 	external?: boolean;
 	kind?: string;
-	flower?: 'cherry' | 'peach' | 'camellia' | 'hydrangea';
+	flower?: 'cherry' | 'peach' | 'camellia' | 'hydrangea' | 'forgetMeNot';
 };
 
 export type HomeSectionConfig = {
@@ -103,6 +103,13 @@ export const HOME_SECTIONS: HomeSectionConfig[] = [
 				external: true,
 				kind: 'Annals',
 				flower: 'hydrangea',
+			},
+			{
+				label: '资源',
+				href: '/resources/',
+				description: '收藏值得留下的资料。',
+				kind: 'Resources',
+				flower: 'forgetMeNot',
 			},
 		],
 		order: 20,

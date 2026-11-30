@@ -60,7 +60,7 @@ test('Blog、Gallery 与 Ebooks 直接访问目录地址，无脚本也能跳转
 	const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
 	const page = await context.newPage();
 	try {
-		for (const [name, path] of [['Blog', '/blog/'], ['画廊', '/gallery/'], ['书室', '/ebooks/']]) {
+		for (const [name, path] of [['Blog', '/blog/'], ['画廊', '/gallery/'], ['书室', '/ebooks/'], ['资源', '/resources/']]) {
 			await page.goto('/');
 			const link = page.getByRole('link', { name: new RegExp(`^${name}(?:\\s|$)`) });
 			await expect(link).toHaveAttribute('href', path);
@@ -84,13 +84,13 @@ for (const width of [320, 390, 720, 721, 1440]) {
 		await navigation.scrollIntoViewIfNeeded();
 		await expect(navigation.locator('.home-section__eyebrow')).toHaveText('Navigation');
 		const links = navigation.locator('.home-section__link-item');
-		await expect(links).toHaveCount(4);
+		await expect(links).toHaveCount(5);
 		const flowers = navigation.locator('.home-section__flower');
-		await expect(flowers).toHaveCount(4);
+		await expect(flowers).toHaveCount(5);
 		const trails = navigation.locator('.home-section__petal-trail');
-		await expect(trails).toHaveCount(4);
+		await expect(trails).toHaveCount(5);
 		const silhouettes = await trails.evaluateAll(elements => elements.map(el => el.querySelector('defs path')?.getAttribute('d')));
-		expect(new Set(silhouettes).size).toBe(4);
+		expect(new Set(silhouettes).size).toBe(5);
 		await expect(trails.locator('path[stroke]:not(defs *)')).toHaveCount(0);
 		for (const flower of await flowers.all()) {
 			await expect(flower).toHaveAttribute('aria-hidden', 'true');

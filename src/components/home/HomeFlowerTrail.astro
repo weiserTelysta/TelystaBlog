@@ -5,6 +5,8 @@ import peach from '../../assets/images/decorations/discussion-peach.svg?raw';
 import camellia from '../../assets/images/decorations/discussion-camellia.svg?raw';
 import hydrangea from '../../assets/images/decorations/discussion-hydrangea.svg?raw';
 
+import forgetMeNot from '../../assets/images/decorations/archive-forget-me-not.svg?raw';
+
 type Flower = NonNullable<HomeSectionItem['flower']>;
 type Fragment = [shape: 'petal' | 'blossom', xPercent: number, yPercent: number, size: number, rotation: number, opacity: number];
 type Trail = {
@@ -19,7 +21,7 @@ type Trail = {
 	sweep: Fragment[];
 };
 
-const trails: Record<Flower, Trail> = {
+const trails: Record<Exclude<Flower, 'forgetMeNot'>, Trail> = {
 	cherry: {
 		petal: 'M-4 2C-3-1.5-.6-3.4 3-3L2-1.5 4-1.9C2.7 1.4-.9 2.5-4 2Z',
 		petalFold: 'M-3.9 1.95Q-1.3-.9 2-1.5L4-1.9Q1.7.68-3.9 1.95Z',
@@ -99,11 +101,23 @@ const trails: Record<Flower, Trail> = {
 
 type Props = { id: string; flower: Flower };
 const { id, flower } = Astro.props;
-const trail = trails[flower];
+const trail: Trail = flower === 'forgetMeNot' ? {
+	...trails.peach,
+	petal: 'M-4 1.2Q-2.9-4.1 1.5-3.1C5-2.4 2.9 2.6-1.7 2.4Q-3.3 2.2-4 1.2Z',
+	petalFold: 'M-3.85 1.18Q-.4.62 1.53-3.04Q4.12-2.44 2.49.48Q.26 2.52-3.85 1.18Z',
+	petalVein: 'M-3.4 1.11Q-.29.67 1.7-1.82M-1.04.42Q.13.42.95.53',
+	flowerCenter: '#d6c9ac',
+	tail: [['petal', 16, 70, 5, -18, .18], ['petal', 33, 81, 6, 25, .23]],
+	sweep: [
+		['blossom', 48, 64, 7, 18, .31], ['petal', 60, 44, 5, -23, .35],
+		['petal', 67, 78, 6, 19, .34], ['blossom', 76, 46, 11, -17, .47],
+		['petal', 87, 32, 7, 22, .37], ['blossom', 92, 59, 8, 12, .34],
+	],
+} : trails[flower];
 const petalWash = `${id}-petal-wash`;
 const foldWash = `${id}-fold-wash`;
 const blossomWash = `${id}-blossom-wash`;
-const flowers = { cherry, peach, camellia, hydrangea };
+const flowers = { cherry, peach, camellia, hydrangea, forgetMeNot };
 // The source illustrations are local SVGs. Scope their IDs separately from the trail.
 const bloom = flowers[flower].replace(/\b(id="|href="#|url\(#)([\w-]+)/g, `$1${id}-bloom-$2`);
 ---

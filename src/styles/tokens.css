@@ -35,7 +35,7 @@
 	--font-meta: var(--font-body);
 	--weight-hero-title: 680;
 	--weight-page-title: 600;
-	--weight-article-title: 560;
+	--weight-article-title: 680;
 	--weight-item-title: 650;
 	--weight-prose-heading: 660;
 	--font-page-title-weight: var(--weight-page-title);
@@ -69,7 +69,7 @@
 	--type-index-title-weight: var(--weight-page-title);
 	--type-index-title-line: var(--type-page-title-line);
 	--type-article-title-font: var(--font-article-title);
-	--type-article-title-size: var(--type-page-title-size);
+	--type-article-title-size: clamp(2rem, 3.7vw, 2.8rem);
 	--type-article-title-weight: var(--weight-article-title);
 	--type-article-title-line: var(--type-page-title-line);
 	--type-section-title-font: var(--font-page-title);
@@ -85,6 +85,7 @@
 	--type-meta-line: 1.65;
 	--type-prose-heading-font: var(--font-prose-heading);
 	--type-prose-heading-weight: var(--weight-prose-heading);
-	--type-prose-size: clamp(1rem, 1.4vw, 1.06rem);
+	--type-prose-size: clamp(1.04rem, 1rem + 0.18vw, 1.125rem);
+	--reading-measure: 760px;
 	--type-prose-line: 2;
 }

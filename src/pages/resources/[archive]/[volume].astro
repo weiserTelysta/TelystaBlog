@@ -1,0 +1,14 @@
+---
+import { loadArchiveEdition, type ArchiveEdition } from '../../../lib/archiveEdition';
+import ArchiveReader from '../../../components/archive/ArchiveReader.astro';
+import { archives, type Archive, type ArchiveVolume } from '../../../config/content/archives';
+
+export function getStaticPaths() {
+	return Promise.all(archives.flatMap(archive => archive.volumes.map(async volume => ({
+		params: { archive: archive.id, volume: volume.id },
+		props: { archive, volume, edition: await loadArchiveEdition(volume.id, volume.release) },
+	}))));
+}
+const { archive, volume, edition } = Astro.props as { archive: Archive; volume: ArchiveVolume; edition?: ArchiveEdition };
+---
+<ArchiveReader archive={archive} volume={volume} edition={edition} />
