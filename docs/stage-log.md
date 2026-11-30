@@ -1,5 +1,12 @@
 # Stage Log
 
+## 2026-12-01：前端空气感阅读重构、花卉精修与轻盈提速
+
+- **阶段 1（视觉止痛）**：按 `132×56` 统一比例重绘 `src/assets/images/decorations/archive-forget-me-not.svg`，降低明度与不透明度融入夜空，展开直接 `data-petal` 并在 `HomeArchive.scss` / `HomeFlowerTrail.astro` 补齐 hover 旋转舒展与碎瓣流势；重构 `/resources/` 索引页为隐藏可见大标题、无边框左侧淡线典籍陈列，移除历史遗留的「浏览画廊作品」链接；统一文章页点赞与评论图标为 15px 极细单色线性风格并与日期同行紧凑排布，SSR 预渲染 `ReactionButton` 骨架消除首屏 CLS；隐藏资源页原生滚动条；修复中屏（`<= 1359px`）文章页 `BackToTop` 与目录触发器重叠。
+- **阶段 2（空气感阅读）**：取消阅读页 `#141b23` 灰青切色与顶栏宽幅跳变，全站统一 `#070a10` 深夜底；将 `--reading-measure` 调整为 `680px` 并统一至文章、博客列表、About、系列与文献阅读页；将 `ArchiveReader.astro` 重构为居中单栏 + 左侧默认收起的 `« / »` 可折叠卷目抽屉（整合分卷、章节、原件批注与编者注），将 DOCX 卷首机械封面段落收敛为低调扉页题记。
+- **阶段 3（轻盈提速）**：`astro.config.mjs` 启用悬停 `prefetch`（`/console/` 登录入口禁用预取，避免增加 Console Worker 请求）；`CategoryAccordion` 改 `client:idle` 消除 `/blog/` 首屏 React 水合阻塞；移除文章列表重复位移动画与星空 2.2s 全屏 `filter` 淡入；将 `photoswipe/style.css` 与 `katex/dist/katex.min.css` 改为按需载入；优化书室首屏前 8 本封面 `eager` 加载与搜索栏无脚本兜底消除 CLS；优化 `starfieldRuntime.ts` 与 `clickEffects.ts` 去除逐帧 `shadowBlur` 并对 `subtle` 变体降频至 24fps；统一首页二维码弹窗与分类风琴接入 `lockPageScroll` / `has-modal-open` 暂停背景星空。
+- **Cloudflare 边界与待验证**：未修改任何 R2 对象键、Worker 路由或 API 契约，保留 `tokens.css` 与 `starfieldRuntime.ts` 对 `workers/console` 的完全兼容。因当前 Mac 环境尚未安装 Node.js / `node_modules`，本轮仅完成静态代码核对与分阶段本地提交，尚未推送远端；需安装 Node 22+ 并运行 `npm ci`、`npm run check`、`npm run check --prefix workers/console` 及浏览器回归后发布。
+
 ## 2026-11-14：全库复核与8份新书入库
 
 - Windows原生枚举及SHA-256复核705份、19,125,462,595字节；原697份内容全部保留，68份本地路径变化没有触发重复上传。旧公开632份R2对象和大小一致，624份原封面对象齐全。
