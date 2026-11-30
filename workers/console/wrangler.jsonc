@@ -48,6 +48,14 @@
   },
   "ratelimits": [
     {
+      "name": "REACTION_LIMITER",
+      "namespace_id": "831415121",
+      "simple": {
+        "limit": 45,
+        "period": 60
+      }
+    },
+    {
       "name": "AUTH_LIMITER",
       "namespace_id": "831415120",
       "simple": {

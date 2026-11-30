@@ -1,0 +1,13 @@
+---
+import type { ReactionKind } from '../lib/reactionsClient';
+import '../styles/reactions.scss';
+const { kind, id } = Astro.props as { kind: ReactionKind; id: string };
+---
+<span data-reaction-kind={kind} data-reaction-id={id}></span>
+<script>
+	import { createReactionControl, type ReactionKind } from '../lib/reactionsClient';
+
+	for (const host of document.querySelectorAll<HTMLElement>('[data-reaction-kind][data-reaction-id]')) {
+		host.append(createReactionControl(host.dataset.reactionKind as ReactionKind, host.dataset.reactionId!));
+	}
+</script>

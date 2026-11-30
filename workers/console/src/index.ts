@@ -7,6 +7,7 @@ import { handleUploads } from './uploads';
 import { handleSessions } from './sessions';
 import { handleHistory } from './history';
 import { handleUsers } from './userAccess';
+import { handleReactions } from './reactions';
 import { handleComments } from './comments';
 export class AuthService extends WorkerEntrypoint<ConsoleEnv> {
  async session(cookies: string) { return sessionView(await sessionUser(this.env, cookies)); }
@@ -29,6 +30,7 @@ export default {
      response = await handleAuth(request, env, url.pathname, base === env.ADMIN_PATH);
      if (url.pathname === '/api/auth/code' && response.ok) ctx.waitUntil(cleanupAuth(env));
     }
+    else if (url.pathname === '/api/reactions') response = await handleReactions(request, env, url);
     else {
      const user = await sessionUser(env, request.headers.get('Cookie'));
      if (url.pathname === '/api/comments' || url.pathname.startsWith('/api/comments/')) response = await handleComments(request, env, user, url);
@@ -57,7 +59,7 @@ export default {
   if (url.pathname.startsWith('/api/')) headers.set('Cache-Control','no-store');
   if (origin && allowed.includes(origin)) {
    headers.set('Access-Control-Allow-Origin',origin); headers.set('Access-Control-Allow-Credentials','true'); headers.set('Vary','Origin, Cookie');
-   headers.set('Access-Control-Allow-Methods','GET, POST, PUT, PATCH, DELETE, OPTIONS'); headers.set('Access-Control-Allow-Headers','Content-Type');
+   headers.set('Access-Control-Allow-Methods','GET, POST, PUT, PATCH, DELETE, OPTIONS'); headers.set('Access-Control-Allow-Headers','Content-Type, X-Telysta-Reaction');
   }
   return new Response(response.body, { status: response.status, headers });
  },
