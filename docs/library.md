@@ -124,7 +124,7 @@ python3 scripts/prepare-library-books.py \
 
 PDF链接新标签页交给浏览器查看器，保留Range／206和服务端权限检查。EPUB由EPUB.js分页，MOBI／KF8由固定版本Foliate解析器处理，不改原文件。宽屏双页、窄屏单页，支持正文左右点击、键盘及滚轮；目录在侧栏展开，关闭头固定，手机可点击外部关闭。书内脚本禁止、HTML清理、资源白名单、CSP及iframe沙箱同时生效。
 
-待发布的网关配额按匿名 IP 每日 10 个不同文件计数，按北京时间零点重置；同一文件的重试、续传与阅览分段不重复扣次，封面与书目不计入。已登录账户不受这项匿名额度限制。配额由SQLite Durable Object原子保存，使用每日HMAC标识而不保存明文IP；超限429提供重试时间，书籍private/no-store。共享IP共用额度，该规则不替代突发请求防护。部署和计数细节见[入库Skill访问控制](../.agents/skills/telysta-library-ingest/references/access-control.md#匿名下载每日额度2026-11-22)。[Workers限速binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)按Cloudflare位置近似计数，不能当严格全球配额。[R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)可用于统一网关；需要网关规则覆盖全部访问时，不能继续保留可绕过规则的公开直链。[预签名URL](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)过期前可重复使用，也不是一次性下载凭证。网页阅读会把内容发送给浏览器，不承诺无法保存。
+2026-11-22方案按匿名 IP 每日 10 个不同文件计数，按北京时间零点重置；同一文件的重试、续传与阅览分段不重复扣次，封面与书目不计入。已登录账户不受这项匿名额度限制。配额由SQLite Durable Object原子保存，使用每日HMAC标识而不保存明文IP；超限429提供重试时间，书籍private/no-store。共享IP共用额度，该规则不替代突发请求防护。2026-11-30 增加字节上限，见[现行书库文件使用规则](ebooks.md#书库文件使用规则)。原方案的部署和计数细节见[入库Skill访问控制](../.agents/skills/telysta-library-ingest/references/access-control.md#匿名下载每日额度2026-11-22)。[Workers限速binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)按Cloudflare位置近似计数，不能当严格全球配额。[R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)可用于统一网关；需要网关规则覆盖全部访问时，不能继续保留可绕过规则的公开直链。[预签名URL](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)过期前可重复使用，也不是一次性下载凭证。网页阅读会把内容发送给浏览器，不承诺无法保存。
 
 ## 2026-11-22追加入库
 
