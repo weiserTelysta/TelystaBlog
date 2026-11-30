@@ -7,25 +7,40 @@ test('robots 与 sitemap 指向可抓取的正式页面，元信息与 JSON-LD �
 	const rules = await robots.text();
 	expect(rules).toContain('Sitemap: https://telysta.com/sitemap.xml');
 	const general = rules.split('\n\n').find(group => group.startsWith('User-agent: *'));
+	expect(rules.match(/^User-agent:/gm)).toHaveLength(1);
+	expect(general).toContain('Content-Signal: search=yes,ai-input=yes,ai-train=yes');
 	expect(general).toContain('Crawl-delay: 5');
-	for (const excludedPath of ['/console', '/telysta-console', '/ebooks/WEISER', '/ebooks/read']) {
+	for (const excludedPath of ['/console', '/telysta-console', '/ebooks/']) {
 		expect(general).toContain(`Disallow: ${excludedPath}`);
 	}
 	const sitemap = await request.get('/sitemap.xml');
 	expect(sitemap.ok()).toBe(true);
 	const xml = await sitemap.text();
 	const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+	const libraryRulePaths = [...rules.matchAll(/^Allow: (\/ebooks\/[^\n$]*)\$$/gm)].map(match => match[1]);
+	const libraryUrls = urls.filter(url => url.startsWith('https://telysta.com/ebooks/'));
+	const publicIndex = await (await request.get('/ebooks/search-index.json')).json() as Array<{ href: string }>;
 	expect(urls).toContain('https://telysta.com/about/');
 	expect(urls).not.toContain('https://telysta.com/blog/search-index.json');
-	expect(urls.filter(url => url.startsWith('https://telysta.com/ebooks/'))).toEqual(['https://telysta.com/ebooks/']);
+	expect(libraryUrls.map(url => new URL(url).pathname).sort()).toEqual(libraryRulePaths.sort());
+	expect(new Set(libraryRulePaths).size).toBe(libraryRulePaths.length);
+	const allowed = new Set(libraryRulePaths);
+	expect(publicIndex.every(book => allowed.has(book.href))).toBe(true);
+	expect(allowed.has('/ebooks/WEISER2c9bb8942cfd/')).toBe(false);
+	expect(libraryRulePaths.some(path => /\/(?:page|read)\//.test(path))).toBe(false);
+	const sampledLibraryUrls = [/\/ebooks\/$/, /\/ebooks\/WEISER/, /\/ebooks\/clc\//, /\/ebooks\/booklists\//]
+		.map(pattern => libraryUrls.find(url => pattern.test(url)));
+	expect(sampledLibraryUrls.every(Boolean)).toBe(true);
 	expect(new Set(urls).size).toBe(urls.length);
-	for (const url of urls) {
+	for (const url of [...urls.filter(url => !libraryUrls.includes(url)), ...sampledLibraryUrls.filter((url): url is string => !!url)]) {
 		const response = await request.get(new URL(url).pathname);
 		expect(response.status(), url).toBe(200);
 		const html = await response.text();
 		expect(html, url).toContain(`rel="canonical" href="${url}"`);
 		expect(html, url).toMatch(/<title>[^<]+<\/title>/);
 		expect(html, url).toMatch(/name="description" content="[^"]+"/);
+		const modified = html.match(/property="article:modified_time" content="([^"]+)"/)?.[1] || html.match(/data-book-lastmod="([^"]+)"/)?.[1];
+		if (modified) expect(xml).toContain(`<loc>${url}</loc><lastmod>${modified.replace(/T00:00:00\.000Z$/, '')}</lastmod>`);
 		const json = html.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)?.[1];
 		expect(json, url).toBeTruthy();
 		const data = JSON.parse(json!);
