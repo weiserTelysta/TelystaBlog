@@ -1,0 +1,460 @@
+/* Register color tokens as typed CSS properties for smooth Chromium + Safari/WebKit transitions */
+@property --surface-bg {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f6f3ee;
+}
+@property --surface-sidebar {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f1ede6;
+}
+@property --surface-subtle {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #ebe4d9;
+}
+@property --ink {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #1c1a1b;
+}
+@property --ink-muted {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #59514c;
+}
+@property --accent {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #7d222c;
+}
+@property --accent-secondary {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #75562c;
+}
+@property --hairline {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: rgba(28, 26, 27, 0.14);
+}
+@property --hairline-strong {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: rgba(28, 26, 27, 0.28);
+}
+@property --pattern-ink {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: rgba(118, 48, 56, 0.068);
+}
+
+:root {
+	/* Unified Motion Tokens */
+	--motion-instant: 120ms;
+	--motion-fast: 180ms;
+	--motion-medium: 280ms;
+	--motion-stage: 440ms;
+	--motion-atmosphere: 520ms;
+	--ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-silk: cubic-bezier(0.25, 0.8, 0.25, 1);
+	--ease-spring-soft: cubic-bezier(0.34, 1.22, 0.64, 1);
+	--stagger-step: 45ms;
+
+	/* Geometry defaults */
+	--sidebar-w: 258px;
+	--sidebar-collapsed-w: 70px;
+	--radius-surface: 0px;
+	--radius-control: 0px;
+	--pattern-size: 144px;
+	--pattern-url: url('/patterns/camellia.svg');
+	--pattern-opacity-scale: 1;
+	--focus-ring: var(--accent);
+	--selection-bg: var(--accent);
+	--selection-fg: #fbf9f6;
+
+	/* Shared font defaults */
+	--font-script: 'MonteCarlo', 'Brush Script MT', cursive;
+	--font-mono: 'SFMono-Regular', ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace;
+	--font-display: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'STSong', Georgia, serif;
+	--font-body: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
+	--display-transform: none;
+	--display-tracking: -0.01em;
+	--display-style: italic;
+	--body-line-height: 2;
+	--prose-measure: 640px;
+	--content-padding-x: clamp(24px, 4.5vw, 64px);
+	--is-dark-surface: 0;
+}
+
+/* ============================================================================
+   DIRECTION I · ATELIER LINEN PRESS (压印织理画册)
+   ============================================================================ */
+[data-direction='atelier'] {
+	--font-display: 'Baskerville', 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'STSong', Georgia, serif;
+	--font-body: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
+	--display-transform: none;
+	--display-tracking: -0.01em;
+	--display-style: italic;
+	--body-line-height: 2.02;
+	--prose-measure: 640px;
+	--surface-bg: #f6f3ee;
+	--surface-sidebar: #f1ede6;
+	--surface-subtle: #ebe4d9;
+	--ink: #1c1a1b;
+	--ink-muted: #59514c;
+	--accent: #7d222c;
+	--accent-secondary: #75562c;
+	--hairline: rgba(28, 26, 27, 0.14);
+	--hairline-strong: rgba(28, 26, 27, 0.28);
+	--pattern-ink: rgba(118, 48, 56, 0.068);
+	--selection-bg: #7d222c;
+	--selection-fg: #fbf9f6;
+}
+[data-direction='atelier'][data-section='essays'] {
+	--surface-bg: #f8f5f0;
+	--surface-sidebar: #f3efe8;
+	--surface-subtle: #ede7dd;
+	--accent: #6e352c;
+	--accent-secondary: #75562c;
+	--pattern-ink: rgba(110, 74, 58, 0.055);
+}
+[data-direction='atelier'][data-section='gallery'] {
+	--surface-bg: #f1f2f4;
+	--surface-sidebar: #ebedf0;
+	--surface-subtle: #e3e6eb;
+	--ink: #1a1d22;
+	--ink-muted: #4d5460;
+	--accent: #3d4e66;
+	--accent-secondary: #735a38;
+	--pattern-ink: rgba(58, 72, 94, 0.058);
+}
+[data-direction='atelier'][data-section='library'] {
+	--surface-bg: #f2f4f1;
+	--surface-sidebar: #ecefe9;
+	--surface-subtle: #e3e8e0;
+	--ink: #191f1c;
+	--ink-muted: #4b5750;
+	--accent: #36564b;
+	--accent-secondary: #755b34;
+	--pattern-ink: rgba(54, 86, 75, 0.06);
+}
+[data-direction='atelier'][data-section='resources'] {
+	--surface-bg: #f2f4f7;
+	--surface-sidebar: #eceff4;
+	--surface-subtle: #e3e8f0;
+	--ink: #181e26;
+	--ink-muted: #4b5563;
+	--accent: #314b6b;
+	--accent-secondary: #6e5938;
+	--pattern-ink: rgba(49, 75, 107, 0.062);
+}
+[data-direction='atelier'][data-section='salon'] {
+	--surface-bg: #f6f2f5;
+	--surface-sidebar: #f1ebf0;
+	--surface-subtle: #e9e0e7;
+	--ink: #1f1a1f;
+	--ink-muted: #594e58;
+	--accent: #6c3a56;
+	--accent-secondary: #785934;
+	--pattern-ink: rgba(108, 58, 86, 0.06);
+}
+[data-direction='atelier'][data-section='links'] {
+	--surface-bg: #f5f2eb;
+	--surface-sidebar: #efebe2;
+	--surface-subtle: #e7e1d5;
+	--accent: #6b4928;
+	--accent-secondary: #7d222c;
+	--pattern-ink: rgba(107, 73, 40, 0.058);
+}
+
+/* ============================================================================
+   DIRECTION II · LUMINOUS SHOJI & CEL AIR (晨雾光廊与透明动画感)
+   ============================================================================ */
+[data-direction='shoji'] {
+	--font-display: 'Avenir Next', 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans', sans-serif;
+	--font-body: 'PingFang SC', 'Hiragino Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+	--display-transform: none;
+	--display-tracking: -0.025em;
+	--display-style: normal;
+	--body-line-height: 2;
+	--prose-measure: 660px;
+	--surface-bg: #f7f9fc;
+	--surface-sidebar: #f1f5fa;
+	--surface-subtle: #e8eef6;
+	--ink: #1b2534;
+	--ink-muted: #495970;
+	--accent: #315382;
+	--accent-secondary: #983b4b;
+	--hairline: rgba(27, 37, 52, 0.11);
+	--hairline-strong: rgba(27, 37, 52, 0.24);
+	--pattern-ink: rgba(49, 83, 130, 0.052);
+	--selection-bg: #315382;
+	--selection-fg: #f7f9fc;
+}
+[data-direction='shoji'][data-section='essays'] {
+	--surface-bg: #f8f9fb;
+	--surface-sidebar: #f3f5f8;
+	--surface-subtle: #ebeff5;
+	--accent: #2e537d;
+	--pattern-ink: rgba(46, 83, 125, 0.044);
+}
+[data-direction='shoji'][data-section='gallery'] {
+	--surface-bg: #f2f4f8;
+	--surface-sidebar: #ecf0f6;
+	--surface-subtle: #e3e9f2;
+	--accent: #394d72;
+	--pattern-ink: rgba(57, 77, 114, 0.05);
+}
+[data-direction='shoji'][data-section='library'] {
+	--surface-bg: #f2f7f6;
+	--surface-sidebar: #ebf3f2;
+	--surface-subtle: #e1ecea;
+	--ink: #182728;
+	--ink-muted: #455d5e;
+	--accent: #275c5b;
+	--pattern-ink: rgba(39, 92, 91, 0.052);
+}
+[data-direction='shoji'][data-section='resources'] {
+	--surface-bg: #f3f6fb;
+	--surface-sidebar: #edf1f8;
+	--surface-subtle: #e3eaf5;
+	--accent: #2d4e78;
+	--pattern-ink: rgba(45, 78, 120, 0.054);
+}
+[data-direction='shoji'][data-section='salon'] {
+	--surface-bg: #faf6f7;
+	--surface-sidebar: #f5eff1;
+	--surface-subtle: #eee5e8;
+	--ink: #271e22;
+	--ink-muted: #5d4d54;
+	--accent: #8c3c4f;
+	--pattern-ink: rgba(140, 60, 79, 0.05);
+}
+[data-direction='shoji'][data-section='links'] {
+	--surface-bg: #f6f5fa;
+	--surface-sidebar: #f0eef6;
+	--surface-subtle: #e7e4f1;
+	--ink: #201f2d;
+	--ink-muted: #525068;
+	--accent: #4c467a;
+	--pattern-ink: rgba(76, 70, 122, 0.052);
+}
+
+/* ============================================================================
+   DIRECTION III · CELESTIAL LITHOGRAPH & SANCTUARY (白石星象圣堂)
+   ============================================================================ */
+[data-direction='sanctuary'] {
+	--font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+	--font-body: 'Hiragino Sans', 'PingFang SC', 'Noto Sans SC', -apple-system, sans-serif;
+	--display-transform: uppercase;
+	--display-tracking: 0.08em;
+	--display-style: normal;
+	--body-line-height: 1.98;
+	--prose-measure: 640px;
+	--surface-bg: #f3f2ee;
+	--surface-sidebar: #ecebe5;
+	--surface-subtle: #e4e2da;
+	--ink: #1d2129;
+	--ink-muted: #4f5561;
+	--accent: #2c4664;
+	--accent-secondary: #8c2a35;
+	--hairline: rgba(29, 33, 41, 0.16);
+	--hairline-strong: rgba(29, 33, 41, 0.32);
+	--pattern-ink: rgba(44, 70, 100, 0.068);
+	--selection-bg: #2c4664;
+	--selection-fg: #f3f2ee;
+}
+[data-direction='sanctuary'][data-section='essays'] {
+	--surface-bg: #f6f5f1;
+	--surface-sidebar: #efeee8;
+	--surface-subtle: #e7e5de;
+	--accent: #314a66;
+	--pattern-ink: rgba(49, 74, 102, 0.052);
+}
+[data-direction='sanctuary'][data-section='gallery'] {
+	--surface-bg: #eef0f3;
+	--surface-sidebar: #e7eaef;
+	--surface-subtle: #dfe3ea;
+	--accent: #2c415c;
+	--pattern-ink: rgba(44, 65, 92, 0.06);
+}
+[data-direction='sanctuary'][data-section='library'] {
+	--surface-bg: #eff2f4;
+	--surface-sidebar: #e8ecef;
+	--surface-subtle: #dfe5e9;
+	--ink: #1a2126;
+	--ink-muted: #4b565e;
+	--accent: #2c505e;
+	--pattern-ink: rgba(44, 80, 94, 0.062);
+}
+[data-direction='sanctuary'][data-section='resources'] {
+	--surface-bg: #f0f2f6;
+	--surface-sidebar: #e9ecf2;
+	--surface-subtle: #e0e4ed;
+	--accent: #284266;
+	--pattern-ink: rgba(40, 66, 102, 0.068);
+}
+[data-direction='sanctuary'][data-section='salon'] {
+	--surface-bg: #f4f1ed;
+	--surface-sidebar: #ede9e3;
+	--surface-subtle: #e5dfd7;
+	--ink: #221f1c;
+	--ink-muted: #58514a;
+	--accent: #6e3d3a;
+	--pattern-ink: rgba(110, 61, 58, 0.058);
+}
+[data-direction='sanctuary'][data-section='links'] {
+	--surface-bg: #f2f1ed;
+	--surface-sidebar: #ebe9e4;
+	--surface-subtle: #e3e0d9;
+	--accent: #5c4f38;
+	--pattern-ink: rgba(92, 79, 56, 0.062);
+}
+
+/* ============================================================================
+   DIRECTION IV · CONTEMPORARY JAPANESE LITERARY FOLIO (现代和纸文芸志)
+   ============================================================================ */
+[data-direction='folio'] {
+	--font-display: 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'STSong', serif;
+	--font-body: 'LXGW WenKai Lite', 'Songti SC', 'Hiragino Mincho ProN', serif;
+	--display-transform: none;
+	--display-tracking: 0.06em;
+	--display-style: normal;
+	--body-line-height: 2.08;
+	--prose-measure: 620px;
+	--surface-bg: #f9f7f3;
+	--surface-sidebar: #f4f1eb;
+	--surface-subtle: #ece8df;
+	--ink: #22201e;
+	--ink-muted: #58534d;
+	--accent: #7f3540;
+	--accent-secondary: #37534a;
+	--hairline: rgba(34, 32, 30, 0.12);
+	--hairline-strong: rgba(34, 32, 30, 0.26);
+	--pattern-ink: rgba(102, 68, 62, 0.048);
+	--selection-bg: #7f3540;
+	--selection-fg: #f9f7f3;
+}
+[data-direction='folio'][data-section='essays'] {
+	--surface-bg: #faf9f6;
+	--surface-sidebar: #f5f3ee;
+	--surface-subtle: #eeeae2;
+	--accent: #36544b;
+	--pattern-ink: rgba(54, 84, 75, 0.042);
+}
+[data-direction='folio'][data-section='gallery'] {
+	--surface-bg: #f3f3f1;
+	--surface-sidebar: #ecece9;
+	--surface-subtle: #e4e4df;
+	--accent: #344a61;
+	--pattern-ink: rgba(52, 74, 97, 0.048);
+}
+[data-direction='folio'][data-section='library'] {
+	--surface-bg: #f7f5f0;
+	--surface-sidebar: #f1eee7;
+	--surface-subtle: #e9e4da;
+	--accent: #63513a;
+	--pattern-ink: rgba(99, 81, 58, 0.048);
+}
+[data-direction='folio'][data-section='resources'] {
+	--surface-bg: #f4f6f8;
+	--surface-sidebar: #edf0f4;
+	--surface-subtle: #e4e9ef;
+	--accent: #3b566e;
+	--pattern-ink: rgba(59, 86, 110, 0.05);
+}
+[data-direction='folio'][data-section='salon'] {
+	--surface-bg: #f7f5f8;
+	--surface-sidebar: #f1eef3;
+	--surface-subtle: #e8e3ec;
+	--accent: #5c4a6b;
+	--pattern-ink: rgba(92, 74, 107, 0.048);
+}
+[data-direction='folio'][data-section='links'] {
+	--surface-bg: #f6f4ef;
+	--surface-sidebar: #f0ede6;
+	--surface-subtle: #e7e3da;
+	--accent: #6d4735;
+	--pattern-ink: rgba(109, 71, 53, 0.046);
+}
+
+/* ============================================================================
+   DIRECTION V · NOCTURNE GALLERY × DAYLIGHT STUDY (漆夜入昼双极策展空间)
+   ============================================================================ */
+[data-direction='nocturne'] {
+	--font-display: 'Cinzel', 'Didot', 'Bodoni 72', 'Songti SC', Georgia, serif;
+	--font-body: 'PingFang SC', 'Hiragino Sans', 'Songti SC', -apple-system, sans-serif;
+	--display-transform: none;
+	--display-tracking: 0.04em;
+	--display-style: normal;
+	--body-line-height: 2;
+	--prose-measure: 640px;
+	--is-dark-surface: 1;
+	--surface-bg: #151820;
+	--surface-sidebar: #11141b;
+	--surface-subtle: #1e232e;
+	--ink: #ede8e0;
+	--ink-muted: #b5aea2;
+	--accent: #d8be90;
+	--accent-secondary: #e28b96;
+	--hairline: rgba(237, 232, 224, 0.14);
+	--hairline-strong: rgba(237, 232, 224, 0.28);
+	--pattern-ink: rgba(216, 190, 144, 0.075);
+	--selection-bg: #d8be90;
+	--selection-fg: #151820;
+}
+[data-direction='nocturne'][data-section='gallery'] {
+	--is-dark-surface: 1;
+	--surface-bg: #13161d;
+	--surface-sidebar: #0f1218;
+	--surface-subtle: #1b1f29;
+	--ink: #ede8e0;
+	--ink-muted: #b5aea2;
+	--accent: #d4bc92;
+	--pattern-ink: rgba(212, 188, 146, 0.068);
+}
+[data-direction='nocturne'][data-section='essays'],
+[data-direction='nocturne'][data-section='library'],
+[data-direction='nocturne'][data-section='resources'],
+[data-direction='nocturne'][data-section='salon'],
+[data-direction='nocturne'][data-section='links'] {
+	--is-dark-surface: 0;
+	--surface-bg: #f6f3ee;
+	--surface-sidebar: #f0ece5;
+	--surface-subtle: #e7e1d7;
+	--ink: #1c1b1a;
+	--ink-muted: #56504a;
+	--accent: #78232d;
+	--accent-secondary: #6e542a;
+	--hairline: rgba(28, 27, 26, 0.14);
+	--hairline-strong: rgba(28, 27, 26, 0.28);
+	--pattern-ink: rgba(96, 78, 62, 0.062);
+	--selection-bg: #78232d;
+	--selection-fg: #f6f3ee;
+}
+[data-direction='nocturne'][data-section='library'] {
+	--surface-bg: #f2f4f2;
+	--surface-sidebar: #ecefeb;
+	--accent: #32544a;
+	--pattern-ink: rgba(50, 84, 74, 0.058);
+}
+[data-direction='nocturne'][data-section='resources'] {
+	--surface-bg: #f2f4f7;
+	--surface-sidebar: #ebeff4;
+	--accent: #2c496b;
+	--pattern-ink: rgba(44, 73, 107, 0.06);
+}
+[data-direction='nocturne'][data-section='salon'] {
+	--surface-bg: #f5f2f6;
+	--surface-sidebar: #efeaf0;
+	--accent: #633c5a;
+	--pattern-ink: rgba(99, 60, 90, 0.058);
+}
+[data-direction='nocturne'][data-section='links'] {
+	--surface-bg: #f5f2ec;
+	--surface-sidebar: #efeae2;
+	--accent: #694c29;
+	--pattern-ink: rgba(105, 76, 41, 0.058);
+}

@@ -1,0 +1,323 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+
+const MOTION_TOKENS = [
+	{ name: '--motion-instant', ms: '120ms', use: '按钮按压反馈、焦点轮廓切入' },
+	{ name: '--motion-fast', ms: '180ms', use: '文字变色、1px 发丝线延展、导航激活态' },
+	{ name: '--motion-medium', ms: '280ms', use: '左侧栏展开/折叠、移动抽屉、弹窗淡入退出' },
+	{ name: '--motion-stage', ms: '440ms', use: '首页 OC 角色交叉叠化、入场错拍' },
+	{ name: '--motion-atmosphere', ms: '520ms', use: '跨栏目纸色与四方暗纹同步平滑变色' },
+];
+---
+
+<LabShell title="基础 Motion System 交互展示台" labRoute="/motion">
+	<div class="section-status-ribbon">
+		<span><strong>MOTION LAB</strong> · 舞台有诗意、书桌如纸静 · CSS 优先与 prefers-reduced-motion 实测</span>
+		<span data-active-direction-label>I · 压印织理画册 (Atelier Linen Press)</span>
+	</div>
+
+	<header class="motion-header">
+		<h1>Motion Tokens &amp; Restrained Interaction</h1>
+		<p>
+			拒绝夸张的 <code>hover:scale</code> 卡片放大、弹跳浮起和流光特效。以下交互演示全部以纯 CSS 令牌驱动，可实时开启「模拟减少动态偏好」验证无障碍即时切换路径。
+		</p>
+		<div class="motion-toolbar">
+			<button type="button" class="m-btn" data-replay-stagger>重放列表错拍入场</button>
+			<button type="button" class="m-btn" data-open-demo-dialog>测试弹窗进退与焦点恢复</button>
+			<button type="button" class="m-btn" data-toggle-reduced aria-pressed="false">模拟 prefers-reduced-motion：关</button>
+		</div>
+	</header>
+
+	<!-- 1. Live Motion Tokens & Easing Curves -->
+	<section class="motion-section" aria-label="时间与缓动曲线实测">
+		<div class="block-head">
+			<h2>Duration &amp; Easing Tracks</h2>
+			<span class="block-head__meta">CLICK ANY TRACK TO TRIGGER</span>
+		</div>
+
+		<div class="token-tracks">
+			{MOTION_TOKENS.map((token) => (
+				<button type="button" class="token-track" data-track-trigger data-ms={token.ms}>
+					<span class="token-track__meta">
+						<strong>{token.name}</strong>
+						<span>{token.ms} · {token.use}</span>
+					</span>
+					<span class="token-track__rail" aria-hidden="true">
+						<span class="token-track__dot" style={`transition-duration: ${token.ms};`}></span>
+					</span>
+				</button>
+			))}
+		</div>
+	</section>
+
+	<!-- 2. Restrained Stagger & Hairline Hover Demo -->
+	<section class="motion-section" aria-label="克制错拍入场与发丝线悬停">
+		<div class="block-head">
+			<h2>Restrained Stagger &amp; Hairline Glide</h2>
+			<span class="block-head__meta">MAX OFFSET 6px · STEP 45ms · NO SCALE / NO LIFT</span>
+		</div>
+
+		<div class="stagger-list" data-stagger-list>
+			{[
+				{ no: '01', title: '导航选中态：仅以 1.5px 竖线展开与克制字色变化表达当前位置', tag: '180ms · ease-editorial' },
+				{ no: '02', title: '文章目录行：悬停标题轻移 5px + 底部 1px 发丝线柔和点亮', tag: '180ms · zero scale' },
+				{ no: '03', title: '左侧栏折叠：宽度 258px ↔ 70px 丝滑收束，图标纵轴不跳动', tag: '280ms · ease-silk' },
+				{ no: '04', title: '跨栏目换色：背景纸色与 mask-image 四方暗纹 520ms 同步缓变', tag: '520ms · @property' },
+			].map((row, idx) => (
+				<div class="stagger-row" style={`--i: ${idx};`}>
+					<span class="stagger-row__no">{row.no}</span>
+					<span class="stagger-row__title">{row.title}</span>
+					<span class="stagger-row__tag">{row.tag}</span>
+				</div>
+			))}
+		</div>
+	</section>
+
+	<!-- Accessible Focus-Restoring Dialog Demo -->
+	<dialog class="demo-dialog" data-demo-dialog aria-labelledby="demo-dialog-title">
+		<div class="demo-dialog__inner">
+			<h2 id="demo-dialog-title">原生 &lt;dialog&gt; 焦点隔离与无障碍恢复</h2>
+			<p>
+				采用原生模态对话框：支持按 <code>Escape</code> 或点击遮罩关闭，关闭后焦点自动精准交还至原触发按钮；无夸张缩放弹跳，零阴影，仅以 1px 强发丝线界定边界。
+			</p>
+			<button type="button" class="m-btn" data-close-demo-dialog>关闭并返回焦点</button>
+		</div>
+	</dialog>
+</LabShell>
+
+<style>
+	.motion-header {
+		max-width: 68ch;
+		margin-bottom: 36px;
+	}
+
+	.motion-header h1 {
+		margin: 0 0 12px;
+		font-family: var(--font-display);
+		font-style: var(--display-style);
+		font-size: clamp(1.85rem, 3.2vw, 2.6rem);
+		font-weight: 500;
+		line-height: 1.15;
+		letter-spacing: var(--display-tracking);
+		text-transform: var(--display-transform);
+	}
+
+	.motion-header p {
+		margin: 0 0 18px;
+		font-size: 14.5px;
+		color: var(--ink-muted);
+	}
+
+	.motion-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	.m-btn {
+		padding: 8px 14px;
+		border: 1px solid var(--hairline-strong);
+		font-family: var(--font-mono);
+		font-size: 11px;
+		letter-spacing: 0.06em;
+		color: var(--ink);
+		transition:
+			border-color var(--motion-fast) var(--ease-editorial),
+			color var(--motion-fast) var(--ease-editorial),
+			background-color var(--motion-fast) var(--ease-editorial);
+	}
+
+	.m-btn:hover {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+
+	.m-btn[aria-pressed='true'] {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--surface-bg);
+	}
+
+	.motion-section {
+		padding-top: 28px;
+		margin-top: 28px;
+		border-top: 1px solid var(--hairline);
+	}
+
+	.token-tracks {
+		display: flex;
+		flex-direction: column;
+		border-top: 1px solid var(--hairline);
+	}
+
+	.token-track {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(180px, 300px);
+		align-items: center;
+		gap: 12px 24px;
+		padding: 16px 0;
+		border-bottom: 1px solid var(--hairline);
+		text-align: left;
+	}
+
+	.token-track__meta {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.token-track__meta strong {
+		font-family: var(--font-mono);
+		font-size: 12.5px;
+		color: var(--accent);
+	}
+
+	.token-track__meta span {
+		font-size: 12.5px;
+		color: var(--ink-muted);
+	}
+
+	.token-track__rail {
+		position: relative;
+		height: 1px;
+		background: var(--hairline-strong);
+	}
+
+	.token-track__dot {
+		position: absolute;
+		top: -4px;
+		left: 0;
+		width: 9px;
+		height: 9px;
+		background: var(--accent);
+		transform: translateX(0);
+		transition-property: transform;
+		transition-timing-function: var(--ease-editorial);
+	}
+
+	.token-track.is-active .token-track__dot {
+		transform: translateX(calc(100% * 18));
+	}
+
+	.stagger-list {
+		border-top: 1px solid var(--hairline);
+	}
+
+	.stagger-row {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr) auto;
+		align-items: baseline;
+		gap: 8px 16px;
+		padding: 16px 0;
+		border-bottom: 1px solid var(--hairline);
+		transition: border-color var(--motion-fast) var(--ease-editorial);
+	}
+
+	.stagger-row:hover {
+		border-bottom-color: var(--accent);
+	}
+
+	.stagger-list.is-replaying .stagger-row {
+		animation: gentle-stagger var(--motion-medium) var(--ease-editorial) backwards;
+		animation-delay: calc(var(--i) * var(--stagger-step));
+	}
+
+	@keyframes gentle-stagger {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	.stagger-row__no,
+	.stagger-row__tag {
+		font-family: var(--font-mono);
+		font-size: 11px;
+		color: var(--ink-muted);
+	}
+
+	.stagger-row__title {
+		font-size: 14.5px;
+		color: var(--ink);
+		transition:
+			transform var(--motion-fast) var(--ease-editorial),
+			color var(--motion-fast) var(--ease-editorial);
+	}
+
+	.stagger-row:hover .stagger-row__title {
+		transform: translateX(5px);
+		color: var(--accent);
+	}
+
+	.demo-dialog {
+		padding: 0;
+		width: min(460px, calc(100vw - 32px));
+		border: 1px solid var(--hairline-strong);
+		background: var(--surface-bg);
+		color: var(--ink);
+	}
+
+	.demo-dialog::backdrop {
+		background: rgba(15, 17, 22, 0.45);
+	}
+
+	.demo-dialog__inner {
+		padding: 26px 28px;
+	}
+
+	.demo-dialog h2 {
+		margin: 0 0 12px;
+		font-family: var(--font-display);
+		font-size: 1.3rem;
+		font-weight: 500;
+	}
+
+	.demo-dialog p {
+		margin: 0 0 20px;
+		font-size: 14px;
+		color: var(--ink-muted);
+	}
+
+	@media (max-width: 760px) {
+		.token-track,
+		.stagger-row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>('[data-track-trigger]').forEach((track) => {
+		track.addEventListener('click', () => track.classList.toggle('is-active'));
+	});
+
+	const staggerList = document.querySelector<HTMLElement>('[data-stagger-list]');
+	document.querySelector('[data-replay-stagger]')?.addEventListener('click', () => {
+		if (!staggerList) return;
+		staggerList.classList.remove('is-replaying');
+		void staggerList.offsetWidth;
+		staggerList.classList.add('is-replaying');
+	});
+
+	const reducedBtn = document.querySelector<HTMLButtonElement>('[data-toggle-reduced]');
+	reducedBtn?.addEventListener('click', () => {
+		const active = document.documentElement.dataset.reducedMotion === '1';
+		document.documentElement.dataset.reducedMotion = active ? '0' : '1';
+		reducedBtn.setAttribute('aria-pressed', String(!active));
+		reducedBtn.textContent = !active ? '模拟 prefers-reduced-motion：开' : '模拟 prefers-reduced-motion：关';
+	});
+
+	const dialog = document.querySelector<HTMLDialogElement>('[data-demo-dialog]');
+	const openBtn = document.querySelector<HTMLButtonElement>('[data-open-demo-dialog]');
+	const closeBtn = document.querySelector<HTMLButtonElement>('[data-close-demo-dialog]');
+	openBtn?.addEventListener('click', () => dialog?.showModal());
+	closeBtn?.addEventListener('click', () => dialog?.close());
+	dialog?.addEventListener('click', (event) => {
+		if (event.target === dialog) dialog.close();
+	});
+	dialog?.addEventListener('close', () => openBtn?.focus({ preventScroll: true }));
+</script>

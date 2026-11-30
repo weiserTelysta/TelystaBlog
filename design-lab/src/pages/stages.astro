@@ -1,0 +1,195 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import OcStage from '../components/OcStage.astro';
+import { HOME_STAGES } from '../data/directions';
+import { OC_CHARACTERS } from '../data/realContent';
+---
+
+<LabShell title="首页 OC 舞台三套演出方案" labRoute="/stages">
+	<div class="section-status-ribbon">
+		<span><strong>OC STAGE LAB</strong> · 三套首页角色舞台创意构图与五角色真实透明竖图实测</span>
+		<span data-active-direction-label>I · 压印织理画册 (Atelier Linen Press)</span>
+	</div>
+
+	<header class="stages-header">
+		<h1>Three Home OC Stage Concepts</h1>
+		<p>
+			三套舞台全部基于仓库内经过核实的 <code>1:2</code> 透明底高清竖图构建：默认展示主角色 <strong>Telysta</strong>，底部提供克制的 <code>01–05</code> 五角色切换席位（点击按需加载其余角色，含桌面端轻视差与 <code>prefers-reduced-motion</code> 降级）。
+		</p>
+	</header>
+
+	<div class="stages-showcase">
+		{HOME_STAGES.map((stage) => (
+			<article class="stage-chapter">
+				<div class="stage-chapter__meta">
+					<div>
+						<h2>{stage.code} · {stage.name}</h2>
+						<p class="stage-chapter__en">{stage.englishName}</p>
+					</div>
+					<p class="stage-chapter__summary">{stage.summary}</p>
+				</div>
+				<p class="stage-chapter__motion"><strong>动态演出：</strong>{stage.choreography}</p>
+				<div class="stage-chapter__frame">
+					<OcStage initialStage={stage.id} stageId={`stage-${stage.id}`} />
+				</div>
+			</article>
+		))}
+	</div>
+
+	<div class="ornament-rule" aria-hidden="true">
+		<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M6 0 7.2 4.8 12 6 7.2 7.2 6 12 4.8 7.2 0 6 4.8 4.8 Z" /></svg>
+	</div>
+
+	<section aria-label="五位角色与七张竖图资产实核表">
+		<div class="block-head">
+			<h2>Verified OC Asset Mapping (5 Characters × 7 Portraits)</h2>
+			<span class="block-head__meta">ALL 1:2 ALPHA WEBP · READ-ONLY FROM src/assets/images/accordion/</span>
+		</div>
+
+		<div class="asset-table-wrap">
+			<table class="asset-table">
+				<thead>
+					<tr>
+						<th>席位</th>
+						<th>角色</th>
+						<th>文件名</th>
+						<th>像素尺寸</th>
+						<th>文件体积</th>
+						<th>备选第二造型说明</th>
+					</tr>
+				</thead>
+				<tbody>
+					{OC_CHARACTERS.map((char) => (
+						<tr>
+							<td class="mono">{char.index}</td>
+							<td><strong>{char.name}</strong> · {char.nameZh}</td>
+							<td class="mono">{char.fileName}</td>
+							<td class="mono">{char.image.width}×{char.image.height}</td>
+							<td class="mono">{char.fileSizeKiB}</td>
+							<td>
+								{char.altVariant
+									? `${char.altVariant.fileName} (${char.altVariant.fileSizeKiB})${char.altVariant.warning ? ` — ⚠ ${char.altVariant.warning}` : ''}`
+									: '单一主造型'}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	</section>
+</LabShell>
+
+<style>
+	.stages-header {
+		max-width: 68ch;
+		margin-bottom: 36px;
+	}
+
+	.stages-header h1 {
+		margin: 0 0 12px;
+		font-family: var(--font-display);
+		font-style: var(--display-style);
+		font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+		font-weight: 500;
+		line-height: 1.15;
+		letter-spacing: var(--display-tracking);
+		text-transform: var(--display-transform);
+	}
+
+	.stages-header p {
+		margin: 0;
+		font-size: 14.5px;
+		color: var(--ink-muted);
+	}
+
+	.stages-showcase {
+		display: flex;
+		flex-direction: column;
+		gap: 56px;
+	}
+
+	.stage-chapter {
+		padding-top: 28px;
+		border-top: 1px solid var(--hairline);
+	}
+
+	.stage-chapter__meta {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+		gap: 12px 28px;
+		align-items: baseline;
+	}
+
+	.stage-chapter__meta h2 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.45rem;
+		font-weight: 500;
+		color: var(--ink);
+	}
+
+	.stage-chapter__en {
+		margin: 4px 0 0;
+		font-family: var(--font-mono);
+		font-size: 11px;
+		letter-spacing: 0.08em;
+		color: var(--accent);
+	}
+
+	.stage-chapter__summary,
+	.stage-chapter__motion {
+		margin: 0;
+		font-size: 13.5px;
+		color: var(--ink-muted);
+	}
+
+	.stage-chapter__motion {
+		margin: 10px 0 24px;
+	}
+
+	.stage-chapter__frame {
+		padding: clamp(18px, 2.5vw, 32px);
+		border: 1px solid var(--hairline);
+		background: color-mix(in srgb, var(--surface-bg) 70%, transparent);
+	}
+
+	.asset-table-wrap {
+		overflow-x: auto;
+	}
+
+	.asset-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 13px;
+	}
+
+	.asset-table th,
+	.asset-table td {
+		padding: 12px 10px;
+		border-bottom: 1px solid var(--hairline);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.asset-table th {
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+		border-top: 1px solid var(--hairline);
+	}
+
+	.asset-table .mono {
+		font-family: var(--font-mono);
+		font-size: 11.5px;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 900px) {
+		.stage-chapter__meta {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
