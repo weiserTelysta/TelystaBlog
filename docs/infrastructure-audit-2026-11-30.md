@@ -90,11 +90,11 @@ flowchart TD
 | Worker API 和授权文件 | 匿名讨论、目录、会话为 `no-store`，书籍 200/206 是 `private,no-store`。无权访问拒绝返回 `no-store`。 | 不把凭据、角色、用户目录或配额头交给共享缓存。 |
 | 两处 robots.txt | 主站样本 `max-age=14400` 与 REVALIDATED。书库域由 Worker 返回 300 秒，声明书籍原件和 API 不供爬取。 | 现行区分保留，更新策略时分别检查两个书库域和主域。 |
 
-Cloudflare 的区域 Cache Rules phase 没有入口规则，Smart Tiered Cache API 返回 off。现存托管安全机制仍在，按爬虫名称拦截的自定义规则为禁用，区域 rate-limit phase 无入口规则。默认行为受到平台和响应头影响。Smart Tiered Cache 可降低合资格公开素材各节点的重复回源，不能为当前 `no-store` 书籍和 Worker R2 Binding 自动加速。按 host、colo、cacheStatus 和 R2 操作分别建立基线再申请试点。
+Cloudflare 的区域 Cache Rules phase 没有入口规则，旧 Page Rules 列表为空。Smart Tiered Cache API 返回 off，默认 Browser TTL 为 14,400 秒。当前 Early Hints 配置是 off，不能反推历史窗口的配置和内部调用行为。现存托管安全机制仍在，按爬虫名称拦截的自定义规则为禁用，区域 rate-limit phase 无入口规则。默认行为受到平台和响应头影响。Smart Tiered Cache 可降低合资格公开素材各节点的重复回源，不能为当前 `no-store` 书籍和 Worker R2 Binding 自动加速。按 host、colo、cacheStatus 和 R2 操作分别建立基线再申请试点。
 
 [Cache Rules 设置](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/) · [分层缓存](https://developers.cloudflare.com/cache/how-to/tiered-cache/) · [Workers Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/)
 
-**隔离边界。** 受限对象先校验会话与访问权限。在源站层，CORS 允许已登记 Origin，Referer 可能因隐私策略和直接访问为空，不能用于决定是否授权。合法 session Cookie 是 `Secure; HttpOnly; SameSite=Strict`，服务端只持有 token 摘要，Domain 是 `telysta.com`。同站子域也在 Cookie 的信任面内，特别是独立 GitHub Pages 子域。缩小域范围需联动同站网关并经过单独审批。核对到书库 R2 公共入口关闭、静态构建不含受限对象引用。没有进行线上授权账号与未授权账号交替复放，隔离回归在 Miniflare 中完成。没有把凭据、来源 IP、原件名录或完整 query 写入审计快照。浏览器缓存过的历史公开封面无法通过变更书目权限召回，应使用新私有键。
+**隔离边界。** 受限对象先校验会话与访问权限。在源站层，CORS 允许已登记 Origin，Referer 可能因隐私策略和直接访问为空，不能用于决定是否授权。合法 session Cookie 是 `Secure; HttpOnly; SameSite=Strict`，服务端只持有 token 摘要，Domain 是 `telysta.com`。同站子域也在 Cookie 的信任面内，特别是独立 GitHub Pages 子域。缩小域范围需联动同站网关并经过单独审批。核对到书库 R2 公共入口关闭、静态构建不含受限对象引用。没有进行线上授权账号与未授权账号交替复放，隔离回归在 Miniflare 中完成。没有把凭据、来源 IP、原件名录或完整 query 写入审计快照。浏览器缓存过的历史公开封面无法通过变更书目权限召回，应使用新私有键。区域 Hotlink Protection 为 off，CORS 不是通用防盗链措施。区域 TLS 模式为 Full，最低客户端 TLS 设为 1.0。建议另行核对各代理源站有效证书和旧客户端协议占比，再提交 Full (strict) 和 TLS 1.2 的独立审批。先以单域验证或明确回滚为前提，避免影响 GitHub Pages 子域。
 
 内部对象缓存如需实验，应由网关在访问和配额判断后读取。不缓存会话结果、403、429、个性化头及带 Range 的任意碎片。在真实 Cloudflare 环境用隔离对象及独立测试账号验证冷、热、更新、撤权、跨会话和头部一致。自由计划的文件大小上限按完整对象判断，目录最大 PDF 为 **530,439,084 字节（约 505.9 MiB）**，按官方 512 MB 档位与本次 512 MiB 扫描记录，不用新策略假定边缘会接纳临界对象。现有书架没有跨 POP 缓存隔离实测，也没有需要提前去掉 Range。
 
