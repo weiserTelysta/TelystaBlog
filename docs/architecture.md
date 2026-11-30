@@ -47,7 +47,7 @@ Category 与 Series 共用 `BlogIndexControl.scss` 的字体、行高、内边�
 
 ## 资源实现
 
-公开画廊入口为 `/gallery/`；旧 `/resources/` 使用轻量静态兼容页面，脚本保留查询与片段，无脚本回退总览。旧页不进入 sitemap。内部 resources 集合、组件与 R2 素材继续复用，避免仅为改名迁移素材。
+公开画廊入口为 `/gallery/`，底层 collections 和 R2 图片沿用原有结构。`/resources/` 现在为 Resources 文献索引，旧画廊的已知筛选参数与 `#works` 链接仍转到画廊。静态文献目录、与 Blog 共用的阅读样式及内容导入流程见 [Resources 维护](resource-archives.md)。
 
 电子书使用 `ebookSchema.ts` 与JSON自定义Loader。`src/content/ebooks/catalog/<大类>.json` 按中图细类分 `booklists`，固定ID与目录／标题解耦；`imported/` 已完成本地迁移。草稿不发布。受保护完整书目保存在忽略于Git的 `.library-private/`，公开源码只留无标题、作者、封面和下载链接的占位。每页24项，分类、Booklist和分页有静态入口；搜索索引按需加载，登录后的受保护目录从网关获取。
 

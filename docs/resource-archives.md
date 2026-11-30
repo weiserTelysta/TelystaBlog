@@ -1,0 +1,49 @@
+# Resources 文献档案与交接
+
+## 2026-11-30 实施记录
+
+| 阶段 | 核对点 |
+| --- | --- |
+| 原件与来源 | 桌面目录提供的是四份 DOCX 和一张站点插画。四卷均标记 `20221120`，本地独立档案保存文件名、大小、SHA-256。核对序言、卷目、出典和 Word 批注。来源不明确处在档案的 `docs/provenance.md` 标注。 |
+| 数字化 | Python 读取 OOXML 的文字、段落层级、媒体引用和批注。生成四份结构化 JSON 和四个离线阅读页。浏览器可查找原文，段号链接回指原件顺序。 |
+| 站点 | 新入口为 `/resources/`，首页路标沿用花饰系统，以低饱和蓝色勿忘我表示保存记忆。栏目按资源集合分类。第一项为《元素法典》，含总览和四卷中文导读。 |
+| 阅读 | 桌面采用左卷目、中正文、右本页目录。窄屏使用原生折叠卷目。正文与 Blog 共用 Astro、Layout、`.prose` 和 760px 版心。卷页可在静态构建时读入已批准的结构化转录。 |
+| 互动 | 共用点赞组件支持公开文章、资源集合、画廊作品、公开图书。划线评论率先接在 Blog 的站内讨论上，使用现有登录、回复、审核和备份。原件批注属于独立档案。 |
+
+独立工作目录为与本仓库同级的 `the-code-of-quintessence/`。名称采用书内英文标题。该仓库只跟踪维护代码、来源记录和校验清单。截至本次核查，四卷均声明允许引用，具体的全文再分发、第三方插图、批注和翻译授权仍待确认。公开索引链接第一卷、一点五卷日译，以及第二卷的部分日译。韩语社区曾引用一份 Google 文档，链接现已失效。完整英译、完整韩译仍待核实。封面为站主提供的「星霞海」。资源索引的卡片缩略图从顶部裁切保住人物头部，集合内容页按原始竖幅比例展示。浅淡星点仍复用站点的 Canvas 动效。原 PNG 保存在独立档案的 `originals/星霞海.png`，站点跟踪压缩后的 WebP。
+
+四卷共提取 3,196 个正文块、213 个标题、214 个 OOXML 媒体成员及 92 条 Word 批注。另索引 148 个文内「编者注」标记，保留原段顺序。四份 DOCX 内容存在原生标题和图像关系，没有原生表格。原件将若干提示词放在绘图文本框中，机器转录保留文字与换行。编辑应在 Word 或 LibreOffice 中逐条复核浮动对象、版式、署名和批注。版本页日期与最早公开时间分开记录。
+
+当年 NovelAI 的图像生成发布、制作委员会的关联文章、卷目重组和当时日译可相互佐证。尚无可靠证据可判定最初的 QQ 群或论坛首帖。日译调整了加权记号，对照时应明确底本。[NovelAI 公告](https://journal.novelai.net/image-generation-announcement-jp-807b3cf0afec/) · [委员会文章](https://www.bilibili.com/read/cv19505389) · [第一卷日译](https://note.com/sa1p/n/ne71c846326ac) · [一点五卷日译](https://note.com/sa1p/n/nefaa583a1cfc)
+
+## 新增资源与导入
+
+在 `src/config/content/archiveIds.ts` 登记稳定的集合 ID，并在 `src/config/content/archives.ts` 写入分类、封面、来源和卷目。沿用短 ASCII 标识，避免已发布路径改名。无卷目的资源可以留空卷表。封面请维护原图和署名来源。展示图继续使用 Astro Image。历史画廊地址的已知筛选或 `#works` 片段仍可转到 Gallery，裸路径现在属于索引。
+
+文献经校勘及授权后，从独立仓库的固定发布版本准备 JSON。删除超出授权范围的素材和批注。对照站点 `src/lib/archiveEdition.ts` 的数据格式，在对应卷的 `release` 配置登记 HTTPS 文件地址和实际文件的 SHA-256。图像在已授权的发布目录中以内容散列命名，`mediaBase` 指向对应的固定目录。只有批注也已核准时才增加 `includeSourceNotes: true`。两个仓库分别维护导读和文献，网站构建时按校验值读取指定版本。未配置卷继续展示导读。配置存在但下载失败、散列或结构不匹配时，构建会失败，已有部署不受该次构建影响。
+
+选型参考了国会图书馆数字格式的透明性和外部依赖指标、TEI 对底本与转录的区分，以及 Astro 静态数据装载。源材料具备 OOXML 固有层级，所以采取可审阅的 JSON 与适配器。离线 HTML 可从同一数据重建。固定内容制品只在构建时读取，生产请求仍由静态 Pages 提供，媒体可用现有素材存储。卷页无需启动独立服务，也无需将第三方文献提交到网站仓库。[美国国会图书馆](https://www.loc.gov/preservation/digital/formats/sustain/sustain.shtml) · [TEI](https://tei-c.org/release/doc/tei-p5-doc/en/html/HD.html) · [Astro 内容集合](https://docs.astro.build/en/guides/content-collections/)
+
+## 排版与划线讨论
+
+用 Chromium 在 1440px 视口测得 note 的示例文章正文约 620px 宽、18px／36px、常规字重，标题 32px／48px、700 字重。它的首图、标题、日期和正文之间有明确的阅读节奏。Telysta 的文章版心为 760px，正文采用 16.64–18px，桌面行高 2，手机行高 1.9。阅读页用接近一整块的冷蓝灰底搭配暖灰白正文，淡蓝灰 1px 轮廓用于资源卡片。标题 32–44.8px、字重 680，署名紧收，开篇前增加留白。档案的插图组、贴图署名和接下来的文字分别使用读图与阅读间距。导航、行文和插画的色彩优先级通过共用变量维护。[note 样文](https://note.com/sa1p/n/ne71c846326ac)
+
+讨论区用低对比标记和间距区分读者、时间、选文与回复。左侧圆形姓名字首取自公开署名，已载入评论数和分页提示放在标题旁。访客可直接阅读。鼠标松开和触摸选择结束后出现「评论选文」。键盘选文可用 Alt+Shift+C 将焦点移到按钮。允许同一段内的多个句子和行内强调，范围为 2 个字母或数字起、最多 280 个 Unicode 码点。段落和独立列表项各自成块，跨块、选中半个字素、代码块和表格不出入口。此规则兼顾短词讨论和移动端拖拽。未登录时可以携带选文返回文章。发表仍需要验证邮箱的站内会话。
+
+段内位置结合文稿修订指纹、准确引文及其各 32 个码点的上下文。当前修订优先以段号和偏移复核，改版后只附着到唯一的精确匹配。词句变更或重复时，仍可读评论与引文，并显示原选文已无法定位。服务端校验引用字段。跨段约束由浏览器选区判断，重新定位验证引文与页面内容。旧普通评论仍可读写，旧 Giscus 继续作为历史讨论。公开档案导读当前没有新增讨论主题。[W3C Web Annotation](https://www.w3.org/TR/annotation-model/) · [Hypothesis 锚定说明](https://web.hypothes.is/blog/fuzzy-anchoring/)
+
+## 点赞与上线检查
+
+`PUT /console/api/reactions?kind=…&id=…` 写入浏览器所期望的状态，可以安全重试。站点只在首次点赞时生成随机浏览器标识，D1 存站点标识的 SHA-256。浏览器清理站点数据后无法认领旧赞。表的组合主键防同标识重复计数，触发器与明细同事务更新计数。Worker 以每边缘位置的近似限流抑制突发请求。IP 参与限流键而不写入业务表。清理站点数据或更换环境可能绕过设备级重复识别，跨位置限额也并非全局阈值。现有 D1 只涉及两张点赞表，无需独立服务。以 Cloudflare 当前 D1 用量看，读取和写入按受影响行计费。全量 Console 导出包含点赞明细，在迁移后的库回灌时由触发器重建计数。以 D1 自带备份恢复时两张表一起恢复。[Workers 限流](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) · [D1 计费](https://developers.cloudflare.com/d1/platform/pricing/)
+
+点赞粒度为文章、资源集合、画廊作品和公开图书。多张图片组成的同一画廊作品共用点赞，资源子卷和章节都指向集合级认同。受限书目无公开点赞组件。新文章、图书和画廊作品需要维持 Console 基线目录的同步，已有脚本可生成相应种子。处理新版目录时先核对 D1 中的发布状态和公开权限。出错时客户端重新读取状态，恢复后允许再次点击。
+
+生产步骤依次为备份 D1、审阅并执行 `0008_reactions.sql` 与 `0009_comment_quotes.sql`、部署 Console Worker、再发布静态站点。迁移与部署属于各自的发布检查点。当前为本地工作分支，生产 D1、R2 与网站发布均未执行。公开档案授权和独立 GitHub 仓库是另两个检查点。GitHub 连接尚未启用，未创建远程仓库。
+
+## 换机续作
+
+本地交接目录为两个仓库同级的 `TelystaHandoff-2026-11-30/`。其中两份 Git bundle 保存代码和提交，`archive-input/` 保存四份 DOCX 与未经裁切的「星霞海」，`previews/` 保存桌面和手机布局。评论预览使用示例记录。
+
+- Telysta 网站沿用 Node 22.23.4 或更新版本和现有 lockfile。Mac 上可执行 `npm ci`、`npm ci --prefix workers/console`、`npm ci --prefix workers/library-gateway`，然后运行 `npm run check` 和 Worker 本地检查。
+- 独立档案需 Python 3.11+。将交接目录通过可信渠道复制到 Mac，再在档案仓库根目录运行 `python3 scripts/archive.py --source "/path/to/archive-input" --check`。可按需另存同目录的「星霞海」PNG。通过后打开 `local/index.html`，生成目录可以随时重建。
+- 在有 GitHub 授权的环境创建独立仓库，只推送处理器、文档和校验清单。出版完整文献需要记录相应授权。Mac 可用 `git clone git@github.com:weiserTelysta/TelystaBlog.git` 取回网站的基线。在克隆目录用 `git bundle verify /path/to/TelystaBlog-resources.bundle` 查验备份，再运行 `git fetch /path/to/TelystaBlog-resources.bundle resources-archive:resources-archive` 与 `git switch resources-archive`。独立档案直接用 `git clone /path/to/the-code-of-quintessence.bundle the-code-of-quintessence`。

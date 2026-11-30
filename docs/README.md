@@ -13,6 +13,7 @@
 | 引用另一篇文章 | [WikiLink](wikilinks-2026-09-21.md) |
 | 修改首页、问候语和配置 | [配置文件地图](../src/config/README.md) |
 | 编辑 About | [Markdown 源文档](../src/pages/about.md) |
+| 收藏与维护网络文献 | [Resources 档案与换机交接](resource-archives.md) |
 | 新增画廊作品 | [Gallery 维护](resources.md) · [完整字段](resource-content-guide.md) |
 | 添加电子书与 R2 文件 | [书室维护](ebooks.md) · [原始书库、作者补全与校验](library.md) |
 | Agent 为新书入库 | [入库 Skill](../.agents/skills/telysta-library-ingest/SKILL.md)：R2、Git、中图法、Booklists与敏感资料处理 |
