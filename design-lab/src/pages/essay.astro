@@ -5,7 +5,12 @@ import { FULL_ESSAYS } from '../data/realContent';
 const essayList = Object.values(FULL_ESSAYS);
 ---
 
-<LabShell title="Essays" labRoute="/essay" initialSection="essays">
+<LabShell title="Essays" labRoute="/essay" initialPalette="warm" initialSection="essays" initialPattern="auto">
+	<!-- Editorial Reading Progress Thread -->
+	<div class="reading-progress" aria-hidden="true">
+		<div class="reading-progress__bar" data-reading-bar></div>
+	</div>
+
 	<div class="canvas-column">
 		<div class="essay-switcher" role="group" aria-label="选择真实文章样本">
 			{essayList.map((item, idx) => (
@@ -49,6 +54,16 @@ const essayList = Object.values(FULL_ESSAYS);
 </LabShell>
 
 <script>
+	const bar = document.querySelector<HTMLElement>('[data-reading-bar]');
+	function updateProgress() {
+		if (!bar) return;
+		const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+		const pct = Math.min(1, Math.max(0, window.scrollY / scrollable));
+		bar.style.transform = `scaleX(${pct})`;
+	}
+	window.addEventListener('scroll', updateProgress, { passive: true });
+	window.addEventListener('resize', updateProgress, { passive: true });
+
 	function showEssay(id: string) {
 		document.querySelectorAll<HTMLElement>('[data-essay-panel]').forEach((panel) => {
 			panel.hidden = panel.dataset.essayPanel !== id;
@@ -56,6 +71,8 @@ const essayList = Object.values(FULL_ESSAYS);
 		document.querySelectorAll<HTMLButtonElement>('[data-essay-switch]').forEach((btn) => {
 			btn.setAttribute('aria-pressed', String(btn.dataset.essaySwitch === id));
 		});
+		window.scrollTo({ top: 0 });
+		requestAnimationFrame(updateProgress);
 	}
 
 	document.querySelectorAll<HTMLButtonElement>('[data-essay-switch]').forEach((btn) => {
@@ -66,4 +83,5 @@ const essayList = Object.values(FULL_ESSAYS);
 	if (postParam === 'lamy2000' || postParam === 'byzantium') {
 		showEssay(postParam);
 	}
+	updateProgress();
 </script>

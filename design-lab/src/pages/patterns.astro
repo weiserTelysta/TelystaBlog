@@ -1,31 +1,27 @@
 ---
 import LabShell from '../layouts/LabShell.astro';
-import { PATTERNS, PRIMARY_NAV } from '../data/directions';
+import { PALETTES, PATTERNS } from '../data/directions';
 ---
 
-<LabShell title="Painted Rococo Seamless Patterns & Ambient Gradients" labRoute="/patterns" initialSection="prologue" initialPattern="rococo-filigree">
+<LabShell title="7 Section-Specific Painted Rococo Damasks" labRoute="/patterns" initialPalette="warm" initialSection="prologue" initialPattern="auto">
 	<div class="canvas-wide">
 		<header class="pat-head">
-			<h1>Painted Rococo Seamless Damask &amp; Soft Ambient Gradients</h1>
+			<h1>Seven Bespoke Painted Rococo Damasks</h1>
 			<p>
-				采用直接绘制的 18 世纪法式洛可可雕刻织锦与花丝卷草，并经数学四向对称无缝校准与透明暗纹蒙版转换；叠加极淡柔和氛围渐变作为固定背景（<code>position: fixed</code>），既具华丽细节又绝不抢夺正文焦点。点击下方任意项可实时在全页切换并与「无纹样基线」对比。
+				左侧 7 个主导航栏目各配有一幅独立绘制、经数学无缝校准的 18 世纪法式洛可可铜版暗纹（四方连续零接缝），与柔和氛围渐变一同固定铺展于整个画布及<strong>透明侧栏之下</strong>。默认处于「按栏目自动切换」模式，点击任意栏目即可观察暗纹若隐若现的柔和叠化，也可手动锁定任意纹样或切换至纯净无纹样基线。
 			</p>
 
 			<div class="pat-controls">
-				<button type="button" class="text-action" data-pat-btn="none" aria-pressed="false">无纹样基线 (None)</button>
-				{PATTERNS.map((pat) => (
-					<button type="button" class="text-action" data-pat-btn={pat.id} aria-pressed={pat.id === 'rococo-filigree' ? 'true' : 'false'}>
-						{pat.code} · {pat.chineseName}
-					</button>
-				))}
-				<button type="button" class="text-action" data-seam-toggle aria-pressed="false">显示拼接辅助线</button>
+				<button type="button" class="text-action" data-pat-btn="auto" aria-pressed="true">按导航栏目自动切换 (Auto)</button>
+				<button type="button" class="text-action" data-pat-btn="none" aria-pressed="false">纯净氛围渐变 (Clean)</button>
+				<button type="button" class="text-action" data-seam-toggle aria-pressed="false">显示四方拼接辅助线</button>
 			</div>
 
-			<div class="gradient-moods" role="group" aria-label="切换四个柔和氛围渐变语境">
-				<span class="gradient-moods__label">氛围渐变语境：</span>
-				{PRIMARY_NAV.filter((n) => ['prologue', 'gallery', 'library', 'salon'].includes(n.id)).map((item) => (
-					<button type="button" class="text-action" data-section-btn={item.id}>
-						{item.label}（{item.gradientMood}）
+			<div class="gradient-moods" role="group" aria-label="测试三套色温锁定主题下的暗纹显色">
+				<span class="gradient-moods__label">色温体系检验：</span>
+				{PALETTES.map((pal) => (
+					<button type="button" class="text-action" data-palette-btn={pal.id} aria-pressed={pal.id === 'warm' ? 'true' : 'false'}>
+						{pal.code} · {pal.chineseName}
 					</button>
 				))}
 			</div>
@@ -36,12 +32,19 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 				<section class="pat-item" aria-label={pat.name}>
 					<div class="pat-item__head">
 						<div>
-							<h2>{pat.code} · {pat.name}</h2>
+							<h2>
+								<span class="pat-item__sec">{pat.sectionLabel}</span> · {pat.name}
+							</h2>
 							<p class="pat-item__sub">{pat.chineseName} · {pat.medium} · 显示周期 {pat.tilePx}×{pat.tilePx}px</p>
 						</div>
-						<button type="button" class="text-action" data-pat-btn={pat.id} aria-pressed="false">
-							设为当前全页背景
-						</button>
+						<div class="pat-item__actions">
+							<button type="button" class="text-action" data-section-btn={pat.sectionId}>
+								切至 {pat.sectionLabel} 预览
+							</button>
+							<button type="button" class="text-action" data-pat-btn={pat.id} aria-pressed="false">
+								全局锁定此暗纹
+							</button>
+						</div>
 					</div>
 
 					<p class="pat-item__note">{pat.designNote}</p>
@@ -54,7 +57,7 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 									style={`--m-url: url('${pat.file}'); --m-size: 100%; opacity: 0.72;`}
 								></div>
 							</div>
-							<figcaption>① 单幅绘画单元（细节雕刻层次）</figcaption>
+							<figcaption>① 单幅绘画单元（雕刻层次）</figcaption>
 						</figure>
 
 						<figure class="pat-board">
@@ -64,7 +67,7 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 									style={`--m-url: url('${pat.file}'); --m-size: ${Math.round(pat.tilePx / 2.2)}px; opacity: 0.36;`}
 								></div>
 							</div>
-							<figcaption>② 四方连续无缝平铺校验（零断线/零接缝）</figcaption>
+							<figcaption>② 四方连续无缝平铺校验（零接缝）</figcaption>
 						</figure>
 
 						<figure class="pat-board">
@@ -75,13 +78,13 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 									style={`--m-url: url('${pat.file}'); --m-size: ${pat.tilePx}px; opacity: var(--pattern-base-opacity);`}
 								></div>
 								<div class="pat-board__prose-copy">
-									<strong>柔和渐变 + 洛可可暗纹正文叠字检验</strong>
+									<strong>若隐若现显色下的正文阅读检验</strong>
 									<p>
 										花费了一段时间，总算将这本《拜占庭的赠礼》阅读完毕了。翻译、排版都赏心悦目，是一本见微知著的有用之书。
 									</p>
 								</div>
 							</div>
-							<figcaption>③ 真实背景显色权重下的阅读舒适度</figcaption>
+							<figcaption>③ 真实背景显色权重（~5.8%）阅读舒适度</figcaption>
 						</figure>
 					</div>
 				</section>
@@ -92,7 +95,7 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 
 <style>
 	.pat-head {
-		max-width: 720px;
+		max-width: 740px;
 		margin-bottom: 48px;
 	}
 
@@ -107,13 +110,9 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 
 	.pat-head p {
 		margin: 0 0 20px;
-		font-size: 14.5px;
+		font-family: var(--font-prose);
+		font-size: 15px;
 		color: var(--ink-secondary);
-	}
-
-	.pat-head code {
-		font-family: var(--font-mono);
-		font-size: 12.5px;
 	}
 
 	.pat-controls,
@@ -136,7 +135,9 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 		text-decoration: underline;
 		text-decoration-color: var(--rule-strong);
 		text-underline-offset: 4px;
-		transition: color var(--dur-ink) var(--ease-calm), text-decoration-color var(--dur-ink) var(--ease-calm);
+		transition:
+			color var(--dur-micro) var(--ease-editorial),
+			text-decoration-color var(--dur-micro) var(--ease-editorial);
 	}
 
 	.text-action:hover,
@@ -148,11 +149,11 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 	.pat-list {
 		display: flex;
 		flex-direction: column;
-		gap: 54px;
+		gap: 50px;
 	}
 
 	.pat-item {
-		padding-top: 34px;
+		padding-top: 32px;
 		border-top: 1px solid var(--rule);
 	}
 
@@ -165,11 +166,21 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 		margin-bottom: 8px;
 	}
 
+	.pat-item__actions {
+		display: flex;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+
 	.pat-item h2 {
 		margin: 0;
 		font-family: var(--font-display);
 		font-size: 19px;
 		font-weight: 500;
+	}
+
+	.pat-item__sec {
+		color: var(--accent);
 	}
 
 	.pat-item__sub {
@@ -180,9 +191,10 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 
 	.pat-item__note {
 		margin: 0 0 22px;
+		font-family: var(--font-prose);
 		font-size: 14px;
 		color: var(--ink-secondary);
-		max-width: 70ch;
+		max-width: 72ch;
 	}
 
 	.pat-boards {
@@ -200,7 +212,7 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 	.pat-board__prose {
 		position: relative;
 		height: 196px;
-		background: var(--bg-elevated);
+		background: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
 		border: 1px solid var(--rule);
 		overflow: hidden;
 	}
@@ -257,7 +269,8 @@ import { PATTERNS, PRIMARY_NAV } from '../data/directions';
 
 	.pat-board__prose-copy strong {
 		display: block;
-		font-size: 14px;
+		font-family: var(--font-editorial-title);
+		font-size: 14.5px;
 		font-weight: 500;
 		margin-bottom: 6px;
 		color: var(--ink);

@@ -6,13 +6,22 @@ import { chromium, webkit } from 'playwright';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const labRoot = path.join(repoRoot, 'design-lab');
-const shotsDir = path.join(repoRoot, '.tmp', 'design-lab-v2-shots');
-const reportPath = path.join(repoRoot, '.tmp', 'design-lab-p1-v2-report.json');
-const PORT = 4331;
+const shotsDir = path.join(repoRoot, '.tmp', 'design-lab-v3-shots');
+const reportPath = path.join(repoRoot, '.tmp', 'design-lab-v3-report.json');
+const PORT = 4332;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-const DIRECTIONS = ['editorial', 'stone', 'nocturne'];
-const SECTIONS = ['prologue', 'essays', 'gallery', 'library', 'resources', 'salon', 'links'];
+const COMPOSITIONS = ['folio', 'sanctuary', 'archive'];
+const PALETTES = ['warm', 'cool', 'nocturne'];
+const SECTIONS = [
+	['prologue', 'rococo-filigree'],
+	['essays', 'rococo-camellia'],
+	['gallery', 'rococo-lily'],
+	['library', 'rococo-acanthus'],
+	['resources', 'rococo-celestial'],
+	['salon', 'rococo-porcelain'],
+	['links', 'rococo-foliate'],
+];
 
 function luminance([r, g, b]) {
 	const c = [r, g, b].map((v) => {
@@ -26,6 +35,14 @@ function contrastRatio(c1, c2) {
 	const l1 = luminance(c1);
 	const l2 = luminance(c2);
 	return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
+}
+
+async function waitPageReady(page, extraMs = 200) {
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+		await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
+	});
+	await page.waitForTimeout(extraMs);
 }
 
 await mkdir(shotsDir, { recursive: true });
@@ -68,35 +85,121 @@ try {
 				if (msg.type() === 'error') engineResult.errors.push(`console.error: ${msg.text()}`);
 			});
 
-			// 1. Verify brand masks, featured art & painted Rococo seamless patterns return HTTP 200
+			// 1. Verify all brand masks, featured artwork & 7 bespoke painted seamless Rococo masks return HTTP 200
 			for (const assetPath of [
 				'/brand/telysta-silhouette-clean.png',
 				'/brand/telysta-profile-mark.png',
 				'/featured/weiser-artnouveau.webp',
 				'/patterns/rococo-filigree.webp',
 				'/patterns/rococo-camellia.webp',
-				'/patterns/wind-paper.svg',
+				'/patterns/rococo-lily.webp',
+				'/patterns/rococo-acanthus.webp',
+				'/patterns/rococo-celestial.webp',
+				'/patterns/rococo-porcelain.webp',
+				'/patterns/rococo-foliate.webp',
 			]) {
 				const resp = await page.request.get(`${BASE_URL}${assetPath}`);
 				engineResult.assets[assetPath] = resp.status();
 				if (resp.status() !== 200) engineResult.errors.push(`Asset ${assetPath} returned ${resp.status()}`);
 			}
 
-			// 2. Mandatory Naked Design Test (Zero OC/featured images, zero gradients, zero patterns, zero animations)
-			await page.goto(`${BASE_URL}/?clean=1&naked=1&direction=editorial&pattern=none&logo=silhouette`, {
+			// 2. Three Materially Different Homepage Compositions (identical 1440x900 viewport, Warm + Auto Damask + Logo B)
+			for (const comp of COMPOSITIONS) {
+				await page.goto(`${BASE_URL}/?clean=1&comp=${comp}&palette=warm&pattern=auto&logo=silhouette`, {
+					waitUntil: 'networkidle',
+				});
+				await waitPageReady(page, 720);
+
+				const check = await page.evaluate(() => {
+					const imgs = Array.from(document.querySelectorAll('.comp-panel:not([style*="display: none"]) img')).filter(
+						(i) => i.offsetParent !== null,
+					);
+					const broken = imgs.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src);
+					const navLinks = Array.from(document.querySelectorAll('.sidebar__nav .nav-link__full')).map((el) =>
+						el.textContent?.trim(),
+					);
+					const hasCjkInNav = navLinks.some((t) => /[\u4e00-\u9fff]/.test(t || ''));
+					const navIcons = document.querySelectorAll('.sidebar__nav svg').length;
+					const hasSuperfluous =
+						document.body.innerText.includes('快乐王子最终给出了所有，而我是否也有那样的勇气，我不知道。') &&
+						document.body.innerText.includes('我相信天下大同。');
+					const sidebarBg = getComputedStyle(document.querySelector('.sidebar')).backgroundColor;
+					return {
+						overflow: document.documentElement.scrollWidth > window.innerWidth,
+						broken,
+						hasCjkInNav,
+						navIcons,
+						hasSuperfluous,
+						sidebarBg,
+					};
+				});
+				if (check.overflow) engineResult.errors.push(`Overflow on comp=${comp} @1440`);
+				if (check.broken.length) engineResult.errors.push(`Broken images on comp=${comp}: ${check.broken.join(', ')}`);
+				if (check.hasCjkInNav || check.navIcons > 0) engineResult.errors.push(`Nav purity violated on comp=${comp}`);
+				if (!check.hasSuperfluous) engineResult.errors.push(`Missing verbatim 《一些多余的话》 on comp=${comp}`);
+
+				if (engineName === 'chromium') {
+					const fullShot = path.join(shotsDir, `v3-comp-${comp}-warm-1440-full.png`);
+					await page.screenshot({ path: fullShot, fullPage: true });
+					summary.screenshots.push(fullShot);
+
+					const foldShot = path.join(shotsDir, `v3-comp-${comp}-warm-1440-fold.png`);
+					await page.screenshot({ path: foldShot, fullPage: false });
+					summary.screenshots.push(foldShot);
+				} else if (comp === 'folio') {
+					const wkFolio = path.join(shotsDir, 'v3-webkit-comp-folio-warm-1440.png');
+					await page.screenshot({ path: wkFolio, fullPage: false });
+					summary.screenshots.push(wkFolio);
+				}
+			}
+
+			// 3. Temperature-Locked Palettes B (Cool) & C (Nocturne) + Clean Gradient + Static & Naked Tests on Comp I
+			for (const pal of ['cool', 'nocturne']) {
+				await page.goto(`${BASE_URL}/?clean=1&comp=folio&palette=${pal}&pattern=auto&logo=silhouette`, {
+					waitUntil: 'networkidle',
+				});
+				await waitPageReady(page, 720);
+				if (engineName === 'chromium') {
+					const palShot = path.join(shotsDir, `v3-comp-folio-${pal}-1440-full.png`);
+					await page.screenshot({ path: palShot, fullPage: true });
+					summary.screenshots.push(palShot);
+				} else if (pal === 'nocturne') {
+					const wkDark = path.join(shotsDir, 'v3-webkit-comp-folio-nocturne-1440.png');
+					await page.screenshot({ path: wkDark, fullPage: false });
+					summary.screenshots.push(wkDark);
+				}
+			}
+
+			if (engineName === 'chromium') {
+				// Clean Atmospheric Gradient (no pattern) vs Static Mode vs Naked Typography
+				await page.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm&pattern=none&logo=silhouette`, {
+					waitUntil: 'networkidle',
+				});
+				await waitPageReady(page, 720);
+				const cleanGradShot = path.join(shotsDir, 'v3-comp-folio-clean-gradient-1440.png');
+				await page.screenshot({ path: cleanGradShot, fullPage: false });
+				summary.screenshots.push(cleanGradShot);
+
+				await page.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm&pattern=auto&static=1&logo=silhouette`, {
+					waitUntil: 'networkidle',
+				});
+				await waitPageReady(page, 200);
+				const staticShot = path.join(shotsDir, 'v3-comp-folio-static-1440.png');
+				await page.screenshot({ path: staticShot, fullPage: false });
+				summary.screenshots.push(staticShot);
+			}
+
+			// Naked Design Test
+			await page.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm&naked=1&pattern=none&logo=silhouette`, {
 				waitUntil: 'networkidle',
 			});
-			await page.evaluate(() => document.fonts.ready);
-			await page.waitForTimeout(120);
+			await waitPageReady(page, 140);
 			const nakedCheck = await page.evaluate(() => {
 				const nonNaked = Array.from(document.querySelectorAll('[data-non-naked]'));
-				const allHidden = nonNaked.every((el) => getComputedStyle(el).display === 'none');
-				const patternHidden = getComputedStyle(document.querySelector('.pattern-backdrop')).display === 'none';
-				const atmoHidden = getComputedStyle(document.querySelector('.atmosphere-layer')).display === 'none';
 				return {
-					allHidden,
-					patternHidden,
-					atmoHidden,
+					allHidden: nonNaked.every((el) => getComputedStyle(el).display === 'none'),
+					patternHidden: getComputedStyle(document.querySelector('.pattern-backdrop')).display === 'none',
+					atmoHidden: getComputedStyle(document.querySelector('.atmosphere-layer')).display === 'none',
 					overflow: document.documentElement.scrollWidth > window.innerWidth,
 				};
 			});
@@ -105,127 +208,145 @@ try {
 				engineResult.errors.push(`Naked test failed: ${JSON.stringify(nakedCheck)}`);
 			}
 			if (engineName === 'chromium') {
-				const file = path.join(shotsDir, 'v2-naked-editorial-1440.png');
-				await page.screenshot({ path: file, fullPage: true });
-				summary.screenshots.push(file);
+				const nakedShot = path.join(shotsDir, 'v3-naked-folio-1440.png');
+				await page.screenshot({ path: nakedShot, fullPage: true });
+				summary.screenshots.push(nakedShot);
 			}
 
-			// 3. All 3 Directions with Soft Atmospheric Gradients + Whisper Painted Rococo Filigree on Prologue & Essay
-			for (const dir of DIRECTIONS) {
-				const defaultPat = dir === 'stone' ? 'rococo-filigree' : dir === 'nocturne' ? 'rococo-camellia' : 'rococo-filigree';
-				await page.goto(`${BASE_URL}/?clean=1&direction=${dir}&pattern=${defaultPat}&logo=silhouette`, {
-					waitUntil: 'networkidle',
-				});
-				await page.evaluate(async () => {
-					await document.fonts.ready;
-					await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
-				});
-				await page.waitForTimeout(180);
+			// 4. Per-Section Unique Rococo Damask Crossfade + Sidebar Collapse Choreography & Calligraphic Script Rail
+			await page.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm&pattern=auto&logo=silhouette`, {
+				waitUntil: 'networkidle',
+			});
+			await waitPageReady(page, 300);
 
-				const pageCheck = await page.evaluate(() => {
-					const imgs = Array.from(document.querySelectorAll('img'));
-					const broken = imgs.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src);
-					const navLinks = Array.from(document.querySelectorAll('.sidebar__nav .nav-link__full')).map((el) =>
-						el.textContent?.trim(),
-					);
-					const hasCjkInNav = navLinks.some((t) => /[\u4e00-\u9fff]/.test(t || ''));
-					const navIcons = document.querySelectorAll('.sidebar__nav svg').length;
+			const sectionDamasks = {};
+			for (const [sec, expectedPat] of SECTIONS) {
+				if (sec !== 'prologue' && sec !== 'essays') {
+					await page.locator(`.sidebar__nav [data-section-btn="${sec}"]`).click();
+					await page.waitForTimeout(520);
+				} else if (sec === 'essays') {
+					await page.evaluate(() => {
+						document.documentElement.dataset.section = 'essays';
+					});
+					continue;
+				}
+				const activeState = await page.evaluate(() => {
+					const activeMask = document.querySelector('.pattern-backdrop__mask[data-active="1"]');
+					const cs = activeMask ? getComputedStyle(activeMask) : null;
 					return {
-						overflow: document.documentElement.scrollWidth > window.innerWidth,
-						broken,
-						hasCjkInNav,
-						navIcons,
+						activePattern: document.documentElement.dataset.activePattern,
+						maskImage: cs ? cs.maskImage || cs.webkitMaskImage || '' : '',
 					};
 				});
-				if (pageCheck.overflow) engineResult.errors.push(`Overflow on / (${dir}) @1440`);
-				if (pageCheck.broken.length) engineResult.errors.push(`Broken images on / (${dir}): ${pageCheck.broken.join(', ')}`);
-				if (pageCheck.hasCjkInNav || pageCheck.navIcons > 0) {
-					engineResult.errors.push(`Nav purity violated on ${dir}`);
+				sectionDamasks[sec] = activeState.activePattern;
+				if (activeState.activePattern !== expectedPat || !activeState.maskImage.includes(expectedPat)) {
+					engineResult.errors.push(
+						`Section ${sec} expected damask ${expectedPat}, got ${JSON.stringify(activeState)}`,
+					);
 				}
-
-				if (engineName === 'chromium') {
-					const homeShot = path.join(shotsDir, `v2-home-${dir}-1440.png`);
-					await page.screenshot({ path: homeShot, fullPage: true });
-					summary.screenshots.push(homeShot);
-
-					await page.goto(`${BASE_URL}/essay?clean=1&direction=${dir}&pattern=${defaultPat}&logo=silhouette`, {
-						waitUntil: 'networkidle',
-					});
-					await page.evaluate(() => document.fonts.ready);
-					await page.waitForTimeout(140);
-					const essayShot = path.join(shotsDir, `v2-essay-${dir}-1440.png`);
-					await page.screenshot({ path: essayShot, fullPage: false });
-					summary.screenshots.push(essayShot);
-				} else if (dir === 'editorial' || dir === 'nocturne') {
-					const wkHome = path.join(shotsDir, `v2-webkit-home-${dir}-1440.png`);
-					await page.screenshot({ path: wkHome, fullPage: false });
-					summary.screenshots.push(wkHome);
+				if (engineName === 'chromium' && (sec === 'library' || sec === 'resources')) {
+					const secShot = path.join(shotsDir, `v3-section-${sec}-damask-1440.png`);
+					await page.screenshot({ path: secShot, fullPage: false });
+					summary.screenshots.push(secShot);
 				}
 			}
+			engineResult.interactions.sectionDamasks = sectionDamasks;
 
-			// 4. Explicit Side-by-Side Zero-Pattern vs Rococo Camellia comparison on Editorial Prologue
+			// Test Sidebar Collapse + MonteCarlo Calligraphic Monograms + Right-Gliding Tooltip
+			await page.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm&pattern=auto&logo=silhouette`, {
+				waitUntil: 'networkidle',
+			});
+			await waitPageReady(page, 240);
+			const expandedWidth = await page.locator('.sidebar').evaluate((el) => Math.round(el.getBoundingClientRect().width));
+			await page.locator('[data-sidebar-toggle]').click();
+			await page.waitForTimeout(440);
+			const collapsedInfo = await page.evaluate(() => {
+				const sb = document.querySelector('.sidebar');
+				const shortEl = document.querySelector('.sidebar__nav .nav-link__short');
+				return {
+					width: Math.round(sb.getBoundingClientRect().width),
+					shortFont: getComputedStyle(shortEl).fontFamily,
+					shortOpacity: getComputedStyle(shortEl).opacity,
+				};
+			});
+			await page.locator('.sidebar__nav a[data-nav-section="essays"]').hover();
+			await page.waitForTimeout(240);
 			if (engineName === 'chromium') {
-				await page.goto(`${BASE_URL}/?clean=1&direction=editorial&pattern=none&logo=silhouette`, { waitUntil: 'networkidle' });
-				await page.evaluate(async () => {
-					await document.fonts.ready;
-					await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
-				});
-				await page.waitForTimeout(140);
-				const zeroPat = path.join(shotsDir, 'v2-home-editorial-nopattern-1440.png');
-				await page.screenshot({ path: zeroPat, fullPage: false });
-				summary.screenshots.push(zeroPat);
+				const colShot = path.join(shotsDir, 'v3-sidebar-collapsed-calligraphy-1440.png');
+				await page.screenshot({ path: colShot, fullPage: false });
+				summary.screenshots.push(colShot);
+			}
+			await page.keyboard.press('[');
+			await page.waitForTimeout(440);
+			const restoredWidth = await page.locator('.sidebar').evaluate((el) => Math.round(el.getBoundingClientRect().width));
+			engineResult.interactions.sidebar = {
+				expandedWidth,
+				collapsedWidth: collapsedInfo.width,
+				shortFont: collapsedInfo.shortFont,
+				restoredWidth,
+			};
+			if (
+				!(
+					expandedWidth >= 186 &&
+					expandedWidth <= 206 &&
+					collapsedInfo.width >= 56 &&
+					collapsedInfo.width <= 72 &&
+					restoredWidth === expandedWidth &&
+					collapsedInfo.shortFont.includes('MonteCarlo')
+				)
+			) {
+				engineResult.errors.push(`Sidebar choreography check failed: ${JSON.stringify(engineResult.interactions.sidebar)}`);
+			}
 
-				await page.goto(`${BASE_URL}/?clean=1&direction=editorial&pattern=rococo-camellia&logo=silhouette`, {
+			// 5. Real Long-Form /essay (Warm Camellia + Nocturne + Editorial Reading Progress Thread)
+			await page.goto(`${BASE_URL}/essay?clean=1&palette=warm&pattern=auto&logo=silhouette`, {
+				waitUntil: 'networkidle',
+			});
+			await waitPageReady(page, 260);
+			const essayCheck = await page.evaluate(() => {
+				const h1Font = getComputedStyle(document.querySelector('.article-head__title')).fontFamily;
+				return {
+					activePattern: document.documentElement.dataset.activePattern,
+					h1Font,
+				};
+			});
+			engineResult.interactions.essay = essayCheck;
+			if (essayCheck.activePattern !== 'rococo-camellia') {
+				engineResult.errors.push(`Expected Essays page damask rococo-camellia, got ${essayCheck.activePattern}`);
+			}
+			if (engineName === 'chromium') {
+				const essayWarm = path.join(shotsDir, 'v3-essay-warm-1440.png');
+				await page.screenshot({ path: essayWarm, fullPage: false });
+				summary.screenshots.push(essayWarm);
+
+				await page.goto(`${BASE_URL}/essay?clean=1&palette=nocturne&pattern=auto&logo=silhouette`, {
 					waitUntil: 'networkidle',
 				});
-				await page.evaluate(async () => {
-					await document.fonts.ready;
-					await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
-				});
-				await page.waitForTimeout(140);
-				const camShot = path.join(shotsDir, 'v2-home-editorial-camellia-1440.png');
-				await page.screenshot({ path: camShot, fullPage: false });
-				summary.screenshots.push(camShot);
+				await waitPageReady(page, 240);
+				const essayDark = path.join(shotsDir, 'v3-essay-nocturne-1440.png');
+				await page.screenshot({ path: essayDark, fullPage: false });
+				summary.screenshots.push(essayDark);
 			}
 
-			// 5. Patterns Page (Chromium & WebKit)
-			await page.goto(`${BASE_URL}/patterns?clean=1&direction=editorial&pattern=rococo-filigree&logo=silhouette`, {
+			// 6. /system Page + Full 21-State Temperature-Locked Canvas sRGB WCAG 2.1 AA Matrix
+			await page.goto(`${BASE_URL}/system?clean=1&palette=warm&pattern=auto&logo=silhouette`, {
 				waitUntil: 'networkidle',
 			});
-			await page.evaluate(() => document.fonts.ready);
-			await page.waitForTimeout(160);
-			const maskApplied = await page.evaluate(() => {
-				const el = document.querySelector('.pattern-backdrop__mask');
-				if (!el) return false;
-				const cs = getComputedStyle(el);
-				return (cs.maskImage || cs.webkitMaskImage || '').includes('rococo-filigree');
-			});
-			engineResult.interactions.patternMaskApplied = maskApplied;
-			if (!maskApplied) engineResult.errors.push(`Painted Rococo mask-image not applied in ${engineName}`);
-			const patShot = path.join(shotsDir, `v2-patterns-${engineName}-1440.png`);
-			await page.screenshot({ path: patShot, fullPage: true });
-			summary.screenshots.push(patShot);
-
-			// 6. Identity Page & Full 21-State Canvas sRGB WCAG Matrix
-			await page.goto(`${BASE_URL}/identity?clean=1&direction=editorial&pattern=rococo-filigree&logo=silhouette`, {
-				waitUntil: 'networkidle',
-			});
-			await page.evaluate(() => document.fonts.ready);
-			await page.waitForTimeout(260);
+			await waitPageReady(page, 320);
 			if (engineName === 'chromium') {
-				const idShot = path.join(shotsDir, 'v2-identity-editorial-1440.png');
-				await page.screenshot({ path: idShot, fullPage: true });
-				summary.screenshots.push(idShot);
+				const sysShot = path.join(shotsDir, 'v3-system-1440.png');
+				await page.screenshot({ path: sysShot, fullPage: true });
+				summary.screenshots.push(sysShot);
 			}
 
-			for (const dir of DIRECTIONS) {
-				for (const sec of SECTIONS) {
+			for (const pal of PALETTES) {
+				for (const [sec] of SECTIONS) {
 					const sampled = await page.evaluate(
-						({ d, s }) => {
+						({ p, s }) => {
 							const root = document.documentElement;
-							root.dataset.direction = d;
+							root.dataset.palette = p;
 							root.dataset.section = s;
-							root.dataset.naked = '1';
+							root.dataset.static = '1';
 							const cv = document.createElement('canvas');
 							cv.width = 1;
 							cv.height = 1;
@@ -249,7 +370,7 @@ try {
 								accent: sample('--accent'),
 							};
 						},
-						{ d: dir, s: sec },
+						{ p: pal, s: sec },
 					);
 					const bodyRatio = contrastRatio(sampled.ink, sampled.bg);
 					const secondaryRatio = contrastRatio(sampled.sec, sampled.bg);
@@ -258,7 +379,7 @@ try {
 					const pass = bodyRatio >= 4.5 && secondaryRatio >= 4.5 && mutedRatio >= 4.5 && accentRatio >= 4.5;
 					if (engineName === 'chromium') {
 						summary.contrastMatrix.push({
-							direction: dir,
+							palette: pal,
 							section: sec,
 							bgRgb: `rgb(${sampled.bg.join(', ')})`,
 							bodyRatio,
@@ -269,31 +390,21 @@ try {
 						});
 					}
 					if (!pass) {
-						const msg = `[${engineName}] Contrast fail ${dir}/${sec}: body=${bodyRatio} sec=${secondaryRatio} muted=${mutedRatio} accent=${accentRatio}`;
+						const msg = `[${engineName}] Contrast fail ${pal}/${sec}: body=${bodyRatio} sec=${secondaryRatio} muted=${mutedRatio} accent=${accentRatio}`;
 						summary.contrastFailures.push(msg);
 						engineResult.errors.push(msg);
 					}
 				}
 			}
 
-			// 7. Sidebar Collapse / Expand & '[' Keyboard Shortcut
-			await page.goto(`${BASE_URL}/?direction=editorial&pattern=rococo-filigree&logo=silhouette`, { waitUntil: 'networkidle' });
-			const expandedWidth = await page.locator('.sidebar').evaluate((el) => Math.round(el.getBoundingClientRect().width));
-			await page.locator('[data-sidebar-toggle]').click();
-			await page.waitForTimeout(280);
-			const collapsedWidth = await page.locator('.sidebar').evaluate((el) => Math.round(el.getBoundingClientRect().width));
-			if (engineName === 'chromium') {
-				const colShot = path.join(shotsDir, 'v2-sidebar-collapsed-1440.png');
-				await page.screenshot({ path: colShot, fullPage: false });
-				summary.screenshots.push(colShot);
-			}
-			await page.keyboard.press('[');
-			await page.waitForTimeout(280);
-			const restoredWidth = await page.locator('.sidebar').evaluate((el) => Math.round(el.getBoundingClientRect().width));
-			engineResult.interactions.sidebar = { expandedWidth, collapsedWidth, restoredWidth };
-			if (!(expandedWidth <= 210 && expandedWidth >= 180 && collapsedWidth <= 64 && restoredWidth === expandedWidth)) {
-				engineResult.errors.push(`Sidebar widths unexpected: ${JSON.stringify(engineResult.interactions.sidebar)}`);
-			}
+			// 7. /patterns Page (All 7 Bespoke Seamless Rococo Damasks, Chromium & WebKit)
+			await page.goto(`${BASE_URL}/patterns?clean=1&palette=warm&pattern=auto&logo=silhouette`, {
+				waitUntil: 'networkidle',
+			});
+			await waitPageReady(page, 260);
+			const patShot = path.join(shotsDir, `v3-patterns-${engineName}-1440.png`);
+			await page.screenshot({ path: patShot, fullPage: true });
+			summary.screenshots.push(patShot);
 
 			engineResult.viewports['1440x900'] = { overflow: false };
 			await desktopContext.close();
@@ -301,18 +412,15 @@ try {
 			// 8. Tablet 1024x768
 			const tabletCtx = await browser.newContext({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2 });
 			const tabletPage = await tabletCtx.newPage();
-			await tabletPage.goto(`${BASE_URL}/?clean=1&direction=editorial&pattern=rococo-filigree&logo=silhouette`, {
+			await tabletPage.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm&pattern=auto&logo=silhouette`, {
 				waitUntil: 'networkidle',
 			});
-			await tabletPage.evaluate(async () => {
-				await document.fonts.ready;
-				await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
-			});
+			await waitPageReady(tabletPage, 700);
 			const tabletOverflow = await tabletPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 			engineResult.viewports['1024x768'] = { overflow: tabletOverflow };
 			if (tabletOverflow) engineResult.errors.push('Overflow @1024x768');
 			if (engineName === 'chromium') {
-				const tShot = path.join(shotsDir, 'v2-tablet-1024-editorial.png');
+				const tShot = path.join(shotsDir, 'v3-tablet-1024-folio.png');
 				await tabletPage.screenshot({ path: tShot, fullPage: false });
 				summary.screenshots.push(tShot);
 			}
@@ -321,38 +429,34 @@ try {
 			// 9. Mobile 390x844 + Drawer + Escape Focus Restore
 			const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 			const mobilePage = await mobileCtx.newPage();
-			await mobilePage.goto(`${BASE_URL}/?clean=1&direction=editorial&pattern=rococo-filigree&logo=silhouette`, {
+			await mobilePage.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm&pattern=auto&logo=silhouette`, {
 				waitUntil: 'networkidle',
 			});
-			await mobilePage.evaluate(async () => {
-				await document.fonts.ready;
-				await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
-			});
-			await mobilePage.waitForTimeout(140);
+			await waitPageReady(mobilePage, 700);
 			const mobileOverflow = await mobilePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 			engineResult.viewports['390x844'] = { overflow: mobileOverflow };
 			if (mobileOverflow) engineResult.errors.push('Overflow @390x844');
 			if (engineName === 'chromium') {
-				const mShot = path.join(shotsDir, 'v2-mobile-390-editorial.png');
+				const mShot = path.join(shotsDir, 'v3-mobile-390-folio.png');
 				await mobilePage.screenshot({ path: mShot, fullPage: true });
 				summary.screenshots.push(mShot);
 			} else {
-				const wmShot = path.join(shotsDir, 'v2-webkit-mobile-390-editorial.png');
+				const wmShot = path.join(shotsDir, 'v3-webkit-mobile-390-folio.png');
 				await mobilePage.screenshot({ path: wmShot, fullPage: false });
 				summary.screenshots.push(wmShot);
 			}
 
 			const mobileBtn = mobilePage.locator('[data-mobile-open]');
 			await mobileBtn.click();
-			await mobilePage.waitForTimeout(100);
+			await mobilePage.waitForTimeout(120);
 			const drawerOpen = await mobilePage.locator('[data-mobile-drawer]').evaluate((d) => d.open);
 			if (engineName === 'chromium') {
-				const dShot = path.join(shotsDir, 'v2-mobile-390-drawer.png');
+				const dShot = path.join(shotsDir, 'v3-mobile-390-drawer.png');
 				await mobilePage.screenshot({ path: dShot, fullPage: false });
 				summary.screenshots.push(dShot);
 			}
 			await mobilePage.keyboard.press('Escape');
-			await mobilePage.waitForTimeout(100);
+			await mobilePage.waitForTimeout(120);
 			const focusRestored = await mobileBtn.evaluate((el) => document.activeElement === el);
 			engineResult.interactions.mobileDrawer = { drawerOpen, focusRestored };
 			if (!drawerOpen || !focusRestored) {
@@ -363,7 +467,7 @@ try {
 			// 10. Reduced Motion Check
 			const rmCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 			const rmPage = await rmCtx.newPage();
-			await rmPage.goto(`${BASE_URL}/?clean=1&direction=editorial`, { waitUntil: 'networkidle' });
+			await rmPage.goto(`${BASE_URL}/?clean=1&comp=folio&palette=warm`, { waitUntil: 'networkidle' });
 			const bodyDur = await rmPage.evaluate(() => getComputedStyle(document.body).transitionDuration);
 			engineResult.interactions.reducedMotionTransition = bodyDur;
 			await rmCtx.close();

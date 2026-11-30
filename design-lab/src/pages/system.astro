@@ -1,0 +1,598 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import { COMPOSITIONS, LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } from '../data/directions';
+---
+
+<LabShell title="Design System · Logos, OKLCH & Motion" labRoute="/system" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+	<div class="canvas-wide">
+		<header class="sys-head">
+			<h1>Design System · Hierarchy, Color &amp; Motion</h1>
+			<p>
+				集中核验 Telysta 重构的四层设计规范：品牌字标候选（Logo B 已确认）、三套色温锁定的 OKLCH 色彩体系与实时 sRGB WCAG 2.1 AA 测算、以及四类目的明确的克制动效与静态完整度检验。
+			</p>
+		</header>
+
+		<!-- 1. Three Materially Different Homepage Compositions Overview -->
+		<section class="sys-block" aria-labelledby="sys-comp-heading">
+			<h2 id="sys-comp-heading" class="section-label">Three Materially Different Compositions</h2>
+			<div class="sys-comp-grid">
+				{COMPOSITIONS.map((comp) => (
+					<div class="sys-comp-item">
+						<div>
+							<strong class="sys-comp-item__title">{comp.code} · {comp.chineseName}</strong>
+							<p class="sys-comp-item__en">{comp.name}</p>
+							<p class="sys-comp-item__desc">{comp.spatialConcept}</p>
+							<p class="sys-comp-item__meta">{comp.rhythmSummary}</p>
+						</div>
+						<button type="button" class="text-action" data-comp-btn={comp.id} aria-pressed="false">
+							Open on Prologue →
+						</button>
+					</div>
+				))}
+			</div>
+		</section>
+
+		<!-- 2. Brand Logo Candidates (Logo B Approved Default) -->
+		<section class="sys-block" aria-labelledby="sys-logo-heading">
+			<h2 id="sys-logo-heading" class="section-label">Brand Identity &amp; Collapsible Rail Marks</h2>
+			<div class="logo-study-grid">
+				{LOGO_CANDIDATES.map((cand) => (
+					<div class="logo-specimen">
+						<div class="logo-specimen__stage">
+							<BrandLogo variant={cand.id} previewMode />
+						</div>
+						<div class="logo-specimen__foot">
+							<div>
+								<strong>
+									{cand.code} · {cand.name}
+									{cand.approved && <span class="approved-note"> · Current Pick</span>}
+								</strong>
+								<p>{cand.rationale}</p>
+							</div>
+							<button type="button" class="text-action" data-logo-btn={cand.id} aria-pressed="false">
+								Apply to sidebar
+							</button>
+						</div>
+					</div>
+				))}
+			</div>
+		</section>
+
+		<!-- 3. Temperature-Locked OKLCH Color Systems + Live Canvas sRGB WCAG 2.1 AA Meter -->
+		<section class="sys-block" aria-labelledby="sys-color-heading">
+			<h2 id="sys-color-heading" class="section-label">Temperature-Locked OKLCH Palettes &amp; Live WCAG Audit</h2>
+			<div class="palette-list">
+				{PALETTES.map((pal) => (
+					<div class="palette-item">
+						<div class="palette-item__head">
+							<div>
+								<h3>{pal.code} · {pal.name}</h3>
+								<p class="palette-item__sub">{pal.chineseName}</p>
+							</div>
+							<button type="button" class="text-action" data-palette-btn={pal.id} aria-pressed="false">
+								Activate Palette
+							</button>
+						</div>
+						<p class="palette-item__body">{pal.summary}</p>
+						<p class="palette-item__rule">{pal.temperatureRule}</p>
+					</div>
+				))}
+			</div>
+
+			<div class="color-audit">
+				<div class="swatch-row" aria-label="当前主题 8 阶色彩连续性">
+					<div class="swatch"><span class="swatch__chip" style="background: var(--bg)"></span><span>bg</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--bg-elevated)"></span><span>elevated</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--mat-bg)"></span><span>mat</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--rule)"></span><span>rule</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--ink-muted)"></span><span>muted</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--ink-secondary)"></span><span>secondary</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--ink)"></span><span>ink</span></div>
+					<div class="swatch"><span class="swatch__chip" style="background: var(--accent)"></span><span>accent</span></div>
+				</div>
+
+				<div class="section-hue-strip" role="group" aria-label="同色温体系下切换 7 栏目微调与专属暗纹">
+					{PRIMARY_NAV.map((item) => (
+						<button type="button" class="section-hue-btn" data-section-btn={item.id}>
+							{item.label}
+						</button>
+					))}
+				</div>
+
+				<div class="wcag-bar" aria-live="polite">
+					<span>Body (--ink): <strong data-wcag="body">—</strong></span>
+					<span>Secondary: <strong data-wcag="secondary">—</strong></span>
+					<span>Muted: <strong data-wcag="muted">—</strong></span>
+					<span>Accent: <strong data-wcag="accent">—</strong></span>
+					<span>Rendered bg: <code data-wcag="bg">—</code></span>
+					<span>Active damask: <code data-wcag="pattern">—</code></span>
+				</div>
+			</div>
+		</section>
+
+		<!-- 4. Purposeful 4-Category Motion System + Live Interactive Verification -->
+		<section class="sys-block" aria-labelledby="sys-motion-heading">
+			<div class="motion-head">
+				<h2 id="sys-motion-heading" class="section-label" style="margin-bottom: 0;">Purposeful 4-Category Motion Specification</h2>
+				<div class="motion-actions">
+					<button type="button" class="text-action" data-replay-motion>Replay Artistic &amp; Editorial Reveal</button>
+					<button type="button" class="text-action" data-sidebar-demo>Test Sidebar Choreography ([)</button>
+					<button type="button" class="text-action" data-static-toggle aria-pressed="false">Toggle Static Mode</button>
+				</div>
+			</div>
+
+			<div class="motion-stage" data-motion-stage>
+				<div class="motion-stage__rule reveal-rule"></div>
+				<div class="motion-stage__inner">
+					<div class="art-plate motion-stage__plate reveal-art">
+						<img src="/featured/weiser-artnouveau.webp" width="760" height="1519" alt="Motion curtain reveal sample" loading="eager" decoding="sync" />
+					</div>
+					<div class="motion-stage__copy">
+						<h3>Artistic Curtain Reveal &amp; Editorial Hairline Extension</h3>
+						<p>
+							每一项动效均有明确职责：主画幅采用 <code>620ms</code> 垂直画幕展开；结构发丝线采用 <code>480ms</code> 左向延展；左侧导航以 <code>380ms</code> 丝滑宽度过渡配合花体字（MonteCarlo）零跳变叠化；背景 7 组洛可可暗纹仅在切换栏目时作 <code>460ms</code> 柔和叠化，常态完全静止。点击上方 <strong>Static Mode</strong> 可验证关闭一切动画时画面依旧完整优雅。
+						</p>
+					</div>
+				</div>
+			</div>
+
+			<div class="motion-spec-list">
+				{MOTION_SPEC.map((item) => (
+					<div class="motion-row">
+						<div class="motion-row__cat">{item.category}</div>
+						<div>
+							<strong>{item.name}</strong>
+							<p>
+								<span>Initial:</span> {item.initial} · <span>Trigger:</span> {item.trigger}
+							</p>
+							<p>
+								<span>Transform:</span> {item.transform} · <span>Timing:</span> <code>{item.timing}</code>
+							</p>
+							<p>
+								<span>Final:</span> {item.final}
+							</p>
+						</div>
+					</div>
+				))}
+			</div>
+		</section>
+	</div>
+</LabShell>
+
+<style>
+	.sys-head {
+		max-width: 680px;
+		margin-bottom: 56px;
+	}
+
+	.sys-head h1 {
+		margin: 0 0 14px;
+		font-family: var(--font-display);
+		font-size: clamp(1.75rem, 3vw, 2.35rem);
+		font-weight: var(--title-weight);
+		letter-spacing: var(--title-tracking);
+		line-height: 1.2;
+	}
+
+	.sys-head p {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 15px;
+		color: var(--ink-secondary);
+	}
+
+	.sys-block {
+		padding-top: 38px;
+		border-top: 1px solid var(--rule);
+		margin-bottom: 64px;
+	}
+
+	.sys-comp-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 28px 34px;
+	}
+
+	.sys-comp-item {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 14px;
+	}
+
+	.sys-comp-item__title {
+		display: block;
+		font-family: var(--font-editorial-title);
+		font-size: 16px;
+		font-weight: 500;
+		margin-bottom: 4px;
+	}
+
+	.sys-comp-item__en {
+		margin: 0 0 10px;
+		font-size: 12.5px;
+		color: var(--ink-muted);
+	}
+
+	.sys-comp-item__desc {
+		margin: 0 0 8px;
+		font-family: var(--font-prose);
+		font-size: 13.5px;
+		line-height: 1.8;
+		color: var(--ink-secondary);
+	}
+
+	.sys-comp-item__meta {
+		margin: 0;
+		font-size: 12.5px;
+		line-height: 1.7;
+		color: var(--ink-muted);
+	}
+
+	.logo-study-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 32px;
+	}
+
+	.logo-specimen {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+	}
+
+	.logo-specimen__stage {
+		min-height: 92px;
+		display: flex;
+		align-items: center;
+		padding: 18px 20px;
+		background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.logo-specimen__foot strong {
+		display: block;
+		font-size: 14px;
+		font-weight: 500;
+		margin-bottom: 6px;
+	}
+
+	.approved-note {
+		color: var(--accent);
+		font-weight: 500;
+	}
+
+	.logo-specimen__foot p {
+		margin: 0 0 12px;
+		font-family: var(--font-prose);
+		font-size: 13.5px;
+		line-height: 1.8;
+		color: var(--ink-secondary);
+	}
+
+	.text-action {
+		font-size: 13px;
+		color: var(--ink-secondary);
+		text-decoration: underline;
+		text-decoration-color: var(--rule-strong);
+		text-underline-offset: 4px;
+		white-space: nowrap;
+		transition:
+			color var(--dur-micro) var(--ease-editorial),
+			text-decoration-color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.text-action:hover,
+	.text-action[aria-pressed='true'] {
+		color: var(--accent);
+		text-decoration-color: var(--accent);
+	}
+
+	.palette-list {
+		display: flex;
+		flex-direction: column;
+		gap: 28px;
+		margin-bottom: 36px;
+	}
+
+	.palette-item__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 6px;
+	}
+
+	.palette-item h3 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 18px;
+		font-weight: 500;
+	}
+
+	.palette-item__sub {
+		margin: 2px 0 0;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.palette-item__body {
+		margin: 6px 0 4px;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		color: var(--ink);
+		max-width: 68ch;
+	}
+
+	.palette-item__rule {
+		margin: 0;
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+		max-width: 68ch;
+	}
+
+	.color-audit {
+		padding-top: 28px;
+		border-top: 1px solid var(--rule);
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	.swatch-row {
+		display: grid;
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+		gap: 10px;
+	}
+
+	.swatch {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-family: var(--font-mono);
+		font-size: 11px;
+		color: var(--ink-muted);
+	}
+
+	.swatch__chip {
+		display: block;
+		height: 36px;
+		border: 1px solid var(--rule);
+	}
+
+	.section-hue-strip {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 20px;
+	}
+
+	.section-hue-btn {
+		font-size: 13px;
+		color: var(--ink-muted);
+		padding-bottom: 3px;
+		border-bottom: 1px solid transparent;
+	}
+
+	.section-hue-btn:hover,
+	.section-hue-btn[aria-current='true'] {
+		color: var(--accent);
+		border-bottom-color: var(--accent);
+	}
+
+	.wcag-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 22px;
+		font-size: 13px;
+		color: var(--ink-secondary);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.wcag-bar strong {
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	.wcag-bar code {
+		font-family: var(--font-mono);
+		font-size: 12px;
+	}
+
+	.motion-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px 24px;
+		margin-bottom: 24px;
+	}
+
+	.motion-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px 22px;
+	}
+
+	.motion-stage {
+		margin-bottom: 32px;
+	}
+
+	.motion-stage__rule {
+		height: 1px;
+		background: var(--accent);
+		opacity: 0.65;
+		margin-bottom: 24px;
+	}
+
+	.motion-stage__inner {
+		display: grid;
+		grid-template-columns: 160px minmax(0, 1fr);
+		gap: 28px;
+		align-items: center;
+	}
+
+	.motion-stage__plate {
+		aspect-ratio: 3 / 4;
+	}
+
+	.motion-stage__copy h3 {
+		margin: 0 0 10px;
+		font-family: var(--font-display);
+		font-size: 17px;
+		font-weight: 500;
+	}
+
+	.motion-stage__copy p {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.88;
+		color: var(--ink-secondary);
+		max-width: 62ch;
+	}
+
+	.motion-stage__copy code {
+		font-family: var(--font-mono);
+		font-size: 12px;
+	}
+
+	.motion-spec-list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.motion-row {
+		display: grid;
+		grid-template-columns: 148px minmax(0, 1fr);
+		gap: 10px 24px;
+		padding: 18px 0;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	}
+
+	.motion-row__cat {
+		font-family: var(--font-display);
+		font-size: 15px;
+		color: var(--accent);
+	}
+
+	.motion-row strong {
+		display: block;
+		font-size: 14.5px;
+		font-weight: 500;
+		margin-bottom: 6px;
+	}
+
+	.motion-row p {
+		margin: 0 0 4px;
+		font-size: 13px;
+		line-height: 1.68;
+		color: var(--ink-secondary);
+	}
+
+	.motion-row p span {
+		color: var(--ink-muted);
+	}
+
+	.motion-row code {
+		font-family: var(--font-mono);
+		font-size: 12px;
+	}
+
+	@media (max-width: 900px) {
+		.sys-comp-grid,
+		.logo-study-grid,
+		.motion-stage__inner,
+		.motion-row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.swatch-row {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+</style>
+
+<script>
+	const probeCanvas = document.createElement('canvas');
+	probeCanvas.width = 1;
+	probeCanvas.height = 1;
+	const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+
+	function toRenderedSrgb(cssColor: string): [number, number, number] {
+		if (!probeCtx) return [0, 0, 0];
+		probeCtx.clearRect(0, 0, 1, 1);
+		probeCtx.fillStyle = '#000000';
+		probeCtx.fillStyle = cssColor;
+		probeCtx.fillRect(0, 0, 1, 1);
+		const d = probeCtx.getImageData(0, 0, 1, 1).data;
+		return [d[0], d[1], d[2]];
+	}
+
+	function luminance([r, g, b]: [number, number, number]): number {
+		const c = [r, g, b].map((v) => {
+			const s = v / 255;
+			return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+		});
+		return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+	}
+
+	function ratio(a: [number, number, number], b: [number, number, number]): number {
+		const l1 = luminance(a);
+		const l2 = luminance(b);
+		return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+	}
+
+	function probe(token: string): string {
+		const el = document.createElement('span');
+		el.style.color = `var(${token})`;
+		el.style.position = 'fixed';
+		el.style.visibility = 'hidden';
+		document.body.append(el);
+		const val = getComputedStyle(el).color;
+		el.remove();
+		return val;
+	}
+
+	function updateMeter() {
+		const bgStr = probe('--bg');
+		const bg = toRenderedSrgb(bgStr);
+		const body = ratio(toRenderedSrgb(probe('--ink')), bg);
+		const sec = ratio(toRenderedSrgb(probe('--ink-secondary')), bg);
+		const muted = ratio(toRenderedSrgb(probe('--ink-muted')), bg);
+		const accent = ratio(toRenderedSrgb(probe('--accent')), bg);
+
+		const set = (k: string, text: string) => {
+			const el = document.querySelector(`[data-wcag="${k}"]`);
+			if (el) el.textContent = text;
+		};
+		set('body', `${body.toFixed(2)}:1 ${body >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('secondary', `${sec.toFixed(2)}:1 ${sec >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('muted', `${muted.toFixed(2)}:1 ${muted >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('accent', `${accent.toFixed(2)}:1 ${accent >= 4.5 ? 'PASS' : 'FAIL'}`);
+		set('bg', `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`);
+		set('pattern', document.documentElement.dataset.activePattern || 'none');
+
+		const curSec = document.documentElement.dataset.section || 'prologue';
+		document.querySelectorAll<HTMLButtonElement>('.section-hue-btn').forEach((btn) => {
+			btn.setAttribute('aria-current', btn.dataset.sectionBtn === curSec ? 'true' : 'false');
+		});
+	}
+
+	document.querySelector<HTMLButtonElement>('[data-replay-motion]')?.addEventListener('click', () => {
+		const stage = document.querySelector<HTMLElement>('[data-motion-stage]');
+		if (!stage) return;
+		stage.querySelectorAll<HTMLElement>('.reveal-art, .reveal-rule').forEach((el) => {
+			el.style.animation = 'none';
+			void el.offsetWidth;
+			el.style.animation = '';
+		});
+	});
+
+	document.querySelector<HTMLButtonElement>('[data-sidebar-demo]')?.addEventListener('click', () => {
+		document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.click();
+	});
+
+	window.addEventListener('lab:update', () => window.setTimeout(updateMeter, 260));
+	updateMeter();
+</script>
