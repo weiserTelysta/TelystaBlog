@@ -53,7 +53,7 @@
 	line-height: 1.5;
 }
 .archive-reader__rail { padding-inline-end: 1rem; }
-.archive-reader--overview .archive-reader__aside { margin-block-start: min(57svh, 36rem); }
+.archive-reader--overview .archive-reader__aside { margin-block-start: clamp(4rem, 10vw, 10rem); }
 .archive-reader__nav summary { cursor: pointer; padding-block: .3rem; }
 .archive-reader__nav > details > summary,
 .archive-reader__aside p { color: var(--color-text); font-weight: 650; }
@@ -65,16 +65,6 @@
 .archive-reader :is(.archive-reader__nav, .archive-reader__aside) a[aria-current] { color: var(--color-text); font-weight: 700; }
 .archive-reader__header { margin-bottom: clamp(2.65rem, 5vw, 4.35rem); }
 .archive-reader__header h1 { margin: 0; color: var(--color-text-strong); }
-.archive-reader__cover {
-	display: block;
-	width: auto;
-	height: auto;
-	max-width: 100%;
-	max-height: min(64svh, 650px);
-	object-fit: contain;
-	margin: 0 auto clamp(2.25rem, 5vw, 4.2rem);
-	border-radius: .45rem;
-}
 .archive-reader__kicker { margin: 0 0 .75rem; color: var(--color-accent); font-size: .88rem; }
 .archive-reader__deck { margin: .8rem 0 0; color: var(--color-text); font-size: clamp(1rem, 2vw, 1.16rem); line-height: 1.65; }
 .archive-reader__actions {
