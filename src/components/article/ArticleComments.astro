@@ -8,7 +8,7 @@ const term = encodeURI(commentId);
 <section class="article-comments" aria-label="文章评论">
 	<div class="giscus"></div>
 
-	<!-- 若以后加入站内主题切换，可用 postMessage 同步 Giscus theme。 -->
+	<template data-giscus-loader>
 	<script
 		is:inline
 		src="https://giscus.app/client.js"
@@ -28,7 +28,25 @@ const term = encodeURI(commentId);
 		crossorigin="anonymous"
 		async
 	></script>
+	</template>
 </section>
+
+<script>
+	for (const template of document.querySelectorAll<HTMLTemplateElement>('template[data-giscus-loader]')) {
+		const disclosure = template.closest('details');
+		function loadComments() {
+			if (disclosure && !disclosure.open) return;
+			const config = template.content.querySelector('script');
+			if (!config) return;
+			const script = document.createElement('script');
+			for (const { name, value } of config.attributes) script.setAttribute(name, value);
+			template.replaceWith(script);
+			disclosure?.removeEventListener('toggle', loadComments);
+		}
+		if (disclosure?.open === false) disclosure.addEventListener('toggle', loadComments);
+		else loadComments();
+	}
+</script>
 
 <style lang="scss">
 	.article-comments {

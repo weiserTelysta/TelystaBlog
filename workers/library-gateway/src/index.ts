@@ -99,14 +99,18 @@ export default {
       const isBook = key.startsWith('books/');
       if (isBook) headers.set('X-Robots-Tag', 'noindex');
       if (restricted && !unlocked) return new Response('请先解锁书室。', { status: 401, headers });
-      const head = await env.LIBRARY_BUCKET.head(key);
+      const rangeHeader = request.headers.get('Range'), ifRange = request.headers.get('If-Range');
+      const ifNoneMatch = request.headers.get('If-None-Match');
+      // A plain cover GET can take both metadata and the stream from the same R2 read.
+      const directCoverRead = !isBook && request.method === 'GET' && rangeHeader === null && ifNoneMatch === null;
+      const cover = directCoverRead ? await env.LIBRARY_BUCKET.get(key) : null;
+      const head = directCoverRead ? cover : await env.LIBRARY_BUCKET.head(key);
       if (!head) return new Response('Not found', { status: 404, headers });
       head.writeHttpMetadata(headers); headers.set('ETag', head.httpEtag); headers.set('Accept-Ranges', 'bytes');
       headers.set('Cache-Control', !restricted && key.startsWith('covers/') ? 'public, max-age=31536000, immutable' : 'private, no-store');
       headers.set('Content-Security-Policy', `frame-ancestors ${allowed.filter(value => value.startsWith('https://')).join(' ') || "'none'"}`);
-      if (request.headers.get('If-None-Match')?.split(',').map(value => value.trim()).includes(head.httpEtag)) return new Response(null, { status: 304, headers });
+      if (ifNoneMatch?.split(',').map(value => value.trim()).includes(head.httpEtag)) return new Response(null, { status: 304, headers });
       let range: ReturnType<typeof byteRange> = null;
-      const rangeHeader = request.headers.get('Range'), ifRange = request.headers.get('If-Range');
       if (rangeHeader && (!ifRange || ifRange === head.httpEtag)) {
         range = byteRange(rangeHeader, head.size);
         if (!range) { headers.set('Content-Range', `bytes */${head.size}`); return new Response(null, { status: 416, headers }); }
@@ -120,7 +124,7 @@ export default {
         headers.set('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(key.split('/').at(-1)!)}`);
       }
       if (request.method === 'HEAD') return new Response(null, { status: range ? 206 : 200, headers });
-      const object = await env.LIBRARY_BUCKET.get(key, range ? { range } : undefined);
+      const object = cover ?? await env.LIBRARY_BUCKET.get(key, range ? { range } : undefined);
       if (!object) return new Response(null, { status: 404, headers });
       if (isBook) {
         try {

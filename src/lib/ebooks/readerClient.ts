@@ -1,7 +1,7 @@
 import { checkLibrarySession, getLibraryCatalog, initLibraryAccess, isLibraryUnlocked } from './libraryAccess';
 import { bindReaderNavigation, type ReaderCallbacks, type ReaderView } from './readerTypes';
 import { createReaderContents } from './readerContents';
-import { pdfPreviewHref, REFLOW_FORMATS } from './readerLinks';
+import { BOOK_FILE_LINK_REL, pdfPreviewHref, REFLOW_FORMATS } from './readerLinks';
 
 export function initLibraryReader() {
 	const root = document.querySelector<HTMLElement>('[data-library-reader]');
@@ -49,7 +49,7 @@ export function initLibraryReader() {
 			const supported = record.files.filter(file => ['PDF', ...REFLOW_FORMATS].includes(file.format));
 			const file = supported.find(file => file.format === format) || supported[0];
 			for (const entry of supported) {
-				if (entry.format === 'PDF') { const link = document.createElement('a'); link.href = pdfPreviewHref(entry.href); link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'PDF'; link.setAttribute('aria-label', '打开 PDF（新标签页）'); formats.append(link); continue; }
+				if (entry.format === 'PDF') { const link = document.createElement('a'); link.href = pdfPreviewHref(entry.href); link.target = '_blank'; link.rel = BOOK_FILE_LINK_REL; link.textContent = 'PDF'; link.setAttribute('aria-label', '打开 PDF（新标签页）'); formats.append(link); continue; }
 				const button = document.createElement('button'); button.type = 'button'; button.textContent = entry.format; button.setAttribute('aria-label', '阅读 ' + entry.format);
 				button.setAttribute('aria-pressed', String(entry === file)); button.addEventListener('click', () => { void open(entry.format); }); formats.append(button);
 			}

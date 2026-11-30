@@ -33,3 +33,7 @@ IndexNow 再次接收首页、博客和系列总览，返回 HTTP 200。本次�
 线上核验发现Cloudflare自动追加的训练爬虫限制同时禁止了Baiduspider。为满足百度收录要求，robots改由仓库维护：`data/seo/crawler-policy.json` 保留其余既有训练爬虫限制及 `search=yes,ai-train=no,use=reference`，仅将Baiduspider移出禁止名单；后台和阅读器路径仍禁止抓取。
 
 Cloudflare对应zone的 `is_robots_txt_managed` 与 `bot_preference_sync_enabled` 需关闭，否则自动拼接会重新禁止百度。其他Bot Management设置保持原值。先部署并检查仓库生成的robots，再关闭这两个自动拼接开关，最后从主域复查。此维护方式遵循[Cloudflare针对个别爬虫例外的说明](https://blog.cloudflare.com/bot-preference-sync/)，之后新增训练爬虫须审阅JSON名单，不再依赖自动追加。
+
+## 书库原件抓取（2026-11-30）
+
+文件域独立提供 robots.txt 并限制原始文件的抓取，文件响应带 X-Robots-Tag。公开书架和详情中的直接文件链接使用 nofollow，站内书目链接继续按现有索引规则处理。历史外链可能继续留在索引中，定位、处理选择和验证方法见[基础设施审计](infrastructure-audit-2026-11-30.md#p1--搜索流量与-pdf)。
