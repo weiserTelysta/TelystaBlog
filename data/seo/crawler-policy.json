@@ -1,50 +1,12 @@
 {
-  "contentSignal": "search=yes,ai-train=no,use=reference",
+  "contentSignal": "search=yes,ai-input=yes,ai-train=yes",
   "crawlDelaySeconds": 5,
   "excludedPaths": [
     "/console",
     "/telysta-console",
     "/blog/search-index.json",
-    "/ebooks/search-index.json",
-    "/ebooks/read",
-    "/ebooks/WEISER",
-    "/ebooks/page/",
-    "/ebooks/clc/",
-    "/ebooks/booklists/"
-  ],
-  "blockedBots": [
-    "Amazonbot",
-    "Applebot-Extended",
-    "Bytespider",
-    "CCBot",
-    "ClaudeBot",
-    "Diffbot",
-    "Google-Extended",
-    "GPTBot",
-    "omgili",
-    "anthropic-ai",
-    "Claude-Web",
-    "cohere-ai",
-    "MistralAI-Training",
-    "meta-externalagent",
-    "GoogleOther",
-    "PetalBot",
-    "AwarioSmartBot",
-    "AwarioRssBot",
-    "Google-CloudVertexBot",
-    "QualifiedBot",
-    "Cotoyogi",
-    "ICC-Crawler",
-    "atlassian-bot",
-    "FishBot",
-    "BorderxBot",
-    "NavuBot",
-    "SemrushBot-SWA",
-    "WARDBot",
-    "magpie-crawler",
-    "KimiBot",
-    "CitibotSiteCrawler"
+    "/ebooks/"
   ],
   "source": "https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/",
-  "reviewedAt": "2026-11-22"
+  "reviewedAt": "2026-11-30"
 }

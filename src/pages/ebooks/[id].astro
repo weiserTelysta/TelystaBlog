@@ -17,7 +17,7 @@ const { entry } = Astro.props;
 const book = entry.data;
 ---
 <Layout title={`${book.title} - ${SITE_CONFIG.name}`} description={book.description} shareImage={book.cover} shareImageAlt={book.title} starfieldVariant="subtle" noIndex={book.access === 'protected'}>
-	<main class="ebook-page">
+	<main class="ebook-page" data-book-lastmod={book.access === 'public' ? (book.updatedAt ?? book.publishedAt)?.toISOString() : undefined}>
 		<a class="ebook-back" href="/ebooks/">← {copy.backLabel}</a>
 		{book.access === 'protected' ? <ProtectedBookView id={book.id} /> : <div class="ebook-detail">
 			{book.cover ? <img class="ebook-detail__cover" src={book.cover} alt={`${book.title}封面`} width="240" height="360" decoding="async" /> : <div class="ebook-cover-placeholder ebook-detail__cover">{book.title}</div>}

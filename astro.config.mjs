@@ -40,8 +40,8 @@ export default defineConfig({
       rehypePlugins: [rehypeKatex, rehypeCdnImages],
     }),
   },
-  integrations: [webFonts(), react(), singleSitemap((path) => {
+  integrations: [webFonts(), react(), singleSitemap((path, publicLibraryPaths) => {
     const pathname = decodeURI(path);
-    return isDiscoverablePath(pathname) && !Object.hasOwn(redirects, pathname);
+    return isDiscoverablePath(pathname, publicLibraryPaths) && !Object.hasOwn(redirects, pathname);
   })],
 });

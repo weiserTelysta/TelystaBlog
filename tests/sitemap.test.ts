@@ -17,3 +17,17 @@ test('只从指定入口和文章路由生成站点地图', () => {
   assert.equal(isDiscoverablePath(route), false, route);
  }
 });
+
+test('已批准的书室页面加入 sitemap，并且只输出具有明确来源的 lastmod', () => {
+ const article = '/blog/WEISER012345abcdef/';
+ const book = '/ebooks/WEISER012345abcdef/';
+ const withheld = '/ebooks/WEISER000000000000/';
+ const approved = new Set([book, '/ebooks/clc/J/', '/ebooks/booklists/J238/']);
+ const xml = sitemapXml('https://telysta.com', [article, book, withheld, '/ebooks/clc/J/', '/ebooks/booklists/J238/', '/ebooks/page/2/'],
+  path => isDiscoverablePath(path, approved), new Map([[article, '2026-11-29']]));
+ assert.match(xml, /WEISER012345abcdef\/<\/loc><lastmod>2026-11-29<\/lastmod>/);
+ assert.equal((xml.match(/<lastmod>/g) || []).length, 1);
+ assert.ok(xml.includes(book));
+ assert.ok(xml.includes('/ebooks/clc/J/') && xml.includes('/ebooks/booklists/J238/'));
+ assert.ok(!xml.includes(withheld) && !xml.includes('/ebooks/page/2/'));
+});

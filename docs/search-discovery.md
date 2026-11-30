@@ -37,3 +37,9 @@ Cloudflare对应zone的 `is_robots_txt_managed` 与 `bot_preference_sync_enabled
 ## 书库原件抓取（2026-11-30）
 
 文件域独立提供 robots.txt 并限制原始文件的抓取，文件响应带 X-Robots-Tag。公开书架和详情中的直接文件链接使用 nofollow，站内书目链接继续按现有索引规则处理。历史外链可能继续留在索引中，定位、处理选择和验证方法见[基础设施审计](infrastructure-audit-2026-11-30.md#p1--搜索流量与-pdf)。
+
+### 公开 HTML 发现范围与内容日期
+
+2026-11-30，站主确认允许公开 HTML 用于传统搜索、AI 搜索和引用，以及 AI 模型训练。主站使用 `search=yes,ai-input=yes,ai-train=yes`，统一按公开路径声明规则。书库路由默认限制，仅以更具体的 `Allow` 开放书室首页、公开详情、拥有公开书目的分类和书单首页。分页、搜索 JSON、阅读器、仅受限书目的占位以及后台继续受限。当前规则不改变两文件域的 `/books/` 约束、`X-Robots-Tag`、原文件链接 `nofollow`、配额和原有访问授权。Annals 在自己的域名下维护独立的 robots.txt 与 sitemap.xml。
+
+站点地图只包含真实生成且允许抓取的页面。文章的 `lastmod` 复用页面自己的修改元数据。公开书目优先用书目 `updatedAt`，其次用其站点发布日 `publishedAt`。首页、分类、书单及缺少可信日期的条目不填构建时间。修改正文或书目内容时维护其 `updatedAt`，电子书版权页的发行年份不用于网站修改日期。抓取准入和收录由站点规则与搜索服务分别决定，历史原文件索引按单独流程处理。 [Google 的 lastmod 说明](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Bing 的 lastmod 说明](https://blogs.bing.com/webmaster/february-2023/The-Importance-of-Setting-the-lastmod-Tag-in-Your-Sitemap)

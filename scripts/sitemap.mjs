@@ -1,22 +1,46 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/ebooks/', '/gallery/', '/series/']);
+const ARTICLE_PATH = /^\/blog\/WEISER[0-9a-f]{12}\/$/;
+const BOOK_PATH = /^\/ebooks\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/$/;
 
-/** @param {string} pathname */
-export function isDiscoverablePath(pathname) {
+/** @param {string} pathname @param {ReadonlySet<string>} [publicLibraryPaths] */
+export function isDiscoverablePath(pathname, publicLibraryPaths) {
  return PUBLIC_ENTRY_POINTS.has(pathname)
-  || /^\/blog\/WEISER[0-9a-f]{12}\/$/.test(pathname)
-  || /^\/(?:blog\/category|series)\/[a-z0-9-]+\/$/.test(pathname);
+  || ARTICLE_PATH.test(pathname)
+  || /^\/(?:blog\/category|series)\/[a-z0-9-]+\/$/.test(pathname)
+  || (pathname.startsWith('/ebooks/') && publicLibraryPaths?.has(pathname) === true);
 }
 
 /** @param {string} value */
 const escapeXml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
-/** @param {string} site @param {string[]} paths @param {(pathname: string) => boolean} include */
-export function sitemapXml(site, paths, include = () => true) {
+/** @param {string} site @param {string[]} paths @param {(pathname: string) => boolean} include @param {ReadonlyMap<string, string>} [lastModified] */
+export function sitemapXml(site, paths, include = () => true, lastModified) {
  const urls = [...new Set(paths.map(path => new URL('/' + path.replace(/^\/+/, ''), site).href))].filter(url => include(new URL(url).pathname)).sort();
- return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(url => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n') + '\n</urlset>\n';
+ const entries = urls.map(url => {
+  const date = lastModified?.get(new URL(url).pathname);
+  const lastmod = date ? `<lastmod>${escapeXml(date)}</lastmod>` : '';
+  return `  <url><loc>${escapeXml(url)}</loc>${lastmod}</url>`;
+ });
+ return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entries.join('\n') + '\n</urlset>\n';
 }
-/** @param {(pathname: string) => boolean} include @returns {import('astro').AstroIntegration} */
+
+/** @param {URL} dir @param {string[]} paths */
+async function contentDates(dir, paths) {
+ const dates = new Map();
+ for (const path of paths) {
+  const article = ARTICLE_PATH.test(path);
+  if (!article && !BOOK_PATH.test(path)) continue;
+  const html = await readFile(new URL(path.slice(1) + 'index.html', dir), 'utf8');
+  const date = article
+   ? html.match(/<meta property="article:modified_time" content="([^"]+)">/)?.[1]
+   : html.match(/<main [^>]*data-book-lastmod="([^"]+)"/)?.[1];
+  if (date) dates.set(path, date.replace(/T00:00:00\.000Z$/, ''));
+ }
+ return dates;
+}
+
+/** @param {(pathname: string, publicLibraryPaths: ReadonlySet<string>) => boolean} include @returns {import('astro').AstroIntegration} */
 export default function singleSitemap(include) {
  /** @type {string | undefined} */
  let site;
@@ -24,7 +48,13 @@ export default function singleSitemap(include) {
   'astro:config:done': ({ config }) => { site = config.site; },
   'astro:build:done': async ({ dir, pages }) => {
    if (!site) throw new Error('A canonical site URL is required for sitemap.');
-   await writeFile(new URL('sitemap.xml', dir), sitemapXml(site, pages.map(page => page.pathname), include));
+   const paths = pages.map(page => '/' + page.pathname.replace(/^\/+/, ''));
+   const robots = await readFile(new URL('robots.txt', dir), 'utf8');
+   // The crawler allowlist and sitemap must agree on which library routes are public.
+   const publicLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]*)\$$/gm)].map(match => match[1]));
+   const discoverable = path => include(path, publicLibraryPaths);
+   const dates = await contentDates(dir, paths.filter(discoverable));
+   await writeFile(new URL('sitemap.xml', dir), sitemapXml(site, paths, discoverable, dates));
   },
  } };
 }
