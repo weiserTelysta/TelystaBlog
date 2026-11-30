@@ -21,10 +21,9 @@ function makeToken() {
 	return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function createReactionControl(kind: ReactionKind, id: string, signal?: AbortSignal) {
-	const control = document.createElement('span');
-	control.className = 'telysta-reaction';
-	control.innerHTML = '<button type="button" class="telysta-reaction__button" aria-pressed="false" aria-label="点赞"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.8 13.6C.1 9.2 6 2.8 10.4 6.3L12 7.6l1.6-1.3c4.4-3.5 10.3 2.9 5.6 7.3Z"/></svg><span aria-hidden="true">…</span></button><span class="telysta-reaction__status" role="status"></span>';
+export function bindReactionControl(control: HTMLElement, kind: ReactionKind, id: string, signal?: AbortSignal) {
+	if (control.dataset.reactionBound) return control;
+	control.dataset.reactionBound = 'true';
 	const button = control.querySelector('button')!;
 	const count = button.querySelector('span')!;
 	const status = control.querySelector<HTMLElement>('[role="status"]')!;
@@ -86,4 +85,11 @@ export function createReactionControl(kind: ReactionKind, id: string, signal?: A
 	window.addEventListener('resize', keepStatusInViewport, { signal, passive: true });
 	void update();
 	return control;
+}
+
+export function createReactionControl(kind: ReactionKind, id: string, signal?: AbortSignal) {
+	const control = document.createElement('span');
+	control.className = 'telysta-reaction';
+	control.innerHTML = '<button type="button" class="telysta-reaction__button" aria-pressed="false" aria-label="点赞"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.8 13.6C.1 9.2 6 2.8 10.4 6.3L12 7.6l1.6-1.3c4.4-3.5 10.3 2.9 5.6 7.3Z"/></svg><span aria-hidden="true">·</span></button><span class="telysta-reaction__status" role="status"></span>';
+	return bindReactionControl(control, kind, id, signal);
 }

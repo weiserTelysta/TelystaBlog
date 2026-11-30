@@ -86,6 +86,13 @@
 	color: rgba(237, 243, 251, 0.9);
 }
 
+.back-to-top:focus-visible {
+	border-radius: var(--radius-control);
+	color: rgba(237, 243, 251, 0.92);
+	outline: 1px solid rgb(var(--color-accent-rgb) / 0.55);
+	outline-offset: 4px;
+}
+
 .back-to-top:hover .back-to-top__line {
 	background: linear-gradient(
 		180deg,

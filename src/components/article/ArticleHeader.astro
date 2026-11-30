@@ -21,43 +21,45 @@ const { header } = ARTICLE_PAGE_CONFIG;
 	{
 		cover && (
 			<figure class="article-header__cover" aria-label={header.coverAriaLabel}>
-				<img src={cover} alt="" loading="eager" decoding="async" />
+				<img src={cover} alt="" loading="eager" fetchpriority="high" decoding="async" />
 			</figure>
 		)
 	}
 
 	<h1>{title}</h1>
 
-	<div class="article-header__actions">
-		<ReactionButton kind="post" id={post.id} />
-		<DiscussionLink />
-	</div>
-	<div class="article-header__dates" aria-label={header.metaAriaLabel}>
-		{author && <span>{author.name}</span>}
-		<span>
-			{header.publishedLabel}{' '}
-			<time
-				datetime={formatFullDate(post.publishedAt)}
-				aria-label={formatPostDate(post.publishedAt)}
-			>{formatArticleDate(post.publishedAt)}</time>
-		</span>
-		<span>
-			{header.updatedLabel}{' '}
-			<time
-				datetime={formatFullDate(post.updatedAt)}
-				aria-label={formatPostDate(post.updatedAt)}
-			>{formatArticleDate(post.updatedAt)}</time>
-		</span>
+	<div class="article-header__meta">
+		<div class="article-header__dates" aria-label={header.metaAriaLabel}>
+			{author && <span>{author.name}</span>}
+			<span>
+				{header.publishedLabel}{' '}
+				<time
+					datetime={formatFullDate(post.publishedAt)}
+					aria-label={formatPostDate(post.publishedAt)}
+				>{formatArticleDate(post.publishedAt)}</time>
+			</span>
+			<span>
+				{header.updatedLabel}{' '}
+				<time
+					datetime={formatFullDate(post.updatedAt)}
+					aria-label={formatPostDate(post.updatedAt)}
+				>{formatArticleDate(post.updatedAt)}</time>
+			</span>
+		</div>
+		<div class="article-header__actions">
+			<ReactionButton kind="post" id={post.id} />
+			<DiscussionLink />
+		</div>
 	</div>
 </header>
 
 <style lang="scss">
 	.article-header {
 		display: grid;
-		gap: clamp(12px, 1.6vw, 16px);
+		gap: clamp(14px, 2vw, 20px);
 		width: min(var(--reading-measure), 100%);
 		margin-inline: auto;
-		padding: clamp(46px, 5vw, 72px) 0 clamp(42px, 6vw, 70px);
+		padding: clamp(46px, 5vw, 72px) 0 clamp(32px, 4.5vw, 48px);
 	}
 
 	.article-header__cover {
@@ -65,7 +67,7 @@ const { header } = ARTICLE_PAGE_CONFIG;
 		width: 100%;
 		margin: 0;
 		overflow: hidden;
-		border-radius: 8px;
+		border-radius: var(--radius-panel);
 		aspect-ratio: 16 / 6;
 		background: rgba(12, 17, 26, 0.5);
 	}
@@ -98,14 +100,17 @@ const { header } = ARTICLE_PAGE_CONFIG;
 		overflow-wrap: anywhere;
 	}
 
-	.article-header__cover + h1 { margin-top: clamp(.45rem, 2vw, 1.6rem); }
-
-	.article-header__actions {
-		display: flex;
-		align-items: center;
-		gap: .75rem;
+	.article-header__cover + h1 {
+		margin-top: clamp(0.45rem, 2vw, 1.4rem);
 	}
-	.article-header__actions :global(.telysta-reaction__button) { padding-inline-start: 0; }
+
+	.article-header__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 20px;
+	}
 
 	.article-header__dates {
 		display: flex;
@@ -119,9 +124,19 @@ const { header } = ARTICLE_PAGE_CONFIG;
 	}
 
 	.article-header__dates > span + span::before {
-		margin: 0 10px;
-		color: rgba(139, 149, 167, 0.5);
+		margin: 0 9px;
+		color: rgba(139, 149, 167, 0.45);
 		content: "·";
+	}
+
+	.article-header__actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
+	}
+
+	.article-header__actions :global(.telysta-reaction__button) {
+		padding-inline-start: 0;
 	}
 
 	@media (max-width: 760px) {

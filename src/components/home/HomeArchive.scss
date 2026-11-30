@@ -210,7 +210,7 @@
 .home-section__petal-trail[data-flower='peach'] { color: #d4a095; }
 .home-section__petal-trail[data-flower='camellia'] { color: #bf8d9d; }
 .home-section__petal-trail[data-flower='hydrangea'] { color: #aba7cc; }
-.home-section__petal-trail[data-flower='forgetMeNot'] { color: #a8bad5; }
+.home-section__petal-trail[data-flower='forgetMeNot'] { color: #8ea4c2; }
 
 .home-section__link:is(:hover, :focus-visible) .home-section__petal-trail {
 	opacity: .91;
@@ -247,6 +247,11 @@
 	.home-section__flower[data-flower='hydrangea'] {
 		--bloom-turn: -13deg;
 		--petal-open: 1.09, 1.08;
+	}
+
+	.home-section__flower[data-flower='forgetMeNot'] {
+		--bloom-turn: -16deg;
+		--petal-open: 1.09, 1.11;
 	}
 
 	// The source SVGs place each animated petal or flower around its own local origin.
