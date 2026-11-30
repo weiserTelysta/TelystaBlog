@@ -1,0 +1,519 @@
+---
+import '../styles/fonts.css';
+import '../styles/themes.css';
+import '../styles/lab-shell.css';
+import { ART_DIRECTIONS, NAV_SECTIONS, PATTERNS, type DirectionId, type PatternId, type SectionId } from '../data/directions';
+import { BRAND_ASSETS } from '../data/realContent';
+import NavIcon from '../components/NavIcon.astro';
+
+interface Props {
+	title: string;
+	labRoute: '/' | '/patterns' | '/stages' | '/navigation' | '/motion';
+	initialDirection?: DirectionId;
+	initialSection?: SectionId;
+	initialPattern?: PatternId;
+}
+
+const {
+	title,
+	labRoute,
+	initialDirection = 'atelier',
+	initialSection = 'prologue',
+	initialPattern = 'camellia',
+} = Astro.props;
+
+const primaryNav = NAV_SECTIONS.filter((item) => item.group === 'primary');
+const connectNav = NAV_SECTIONS.filter((item) => item.group === 'connect');
+
+const firstStarMs = Date.now() - Date.parse(`${BRAND_ASSETS.firstStarDate}T00:00:00+08:00`);
+const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
+---
+
+<!doctype html>
+<html
+	lang="zh-CN"
+	data-direction={initialDirection}
+	data-section={initialSection}
+	data-pattern={initialPattern}
+	data-sidebar="expanded"
+>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>{title} · Vademecum Telystae Design Lab</title>
+		<script is:inline>
+			(() => {
+				const params = new URLSearchParams(location.search);
+				const root = document.documentElement;
+				const defaults = {
+					atelier: { pattern: 'camellia', stage: 'editorial' },
+					shoji: { pattern: 'astrolabe', stage: 'luminous' },
+					sanctuary: { pattern: 'astrolabe', stage: 'archway' },
+					folio: { pattern: 'shippo', stage: 'editorial' },
+					nocturne: { pattern: 'lattice', stage: 'luminous' },
+				};
+				const tileSizes = { lattice: '128px', camellia: '144px', astrolabe: '160px', shippo: '120px' };
+
+				const dir = params.get('direction') || localStorage.getItem('vt.lab.direction') || root.dataset.direction || 'atelier';
+				if (defaults[dir]) root.dataset.direction = dir;
+
+				const sec = params.get('section') || root.dataset.section || 'prologue';
+				root.dataset.section = sec;
+
+				const pat = params.get('pattern') || defaults[root.dataset.direction]?.pattern || 'camellia';
+				root.dataset.pattern = pat;
+				if (pat !== 'none' && tileSizes[pat]) {
+					root.style.setProperty('--pattern-url', `url('/patterns/${pat}.svg')`);
+					root.style.setProperty('--pattern-size', tileSizes[pat]);
+				}
+
+				const sidebar = params.get('sidebar') || localStorage.getItem('vt.lab.sidebar') || 'expanded';
+				root.dataset.sidebar = sidebar === 'collapsed' ? 'collapsed' : 'expanded';
+
+				if (params.get('clean') === '1') root.dataset.clean = '1';
+				if (params.get('reducedMotion') === '1') root.dataset.reducedMotion = '1';
+			})();
+		</script>
+	</head>
+	<body>
+		<a class="skip-link" href="#lab-main">跳至主要内容</a>
+
+		<!-- Seamless Repeat Background Pattern Layer (Chromium + Safari/WebKit) -->
+		<div class="pattern-backdrop" aria-hidden="true">
+			<div class="pattern-backdrop__mask" data-pattern-layer></div>
+			<div class="pattern-backdrop__veil"></div>
+		</div>
+
+		<!-- Mobile Top Header (< 900px) -->
+		<header class="mobile-header">
+			<a href="/" class="mobile-header__brand" aria-label={BRAND_ASSETS.siteTitle}>
+				<span class="mobile-header__script">Telysta</span>
+				<span class="mobile-header__latin">Vademecum Telystae</span>
+			</a>
+			<button
+				type="button"
+				class="mobile-header__trigger"
+				data-mobile-menu-open
+				aria-haspopup="dialog"
+				aria-controls="lab-mobile-drawer"
+				aria-expanded="false"
+			>
+				<span data-current-section-mobile>Prologue</span>
+				<span aria-hidden="true">≡</span>
+			</button>
+		</header>
+
+		<!-- Mobile Focus-Trapped Navigation Drawer -->
+		<dialog id="lab-mobile-drawer" class="mobile-drawer" aria-label="移动端主导航" data-mobile-drawer>
+			<div class="mobile-drawer__inner">
+				<div class="mobile-drawer__head">
+					<div>
+						<span class="brand-lockup__latin" style="margin-top:0">{BRAND_ASSETS.siteTitle}</span>
+						<span class="brand-lockup__sub">{BRAND_ASSETS.siteSubtitleZh}</span>
+					</div>
+					<button type="button" class="mobile-drawer__close" data-mobile-menu-close aria-label="关闭导航菜单">
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+							<path d="M6 6l12 12M18 6L6 18" />
+						</svg>
+					</button>
+				</div>
+
+				<nav class="sidebar__nav" aria-label="主栏目导航（移动端）">
+					<div class="nav-group">
+						<p class="nav-group__label">阅览与典藏</p>
+						{primaryNav.map((item) => (
+							<div>
+								<button
+									type="button"
+									class="nav-item"
+									data-section-trigger={item.id}
+									aria-current={item.id === initialSection ? 'true' : undefined}
+								>
+									<NavIcon section={item.id} />
+									<span class="nav-item__text">
+										<span class="nav-item__en">{item.labelEn}</span>
+										<span class="nav-item__zh">{item.labelZh}</span>
+									</span>
+								</button>
+								{item.subLink && (
+									<div class="nav-subitem">
+										<span class="nav-subitem__en">{item.subLink.labelEn}</span>
+										<span>{item.subLink.labelZh}</span>
+									</div>
+								)}
+							</div>
+						))}
+					</div>
+
+					<div class="nav-group">
+						<p class="nav-group__label">往来与星图</p>
+						{connectNav.map((item) => (
+							<div>
+								<button
+									type="button"
+									class="nav-item"
+									data-section-trigger={item.id}
+									aria-current={item.id === initialSection ? 'true' : undefined}
+								>
+									<NavIcon section={item.id} />
+									<span class="nav-item__text">
+										<span class="nav-item__en">{item.labelEn}</span>
+										<span class="nav-item__zh">{item.labelZh}</span>
+									</span>
+								</button>
+								{item.subLink && (
+									<a
+										class="nav-subitem"
+										href={item.subLink.href}
+										target="_blank"
+										rel="noopener noreferrer"
+										title={item.subLink.note}
+									>
+										<span class="nav-subitem__en">{item.subLink.labelEn} ↗</span>
+										<span>{item.subLink.labelZh}</span>
+									</a>
+								)}
+							</div>
+						))}
+					</div>
+				</nav>
+
+				<div class="sidebar__footer">
+					<div class="sidebar__meta-links">
+						<span>About · 见我</span>
+						<span>RSS</span>
+						<span>Console · 账户</span>
+					</div>
+					<div class="sidebar__colophon">
+						<span>第一颗星</span>
+						<time>第 {firstStarNights} 夜</time>
+					</div>
+				</div>
+			</div>
+		</dialog>
+
+		<!-- Desktop Two-Column Shell -->
+		<div class="app-shell">
+			<aside class="sidebar" aria-label="全局导航侧栏">
+				<div class="sidebar__top">
+					<a href="/" class="brand-lockup" aria-label="Vademecum Telystae 首页">
+						<div class="brand-lockup__stage">
+							<img
+								class="brand-lockup__art"
+								src={BRAND_ASSETS.silhouette.src}
+								width={BRAND_ASSETS.silhouette.width}
+								height={BRAND_ASSETS.silhouette.height}
+								alt=""
+							/>
+							<span class="brand-lockup__script" aria-hidden="true">Telysta</span>
+						</div>
+						<span class="brand-lockup__latin">{BRAND_ASSETS.siteTitle}</span>
+						<span class="brand-lockup__sub">{BRAND_ASSETS.siteSubtitleZh}</span>
+						<span class="brand-lockup__crest" aria-hidden="true">T</span>
+					</a>
+
+					<button
+						type="button"
+						class="sidebar__collapse-btn"
+						data-sidebar-toggle
+						aria-label="折叠或展开左侧导航栏（快捷键 [）"
+						aria-expanded="true"
+						title="折叠 / 展开侧栏 ( [ )"
+					>
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+							<path d="M15 6l-6 6 6 6" />
+						</svg>
+					</button>
+				</div>
+
+				<nav class="sidebar__nav" aria-label="主栏目导航">
+					<div class="nav-group">
+						<p class="nav-group__label">阅览与典藏</p>
+						{primaryNav.map((item) => (
+							<div>
+								<button
+									type="button"
+									class="nav-item"
+									data-section-trigger={item.id}
+									aria-current={item.id === initialSection ? 'true' : undefined}
+									title={`${item.labelEn} · ${item.labelZh}（${item.internalRoute}）`}
+								>
+									<NavIcon section={item.id} />
+									<span class="nav-item__text">
+										<span class="nav-item__en">{item.labelEn}</span>
+										<span class="nav-item__zh">{item.labelZh}</span>
+									</span>
+								</button>
+								{item.subLink && (
+									<div class="nav-subitem" title={item.subLink.note}>
+										<span class="nav-subitem__en">{item.subLink.labelEn}</span>
+										<span>{item.subLink.labelZh}</span>
+									</div>
+								)}
+							</div>
+						))}
+					</div>
+
+					<div class="nav-group">
+						<p class="nav-group__label">往来与星图</p>
+						{connectNav.map((item) => (
+							<div>
+								<button
+									type="button"
+									class="nav-item"
+									data-section-trigger={item.id}
+									aria-current={item.id === initialSection ? 'true' : undefined}
+									title={`${item.labelEn} · ${item.labelZh}（${item.internalRoute}）`}
+								>
+									<NavIcon section={item.id} />
+									<span class="nav-item__text">
+										<span class="nav-item__en">{item.labelEn}</span>
+										<span class="nav-item__zh">{item.labelZh}</span>
+									</span>
+								</button>
+								{item.subLink && (
+									<a
+										class="nav-subitem"
+										href={item.subLink.href}
+										target="_blank"
+										rel="noopener noreferrer"
+										title={item.subLink.note}
+									>
+										<span class="nav-subitem__en">{item.subLink.labelEn} ↗</span>
+										<span>{item.subLink.labelZh}</span>
+									</a>
+								)}
+							</div>
+						))}
+					</div>
+				</nav>
+
+				<footer class="sidebar__footer">
+					<div class="sidebar__meta-links">
+						<span title="/about/">About · 见我</span>
+						<span title="/rss.xml">RSS</span>
+						<span title="/console/（仅 weiser@telysta.com 显露最高管理）">Console · 账户</span>
+					</div>
+					<div class="sidebar__colophon">
+						<span>第一颗星</span>
+						<time>第 {firstStarNights} 夜</time>
+					</div>
+					<span class="sidebar__footer-compact" aria-hidden="true">VT</span>
+				</footer>
+			</aside>
+
+			<main id="lab-main" class="main-canvas">
+				<div class="canvas-inner">
+					<slot />
+				</div>
+			</main>
+		</div>
+
+		<!-- Isolated Lab Control Bar (Hidden in ?clean=1 screenshots) -->
+		<aside class="lab-bar" aria-label="Design Lab 实时切换控制台" data-lab-bar>
+			<div class="lab-bar__group">
+				<span class="lab-bar__label">Lab</span>
+				<a class="lab-bar__link" href="/" aria-current={labRoute === '/' ? 'page' : undefined}>总览对比</a>
+				<a class="lab-bar__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>纹样</a>
+				<a class="lab-bar__link" href="/stages" aria-current={labRoute === '/stages' ? 'page' : undefined}>OC舞台</a>
+				<a class="lab-bar__link" href="/navigation" aria-current={labRoute === '/navigation' ? 'page' : undefined}>导航&amp;Logo</a>
+				<a class="lab-bar__link" href="/motion" aria-current={labRoute === '/motion' ? 'page' : undefined}>动效</a>
+			</div>
+
+			<div class="lab-bar__group" role="group" aria-label="切换五套独立艺术方向">
+				<span class="lab-bar__label">Direction</span>
+				{ART_DIRECTIONS.map((dir) => (
+					<button
+						type="button"
+						class="lab-bar__btn"
+						data-direction-btn={dir.id}
+						aria-pressed={dir.id === initialDirection ? 'true' : 'false'}
+						title={`${dir.roman} · ${dir.name} (${dir.englishName})`}
+					>
+						{dir.roman}
+					</button>
+				))}
+			</div>
+
+			<div class="lab-bar__group" role="group" aria-label="切换背景四方纹样">
+				<span class="lab-bar__label">Pattern</span>
+				{PATTERNS.map((pat) => (
+					<button
+						type="button"
+						class="lab-bar__btn"
+						data-pattern-btn={pat.id}
+						aria-pressed={pat.id === initialPattern ? 'true' : 'false'}
+						title={pat.name}
+					>
+						{pat.code.replace('Pattern ', '')}
+					</button>
+				))}
+				<button type="button" class="lab-bar__btn" data-pattern-btn="none" aria-pressed="false">无</button>
+			</div>
+
+			<button type="button" class="lab-bar__btn" data-lab-bar-hide title="隐藏实验室浮条以查看纯粹页面">隐藏</button>
+		</aside>
+		<button type="button" class="lab-bar-reopen" data-lab-bar-show hidden>Lab 控制台</button>
+
+		<script>
+			const DIRECTION_DEFAULTS: Record<string, { pattern: string; stage: string; label: string }> = {
+				atelier: { pattern: 'camellia', stage: 'editorial', label: 'I · 压印织理画册 (Atelier Linen Press)' },
+				shoji: { pattern: 'astrolabe', stage: 'luminous', label: 'II · 晨雾光廊与透明动画感 (Luminous Shoji)' },
+				sanctuary: { pattern: 'astrolabe', stage: 'archway', label: 'III · 白石星象圣堂 (Celestial Sanctuary)' },
+				folio: { pattern: 'shippo', stage: 'editorial', label: 'IV · 现代和纸文芸志 (Literary Folio)' },
+				nocturne: { pattern: 'lattice', stage: 'luminous', label: 'V · 漆夜入昼双极策展空间 (Nocturne × Study)' },
+			};
+			const TILE_SIZES: Record<string, string> = {
+				lattice: '128px',
+				camellia: '144px',
+				astrolabe: '160px',
+				shippo: '120px',
+			};
+			const SECTION_LABELS: Record<string, { en: string; zh: string; route: string; note: string }> = {
+				prologue: { en: 'Prologue', zh: '扉页', route: '/', note: '品牌锚点 · 王女书斋门厅' },
+				essays: { en: 'Essays', zh: '手记', route: '/blog/', note: '温和纸页 · note.com 级空气长文（兼容 /blog/ 路由）' },
+				gallery: { en: 'Gallery', zh: '画廊', route: '/gallery/', note: '中立雾灰展墙 · 28 组公开作品' },
+				library: { en: 'Library', zh: '图书室', route: '/ebooks/', note: '静谧烟青书卷 · 1,095 册藏书' },
+				resources: { en: 'Resources', zh: '典藏室', route: '/resources/', note: '清透铁灰石纸 · 《元素法典》特藏保存' },
+				salon: { en: 'Tea Salon', zh: '茶话会', route: '/salon/', note: '柔和淡藤交流 · 置顶留言簿 + 轻话题' },
+				links: { en: 'Links', zh: '导览', route: '/links/', note: '外站星图 · 含 Annals 《龙冠枯荣》独立入口与友链' },
+			};
+
+			const root = document.documentElement;
+
+			function applyPattern(id: string) {
+				root.dataset.pattern = id;
+				if (id !== 'none' && TILE_SIZES[id]) {
+					root.style.setProperty('--pattern-url', `url('/patterns/${id}.svg')`);
+					root.style.setProperty('--pattern-size', TILE_SIZES[id]);
+				}
+				document.querySelectorAll<HTMLButtonElement>('[data-pattern-btn]').forEach((btn) => {
+					btn.setAttribute('aria-pressed', String(btn.dataset.patternBtn === id));
+				});
+				window.dispatchEvent(new CustomEvent('lab:state-change'));
+			}
+
+			function applyDirection(id: string, syncDefaults = true) {
+				if (!DIRECTION_DEFAULTS[id]) return;
+				root.dataset.direction = id;
+				try {
+					localStorage.setItem('vt.lab.direction', id);
+				} catch {}
+				document.querySelectorAll<HTMLButtonElement>('[data-direction-btn]').forEach((btn) => {
+					btn.setAttribute('aria-pressed', String(btn.dataset.directionBtn === id));
+				});
+				if (syncDefaults) {
+					applyPattern(DIRECTION_DEFAULTS[id].pattern);
+					const stageEl = document.querySelector<HTMLElement>('[data-oc-stage]');
+					if (stageEl && !new URLSearchParams(location.search).get('stage')) {
+						stageEl.dataset.stage = DIRECTION_DEFAULTS[id].stage;
+						document.querySelectorAll<HTMLButtonElement>('[data-stage-btn]').forEach((btn) => {
+							btn.setAttribute('aria-pressed', String(btn.dataset.stageBtn === DIRECTION_DEFAULTS[id].stage));
+						});
+					}
+				}
+				const dirBadge = document.querySelector('[data-active-direction-label]');
+				if (dirBadge) dirBadge.textContent = DIRECTION_DEFAULTS[id].label;
+				window.dispatchEvent(new CustomEvent('lab:state-change'));
+			}
+
+			function applySection(id: string) {
+				if (!SECTION_LABELS[id]) return;
+				root.dataset.section = id;
+				document.querySelectorAll<HTMLButtonElement>('[data-section-trigger]').forEach((btn) => {
+					if (btn.dataset.sectionTrigger === id) btn.setAttribute('aria-current', 'true');
+					else btn.removeAttribute('aria-current');
+				});
+				const info = SECTION_LABELS[id];
+				const mobileLabel = document.querySelector('[data-current-section-mobile]');
+				if (mobileLabel) mobileLabel.textContent = info.en;
+				const ribbonSec = document.querySelector('[data-active-section-label]');
+				if (ribbonSec) ribbonSec.textContent = `${info.en} · ${info.zh} (${info.route}) — ${info.note}`;
+				window.dispatchEvent(new CustomEvent('lab:state-change'));
+			}
+
+			function setSidebarState(collapsed: boolean) {
+				root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
+				try {
+					localStorage.setItem('vt.lab.sidebar', root.dataset.sidebar);
+				} catch {}
+				const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+				if (toggle) toggle.setAttribute('aria-expanded', String(!collapsed));
+			}
+
+			// Bind direction, pattern, and section triggers
+			document.querySelectorAll<HTMLButtonElement>('[data-direction-btn]').forEach((btn) => {
+				btn.addEventListener('click', () => applyDirection(btn.dataset.directionBtn || 'atelier', true));
+			});
+			document.querySelectorAll<HTMLButtonElement>('[data-pattern-btn]').forEach((btn) => {
+				btn.addEventListener('click', () => applyPattern(btn.dataset.patternBtn || 'camellia'));
+			});
+			document.querySelectorAll<HTMLButtonElement>('[data-section-trigger]').forEach((btn) => {
+				btn.addEventListener('click', () => {
+					applySection(btn.dataset.sectionTrigger || 'prologue');
+					const drawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
+					if (drawer?.open) drawer.close();
+				});
+			});
+
+			// Sidebar collapse button + '[' keyboard shortcut
+			const sidebarToggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+			sidebarToggle?.addEventListener('click', () => {
+				setSidebarState(root.dataset.sidebar !== 'collapsed');
+			});
+			document.addEventListener('keydown', (event) => {
+				if (event.key !== '[' || event.metaKey || event.ctrlKey || event.altKey) return;
+				const target = event.target as HTMLElement | null;
+				if (target?.closest('input, textarea, select, [contenteditable]')) return;
+				setSidebarState(root.dataset.sidebar !== 'collapsed');
+			});
+
+			// Mobile drawer open/close with focus restoration
+			const mobileOpen = document.querySelector<HTMLButtonElement>('[data-mobile-menu-open]');
+			const mobileClose = document.querySelector<HTMLButtonElement>('[data-mobile-menu-close]');
+			const mobileDrawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
+			mobileOpen?.addEventListener('click', () => {
+				mobileDrawer?.showModal();
+				mobileOpen.setAttribute('aria-expanded', 'true');
+			});
+			mobileClose?.addEventListener('click', () => mobileDrawer?.close());
+			mobileDrawer?.addEventListener('click', (event) => {
+				if (event.target === mobileDrawer) mobileDrawer.close();
+			});
+			mobileDrawer?.addEventListener('close', () => {
+				mobileOpen?.setAttribute('aria-expanded', 'false');
+				mobileOpen?.focus({ preventScroll: true });
+			});
+
+			// Lab bar hide/reopen
+			const labBar = document.querySelector<HTMLElement>('[data-lab-bar]');
+			const labHide = document.querySelector<HTMLButtonElement>('[data-lab-bar-hide]');
+			const labShow = document.querySelector<HTMLButtonElement>('[data-lab-bar-show]');
+			labHide?.addEventListener('click', () => {
+				if (labBar) labBar.hidden = true;
+				if (labShow) labShow.hidden = false;
+			});
+			labShow?.addEventListener('click', () => {
+				if (labBar) labBar.hidden = false;
+				if (labShow) labShow.hidden = true;
+			});
+
+			// Sync initial active badges & direction's native OC stage (unless ?stage= overrides it)
+			const initParams = new URLSearchParams(location.search);
+			const initDir = root.dataset.direction || 'atelier';
+			applyDirection(initDir, false);
+			const initStage = initParams.get('stage') || DIRECTION_DEFAULTS[initDir]?.stage || 'editorial';
+			const stageEl = document.querySelector<HTMLElement>('[data-oc-stage]');
+			if (stageEl) {
+				stageEl.dataset.stage = initStage;
+				document.querySelectorAll<HTMLButtonElement>('[data-stage-btn]').forEach((btn) => {
+					btn.setAttribute('aria-pressed', String(btn.dataset.stageBtn === initStage));
+				});
+			}
+			applyPattern(root.dataset.pattern || 'camellia');
+			applySection(root.dataset.section || 'prologue');
+			setSidebarState(root.dataset.sidebar === 'collapsed');
+		</script>
+	</body>
+</html>

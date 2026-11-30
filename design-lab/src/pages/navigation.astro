@@ -1,0 +1,388 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import { NAV_SECTIONS } from '../data/directions';
+import { BRAND_ASSETS } from '../data/realContent';
+---
+
+<LabShell title="导航、品牌 Logo 与动态变色检验台" labRoute="/navigation">
+	<div class="section-status-ribbon">
+		<span><strong>NAVIGATION &amp; COLOR LAB</strong> · 侧栏折叠 · 品牌侧影构图 · 7 栏目动态变色与 WCAG 实时对比度</span>
+		<span data-active-direction-label>I · 压印织理画册 (Atelier Linen Press)</span>
+	</div>
+
+	<header class="navlab-header">
+		<h1>Brand Lockup, Collapsible Navigation &amp; Color Harmony</h1>
+		<p>
+			顶部品牌区沿用原页脚酒红线条侧影（<code>telysta-first-star-selected.webp</code>），搭配 <code>MonteCarlo</code> 艺术花体 <strong>Telysta</strong> 与严格拉丁属格主名 <strong>Vademecum Telystae</strong>。点击下方按钮可实时测试侧栏折叠、7 栏目色相平滑切换，并实时换算当前浏览器渲染的 sRGB WCAG 2.1 文字对比度。
+		</p>
+		<div class="navlab-actions">
+			<button type="button" class="navlab-btn" data-test-sidebar-toggle>切换左侧栏 Expanded / Collapsed（或按 [ 键）</button>
+		</div>
+	</header>
+
+	<!-- 1. Three Brand Logo Lockup Proportions -->
+	<section class="navlab-section" aria-label="品牌 Logo 三种构图比例对比">
+		<div class="block-head">
+			<h2>Brand Logo Proportions · 侧影与花体构图</h2>
+			<span class="block-head__meta">ORIGINAL ASSET · telysta-first-star-selected.webp (720×259)</span>
+		</div>
+
+		<div class="logo-grid">
+			<figure class="logo-plate">
+				<div class="logo-plate__canvas logo-plate__canvas--swept">
+					<img src={BRAND_ASSETS.silhouette.src} width={BRAND_ASSETS.silhouette.width} height={BRAND_ASSETS.silhouette.height} alt="" />
+					<span class="logo-plate__script logo-plate__script--swept">Telysta</span>
+					<span class="logo-plate__latin">VADEMECUM TELYSTAE</span>
+				</div>
+				<figcaption>方案 A（当前侧栏采用）· 飘逸发丝上方落花体，下方排拉丁属格主名</figcaption>
+			</figure>
+
+			<figure class="logo-plate">
+				<div class="logo-plate__canvas logo-plate__canvas--stacked">
+					<span class="logo-plate__script logo-plate__script--stacked">Telysta</span>
+					<img src={BRAND_ASSETS.silhouette.src} width={BRAND_ASSETS.silhouette.width} height={BRAND_ASSETS.silhouette.height} alt="" />
+					<span class="logo-plate__latin">VADEMECUM TELYSTAE · 储君书斋</span>
+				</div>
+				<figcaption>方案 B · 花体独立置顶，侧影作横向收束分隔，适合更宽敞的导览版头</figcaption>
+			</figure>
+
+			<figure class="logo-plate">
+				<div class="logo-plate__canvas logo-plate__canvas--crest">
+					<span class="logo-plate__monogram" aria-hidden="true">T</span>
+					<span class="logo-plate__latin">VT · COLLAPSED</span>
+				</div>
+				<figcaption>方案 C（侧栏折叠态 70px）· 1px 细框花体首字章，保持极简识别</figcaption>
+			</figure>
+		</div>
+	</section>
+
+	<!-- 2. 7-Section Dynamic Color Switching + Live sRGB WCAG Contrast Meter -->
+	<section class="navlab-section" aria-label="七栏目动态变色与真实 WCAG 对比度测算">
+		<div class="block-head">
+			<h2>7-Section Color Harmony &amp; Real WCAG 2.1 Contrast</h2>
+			<span class="block-head__meta">COMPUTED sRGB LIVE · BODY ≥ 4.5:1 · LARGE / UI ≥ 3.0:1</span>
+		</div>
+
+		<div class="section-grid">
+			{NAV_SECTIONS.map((sec) => (
+				<button type="button" class="section-tile" data-section-trigger={sec.id}>
+					<span class="section-tile__head">
+						<strong>{sec.labelEn}</strong>
+						<span>{sec.labelZh}</span>
+					</span>
+					<span class="section-tile__route">{sec.internalRoute}</span>
+					<span class="section-tile__note">{sec.moodNote}</span>
+					{sec.subLink && (
+						<span class="section-tile__sub">↳ {sec.subLink.labelEn} · {sec.subLink.labelZh}</span>
+					)}
+				</button>
+			))}
+		</div>
+
+		<div class="contrast-meter" data-contrast-meter aria-live="polite">
+			<div class="contrast-meter__item">
+				<span class="contrast-meter__label">正文对比度 (--ink / --surface-bg)</span>
+				<strong class="contrast-meter__val" data-contrast-body>计算中…</strong>
+			</div>
+			<div class="contrast-meter__item">
+				<span class="contrast-meter__label">次要元信息 (--ink-muted / --surface-bg)</span>
+				<strong class="contrast-meter__val" data-contrast-muted>计算中…</strong>
+			</div>
+			<div class="contrast-meter__item">
+				<span class="contrast-meter__label">点缀与焦点色 (--accent / --surface-bg)</span>
+				<strong class="contrast-meter__val" data-contrast-accent>计算中…</strong>
+			</div>
+			<div class="contrast-meter__item">
+				<span class="contrast-meter__label">当前渲染背景 sRGB</span>
+				<strong class="contrast-meter__val" data-contrast-bg>—</strong>
+			</div>
+		</div>
+	</section>
+</LabShell>
+
+<style>
+	.navlab-header {
+		max-width: 68ch;
+		margin-bottom: 36px;
+	}
+
+	.navlab-header h1 {
+		margin: 0 0 12px;
+		font-family: var(--font-display);
+		font-style: var(--display-style);
+		font-size: clamp(1.85rem, 3.2vw, 2.6rem);
+		font-weight: 500;
+		line-height: 1.15;
+		letter-spacing: var(--display-tracking);
+		text-transform: var(--display-transform);
+	}
+
+	.navlab-header p {
+		margin: 0 0 18px;
+		font-size: 14.5px;
+		color: var(--ink-muted);
+	}
+
+	.navlab-btn {
+		padding: 8px 14px;
+		border: 1px solid var(--accent);
+		color: var(--accent);
+		font-family: var(--font-mono);
+		font-size: 11.5px;
+		letter-spacing: 0.06em;
+		transition:
+			background-color var(--motion-fast) var(--ease-editorial),
+			color var(--motion-fast) var(--ease-editorial);
+	}
+
+	.navlab-btn:hover {
+		background: var(--accent);
+		color: var(--surface-bg);
+	}
+
+	.navlab-section {
+		padding-top: 28px;
+		margin-top: 28px;
+		border-top: 1px solid var(--hairline);
+	}
+
+	.logo-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	.logo-plate {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.logo-plate figcaption {
+		font-size: 12.5px;
+		line-height: 1.6;
+		color: var(--ink-muted);
+	}
+
+	.logo-plate__canvas {
+		position: relative;
+		min-height: 170px;
+		padding: 24px 20px;
+		border: 1px solid var(--hairline-strong);
+		background: var(--surface-sidebar);
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: flex-start;
+	}
+
+	.logo-plate__canvas img {
+		display: block;
+		width: min(100%, 210px);
+		height: auto;
+	}
+
+	.logo-plate__script {
+		font-family: var(--font-script);
+		color: var(--accent);
+		line-height: 1;
+	}
+
+	.logo-plate__script--swept {
+		position: absolute;
+		left: 38%;
+		top: 22px;
+		font-size: 36px;
+	}
+
+	.logo-plate__script--stacked {
+		font-size: 38px;
+		margin-bottom: -4px;
+	}
+
+	.logo-plate__latin {
+		margin-top: 10px;
+		font-family: 'Cinzel', Georgia, serif;
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		color: var(--ink);
+	}
+
+	.logo-plate__canvas--crest {
+		align-items: center;
+		text-align: center;
+	}
+
+	.logo-plate__monogram {
+		display: grid;
+		place-items: center;
+		width: 56px;
+		height: 56px;
+		border: 1px solid var(--hairline-strong);
+		font-family: var(--font-script);
+		font-size: 34px;
+		color: var(--accent);
+	}
+
+	.section-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+		gap: 12px;
+		margin-bottom: 24px;
+	}
+
+	.section-tile {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 16px;
+		border: 1px solid var(--hairline);
+		text-align: left;
+		transition:
+			border-color var(--motion-fast) var(--ease-editorial),
+			background-color var(--motion-fast) var(--ease-editorial);
+	}
+
+	.section-tile:hover,
+	.section-tile[aria-current='true'] {
+		border-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 5%, transparent);
+	}
+
+	.section-tile__head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		font-size: 13px;
+	}
+
+	.section-tile__head strong {
+		font-family: var(--font-mono);
+		font-size: 12px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.section-tile__route {
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		color: var(--ink-muted);
+	}
+
+	.section-tile__note {
+		font-size: 12.5px;
+		line-height: 1.55;
+		color: var(--ink);
+	}
+
+	.section-tile__sub {
+		margin-top: 4px;
+		padding-top: 6px;
+		border-top: 1px solid var(--hairline);
+		font-family: var(--font-mono);
+		font-size: 11px;
+		color: var(--accent);
+	}
+
+	.contrast-meter {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 12px;
+		padding: 18px 20px;
+		border: 1px solid var(--hairline-strong);
+		background: color-mix(in srgb, var(--surface-subtle) 55%, transparent);
+	}
+
+	.contrast-meter__item {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.contrast-meter__label {
+		font-family: var(--font-mono);
+		font-size: 10px;
+		letter-spacing: 0.05em;
+		color: var(--ink-muted);
+	}
+
+	.contrast-meter__val {
+		font-family: var(--font-mono);
+		font-size: 14px;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+	}
+
+	@media (max-width: 900px) {
+		.logo-grid,
+		.contrast-meter {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	function parseRgb(str: string): [number, number, number] {
+		const m = str.match(/[\d.]+/g);
+		if (!m || m.length < 3) return [0, 0, 0];
+		return [Number(m[0]), Number(m[1]), Number(m[2])];
+	}
+
+	function luminance([r, g, b]: [number, number, number]): number {
+		const c = [r, g, b].map((v) => {
+			const s = v / 255;
+			return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+		});
+		return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+	}
+
+	function contrast(c1: [number, number, number], c2: [number, number, number]): number {
+		const l1 = luminance(c1);
+		const l2 = luminance(c2);
+		return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+	}
+
+	function resolveColor(token: string): string {
+		const probe = document.createElement('span');
+		probe.style.color = `var(${token})`;
+		probe.style.position = 'fixed';
+		probe.style.visibility = 'hidden';
+		document.body.append(probe);
+		const rgb = getComputedStyle(probe).color;
+		probe.remove();
+		return rgb;
+	}
+
+	function updateContrastMeter() {
+		// Wait a tick for CSS tokens to settle
+		const bgStr = resolveColor('--surface-bg');
+		const bg = parseRgb(bgStr);
+		const ink = parseRgb(resolveColor('--ink'));
+		const muted = parseRgb(resolveColor('--ink-muted'));
+		const accent = parseRgb(resolveColor('--accent'));
+
+		const rBody = contrast(ink, bg);
+		const rMuted = contrast(muted, bg);
+		const rAccent = contrast(accent, bg);
+
+		const fmt = (ratio: number, min: number) => `${ratio.toFixed(2)}:1 ${ratio >= min ? '✓ PASS' : '✗ FAIL'}`;
+		const elBody = document.querySelector('[data-contrast-body]');
+		const elMuted = document.querySelector('[data-contrast-muted]');
+		const elAccent = document.querySelector('[data-contrast-accent]');
+		const elBg = document.querySelector('[data-contrast-bg]');
+		if (elBody) elBody.textContent = fmt(rBody, 4.5);
+		if (elMuted) elMuted.textContent = fmt(rMuted, 4.5);
+		if (elAccent) elAccent.textContent = fmt(rAccent, 4.5);
+		if (elBg) elBg.textContent = bgStr;
+	}
+
+	document.querySelector('[data-test-sidebar-toggle]')?.addEventListener('click', () => {
+		document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.click();
+	});
+
+	window.addEventListener('lab:state-change', () => window.setTimeout(updateContrastMeter, 60));
+	updateContrastMeter();
+</script>

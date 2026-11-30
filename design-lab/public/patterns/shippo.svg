@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" shape-rendering="geometricPrecision">
+  <!-- Pattern D: Atelier Stitch & Modern Shippo (4-edge seamless 120x120) -->
+  <g fill="none" stroke="#000">
+    <!-- True Shippō-tsunagi (Seven Treasures) interlocking circles, r = 60 -->
+    <circle cx="60" cy="60" r="60" stroke-width="0.72" opacity="0.64"/>
+    <circle cx="0" cy="0" r="60" stroke-width="0.72" opacity="0.64"/>
+    <circle cx="120" cy="0" r="60" stroke-width="0.72" opacity="0.64"/>
+    <circle cx="120" cy="120" r="60" stroke-width="0.72" opacity="0.64"/>
+    <circle cx="0" cy="120" r="60" stroke-width="0.72" opacity="0.64"/>
+
+    <!-- Secondary half-offset interlocking rings -->
+    <circle cx="60" cy="0" r="60" stroke-width="0.5" opacity="0.34"/>
+    <circle cx="60" cy="120" r="60" stroke-width="0.5" opacity="0.34"/>
+    <circle cx="0" cy="60" r="60" stroke-width="0.5" opacity="0.34"/>
+    <circle cx="120" cy="60" r="60" stroke-width="0.5" opacity="0.34"/>
+
+    <!-- Fine atelier tailoring stitch diagonals -->
+    <path d="M0 0 L120 120 M120 0 L0 120" stroke-width="0.55" stroke-dasharray="2.5 5.5" opacity="0.42"/>
+
+    <!-- Center hollow lozenge knot -->
+    <path d="M60 52 L68 60 L60 68 L52 60 Z" stroke-width="0.8" opacity="0.82"/>
+    <circle cx="60" cy="60" r="1.5" fill="#000" stroke="none" opacity="0.65"/>
+
+    <!-- Corner quarter lozenge knots (fuse seamlessly into full knot on tiling) -->
+    <path d="M8 0 L0 8 M112 0 L120 8 M112 120 L120 112 M8 120 L0 112" stroke-width="0.8" opacity="0.82"/>
+    <g fill="#000" stroke="none" opacity="0.65">
+      <circle cx="0" cy="0" r="1.5"/>
+      <circle cx="120" cy="0" r="1.5"/>
+      <circle cx="120" cy="120" r="1.5"/>
+      <circle cx="0" cy="120" r="1.5"/>
+    </g>
+
+    <!-- Edge-midpoint petal ticks -->
+    <g fill="#000" stroke="none" opacity="0.45">
+      <circle cx="60" cy="0" r="1.2"/>
+      <circle cx="60" cy="120" r="1.2"/>
+      <circle cx="0" cy="60" r="1.2"/>
+      <circle cx="120" cy="60" r="1.2"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" shape-rendering="geometricPrecision">
+  <!-- Pattern A: Layered Lattice & Floral Nodes (4-edge seamless 128x128) -->
+  <g fill="none" stroke="#000">
+    <!-- Primary diamond lattice -->
+    <path d="M64 0 L128 64 L64 128 L0 64 Z" stroke-width="0.85" opacity="0.72"/>
+    <!-- Inner stepped diamond -->
+    <path d="M64 15 L113 64 L64 113 L15 64 Z" stroke-width="0.55" opacity="0.42"/>
+    <!-- Subtle diagonal corner connectors -->
+    <path d="M0 0 L15 15 M128 0 L113 15 M128 128 L113 113 M0 128 L15 113" stroke-width="0.55" opacity="0.38"/>
+    <!-- Edge-crossing fine secondary diamond ticks -->
+    <path d="M32 32 L38 26 M96 32 L90 26 M96 96 L90 102 M32 96 L38 102" stroke-width="0.55" opacity="0.35"/>
+
+    <!-- Center 4-petal geometric diamond blossom -->
+    <g transform="translate(64 64)">
+      <path d="M0 -17 C4 -11 4 -5 0 -2 C-4 -5 -4 -11 0 -17 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M0 17 C4 11 4 5 0 2 C-4 5 -4 11 0 17 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M17 0 C11 4 5 4 2 0 C5 -4 11 -4 17 0 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M-17 0 C-11 4 -5 4 -2 0 C-5 -4 -11 -4 -17 0 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M0 -4 L4 0 L0 4 L-4 0 Z" fill="#000" stroke="none" opacity="0.55"/>
+    </g>
+
+    <!-- Corner blossoms (4 quarters complete an identical full blossom on tiling) -->
+    <g transform="translate(0 0)">
+      <path d="M0 17 C4 11 4 5 0 2 C-4 5 -4 11 0 17 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M17 0 C11 4 5 4 2 0 C5 -4 11 -4 17 0 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M0 0 L4 0 L0 4 Z" fill="#000" stroke="none" opacity="0.55"/>
+    </g>
+    <g transform="translate(128 0)">
+      <path d="M0 17 C4 11 4 5 0 2 C-4 5 -4 11 0 17 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M-17 0 C-11 4 -5 4 -2 0 C-5 -4 -11 -4 -17 0 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M0 0 L-4 0 L0 4 Z" fill="#000" stroke="none" opacity="0.55"/>
+    </g>
+    <g transform="translate(128 128)">
+      <path d="M0 -17 C4 -11 4 -5 0 -2 C-4 -5 -4 -11 0 -17 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M-17 0 C-11 4 -5 4 -2 0 C-5 -4 -11 -4 -17 0 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M0 0 L-4 0 L0 -4 Z" fill="#000" stroke="none" opacity="0.55"/>
+    </g>
+    <g transform="translate(0 128)">
+      <path d="M0 -17 C4 -11 4 -5 0 -2 C-4 -5 -4 -11 0 -17 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M17 0 C11 4 5 4 2 0 C5 -4 11 -4 17 0 Z" stroke-width="0.75" opacity="0.82"/>
+      <path d="M0 0 L4 0 L0 -4 Z" fill="#000" stroke="none" opacity="0.55"/>
+    </g>
+
+    <!-- Edge-midpoint 4-point star pins (halves fuse seamlessly across boundaries) -->
+    <g fill="#000" stroke="none" opacity="0.65">
+      <path d="M64 0 L65.5 2 L64 7 L62.5 2 Z"/>
+      <path d="M64 128 L65.5 126 L64 121 L62.5 126 Z"/>
+      <path d="M0 64 L2 65.5 L7 64 L2 62.5 Z"/>
+      <path d="M128 64 L126 65.5 L121 64 L126 62.5 Z"/>
+    </g>
+
+    <!-- Symmetric micro accent dots -->
+    <g fill="#000" stroke="none" opacity="0.45">
+      <circle cx="32" cy="32" r="1.15"/>
+      <circle cx="96" cy="32" r="1.15"/>
+      <circle cx="96" cy="96" r="1.15"/>
+      <circle cx="32" cy="96" r="1.15"/>
+    </g>
+  </g>
+</svg>

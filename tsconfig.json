@@ -8,7 +8,8 @@
     ".tmp",
     "public",
     "dist",
-    "workers"
+    "workers",
+    "design-lab"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",

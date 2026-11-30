@@ -7,6 +7,7 @@
   },
   "scripts": {
     "archive:dev": "node scripts/preview-local-archive.mjs",
+    "lab": "node scripts/design-lab.mjs",
     "library:access": "tsx scripts/set-ebook-access.ts",
     "library:gateway:prepare": "tsx scripts/prepare-library-gateway.ts",
     "admin": "tsx scripts/admin/server.ts",

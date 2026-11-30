@@ -1,0 +1,460 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import { NAV_SECTIONS, PATTERNS } from '../data/directions';
+import latticeRaw from '../../public/patterns/lattice.svg?raw';
+import camelliaRaw from '../../public/patterns/camellia.svg?raw';
+import astrolabeRaw from '../../public/patterns/astrolabe.svg?raw';
+import shippoRaw from '../../public/patterns/shippo.svg?raw';
+
+const rawMap = {
+	lattice: latticeRaw,
+	camellia: camelliaRaw,
+	astrolabe: astrolabeRaw,
+	shippo: shippoRaw,
+} as const;
+
+const patternInlineContent = Object.fromEntries(
+	PATTERNS.map((pat) => {
+		const inner = rawMap[pat.id].replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+		return [pat.id, inner.replaceAll('#000', 'currentColor')];
+	}),
+);
+---
+
+<LabShell title="四方连续背景纹样实验室" labRoute="/patterns">
+	<div class="section-status-ribbon">
+		<span><strong>PATTERN LAB</strong> · 四套四方连续 SVG 无缝平铺与 Safari / WebKit 渲染检验</span>
+		<span data-active-section-label>Prologue · 扉页 (/)</span>
+	</div>
+
+	<header class="lab-intro">
+		<h1>Seamless Repeat Pattern System</h1>
+		<p>
+			每套纹样均严格按四边对称/相切数学闭合设计。下方同时提供<strong>单单元边界尺</strong>、<strong>4×4 真实平铺验证板</strong>、<strong><code>mask-image</code> vs 内联 <code>&lt;svg&gt;&lt;pattern&gt;</code> 双引擎切换</strong>（用于排查 Safari / WebKit 1px 接缝）以及<strong>实景正文可读性压测</strong>。
+		</p>
+		<div class="pattern-controls">
+			<button type="button" class="ctrl-btn" data-toggle-seams aria-pressed="false">显示 4×4 拼接基准线</button>
+			<button type="button" class="ctrl-btn" data-toggle-renderer aria-pressed="false">切换渲染模式：当前 mask-image</button>
+			<label class="ctrl-range">
+				<span>检验显色强度</span>
+				<input type="range" min="1" max="5" step="0.5" value="2" data-inspect-boost />
+				<output data-inspect-boost-val>2.0×</output>
+			</label>
+		</div>
+	</header>
+
+	<div class="pattern-stack" data-pattern-showcase data-render-mode="mask" style="--inspect-boost: 2;">
+		{PATTERNS.map((pat) => (
+			<section class="pattern-spec" data-pattern-card={pat.id} aria-label={pat.name}>
+				<div class="pattern-spec__head">
+					<div>
+						<h2>{pat.code} · {pat.name}</h2>
+						<p class="pattern-spec__en">{pat.englishName} · 单元尺寸 {pat.tileSize}×{pat.tileSize}px</p>
+					</div>
+					<button type="button" class="ctrl-btn" data-pattern-btn={pat.id} aria-pressed="false">
+						应用为全页背景
+					</button>
+				</div>
+
+				<p class="pattern-spec__meta">
+					<strong>灵感来源：</strong>{pat.inspiration}　｜　<strong>四边闭合数学：</strong>{pat.edgeMath}　｜　<strong>推荐方向：</strong>{pat.recommendedFor}
+				</p>
+
+				<div class="pattern-boards">
+					<!-- 1. Single Unit with Boundary Guides -->
+					<figure class="board-unit">
+						<div class="board-unit__canvas">
+							<svg
+								viewBox={`0 0 ${pat.tileSize} ${pat.tileSize}`}
+								width={pat.tileSize}
+								height={pat.tileSize}
+								aria-label={`${pat.name} 单纹样单元`}
+								set:html={patternInlineContent[pat.id]}
+							/>
+						</div>
+						<figcaption>① 单纹样单元 ({pat.tileSize}×{pat.tileSize}) · 四边对称校验</figcaption>
+					</figure>
+
+					<!-- 2. 4x4 Seamless Repeat Verification Board (Mask + Inline SVG Dual Engine) -->
+					<figure class="board-tile">
+						<div class="board-tile__viewport" style={`--tile-px: ${Math.round(pat.tileSize * 0.65)}px;`}>
+							<div
+								class="board-tile__mask"
+								style={`-webkit-mask-image: url('${pat.file}'); mask-image: url('${pat.file}'); -webkit-mask-size: ${Math.round(pat.tileSize * 0.65)}px ${Math.round(pat.tileSize * 0.65)}px; mask-size: ${Math.round(pat.tileSize * 0.65)}px ${Math.round(pat.tileSize * 0.65)}px;`}
+							></div>
+							<svg class="board-tile__svg" width="100%" height="100%" aria-hidden="true">
+								<defs>
+									<pattern
+										id={`pat-inline-${pat.id}`}
+										width={Math.round(pat.tileSize * 0.65)}
+										height={Math.round(pat.tileSize * 0.65)}
+										patternUnits="userSpaceOnUse"
+										viewBox={`0 0 ${pat.tileSize} ${pat.tileSize}`}
+										set:html={patternInlineContent[pat.id]}
+									/>
+								</defs>
+								<rect width="100%" height="100%" fill={`url(#pat-inline-${pat.id})`} />
+							</svg>
+							<div class="board-tile__seams" aria-hidden="true"></div>
+						</div>
+						<figcaption>② 4×4 连续平铺验证（零接缝、零粗细突变）</figcaption>
+					</figure>
+
+					<!-- 3. Real Reading Legibility Overlay -->
+					<figure class="board-prose">
+						<div class="board-prose__surface">
+							<div
+								class="board-prose__bg"
+								style={`-webkit-mask-image: url('${pat.file}'); mask-image: url('${pat.file}'); -webkit-mask-size: ${pat.tileSize}px ${pat.tileSize}px; mask-size: ${pat.tileSize}px ${pat.tileSize}px;`}
+							></div>
+							<div class="board-prose__copy">
+								<h3>空气感正文叠加压测</h3>
+								<p>
+									在真实 3.5%–6.5% 视觉权重下，四方连续暗纹如特种纸张的压印肌理，为页面提供秩序与精致密度，同时绝不干扰长时间中文、英文与日文阅读。
+								</p>
+								<p class="board-prose__meta">Vademecum Telystae · Contrast Verified ≥ 4.5:1</p>
+							</div>
+						</div>
+						<figcaption>③ 实际页面正文叠加可读性</figcaption>
+					</figure>
+				</div>
+			</section>
+		))}
+	</div>
+
+	<div class="ornament-rule" aria-hidden="true">
+		<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M6 0 7.2 4.8 12 6 7.2 7.2 6 12 4.8 7.2 0 6 4.8 4.8 Z" /></svg>
+	</div>
+
+	<section aria-label="七栏目暗纹同步变色实测">
+		<div class="block-head">
+			<h2>7-Section Pattern Color Transition</h2>
+			<span class="block-head__meta">点击下方任意栏目，观察背景纸色与四方暗纹 520ms 同步微变</span>
+		</div>
+		<div class="section-swatch-row">
+			{NAV_SECTIONS.map((sec) => (
+				<button type="button" class="swatch-btn" data-section-trigger={sec.id}>
+					<span class="swatch-btn__en">{sec.labelEn}</span>
+					<span class="swatch-btn__zh">{sec.labelZh}</span>
+				</button>
+			))}
+		</div>
+	</section>
+</LabShell>
+
+<style>
+	.lab-intro {
+		max-width: 68ch;
+		margin-bottom: 36px;
+	}
+
+	.lab-intro h1 {
+		margin: 0 0 12px;
+		font-family: var(--font-display);
+		font-style: var(--display-style);
+		font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+		font-weight: 500;
+		line-height: 1.15;
+		letter-spacing: var(--display-tracking);
+		text-transform: var(--display-transform);
+	}
+
+	.lab-intro p {
+		margin: 0 0 18px;
+		font-size: 14.5px;
+		color: var(--ink-muted);
+	}
+
+	.pattern-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 16px;
+	}
+
+	.ctrl-btn {
+		padding: 7px 12px;
+		border: 1px solid var(--hairline-strong);
+		font-family: var(--font-mono);
+		font-size: 11px;
+		letter-spacing: 0.06em;
+		color: var(--ink);
+		transition:
+			border-color var(--motion-fast) var(--ease-editorial),
+			color var(--motion-fast) var(--ease-editorial),
+			background-color var(--motion-fast) var(--ease-editorial);
+	}
+
+	.ctrl-btn:hover {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+
+	.ctrl-btn[aria-pressed='true'] {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--surface-bg);
+	}
+
+	.ctrl-range {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-family: var(--font-mono);
+		font-size: 11px;
+		color: var(--ink-muted);
+	}
+
+	.ctrl-range output {
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+		min-width: 34px;
+	}
+
+	.pattern-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 44px;
+	}
+
+	.pattern-spec {
+		padding-top: 28px;
+		border-top: 1px solid var(--hairline);
+	}
+
+	.pattern-spec__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 10px;
+	}
+
+	.pattern-spec__head h2 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.4rem;
+		font-weight: 500;
+		color: var(--ink);
+	}
+
+	.pattern-spec__en {
+		margin: 4px 0 0;
+		font-family: var(--font-mono);
+		font-size: 11px;
+		letter-spacing: 0.08em;
+		color: var(--accent);
+	}
+
+	.pattern-spec__meta {
+		margin: 0 0 20px;
+		font-size: 13px;
+		line-height: 1.75;
+		color: var(--ink-muted);
+	}
+
+	.pattern-boards {
+		display: grid;
+		grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1.05fr);
+		gap: 20px;
+		align-items: stretch;
+	}
+
+	.pattern-boards figure {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.pattern-boards figcaption {
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		letter-spacing: 0.04em;
+		color: var(--ink-muted);
+	}
+
+	.board-unit__canvas {
+		display: grid;
+		place-items: center;
+		min-height: 220px;
+		border: 1px solid var(--hairline-strong);
+		background: var(--surface-bg);
+		color: var(--accent);
+		padding: 16px;
+	}
+
+	.board-unit__canvas svg {
+		width: 132px;
+		height: 132px;
+		border: 1px dashed var(--hairline-strong);
+	}
+
+	.board-tile__viewport {
+		position: relative;
+		min-height: 220px;
+		border: 1px solid var(--hairline-strong);
+		background: var(--surface-bg);
+		overflow: hidden;
+	}
+
+	.board-tile__mask,
+	.board-tile__svg {
+		position: absolute;
+		inset: 0;
+	}
+
+	.board-tile__mask {
+		background-color: var(--accent);
+		opacity: calc(0.14 * var(--inspect-boost));
+		-webkit-mask-repeat: repeat;
+		mask-repeat: repeat;
+	}
+
+	.board-tile__svg {
+		display: none;
+		color: var(--accent);
+		opacity: calc(0.14 * var(--inspect-boost));
+	}
+
+	.pattern-stack[data-render-mode='svg'] .board-tile__mask {
+		display: none;
+	}
+
+	.pattern-stack[data-render-mode='svg'] .board-tile__svg {
+		display: block;
+	}
+
+	.board-tile__seams {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		opacity: 0;
+		background-image:
+			linear-gradient(to right, rgba(180, 42, 54, 0.45) 1px, transparent 1px),
+			linear-gradient(to bottom, rgba(180, 42, 54, 0.45) 1px, transparent 1px);
+		background-size: var(--tile-px) var(--tile-px);
+		transition: opacity var(--motion-fast) var(--ease-editorial);
+	}
+
+	.pattern-stack[data-show-seams='1'] .board-tile__seams {
+		opacity: 1;
+	}
+
+	.board-prose__surface {
+		position: relative;
+		min-height: 220px;
+		padding: 22px 24px;
+		border: 1px solid var(--hairline);
+		background: var(--surface-bg);
+		overflow: hidden;
+	}
+
+	.board-prose__bg {
+		position: absolute;
+		inset: 0;
+		background-color: var(--pattern-ink);
+		-webkit-mask-repeat: repeat;
+		mask-repeat: repeat;
+		pointer-events: none;
+	}
+
+	.board-prose__copy {
+		position: relative;
+		z-index: 1;
+	}
+
+	.board-prose__copy h3 {
+		margin: 0 0 8px;
+		font-family: var(--font-display);
+		font-size: 1.15rem;
+		font-weight: 500;
+		color: var(--ink);
+	}
+
+	.board-prose__copy p {
+		margin: 0 0 10px;
+		font-size: 14px;
+		line-height: 1.95;
+		color: var(--ink);
+	}
+
+	.board-prose__meta {
+		font-family: var(--font-mono);
+		font-size: 10.5px !important;
+		color: var(--ink-muted) !important;
+		margin-bottom: 0 !important;
+	}
+
+	.section-swatch-row {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+		gap: 10px;
+	}
+
+	.swatch-btn {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 12px 14px;
+		border: 1px solid var(--hairline);
+		text-align: left;
+		transition:
+			border-color var(--motion-fast) var(--ease-editorial),
+			background-color var(--motion-fast) var(--ease-editorial);
+	}
+
+	.swatch-btn:hover,
+	.swatch-btn[aria-current='true'] {
+		border-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 5%, transparent);
+	}
+
+	.swatch-btn__en {
+		font-family: var(--font-mono);
+		font-size: 11px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.swatch-btn__zh {
+		font-size: 12.5px;
+		color: var(--ink);
+	}
+
+	@media (max-width: 1040px) {
+		.pattern-boards {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	const stack = document.querySelector<HTMLElement>('[data-pattern-showcase]');
+	const seamBtn = document.querySelector<HTMLButtonElement>('[data-toggle-seams]');
+	const renderBtn = document.querySelector<HTMLButtonElement>('[data-toggle-renderer]');
+	const boostInput = document.querySelector<HTMLInputElement>('[data-inspect-boost]');
+	const boostOut = document.querySelector<HTMLOutputElement>('[data-inspect-boost-val]');
+
+	seamBtn?.addEventListener('click', () => {
+		const active = stack?.dataset.showSeams === '1';
+		if (stack) stack.dataset.showSeams = active ? '0' : '1';
+		seamBtn.setAttribute('aria-pressed', String(!active));
+	});
+
+	renderBtn?.addEventListener('click', () => {
+		const isSvg = stack?.dataset.renderMode === 'svg';
+		const next = isSvg ? 'mask' : 'svg';
+		if (stack) stack.dataset.renderMode = next;
+		renderBtn.setAttribute('aria-pressed', String(next === 'svg'));
+		renderBtn.textContent = next === 'svg' ? '切换渲染模式：当前内联 SVG pattern' : '切换渲染模式：当前 mask-image';
+	});
+
+	boostInput?.addEventListener('input', () => {
+		const val = Number(boostInput.value || 2).toFixed(1);
+		stack?.style.setProperty('--inspect-boost', val);
+		if (boostOut) boostOut.textContent = `${val}×`;
+	});
+</script>
