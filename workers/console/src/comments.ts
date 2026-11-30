@@ -1,9 +1,10 @@
+import { readQuote } from '../../../src/lib/annotations/selector';
 import { nowSeconds } from './auth';
 import { body, HttpError, json } from './http';
 import { can, publicDisplayName, type User } from './permissions';
 
 type Thread = { id: string; kind: 'post'|'ebook'; title: string; access: string; state: string; base_hash: string | null };
-type CommentRow = { id: string; document_id: string; author_id: string; parent_id: string | null; body: string; state: 'visible'|'hidden'|'deleted'; created_at: number; updated_at: number; display_name: string | null; username: string | null; parent_username?: string | null; parent_author_id?: string | null; parent_display_name?: string | null };
+type CommentRow = { id: string; document_id: string; author_id: string; parent_id: string | null; body: string; quote_selector: string | null; state: 'visible'|'hidden'|'deleted'; created_at: number; updated_at: number; display_name: string | null; username: string | null; parent_username?: string | null; parent_author_id?: string | null; parent_display_name?: string | null };
 function moderationAudit(env: ConsoleEnv, actor: string, action: string, target: string) {
  return env.DB.prepare('INSERT INTO audit_events(id,actor_id,action,target_id,created_at) VALUES(?1,?2,?3,?4,?5)').bind(crypto.randomUUID(),actor,action,target,nowSeconds());
 }
@@ -31,6 +32,7 @@ async function reserve(env: ConsoleEnv, user: User) {
 function publicComment(row: CommentRow, user: User | null) {
  return {
   id: row.id, body: row.body, parentId: row.parent_id,
+  quote: row.quote_selector ? readQuote(JSON.parse(row.quote_selector)) : null,
   parentAuthorName: row.parent_author_id ? publicDisplayName({ id: row.parent_author_id, display_name: row.parent_display_name, username: row.parent_username }) : null,
   authorName: publicDisplayName({ id: row.author_id, display_name: row.display_name, username: row.username }),
   createdAt: row.created_at, updatedAt: row.updated_at,
@@ -79,9 +81,13 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
    if (!original || original.parent_id) throw new HttpError(400, '请回复一条仍可见的主评论。');
    parent = original.id;
   }
+  const quote = input.quote == null ? null : readQuote(input.quote);
+  if (input.quote != null && (!quote || parent || document.kind !== 'post')) {
+   throw new HttpError(400, '引用范围无效。');
+  }
   await reserve(env,user);
   const commentId = crypto.randomUUID(), now = nowSeconds();
-  await env.DB.prepare("INSERT INTO comments(id,document_id,author_id,parent_id,body,state,created_at,updated_at) VALUES(?1,?2,?3,?4,?5,'visible',?6,?6)").bind(commentId, document.id, user.id, parent, text, now).run();
+  await env.DB.prepare("INSERT INTO comments(id,document_id,author_id,parent_id,body,state,created_at,updated_at,quote_selector) VALUES(?1,?2,?3,?4,?5,'visible',?6,?6,?7)").bind(commentId, document.id, user.id, parent, text, now, quote ? JSON.stringify(quote) : null).run();
   return json({ ok: true, id: commentId },201);
  }
  const id = /^\/api\/comments\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
@@ -92,7 +98,7 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
  await thread(env,current.document_id,user);
  if (request.method === 'DELETE') {
   if (current.author_id !== user.id && !can(user,'content:review')) throw new HttpError(403, '只能删除自己的评论。');
-  await env.DB.batch([env.DB.prepare("UPDATE comments SET state='deleted',body='',updated_at=?1 WHERE id=?2").bind(nowSeconds(),id), moderationAudit(env,user.id,'comments.delete',id)]);
+  await env.DB.batch([env.DB.prepare("UPDATE comments SET state='deleted',body='',quote_selector=NULL,updated_at=?1 WHERE id=?2").bind(nowSeconds(),id), moderationAudit(env,user.id,'comments.delete',id)]);
   return json({ok:true});
  }
  if (request.method !== 'PATCH') throw new HttpError(405,'方法不支持。');

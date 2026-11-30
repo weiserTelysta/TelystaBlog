@@ -1,6 +1,11 @@
+import { focusQuote, locateQuote } from './annotations/anchor';
+import { bindQuoteSelection } from './annotations/selection';
+import { readQuote, type QuoteSelector } from './annotations/selector';
+
 type Comment = {
 	id: string;
 	body: string;
+	quote?: QuoteSelector | null;
 	parentId: string | null;
 	parentAuthorName: string | null;
 	authorName: string;
@@ -23,7 +28,7 @@ const copy = {
 	zh: {
 		heading: '讨论', login: '登录参与', refresh: '刷新',
 		loading: '正在读取讨论…', empty: '还没有评论', failure: '讨论暂时无法加载，请重试。',
-		label: '写评论', placeholder: '分享阅读感受或提出问题…', submit: '发表评论',
+		quote: '评论选文', quoteCancel: '取消引用', quoteLocate: '定位原文', quoteUnavailable: '原选文已无法定位', label: '写评论', placeholder: '分享阅读感受或提出问题…', submit: '发表评论',
 		submitting: '正在发表…', posted: '评论已发表。',
 		postedRefreshFailed: '评论已发表，请刷新讨论查看。',
 		reply: '回复', replying: '回复 {name}', cancelReply: '取消回复',
@@ -36,7 +41,7 @@ const copy = {
 	en: {
 		heading: 'Discussion', login: 'Sign in to join', refresh: 'Refresh',
 		loading: 'Loading discussion…', empty: 'No comments yet', failure: 'Unable to load the discussion. Please try again.',
-		label: 'Write a comment', placeholder: 'Share a reading experience or ask a question…', submit: 'Post comment',
+		quote: 'Comment on selection', quoteCancel: 'Remove quote', quoteLocate: 'Find passage', quoteUnavailable: 'Passage no longer matches', label: 'Write a comment', placeholder: 'Share a reading experience or ask a question…', submit: 'Post comment',
 		submitting: 'Posting…', posted: 'Comment posted.',
 		postedRefreshFailed: 'Comment posted. Refresh the discussion to see it.',
 		reply: 'Reply', replying: 'Reply to {name}', cancelReply: 'Cancel reply',
@@ -75,6 +80,7 @@ function initDiscussion(root: HTMLElement) {
 	const t = copy[locale];
 	const list = root.querySelector<HTMLElement>('[data-comments-list]')!;
 	const status = root.querySelector<HTMLElement>('[data-comments-status]')!;
+	const total = root.querySelector<HTMLElement>('[data-comments-total]');
 	const form = root.querySelector<HTMLFormElement>('[data-comments-form]')!;
 	const formHome = root.querySelector<HTMLElement>('[data-comments-composer-home]')!;
 	const formStatus = root.querySelector<HTMLElement>('[data-comments-form-status]')!;
@@ -86,6 +92,15 @@ function initDiscussion(root: HTMLElement) {
 	const identity = root.querySelector<HTMLElement>('[data-comments-identity]')!;
 	const counter = root.querySelector<HTMLElement>('[data-comments-count]')!;
 	const signIn = root.querySelector<HTMLElement>('[data-comments-sign-in]')!;
+	const guestQuote = root.querySelector<HTMLElement>('[data-comments-guest-quote]');
+	const composerQuote = root.querySelector<HTMLElement>('[data-comments-composer-quote]');
+	const signInLink = root.querySelector<HTMLAnchorElement>('[data-comments-login]')!;
+	const content = root.closest<HTMLElement>('[data-post-source]')?.querySelector<HTMLElement>('[data-article-content]');
+	const revision = root.closest<HTMLElement>('[data-post-source]')?.dataset.postSource ?? '';
+	const quoteKey = 'telysta.discussion.quote.' + root.dataset.threadId;
+	let quote: QuoteSelector | null = null;
+	const quoteDrafts = new Map<string, string>();
+	const quoteDraftKey = (selector: QuoteSelector) => `${selector.revision}:${selector.block}:${selector.start}:${selector.exact}`;
 	const refresh = root.querySelector<HTMLButtonElement>('[data-comments-refresh]')!;
 	const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 	const query = new URLSearchParams({ kind: root.dataset.threadKind!, id: root.dataset.threadId! });
@@ -125,12 +140,37 @@ function initDiscussion(root: HTMLElement) {
 		replyTarget = target;
 		target?.trigger.setAttribute('aria-expanded', 'true');
 		label.textContent = target ? t.replying.replace('{name}', () => target.author) : t.label;
-		cancel.hidden = !target;
+		cancel.hidden = !target && !quote;
+		if (!target && quote) label.textContent = t.quote;
+		cancel.textContent = quote ? t.quoteCancel : t.cancelReply;
 		if (target) target.branch.prepend(form);
 		else formHome.append(form);
 	}
 
+	function showQuote(value: QuoteSelector | null) {
+		quote = value;
+		if (guestQuote) {
+			guestQuote.textContent = value?.exact ?? '';
+			guestQuote.hidden = !value;
+		}
+		if (composerQuote) {
+			composerQuote.textContent = value?.exact ?? '';
+			composerQuote.hidden = !value;
+		}
+	}
+
 	function switchDraft(target: ReplyTarget | null) {
+		if (quote) {
+			const key = quoteDraftKey(quote);
+			if (input.value) quoteDrafts.set(key, input.value);
+			else quoteDrafts.delete(key);
+			showQuote(null);
+			placeComposer(target);
+			input.value = drafts.get(target?.id ?? null) ?? '';
+			formStatus.textContent = '';
+			updateCounter();
+			return;
+		}
 		const key = replyTarget?.id ?? null;
 		if (input.value) drafts.set(key, input.value);
 		else drafts.delete(key);
@@ -148,9 +188,19 @@ function initDiscussion(root: HTMLElement) {
 		identity.textContent = next ? t.identity.replace('{name}', () => next.displayName) : '';
 		if (changed) {
 			drafts.clear();
+			quoteDrafts.clear();
+			if (!next) showQuote(null);
 			placeComposer(null);
 			input.value = '';
 			formStatus.textContent = '';
+			if (next) {
+				try {
+					const pending = sessionStorage.getItem(quoteKey);
+					sessionStorage.removeItem(quoteKey);
+					if (pending) showQuote(readQuote(JSON.parse(pending)));
+				} catch { /* session storage is optional */ }
+				placeComposer(null);
+			}
 			updateCounter();
 		}
 		return changed;
@@ -159,6 +209,7 @@ function initDiscussion(root: HTMLElement) {
 	function clearList() {
 		list.replaceChildren();
 		entries.clear();
+		if (total) total.hidden = true;
 		targets.clear();
 		waitingReplies.clear();
 	}
@@ -208,6 +259,10 @@ function initDiscussion(root: HTMLElement) {
 	function render(record: Comment, branch?: HTMLElement) {
 		const article = node('article', '', 'cloud-comment');
 		const metadata = node('div', '', 'cloud-comment__meta');
+		const initial = [...record.authorName.trim()][0] ?? '·';
+		const avatar = node('span', initial, 'cloud-comment__avatar');
+		avatar.setAttribute('aria-hidden', 'true');
+		avatar.dataset.tint = ['iris', 'moss', 'clay'][initial.codePointAt(0)! % 3];
 		const text = node('p', record.body, 'cloud-comment__body');
 		const controls = node('div', '', 'cloud-comment__actions');
 		const feedback = node('p', '', 'cloud-comment__feedback');
@@ -220,7 +275,16 @@ function initDiscussion(root: HTMLElement) {
 		time.dateTime = createdAt.toISOString();
 		metadata.append(time);
 		if (record.updatedAt > record.createdAt) metadata.append(node('span', t.edited));
-		article.append(metadata, text);
+		article.append(avatar, metadata);
+		const selector = readQuote(record.quote);
+		if (selector) {
+			const excerpt = node('blockquote', selector.exact, 'cloud-comment__quote');
+			const target = content && locateQuote(content, revision, selector);
+			const details = target ? action(t.quoteLocate, () => focusQuote(target, selector)) : node('small', t.quoteUnavailable);
+			excerpt.append(details);
+			article.append(excerpt);
+		}
+		article.append(text);
 
 		if (viewer && branch) {
 			const reply = action(t.reply, () => {
@@ -392,6 +456,10 @@ function initDiscussion(root: HTMLElement) {
 				if (focusInForm) input.focus({ preventScroll: true });
 			}
 			cursor = result.nextCursor;
+			if (total) {
+				total.hidden = entries.size === 0;
+				total.textContent = String(entries.size) + (cursor ? '+' : '');
+			}
 			if (append && !cursor && document.activeElement === more) (newArticles[0] ?? root).focus();
 			status.textContent = entries.size ? '' : t.empty;
 			more.hidden = !cursor;
@@ -407,6 +475,29 @@ function initDiscussion(root: HTMLElement) {
 		}
 	}
 
+	if (content && revision) bindQuoteSelection(content, revision, selector => {
+		if (submitting) return;
+		if (quote) {
+			const oldKey = quoteDraftKey(quote);
+			if (input.value) quoteDrafts.set(oldKey, input.value);
+			else quoteDrafts.delete(oldKey);
+		} else {
+			const key = replyTarget?.id ?? null;
+			if (input.value) drafts.set(key, input.value);
+			else drafts.delete(key);
+		}
+		input.value = quoteDrafts.get(quoteDraftKey(selector)) ?? '';
+		showQuote(selector);
+		placeComposer(null);
+		formStatus.textContent = '';
+		updateCounter();
+		if (viewer) input.focus();
+		else signInLink.focus();
+	});
+	signInLink.addEventListener('click', () => {
+		if (!quote) return;
+		try { sessionStorage.setItem(quoteKey, JSON.stringify(quote)); } catch { /* navigation still works */ }
+	});
 	input.addEventListener('input', updateCounter);
 	cancel.addEventListener('click', () => {
 		if (submitting) return;
@@ -434,7 +525,7 @@ function initDiscussion(root: HTMLElement) {
 		try {
 			const result = await api<{ id: string }>(endpoint + '?' + query, {
 				method: 'POST',
-				body: JSON.stringify({ body: input.value, parentId }),
+				body: JSON.stringify({ body: input.value, parentId, ...(quote ? { quote } : {}) }),
 			});
 			if (viewer?.id !== author) return;
 			const focusInForm = form.contains(document.activeElement) || document.activeElement === document.body;

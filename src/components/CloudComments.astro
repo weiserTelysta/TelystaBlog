@@ -12,7 +12,7 @@ const inputId = `comment-${kind}-${id}`;
 ---
 <section id="discussion" class="cloud-comments" data-cloud-comments data-thread-kind={kind} data-thread-id={id} data-restricted={restricted ? 'true' : undefined} aria-labelledby={`discussion-${id}`} tabindex="-1" hidden={restricted}>
 	<header class="cloud-comments__head">
-		<h2 id={`discussion-${id}`}><DiscussionIcon /><span data-comments-heading>讨论</span></h2>
+		<h2 id={`discussion-${id}`}><DiscussionIcon /><span data-comments-heading>讨论</span><small data-comments-total hidden></small></h2>
 		<button class="cloud-comments__refresh" type="button" data-comments-refresh aria-label="刷新" title="刷新" hidden>
 			<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
 				<path d="M15.8 8a6.25 6.25 0 1 0 .15 4.2M16 4.5V8h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -24,12 +24,14 @@ const inputId = `comment-${kind}-${id}`;
 	<div class="cloud-comments__foot">
 		<p class="cloud-comments__status" role="status" data-comments-status></p>
 		<div data-comments-sign-in>
+			<blockquote class="cloud-comment__quote" data-comments-guest-quote hidden></blockquote>
 			<a class="cloud-comments__login" href={loginHref} rel="nofollow" data-comments-login>登录参与</a>
 		</div>
 	</div>
 	<div data-comments-composer-home>
 		<form class="cloud-comments__composer" data-comments-form hidden>
 			<label for={inputId} data-comments-label>写评论</label>
+			<blockquote class="cloud-comment__quote" data-comments-composer-quote hidden></blockquote>
 			<textarea id={inputId} data-comments-input maxlength="4000" rows="3" required placeholder="分享阅读感受或提出问题…"></textarea>
 			<div class="cloud-comments__actions">
 				<span class="cloud-comments__identity" data-comments-identity></span>
