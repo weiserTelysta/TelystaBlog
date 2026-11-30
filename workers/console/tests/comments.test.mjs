@@ -70,3 +70,22 @@ test('评论纳入站主备份，按内容类型隔离，未授权账户不能�
  assert.equal((await request('/api/export?type=comments','GET',undefined,a.cookie)).status,403);
  for(const[type,count]of[['all',2],['comments',2],['ebook',1],['post',1]]){const r=await request('/api/export?type='+type,'GET',undefined,owner.cookie);assert.equal(r.status,200);const d=await r.json();assert.equal(d.comments.length,count);assert.equal(d.completed,true);assert.equal(d.sessions,undefined);}
 });
+
+test('选文随主评论保存在站内讨论，普通评论和编辑原样可用', async t => {
+ const { db, request, login } = await fixture(t);
+ await documents(db);
+ const reader = await login('quote@example.com');
+ const url = '/api/comments?kind=post&id=public';
+ const quote = { revision: 'f'.repeat(64), block: 3, start: 2, exact: '原来的句子。下一句。', prefix: '读者', suffix: '再次出现。' };
+ assert.equal((await request(url, 'POST', { body: '读后感', quote })).status, 401);
+ assert.equal((await request(url, 'POST', { body: '太短', quote: { ...quote, exact: '字' } }, reader.cookie)).status, 400);
+ const result = await request(url, 'POST', { body: '读后感', quote }, reader.cookie);
+ assert.equal(result.status, 201);
+ const { id } = await result.json();
+ assert.deepEqual((await (await request(url)).json()).records[0].quote, quote);
+ assert.equal((await request('/api/comments/' + id, 'PATCH', { body: '修订读后感' }, reader.cookie)).status, 200);
+ assert.equal((await request(url, 'POST', { body: '回复', parentId: id, quote }, reader.cookie)).status, 400);
+ assert.deepEqual((await (await request(url)).json()).records[0].quote, quote);
+ assert.equal((await request('/api/comments/' + id, 'DELETE', undefined, reader.cookie)).status, 200);
+ assert.equal((await db.prepare('SELECT quote_selector FROM comments WHERE id = ?1').bind(id).first()).quote_selector, null);
+});
