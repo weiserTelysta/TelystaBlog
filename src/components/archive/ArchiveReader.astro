@@ -21,6 +21,7 @@ const title = volume ? `${volume.title} · ${archive.title}` : archive.title;
 const headings = edition ? edition.blocks.flatMap(block => block.type === 'heading' && block.level === 1
 	? [{ id: block.id, title: block.text }] : []) : volume?.sections ?? archive.overview;
 const sources = volume ? [
+	...(volume.originalDownload ? [{ title: '下载原件（DOCX）', href: volume.originalDownload }] : []),
 	{ title: `原文 · ${volume.title}`, href: volume.source },
 	...(volume.translation ? [{ title: volume.translationLabel ?? '译本', href: volume.translation }] : []),
 ] : archive.sources;
