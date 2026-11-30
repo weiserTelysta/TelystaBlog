@@ -28,9 +28,14 @@ const { ariaLabel, label } = SITE_CHROME_CONFIG.backToTop;
 			button.tabIndex = visible ? 0 : -1;
 		};
 		const resourcePage = document.querySelector('.resource-page');
-		if (resourcePage) {
-			const updateCompact = () => button.classList.toggle('is-compact', resourcePage.getBoundingClientRect().right + 72 > innerWidth);
-			new ResizeObserver(updateCompact).observe(resourcePage);
+		const articleAside = document.querySelector('[data-article-aside]');
+		if (resourcePage || articleAside) {
+			const updateCompact = () => {
+				const compactForResource = resourcePage ? resourcePage.getBoundingClientRect().right + 72 > innerWidth : false;
+				const compactForArticleToc = Boolean(articleAside) && innerWidth <= 1359;
+				button.classList.toggle('is-compact', compactForResource || compactForArticleToc);
+			};
+			if (resourcePage) new ResizeObserver(updateCompact).observe(resourcePage);
 			addEventListener('resize', updateCompact);
 			updateCompact();
 		}

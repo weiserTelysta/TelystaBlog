@@ -3,11 +3,17 @@ import type { ReactionKind } from '../lib/reactionsClient';
 import '../styles/reactions.scss';
 const { kind, id } = Astro.props as { kind: ReactionKind; id: string };
 ---
-<span data-reaction-kind={kind} data-reaction-id={id}></span>
+<span class="telysta-reaction" data-reaction-kind={kind} data-reaction-id={id}>
+	<button type="button" class="telysta-reaction__button" aria-pressed="false" aria-label="点赞">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.8 13.6C.1 9.2 6 2.8 10.4 6.3L12 7.6l1.6-1.3c4.4-3.5 10.3 2.9 5.6 7.3Z" /></svg>
+		<span aria-hidden="true">·</span>
+	</button>
+	<span class="telysta-reaction__status" role="status"></span>
+</span>
 <script>
-	import { createReactionControl, type ReactionKind } from '../lib/reactionsClient';
+	import { bindReactionControl, type ReactionKind } from '../lib/reactionsClient';
 
 	for (const host of document.querySelectorAll<HTMLElement>('[data-reaction-kind][data-reaction-id]')) {
-		host.append(createReactionControl(host.dataset.reactionKind as ReactionKind, host.dataset.reactionId!));
+		bindReactionControl(host, host.dataset.reactionKind as ReactionKind, host.dataset.reactionId!);
 	}
 </script>

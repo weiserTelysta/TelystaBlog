@@ -1,8 +1,3 @@
-:where(.cloud-comments, .discussion-link) {
-	--discussion-rose: #ebbcba;
-	--discussion-gold: #f6c177;
-}
-
 .cloud-comments {
 	--discussion-text: var(--color-text);
 	--discussion-muted: var(--color-text-muted);
@@ -200,8 +195,8 @@
 	font: var(--type-body-size)/1.7 var(--font-body);
 }
 
-.cloud-comments textarea { caret-color: var(--discussion-rose); }
-.cloud-comments ::selection { background: var(--discussion-rose); color: var(--discussion-input); }
+.cloud-comments textarea { caret-color: var(--color-accent); }
+.cloud-comments ::selection { background: rgb(var(--color-accent-rgb) / 0.28); color: var(--color-text-strong); }
 .cloud-comments textarea::placeholder { color: var(--discussion-muted); }
 .cloud-comments__actions {
 	justify-content: flex-end;

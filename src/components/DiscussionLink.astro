@@ -8,15 +8,40 @@ import DiscussionIcon from './DiscussionIcon.astro';
 
 <style>
 	.discussion-link {
+		position: relative;
 		display: inline-grid;
 		place-items: center;
-		min-inline-size: 44px;
-		min-block-size: 44px;
-		color: var(--discussion-rose, var(--color-accent-soft));
+		min-inline-size: 28px;
+		min-block-size: 28px;
+		color: var(--color-text-muted);
 		border-radius: var(--radius-control);
+		transition: color var(--motion-fast) ease;
 	}
 
-	.discussion-link :global(.discussion-icon) { width: 21px; height: 21px; }
-	.discussion-link:is(:hover, :focus-visible) { color: var(--discussion-gold); background: color-mix(in srgb, var(--discussion-rose) 10%, transparent); }
-	.discussion-link:focus-visible { outline: 2px solid var(--discussion-gold, var(--color-focus)); outline-offset: 2px; }
+	.discussion-link::after {
+		content: "";
+		position: absolute;
+		inset: -8px;
+	}
+
+	.discussion-link :global(.discussion-icon) {
+		width: 15px;
+		height: 15px;
+	}
+
+	.discussion-link:hover {
+		color: var(--color-text-strong);
+	}
+
+	.discussion-link:focus-visible {
+		color: var(--color-text-strong);
+		outline: 1px solid rgb(var(--color-accent-rgb) / 0.55);
+		outline-offset: 4px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.discussion-link {
+			transition: none;
+		}
+	}
 </style>
