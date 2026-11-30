@@ -20,7 +20,7 @@ for (const width of [390, 1440]) {
 		const trigger = await openArticle(page);
 		const image = trigger.locator('img');
 		const box = await image.boundingBox();
-		expect(box?.width).toBe(width === 390 ? 358 : 760);
+		expect(box?.width).toBe(width === 390 ? 358 : 680);
 		await page.screenshot({ path: testInfo.outputPath('article-image-inline.png') });
 		const scroll = await page.evaluate(() => scrollY);
 		await trigger.click();
@@ -149,6 +149,7 @@ test('Skeb 参考图和正文中的直接图片链接使用原位查看器', asy
 	await expect(page.locator('.article-lightbox')).toBeVisible();
 	await expect(page).toHaveURL(url);
 	await page.keyboard.press('Escape');
+	await expect(page.locator('.article-lightbox')).toHaveCount(0);
 	await page.evaluate(() => {
 		const link = document.createElement('a');
 		link.id = 'direct-image-reference'; link.textContent = '項鏈參考圖';

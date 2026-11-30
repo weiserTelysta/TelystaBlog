@@ -4,7 +4,8 @@ import path from 'node:path';
 import { projectRoot, createAdminServer } from '../../scripts/admin/server';
 
 export async function adminFixture() {
-	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'telysta-admin-test-'));
+	const tempBase = await fs.realpath(os.tmpdir());
+	const root = await fs.mkdtemp(path.join(tempBase, 'telysta-admin-test-'));
 	await fs.cp(
 		path.join(projectRoot, 'src/config'),
 		path.join(root, 'src/config'),
@@ -76,7 +77,7 @@ export async function adminFixture() {
 			if (
 				!path
 					.resolve(root)
-					.startsWith(path.join(os.tmpdir(), 'telysta-admin-test-'))
+					.startsWith(path.join(tempBase, 'telysta-admin-test-'))
 			)
 				throw new Error('Unexpected cleanup path');
 			await fs.rm(root, { recursive: true, force: true });

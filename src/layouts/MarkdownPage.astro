@@ -19,7 +19,7 @@ const showLily = ornament === 'lily-and-ribbon';
 <Layout title={`${title} · ${SITE_CONFIG.name}`} description={description} {noIndex} starfieldVariant="subtle">
 	<main class="markdown-page">
 		<article class:list={{ 'markdown-page__illustrated': showLily }}>
-			<header><h1 class="text-article-title">
+			<header><h1 class="text-page-title">
 				{ornament === 'ivory' ? <FlowerOrnament tone={ornament}>{title}</FlowerOrnament> : title}
 			</h1></header>
 			<div class="prose"><slot /></div>
