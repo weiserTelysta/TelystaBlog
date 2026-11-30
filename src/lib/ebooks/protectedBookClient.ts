@@ -1,5 +1,5 @@
 import { checkLibrarySession, getLibraryCatalog, initLibraryAccess, isLibraryUnlocked } from './libraryAccess';
-import { fileDownloadHref, readingLink } from './readerLinks';
+import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from './readerLinks';
 export { readerHref } from './readerLinks';
 export function initProtectedBookView() {
 	const root = document.querySelector<HTMLElement>('[data-library-book]'); if (!root) return;
@@ -29,7 +29,7 @@ export function initProtectedBookView() {
 				const link = el('a', `${file.format}${file.bytes ? ` · ${(file.bytes / 1048576).toFixed(1)} MB` : ''}`);
 				link.href = fileDownloadHref(file.href);
 				link.target = '_blank';
-				link.rel = 'noopener noreferrer';
+				link.rel = BOOK_FILE_LINK_REL;
 				link.setAttribute('aria-label', `下载 ${book.title}（${file.format}）`);
 				item.append(link);
 				files.append(item);

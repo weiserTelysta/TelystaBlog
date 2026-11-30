@@ -13,7 +13,7 @@ async function fixture(t){
  const mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'library-test',modules:true,scriptPath:fileURLToPath(new URL('../.tmp/test-build/index.js',import.meta.url)),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{CATALOG_KEY:'fixture-v1',ALLOWED_ORIGINS:origin,ANONYMOUS_QUOTA_SECRET:quotaSecret},serviceBindings:{AUTH_SERVICE:{name:'account-test',entrypoint:'AuthService'}}},{name:'account-test',modules:true,compatibilityDate:'2026-11-14',script:`import {WorkerEntrypoint} from 'cloudflare:workers'; export class AuthService extends WorkerEntrypoint { async session(cookie){ if(cookie.includes('unavailable')) throw new Error('Unavailable'); return {user:/__Secure-telysta-session=(viewer|member)(;|$)/.test(cookie)?{id:'fixture'}:null,restricted:cookie.includes('__Secure-telysta-session=member')}; } } export default {fetch(){return new Response('fixture')}};`}]}));
  t.after(()=>mf.dispose());const bucket=await mf.getR2Bucket('LIBRARY_BUCKET','library-test'),content=new TextEncoder().encode('0123456789abcdefghijklmnopqrstuvwxyz');
  for(const book of books){for(const file of book.files)await bucket.put(decodeURIComponent(new URL(file.href).pathname.slice(1)),content,{httpMetadata:{contentType:'application/pdf'}});if(book.cover)await bucket.put(decodeURIComponent(new URL(book.cover).pathname.slice(1)),content,{httpMetadata:{contentType:'image/webp'}});}
- return{mf,content};
+ return{mf,content,bucket};
 }
 test('匿名和普通用户目录不包含受保护资料，未知对象不透传',async t=>{
  const{mf}=await fixture(t);
@@ -27,7 +27,12 @@ test('匿名和普通用户目录不包含受保护资料，未知对象不透�
 test('正式用户权限来自内部认证服务，受保护Range保持字节且不缓存',async t=>{
  const{mf,content}=await fixture(t),headers={Cookie:'__Secure-telysta-session=member',Origin:origin,Range:'bytes=2-8'};
  const data=await(await mf.dispatchFetch(base+'/api/catalog',{headers})).json();assert.equal(data.length,2);
- const response=await mf.dispatchFetch(base+new URL(privateBook.files[0].href).pathname,{headers});assert.equal(response.status,206);assert.equal(await response.text(),'2345678');assert.equal(response.headers.get('Content-Range'),`bytes 2-8/${content.length}`);assert.equal(response.headers.get('Cache-Control'),'private, no-store');assert.equal(response.headers.get('Access-Control-Allow-Credentials'),'true');
+ const url=base+new URL(privateBook.files[0].href).pathname;
+ const response=await mf.dispatchFetch(url,{headers});assert.equal(response.status,206);assert.equal(await response.text(),'2345678');assert.equal(response.headers.get('Content-Range'),`bytes 2-8/${content.length}`);assert.equal(response.headers.get('Cache-Control'),'private, no-store');assert.equal(response.headers.get('Access-Control-Allow-Credentials'),'true');
+ const anonymous=await mf.dispatchFetch(url,{headers:{Range:'bytes=2-8','If-None-Match':response.headers.get('ETag')}});
+ assert.equal(anonymous.status,401);
+ assert.equal(anonymous.headers.get('Content-Range'),null);
+ assert.equal(anonymous.headers.get('Cache-Control'),'no-store');
 });
 test('认证服务失败时保持受保护状态，旧公共密码接口不再授予权限',async t=>{
  const{mf}=await fixture(t);const response=await mf.dispatchFetch(base+'/api/catalog',{headers:{Cookie:'__Secure-telysta-session=unavailable'}});assert.equal((await response.json()).length,1);
@@ -119,4 +124,48 @@ test('文件域公开抓取规则，探针路径只返回不可索引的 404',as
  const catalog=await mf.dispatchFetch(base+'/api/catalog');
  assert.equal(catalog.status,200);
  assert.equal((await catalog.json()).length,1);
+});
+
+test('封面普通 GET、带条件 GET、HEAD 与 Range 保持相同元数据', async t => {
+ const {mf,content}=await fixture(t);
+ const url=base+new URL(publicBook.cover).pathname;
+ const full=await mf.dispatchFetch(url);
+ assert.equal(full.status,200);
+ assert.equal(full.headers.get('Cache-Control'),'public, max-age=31536000, immutable');
+ assert.equal(full.headers.get('Content-Type'),'image/webp');
+ assert.equal(full.headers.get('Content-Length'),String(content.length));
+ assert.deepEqual(new Uint8Array(await full.arrayBuffer()),content);
+ const etag=full.headers.get('ETag');
+ const head=await mf.dispatchFetch(url,{method:'HEAD'});
+ assert.equal(head.headers.get('ETag'),etag);
+ assert.equal((await mf.dispatchFetch(url,{headers:{'If-None-Match':etag}})).status,304);
+ const part=await mf.dispatchFetch(url,{headers:{Range:'bytes=2-4'}});
+ assert.equal(part.status,206);
+ assert.equal(await part.text(),'234');
+});
+
+test('PDF 编码路径、续传、对象替换和下载使用同一文件版本', async t => {
+ const {mf,bucket}=await fixture(t);
+ const path=new URL(publicBook.files.find(f=>f.format==='PDF').href).pathname;
+ const key=decodeURIComponent(path.slice(1));
+ const ip={'CF-Connecting-IP':'192.0.2.40'};
+ const first=Buffer.from('%PDF-1.4\noriginal fixture\n%%EOF\n');
+ const second=Buffer.from('%PDF-1.4\nreplacement fixture\n%%EOF\n');
+ await bucket.put(key,first);
+ const open=await mf.dispatchFetch(base+path,{headers:{...ip,Range:'bytes=0-7'}});
+ assert.equal(open.status,206);
+ assert.equal(open.headers.get('Content-Range'),`bytes 0-7/${first.length}`);
+ assert.equal(open.headers.get('Content-Type'),'application/pdf');
+ assert.equal(await open.text(),'%PDF-1.4');
+ const etag=open.headers.get('ETag');
+ const repeat=await mf.dispatchFetch(base+path,{headers:{...ip,'If-Range':etag,Range:'bytes=-6'}});
+ assert.equal(repeat.status,206);
+ assert.equal(await repeat.text(),'%%EOF\n');
+ await bucket.put(key,second);
+ const update=await mf.dispatchFetch(base+path+'?download=1',{headers:{...ip,'If-Range':etag,Range:'bytes=0-7'}});
+ assert.equal(update.status,200);
+ assert.notEqual(update.headers.get('ETag'),etag);
+ assert.match(update.headers.get('Content-Disposition'),/^attachment;/);
+ assert.equal(update.headers.get('Cache-Control'),'private, no-store');
+ assert.deepEqual(Buffer.from(await update.arrayBuffer()),second);
 });

@@ -57,6 +57,10 @@ test('文章图片未下载时已经预留高度，评论有初始占位', async
 			await expect(image).toHaveAttribute('height', /^[1-9]\d*$/);
 			expect((await image.boundingBox())!.height).toBeGreaterThan(200);
 		}
+		await expect(page.locator('.article-comments script[src]')).toHaveCount(0);
+		const clientRequest = page.waitForRequest('https://giscus.app/client.js');
+		await page.locator('.legacy-comments summary').click();
+		await clientRequest;
 		expect((await page.locator('.article-comments').boundingBox())!.height).toBeGreaterThanOrEqual(400);
 	} finally { release(); }
 });
