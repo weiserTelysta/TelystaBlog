@@ -24,12 +24,14 @@ for (const width of [390, 1440]) {
 		await expect(volumes.locator('.archive-reader__volume-link')).toHaveCount(5);
 		await volumes.getByRole('link', { name: '第二卷', exact: true }).click();
 		await expect(page.getByRole('heading', { name: '第二卷', exact: true })).toBeVisible();
+		await expect(page.locator('.archive-edition')).toBeVisible();
+		await expect(page.getByRole('link', { name: '下载原件（DOCX）' })).toBeVisible();
 		await expect(page.getByText('从标签到共同编纂', { exact: true })).toHaveCount(0);
 		await openVolumes();
 		await expect(volumes.getByRole('link', { name: '第二卷', exact: true })).toHaveAttribute('aria-current', 'page');
-		await volumes.getByRole('link', { name: '物象专章', exact: true }).click();
-		await expect(page).toHaveURL(/\/2\/#subjects$/);
-		await expect(page.getByRole('heading', { name: '物象专章' })).toBeInViewport();
+		await volumes.getByRole('link', { name: /物象专章$/ }).click();
+		await expect(page).toHaveURL(/\/2\/#p0383$/);
+		await expect(page.getByRole('heading', { name: /物象专章$/ })).toBeInViewport();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await page.screenshot({ path: info.outputPath(`volume-${width}.png`) });
 		await openVolumes();

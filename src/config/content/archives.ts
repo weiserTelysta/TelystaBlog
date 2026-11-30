@@ -11,6 +11,7 @@ export type ArchiveVolume = {
 	sections: ArchiveSection[];
 	translation?: string;
 	translationLabel?: string;
+	originalDownload?: string;
 	release?: EditionRelease;
 };
 
@@ -27,6 +28,25 @@ export type Archive = {
 	sources: Array<{ title: string; href: string }>;
 	volumes: ArchiveVolume[];
 };
+
+const quintessenceRepository = 'https://github.com/weiserTelysta/the-code-of-quintessence';
+const quintessenceTag = 'v2022.11.20-r1';
+const quintessenceArchiveRevision = 'f4540994f9142bcdef1c062b81963e5c836ece18';
+const quintessenceAssetBase = `https://assets.telysta.com/archives/quintessence/${quintessenceTag}/`;
+const quintessenceEditionHashes = {
+	'1': 'bacfb5a4bf015aa55cae904c098b12d27960669eaba524d70d121df7de86b681',
+	'1-5': '80df87f3882a80d4242b4969cbd31f7e93042e63bf763037c65ef537aeb28183',
+	'2': '8ca06890f3e16896b911700a9f2f8bf20d7487c2c44a014daa38068fd76aa89e',
+	'2-5': '12cfd46304a9a138851fead49b87bf99fe17d121f74164e9e807e3129e59a8ba',
+} as const;
+
+function quintessenceRelease(id: keyof typeof quintessenceEditionHashes): EditionRelease {
+	return {
+		url: `https://raw.githubusercontent.com/weiserTelysta/the-code-of-quintessence/${quintessenceArchiveRevision}/editions/20221120-r1/volume-${id}.json`,
+		sha256: quintessenceEditionHashes[id],
+		mediaBase: `${quintessenceAssetBase}media/`,
+	};
+}
 
 export const archives: Archive[] = [
 	{
@@ -58,11 +78,12 @@ export const archives: Archive[] = [
 				id: 'preservation',
 				title: '保存状态',
 				paragraphs: [
-					'所收四份中文 DOCX 均标记 20221120。档案工程已在本地保存原件与校验值，建立可搜索的转录、插图关联和批注索引。整卷文献、图片和原件批注的公开授权仍在核查。',
+					'所收四份中文 DOCX 均标记 20221120。独立档案公开保存了校验一致的原始文件与离线阅读包。本站各卷提供可搜索的中文转录、原插图及正文编者注索引，保留底本段号与署名。',
 				],
 			},
 		],
 		sources: [
+			{ title: '独立档案与离线阅读包', href: `${quintessenceRepository}/releases/tag/${quintessenceTag}` },
 			{ title: 'NovelAI 图像生成发布公告', href: 'https://journal.novelai.net/image-generation-announcement-jp-807b3cf0afec/' },
 			{ title: '制作委员会《元素同典》', href: 'https://www.bilibili.com/read/cv19505389' },
 			{ title: '第二卷发布记录', href: 'https://www.bilibili.com/list/12566101?bvid=BV1KK411S7fz&oid=474621459' },
@@ -71,6 +92,8 @@ export const archives: Archive[] = [
 		volumes: [
 			{
 				id: '1', title: '第一卷',
+				release: quintessenceRelease('1'),
+				originalDownload: `${quintessenceRepository}/releases/download/${quintessenceTag}/quintessence-1.docx`,
 				description: '从元素魔法的定义、基础理论，到一则则可供试验的投稿。',
 				source: 'https://docs.qq.com/doc/DWHl3am5Zb05QbGVs',
 				translation: 'https://note.com/sa1p/n/ne71c846326ac',
@@ -83,6 +106,8 @@ export const archives: Archive[] = [
 			},
 			{
 				id: '1-5', title: '第一点五卷',
+				release: quintessenceRelease('1-5'),
+				originalDownload: `${quintessenceRepository}/releases/download/${quintessenceTag}/quintessence-1-5.docx`,
 				description: '承接第一卷的特定风格试验，也为第二卷作预告。',
 				source: 'https://docs.qq.com/doc/DWGh4QnZBVlJYRkly',
 				translation: 'https://note.com/sa1p/n/nefaa583a1cfc',
@@ -95,6 +120,8 @@ export const archives: Archive[] = [
 			},
 			{
 				id: '2', title: '第二卷',
+				release: quintessenceRelease('2'),
+				originalDownload: `${quintessenceRepository}/releases/download/${quintessenceTag}/quintessence-2.docx`,
 				description: '扩展到风格、物象和经典实例，按三章分别编排。',
 				source: 'https://docs.qq.com/doc/DWEpNdERNbnBRZWNL',
 				translation: 'https://note.com/sa1p/n/n3271dc95adbf',
@@ -108,6 +135,8 @@ export const archives: Archive[] = [
 			},
 			{
 				id: '2-5', title: '第二点五卷',
+				release: quintessenceRelease('2-5'),
+				originalDownload: `${quintessenceRepository}/releases/download/${quintessenceTag}/quintessence-2-5.docx`,
 				description: '重新采用连续条目编排，将注意力放回画面和单条试验。',
 				source: 'https://docs.qq.com/doc/DWHFOd2hDSFJaamFm',
 				sections: [

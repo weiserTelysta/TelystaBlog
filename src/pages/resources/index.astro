@@ -28,7 +28,7 @@ const categories = Map.groupBy(archives, archive => archive.category);
 							<h3 class="text-item-title"><a href={archiveHref(archive)}>{archive.title}</a></h3>
 						</header>
 						<p class="archive-card__description">{archive.description}</p>
-						{archive.volumes.length > 0 && <p class="archive-card__status archive-card__meta">{archive.volumes.length} 卷 · 中文导读</p>}
+						{archive.volumes.length > 0 && <p class="archive-card__status archive-card__meta">{archive.volumes.length} 卷 · {archive.volumes.every(volume => volume.release) ? '中文全文' : '中文导读'}</p>}
 						<div class="archive-card__image">
 							<Image src={archive.cover} width={360} alt="" loading="eager" />
 						</div>
