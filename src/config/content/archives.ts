@@ -76,6 +76,7 @@ export const archives: Archive[] = [
 				description: '从元素魔法的定义、基础理论，到一则则可供试验的投稿。',
 				source: 'https://docs.qq.com/doc/DWHl3am5Zb05QbGVs',
 				translation: 'https://note.com/sa1p/n/ne71c846326ac',
+				translationLabel: 'saip 的日语译本',
 				sections: [
 					{ id: 'preface', title: '前言', paragraphs: ['第一卷把一类追求插画表现力的生成配方称为「元素魔法」。编者邀请读者投稿，尝试把分散的标签组合和复现经验汇入同一份持续修订的文档。'] },
 					{ id: 'theory', title: '魔法基础与理论', paragraphs: ['卷首的基础说明解释如何阅读和组合后文的条目。作品标题沿用魔法命名，具体写法记录了当时参与者使用标签和尝试调整生成结果的方式。'] },
@@ -87,6 +88,7 @@ export const archives: Archive[] = [
 				description: '承接第一卷的特定风格试验，也为第二卷作预告。',
 				source: 'https://docs.qq.com/doc/DWGh4QnZBVlJYRkly',
 				translation: 'https://note.com/sa1p/n/nefaa583a1cfc',
+				translationLabel: 'saip 的日语译本',
 				sections: [
 					{ id: 'preface', title: '前言', paragraphs: ['编者把这份续编放在第一卷与第二卷之间，继续展示特定风格的生成结果。这个编排保留了长文在线更新和分卷之间的过渡。'] },
 					{ id: 'catalog', title: '元素魔法目录 · 续', paragraphs: ['续编仍以命名条目组织素材。不同投稿有单独的图样、写法和补充信息，现存的 DOCX 快照带有 34 条 Word 批注。'] },

@@ -19,8 +19,8 @@ const title = volume ? `${volume.title} · ${archive.title}` : archive.title;
 const headings = edition ? edition.blocks.flatMap(block => block.type === 'heading' && block.level === 1
 	? [{ id: block.id, title: block.text }] : []) : volume?.sections ?? archive.overview;
 const sources = volume ? [
-	{ title: `腾讯文档 · ${volume.title}`, href: volume.source },
-	...(volume.translation ? [{ title: volume.translationLabel ?? 'saip 的日语译本', href: volume.translation }] : []),
+	{ title: `原文 · ${volume.title}`, href: volume.source },
+	...(volume.translation ? [{ title: volume.translationLabel ?? '译本', href: volume.translation }] : []),
 ] : archive.sources;
 ---
 <Layout title={`${title} · Telysta`} description={volume?.description ?? archive.description}
