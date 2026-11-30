@@ -60,7 +60,7 @@ const postCountLabel = String(posts.length).padStart(2, '0');
 	.series-page__inner {
 		display: grid;
 		gap: clamp(32px, 4.5vw, 44px);
-		width: min(760px, calc(100% - 48px));
+		width: min(var(--reading-measure), calc(100% - 48px));
 		margin: 0 auto;
 		padding: clamp(64px, 8vw, 96px) 0 clamp(92px, 13vw, 150px);
 	}

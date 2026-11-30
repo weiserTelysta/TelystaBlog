@@ -86,6 +86,6 @@
 	--type-prose-heading-font: var(--font-prose-heading);
 	--type-prose-heading-weight: var(--weight-prose-heading);
 	--type-prose-size: clamp(1.04rem, 1rem + 0.18vw, 1.125rem);
-	--reading-measure: 760px;
+	--reading-measure: 680px;
 	--type-prose-line: 2;
 }

@@ -81,6 +81,14 @@
 	text-decoration-color: rgba(237, 243, 251, 0.58);
 }
 
+.prose a:focus-visible {
+	color: var(--color-text-strong);
+	text-decoration-color: var(--color-focus);
+	outline: 1px solid rgb(var(--color-accent-rgb) / 0.5);
+	outline-offset: 3px;
+	border-radius: var(--radius-compact);
+}
+
 .prose ul,
 .prose ol {
 	padding-left: 1.25em;
@@ -378,6 +386,12 @@
 	.prose {
 		font-size: var(--type-prose-size);
 		line-height: 1.9;
+	}
+
+	.prose table {
+		display: block;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
 	}
 
 	.prose .music-score {
