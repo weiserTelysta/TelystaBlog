@@ -22,9 +22,15 @@
 }
 
 .cloud-comments[hidden], .cloud-comments [hidden] { display: none !important; }
-.cloud-comments :focus-visible, .cloud-comments:focus-visible {
+.cloud-comments :focus-visible {
 	outline: 2px solid var(--discussion-gold);
 	outline-offset: 3px;
+}
+.cloud-comments:focus-visible { outline: none; }
+.cloud-comments:focus-visible .cloud-comments__head h2 {
+	outline: 1px solid var(--discussion-gold);
+	outline-offset: 4px;
+	border-radius: var(--radius-control);
 }
 
 .cloud-comments__head, .cloud-comments__foot, .cloud-comments__actions, .cloud-comment__meta, .cloud-comment__actions {
