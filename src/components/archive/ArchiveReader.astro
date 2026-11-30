@@ -1,6 +1,6 @@
 ---
 import EditionBlock from './EditionBlock.astro';
-import type { ArchiveEdition } from '../../lib/archiveEdition';
+import type { ArchiveEdition, EditionBlock as ArchiveEditionBlock } from '../../lib/archiveEdition';
 import ReactionButton from '../ReactionButton.astro';
 import Layout from '../../layouts/Layout.astro';
 import { archiveHref, type Archive, type ArchiveVolume } from '../../config/content/archives';
@@ -17,9 +17,25 @@ for (const block of edition?.blocks ?? []) {
 	if (block.type === 'heading') chapter = block.text.trim();
 	if (block.type === 'paragraph' && block.editorNote) editorNotes.push({ id: block.id, chapter });
 }
+
+// Separate short DOCX cover-page credits before the first heading into a quiet colophon block.
+const colophonBlocks: ArchiveEditionBlock[] = [];
+const bodyBlocks: ArchiveEditionBlock[] = [];
+if (edition) {
+	const firstHeadingIndex = edition.blocks.findIndex(block => block.type === 'heading');
+	const splitAt = firstHeadingIndex > 0 && firstHeadingIndex <= 12
+		&& edition.blocks.slice(0, firstHeadingIndex).every(block =>
+			block.type === 'paragraph'
+			&& !block.spans.some(span => 'image' in span)
+			&& block.spans.map(span => 'text' in span ? span.text : '').join('').trim().length <= 80,
+		)
+		? firstHeadingIndex
+		: 0;
+	colophonBlocks.push(...edition.blocks.slice(0, splitAt));
+	bodyBlocks.push(...edition.blocks.slice(splitAt));
+}
+
 const title = volume ? `${volume.title} · ${archive.title}` : archive.title;
-const headings = edition ? edition.blocks.flatMap(block => block.type === 'heading' && block.level === 1
-	? [{ id: block.id, title: block.text }] : []) : volume?.sections ?? archive.overview;
 const sources = volume ? [
 	...(volume.originalDownload ? [{ title: '下载原件（DOCX）', href: volume.originalDownload }] : []),
 	{ title: `原文 · ${volume.title}`, href: volume.source },
@@ -28,103 +44,141 @@ const sources = volume ? [
 ---
 <Layout title={`${title} · Telysta`} description={volume?.description ?? archive.description} starfieldVariant="subtle" readingSurface noIndex={localPreview}>
 	<main class:list={['archive-reader', !volume && 'archive-reader--overview']}>
-		<div class="archive-reader__columns">
+		{archive.volumes.length > 0 && (
 			<div class="archive-reader__rail">
-				<nav class="archive-breadcrumb" aria-label="当前位置">
+				<nav class="archive-reader__nav" aria-label="卷目">
+					<details class="archive-reader__drawer" data-archive-nav>
+						<summary class="archive-reader__toggle" aria-label="展开或收起卷目导航">
+							<span class="archive-reader__chevrons" aria-hidden="true"></span>
+							<span class="archive-reader__toggle-label">卷目</span>
+						</summary>
+						<div class="archive-reader__backdrop" data-archive-backdrop aria-hidden="true"></div>
+						<div class="archive-reader__panel" data-scroll-native>
+							<nav class="archive-breadcrumb" aria-label="当前位置">
+								<a href="/resources/">资源</a><span aria-hidden="true">/</span>
+								{volume ? <a href={archiveHref(archive)}>{archive.title}</a> : <span aria-current="page">{archive.title}</span>}
+							</nav>
+							<ul class="archive-reader__volumes">
+								<li><a class="archive-reader__volume-link" href={archiveHref(archive)} aria-current={!volume ? 'page' : undefined}>总览</a></li>
+								{archive.volumes.map(item => (
+									<li>
+										<a class="archive-reader__volume-link" href={archiveHref(archive, item)} aria-current={volume?.id === item.id ? 'page' : undefined}>{item.title}</a>
+										{volume?.id === item.id && <ul class="archive-reader__sections">
+											{edition ? edition.blocks.map(block => block.type === 'heading' && (
+												<li class:list={[block.level > 1 && 'archive-reader__chapter']}><a href={`#${block.id}`}>{block.text}</a></li>
+											)) : item.sections.map(section => <li><a href={`#${section.id}`}>{section.title}</a></li>)}
+										</ul>}
+									</li>
+								))}
+							</ul>
+							{edition && edition.comments.length > 0 && (
+								<details class="archive-source-notes">
+									<summary>原件批注（{edition.comments.length}）</summary>
+									{edition.comments.map(note => <section id={`note-${note.id}`}>
+										<h2>批注 {note.id}{note.author && ` · ${note.author}`}</h2>
+										{note.locations.reference?.[0] && <a href={`#${note.locations.reference[0].block}`}>返回原文</a>}
+										{note.repliesTo && noteIds.has(note.repliesTo) && <a href={`#note-${note.repliesTo}`}>查看上条批注</a>}
+										{note.blocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
+									</section>)}
+								</details>
+							)}
+							{editorNotes.length > 0 && (
+								<details class="archive-source-notes">
+									<summary>文内编者注（{editorNotes.length}）</summary>
+									<ul>{editorNotes.map(note => <li><a href={`#${note.id}`}>{note.chapter} · {note.id}</a></li>)}</ul>
+								</details>
+							)}
+						</div>
+					</details>
+				</nav>
+			</div>
+		)}
+
+		<article class:list={['archive-reader__main', volume && 'archive-reader__main--volume']}>
+			<header class="archive-reader__header">
+				<nav class="archive-breadcrumb archive-breadcrumb--inline" aria-label="当前位置">
 					<a href="/resources/">资源</a><span aria-hidden="true">/</span>
 					{volume ? <a href={archiveHref(archive)}>{archive.title}</a> : <span aria-current="page">{archive.title}</span>}
 				</nav>
-				{archive.volumes.length > 0 && <nav class="archive-reader__nav" aria-label="卷目">
-					<details data-archive-nav open>
-						<summary>卷目</summary>
-						<ul>
-							<li><a class="archive-reader__volume-link" href={archiveHref(archive)} aria-current={!volume ? 'page' : undefined}>总览</a></li>
-							{archive.volumes.map(item => (
-								<li>
-									<a class="archive-reader__volume-link" href={archiveHref(archive, item)} aria-current={volume?.id === item.id ? 'page' : undefined}>{item.title}</a>
-									{volume?.id === item.id && <ul class="archive-reader__sections">
-										{edition ? edition.blocks.map(block => block.type === 'heading' && (
-											<li class:list={[block.level > 1 && 'archive-reader__chapter']}><a href={`#${block.id}`}>{block.text}</a></li>
-										)) : item.sections.map(section => <li><a href={`#${section.id}`}>{section.title}</a></li>)}
-									</ul>}
-								</li>
-							))}
-						</ul>
-					</details>
-				</nav>}
-			</div>
-			<article class:list={['archive-reader__main', volume && 'archive-reader__main--volume']}>
-				<header class="archive-reader__header">
-					{volume && <p class="archive-reader__kicker">{archive.title} · {localPreview ? '本地校勘' : edition ? '中文转录' : '中文导读'}</p>}
-					<h1 class="text-article-title">{volume?.title ?? archive.title}</h1>
-					<p class="archive-reader__deck">{volume?.description ?? archive.subtitle}</p>
-					{!volume && <div class="archive-reader__actions"><ReactionButton kind="resource" id={archive.id} /></div>}
+				<h1 class="text-article-title">{volume?.title ?? archive.title}</h1>
+				<p class="archive-reader__deck">{volume?.description ?? archive.subtitle}</p>
+				<div class="archive-reader__meta">
 					<div class="archive-reader__byline">
-						<p><span>{archive.credit}</span><span>{edition ? '底本 ' + edition.source.edition : archive.year}</span></p>
+						<span>{archive.credit}</span>
+						<span>{edition ? `底本 ${edition.source.edition}` : archive.year}</span>
+						{volume && <span>{localPreview ? '本地校勘' : edition ? '中文转录' : '中文导读'}</span>}
 					</div>
-				</header>
-				<div class="prose archive-reader__body">
-					{edition ? <div class="archive-edition">
-						{edition.blocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
-					</div> : volume ? <>
-						{volume.sections.map(section => (
-							<section class="archive-reader__guide-section"><h2 id={section.id}>{section.title}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>
-						))}
-					</> : <>
-						<p class="archive-reader__lead">{archive.description}</p>
-						{archive.overview.map(section => (
-							<section>
-								<h2 id={section.id}>{section.title}</h2>
-								{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}
-							</section>
-						))}
-						{archive.volumes.length > 0 && <section>
-							<h2 id="volumes">各卷</h2>
-							<ol class="archive-volumes">
-								{archive.volumes.map(item => <li><a href={archiveHref(archive, item)}><strong>{item.title}</strong><span>{item.description}</span></a></li>)}
-							</ol>
-						</section>}
-					</>}
-					{sources.length > 0 && <section>
-						<h2 id="sources">资料来源</h2>
-						<ul>{sources.map(source => <li><a href={source.href}>{source.title}</a></li>)}</ul>
-					</section>}
+					{!volume && <div class="archive-reader__actions"><ReactionButton kind="resource" id={archive.id} /></div>}
 				</div>
-			</article>
-			<aside class="archive-reader__aside">
-				<nav aria-label="本页目录">
-					<p>本页</p>
-					<ul>{headings.map(heading => <li><a href={`#${heading.id}`}>{heading.title}</a></li>)}{!volume && archive.volumes.length > 0 && <li><a href="#volumes">各卷</a></li>}{sources.length > 0 && <li><a href="#sources">资料来源</a></li>}</ul>
-				</nav>
-				{edition && edition.comments.length > 0 && <details class="archive-source-notes">
-					<summary>原件批注</summary>
-					{edition.comments.map(note => <section id={`note-${note.id}`}>
-						<h2>批注 {note.id}{note.author && ` · ${note.author}`}</h2>
-						{note.locations.reference?.[0] && <a href={`#${note.locations.reference[0].block}`}>返回原文</a>}
-						{note.repliesTo && noteIds.has(note.repliesTo) && <a href={`#note-${note.repliesTo}`}>查看上条批注</a>}
-						{note.blocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
-					</section>)}
-				</details>}
-				{editorNotes.length > 0 && <details class="archive-source-notes">
-					<summary>文内编者注</summary>
-					<ul>{editorNotes.map(note => <li><a href={`#${note.id}`}>{note.chapter} · {note.id}</a></li>)}</ul>
-				</details>}
-			</aside>
-		</div>
+			</header>
+
+			<div class="prose archive-reader__body">
+				{edition ? <div class="archive-edition">
+					{colophonBlocks.length > 0 && (
+						<div class="archive-edition__colophon">
+							{colophonBlocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
+						</div>
+					)}
+					{bodyBlocks.map(block => <EditionBlock block={block} mediaBase={mediaBase} noteIds={noteIds} />)}
+				</div> : volume ? <>
+					{volume.sections.map(section => (
+						<section class="archive-reader__guide-section"><h2 id={section.id}>{section.title}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>
+					))}
+				</> : <>
+					<p class="archive-reader__lead">{archive.description}</p>
+					{archive.overview.map(section => (
+						<section>
+							<h2 id={section.id}>{section.title}</h2>
+							{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}
+						</section>
+					))}
+					{archive.volumes.length > 0 && <section>
+						<h2 id="volumes">各卷</h2>
+						<ol class="archive-volumes">
+							{archive.volumes.map(item => <li><a href={archiveHref(archive, item)}><strong>{item.title}</strong><span>{item.description}</span></a></li>)}
+						</ol>
+					</section>}
+				</>}
+				{sources.length > 0 && <section class="archive-reader__sources">
+					<h2 id="sources">资料来源</h2>
+					<ul>{sources.map(source => <li><a href={source.href}>{source.title}</a></li>)}</ul>
+				</section>}
+			</div>
+		</article>
 	</main>
 </Layout>
 <script>
-	const nav = document.querySelector<HTMLDetailsElement>('[data-archive-nav]');
-	if (nav && matchMedia('(max-width: 900px)').matches && !location.hash) nav.open = false;
+	const drawer = document.querySelector<HTMLDetailsElement>('[data-archive-nav]');
+	const backdrop = document.querySelector<HTMLElement>('[data-archive-backdrop]');
+	const summary = drawer?.querySelector<HTMLElement>('summary');
 	const main = document.querySelector<HTMLElement>('.archive-reader');
 	const headings = [...(main?.querySelectorAll<HTMLElement>('.archive-reader__body :is(h2, h3, h4, h5, h6)[id]') ?? [])];
-	const links = [...(main?.querySelectorAll<HTMLAnchorElement>('.archive-reader__nav li li a, .archive-reader__aside nav a') ?? [])]
+	const links = [...(main?.querySelectorAll<HTMLAnchorElement>('.archive-reader__sections a, .archive-source-notes a') ?? [])]
 		.filter(link => link.pathname === location.pathname && link.hash);
 	let active = '';
 	let frame = 0;
 
+	if (drawer) {
+		const closeDrawer = (restoreFocus = false) => {
+			if (!drawer.open) return;
+			drawer.open = false;
+			if (restoreFocus) summary?.focus({ preventScroll: true });
+		};
+		backdrop?.addEventListener('click', () => closeDrawer());
+		document.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && drawer.open) {
+				event.preventDefault();
+				closeDrawer(true);
+			}
+		});
+		drawer.addEventListener('click', event => {
+			const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+			if (link && matchMedia('(max-width: 1180px)').matches) closeDrawer();
+		});
+	}
+
 	function updateCurrent() {
-		const marker = Math.min(innerHeight * .35, 220);
+		const marker = Math.min(innerHeight * 0.35, 220);
 		const last = headings.findLast(heading => heading.getBoundingClientRect().top <= marker);
 		const next = last ?? headings[0];
 		if (!next || next.id === active) return;
