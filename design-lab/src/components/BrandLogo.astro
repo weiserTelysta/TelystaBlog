@@ -1,0 +1,33 @@
+---
+import type { LogoVariantId } from '../data/directions';
+
+interface Props {
+	variant?: LogoVariantId;
+	previewMode?: boolean;
+}
+
+const { variant = 'silhouette', previewMode = false } = Astro.props;
+---
+
+<div class="brand-mark" data-logo-variant={variant} data-logo-preview={previewMode ? '1' : undefined}>
+	<!-- Logo A: Pure Editorial Wordmark (zero graphics, zero clutter) -->
+	<span class="brand-mark__a" aria-hidden={variant !== 'wordmark'}>
+		<span class="brand-mark__a-full">Telysta</span>
+		<span class="brand-mark__a-mini">T</span>
+	</span>
+
+	<!-- Logo B: Refined Monochrome Lifted-Chin Silhouette + Overlaid Wordmark (directly integrated over windblown hair) -->
+	<span class="brand-mark__b" aria-hidden={variant !== 'silhouette'}>
+		<span class="brand-mark__b-full">
+			<span class="brand-mark__b-art" aria-hidden="true"></span>
+			<span class="brand-mark__b-word">Telysta</span>
+		</span>
+		<span class="brand-mark__b-mini" aria-hidden="true"></span>
+	</span>
+
+	<!-- Logo C: Minimal Refined Profile Mark + Single-Line Wordmark -->
+	<span class="brand-mark__c" aria-hidden={variant !== 'emblem'}>
+		<span class="brand-mark__c-mark" aria-hidden="true"></span>
+		<span class="brand-mark__c-word">Telysta</span>
+	</span>
+</div>

@@ -1,269 +1,152 @@
-export type DirectionId = 'atelier' | 'shoji' | 'sanctuary' | 'folio' | 'nocturne';
-export type PatternId = 'lattice' | 'camellia' | 'astrolabe' | 'shippo' | 'none';
+export type DirectionId = 'editorial' | 'stone' | 'nocturne';
+export type LogoVariantId = 'wordmark' | 'silhouette' | 'emblem';
+export type PatternId = 'none' | 'rococo-filigree' | 'rococo-camellia' | 'wind';
 export type SectionId = 'prologue' | 'essays' | 'gallery' | 'library' | 'resources' | 'salon' | 'links';
-export type StageId = 'editorial' | 'luminous' | 'archway';
 
 export interface ArtDirectionSpec {
 	id: DirectionId;
-	roman: string;
+	code: string;
 	name: string;
-	englishName: string;
-	tagline: string;
-	defaultPattern: PatternId;
-	defaultStage: StageId;
-	polarity: 'light' | 'dual';
-	keywords: string[];
-	typographySummary: string;
-	paletteSummary: string;
+	chineseName: string;
+	originNote: string;
+	summary: string;
+	colorPhilosophy: string;
+	typographyNote: string;
 }
 
-export const ART_DIRECTIONS: ArtDirectionSpec[] = [
-	{
-		id: 'atelier',
-		roman: 'I',
-		name: '压印织理画册',
-		englishName: 'Atelier Linen Press',
-		tagline: '漂白亚麻纸面 · 裁缝装帧定位线 · 赤丹绯红与古董黄铜',
-		defaultPattern: 'camellia',
-		defaultStage: 'editorial',
-		polarity: 'light',
-		keywords: ['亚麻压印', '裁缝工坊', '私印画册', '锋利与温柔并存'],
-		typographySummary: 'Baskerville / Songti SC 衬线正文 + MonteCarlo 花体签名 + 等宽编目',
-		paletteSummary: '漂白亚麻 #F6F3EE · 墨炭 #1C1A1B · 绯红 #7D222C · 古董铜 #7D5D31',
-	},
-	{
-		id: 'shoji',
-		roman: 'II',
-		name: '晨雾光廊与透明动画感',
-		englishName: 'Luminous Shoji & Cel Air',
-		tagline: '推翻酒红与复古衬线 · 白昼自然光空气感 · 无框悬浮柔光立绘',
-		defaultPattern: 'astrolabe',
-		defaultStage: 'luminous',
-		polarity: 'light',
-		keywords: ['透明感', '晨光薄雾', '当代动画展', '轻盈呼吸'],
-		typographySummary: 'Avenir Next / PingFang SC 现代轻盈无衬线 + MonteCarlo 签名 + 等宽日期',
-		paletteSummary: '晨雾云白 #F7F9FC · 深海靛墨 #1B2534 · 灰矢车菊蓝 #33527E · 绯霞 #9A3847',
-	},
-	{
-		id: 'sanctuary',
-		roman: 'III',
-		name: '白石星象圣堂',
-		englishName: 'Celestial Lithograph & Sanctuary',
-		tagline: '推翻花朵装饰边界 · 建筑拱线与星轨切圆 · 破框石版长窗构图',
-		defaultPattern: 'astrolabe',
-		defaultStage: 'archway',
-		polarity: 'light',
-		keywords: ['白石圣堂', '铜版天文', '建筑拱线', '唯美奇幻'],
-		typographySummary: '自托管 Cinzel 宽字距铭文 + 当代清晰无衬线正文 + 罗马数字等宽刻度',
-		paletteSummary: '石灰石白 #F3F2EE · 铅灰石墨 #1D2129 · 青灰铁蓝 #2D4663 · 朱砂针尖 #8E2934',
-	},
-	{
-		id: 'folio',
-		roman: 'IV',
-		name: '现代和纸文芸志',
-		englishName: 'Contemporary Japanese Literary Folio',
-		tagline: '推翻欧式巴洛克 · 东亚「間」留白与竖排题签 · 松烟墨与节气矿物色',
-		defaultPattern: 'shippo',
-		defaultStage: 'editorial',
-		polarity: 'light',
-		keywords: ['和纸余白', '松烟墨韵', '竖排诗意', '节气矿物色'],
-		typographySummary: '明朝/宋体竖排题签 + 自托管 LXGW WenKai Lite 书卷正文 + 朱印编号',
-		paletteSummary: '胡粉白 #F9F7F3 · 浓松烟墨 #22201E · 浅苏芳 #7F3540 · 灰竹青 #36524A',
-	},
-	{
-		id: 'nocturne',
-		roman: 'V',
-		name: '漆夜入昼双极策展空间',
-		englishName: 'Nocturne Gallery × Daylight Study',
-		tagline: '主动质疑纯浅色 · 门厅/画廊深雾聚光衬托立绘 · 阅读域切入昼光书房',
-		defaultPattern: 'lattice',
-		defaultStage: 'luminous',
-		polarity: 'dual',
-		keywords: ['美术馆动线', '漆器与象牙', '阴刻×阳刻同构', '最强角色光影'],
-		typographySummary: '自托管 Cinzel / Didot 高对比展示 + 清晰当代正文 + 等宽档案标尺',
-		paletteSummary: '展演域深雾蓝炭 #161920 + 香槟金 #D8C094 ↔ 阅读域象牙纸 #F6F3EE + 墨炭 #1C1B1A',
-	},
-];
+export interface NavItemSpec {
+	id: SectionId;
+	label: string;
+	shortCode: string;
+	internalRoute: string;
+	labHref?: string;
+	gradientMood: string;
+}
+
+export interface SecondaryNavItem {
+	id: 'about' | 'rss' | 'console';
+	label: string;
+	shortCode: string;
+	internalRoute: string;
+}
+
+export interface LogoCandidateSpec {
+	id: LogoVariantId;
+	code: string;
+	name: string;
+	rationale: string;
+}
 
 export interface PatternSpec {
 	id: Exclude<PatternId, 'none'>;
 	code: string;
 	name: string;
-	englishName: string;
-	tileSize: number;
+	chineseName: string;
+	tilePx: number;
 	file: string;
-	inspiration: string;
-	edgeMath: string;
-	recommendedFor: string;
+	medium: string;
+	designNote: string;
 }
+
+export const ART_DIRECTIONS: ArtDirectionSpec[] = [
+	{
+		id: 'editorial',
+		code: '01',
+		name: 'Modern Editorial Neutral',
+		chineseName: '现代编辑柔和暖光',
+		originNote: '新增中性对照方案（柔和暖色渐变 + 暖纸中性阶）',
+		summary: '以独立艺术出版物与个人书房为基准：柔和暖色大气渐变托底、克制暖炭墨与赤绯强调，搭配极低显色洛可可手绘暗纹，华丽却绝不喧宾夺主。',
+		colorPhilosophy: '统一暖白纸中性阶 + 随栏目微调的极淡柔和氛围渐变（暖杏→冷雾空气→自然浅绿），全站明度连贯、零突兀跳变。',
+		typographyNote: '正常大小写人文标题 + 温润中文正文（650px 行宽 / 1.98 行高），靠版式比例与留白成立。',
+	},
+	{
+		id: 'stone',
+		code: '02',
+		name: 'Architectural Stone',
+		chineseName: '清朗白石空气感（原 III 纠偏）',
+		originNote: '保留方向 III 并融入冷调空气渐变',
+		summary: '去除旧版杂乱装饰框，保留明净克制的建筑专著比例；以清透冷调空气渐变 + 瑞士双栏目录节奏呈现理性而通透的个人空间。',
+		colorPhilosophy: '统一清透浅石中性阶 + 柔和冷调空气渐变（浅天青/淡雾紫微光）+ 沉静石板青强调色。',
+		typographyNote: '干净现代无衬线标题搭配清晰双栏编目，理性、利落、通透。',
+	},
+	{
+		id: 'nocturne',
+		code: '03',
+		name: 'Unified Nocturne',
+		chineseName: '沉夜氛围书房（原 V 纠偏）',
+		originNote: '保留方向 V · 全局一致深色氛围渐变',
+		summary: '承接原 telysta.com 的暗夜静谧感，叠加极柔和的深靛/暗梅夜色氛围渐变与暗浮雕洛可可暗纹，从首页到长文一以贯之的低眩光护眼深色空间。',
+		colorPhilosophy: '统一深墨夜色 OKLCH 阶 + 低饱和深色氛围微光渐变 + 柔和月光雾绯点缀（WCAG 全面高于 6.5:1）。',
+		typographyNote: '针对深底微增行距（2.02）与温和雾白文字，避免高对比刺眼，夜间沉浸与阅读俱佳。',
+	},
+];
+
+export const LOGO_CANDIDATES: LogoCandidateSpec[] = [
+	{
+		id: 'wordmark',
+		code: 'Logo A',
+		name: 'Pure Typographic Wordmark',
+		rationale: '零图形干扰，仅以精致字重、比例与克制字距建立识别，小尺寸与折叠态均绝对清晰。',
+	},
+	{
+		id: 'silhouette',
+		code: 'Logo B',
+		name: 'Refined Silhouette & Overlaid Wordmark',
+		rationale: '提炼「线条 + 微抬头侧影 + 飞舞发丝」的干净单色轮廓，剔除原位图肩章与杂笔，让字标真正叠合在飞舞发丝之上，无多余副标题。',
+	},
+	{
+		id: 'emblem',
+		code: 'Logo C',
+		name: 'Minimal Profile Mark + Wordmark',
+		rationale: '将微抬头飞发侧影浓缩为 28px 极简开敞线条印记，与单行字标并置；侧栏折叠时印记自然留存。',
+	},
+];
+
+export const PRIMARY_NAV: NavItemSpec[] = [
+	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', internalRoute: '/', labHref: '/', gradientMood: '柔和暖色渐变' },
+	{ id: 'essays', label: 'Essays', shortCode: 'Es', internalRoute: '/blog/', labHref: '/essay', gradientMood: '温润纸雾渐变' },
+	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', internalRoute: '/gallery/', gradientMood: '冷调空气渐变 / 深色氛围' },
+	{ id: 'library', label: 'Library', shortCode: 'Li', internalRoute: '/ebooks/', gradientMood: '自然色彩渐变' },
+	{ id: 'resources', label: 'Resources', shortCode: 'Re', internalRoute: '/resources/', gradientMood: '自然浅石渐变' },
+	{ id: 'salon', label: 'Tea Salon', shortCode: 'Ts', internalRoute: '/salon/', gradientMood: '柔和暖粉雾渐变' },
+	{ id: 'links', label: 'Links', shortCode: 'Ln', internalRoute: '/links/', gradientMood: '清浅暖白渐变' },
+];
+
+export const SECONDARY_NAV: SecondaryNavItem[] = [
+	{ id: 'about', label: 'About', shortCode: 'Ab', internalRoute: '/about/' },
+	{ id: 'rss', label: 'RSS', shortCode: 'Rs', internalRoute: '/rss.xml' },
+	{ id: 'console', label: 'Console', shortCode: 'Co', internalRoute: '/console/' },
+];
 
 export const PATTERNS: PatternSpec[] = [
 	{
-		id: 'lattice',
-		code: 'Pattern A',
-		name: '多层次菱形花窗纹',
-		englishName: 'Layered Lattice & Floral Nodes',
-		tileSize: 128,
-		file: '/patterns/lattice.svg',
-		inspiration: '双层菱形骨架 + 几何四瓣花节点 + 四边融合四芒星针',
-		edgeMath: '128×128 严格轴对称：四角四分之一花瓣与四边半星针跨界拼合成完整图案',
-		recommendedFor: '方向 I（压印画册）、方向 V（阴刻/阳刻双生）',
+		id: 'rococo-filigree',
+		code: 'Pattern 01',
+		name: 'Rococo Filigree Arabesque',
+		chineseName: '洛可可法式卷草花丝（绘画四方连续）',
+		tilePx: 400,
+		file: '/patterns/rococo-filigree.webp',
+		medium: '手绘铜版线描 · 数学四向镜像无缝蒙版',
+		designNote: '直接绘画而成的 18 世纪法式洛可可 C 形卷草与空心涡卷锦缎，中心留有通透气口；经 4 向镜像校准实现像素级零接缝四方连续，在 5.5% 极低显色下华丽而克制。',
 	},
 	{
-		id: 'camellia',
-		code: 'Pattern B',
-		name: '压印织纹赤丹茶花',
-		englishName: 'Embossed Linen Camellia',
-		tileSize: 144,
-		file: '/patterns/camellia.svg',
-		inspiration: '致敬压印布纹参考图与 Telysta 象征花卉「重瓣赤丹红茶花」',
-		edgeMath: '144×144 半错位砖形排布 + 12px 整除经纬微织纹，四角茶花跨边无缝拼接',
-		recommendedFor: '方向 I（压印画册）、方向 II（晨雾淡化版）',
+		id: 'rococo-camellia',
+		code: 'Pattern 02',
+		name: 'Rococo Camellia Silk Damask',
+		chineseName: '洛可可茶花蔷薇织锦（绘画四方连续）',
+		tilePx: 420,
+		file: '/patterns/rococo-camellia.webp',
+		medium: '手绘雕刻阴影 · 数学四向镜像无缝蒙版',
+		designNote: '结合重瓣茶花、古典蔷薇与阿坎瑟斯卷叶的华丽洛可可织锦浮雕纹样，支持浅底盲压与深底暗纹丝绒自适应着色，兼顾仪式感与长文空气感。',
 	},
 	{
-		id: 'astrolabe',
-		code: 'Pattern C',
-		name: '星轨切圆与生命之花弧纹',
-		englishName: 'Astrolabe Arcs & Flower-of-Life Orbits',
-		tileSize: 160,
-		file: '/patterns/astrolabe.svg',
-		inspiration: '源自 Telysta 家族「生命之花」纹章、Alice 天文符文与 sic itur ad astra',
-		edgeMath: '160×160 精确相切圆 r = 80/√2 ≈ 56.57，四角圆弧与中心主轨自然构成圣堂花窗透镜',
-		recommendedFor: '方向 III（白石星象圣堂）、方向 II（光廊微光版）',
-	},
-	{
-		id: 'shippo',
-		code: 'Pattern D',
-		name: '裁缝织经与现代和纹七宝',
-		englishName: 'Atelier Stitch & Modern Shippō',
-		tileSize: 120,
-		file: '/patterns/shippo.svg',
-		inspiration: '融合 Rhaelysa 雕花剪刀缝纫针脚与极简现代七宝连环和纹',
-		edgeMath: '120×120 正切圆 r = 60 正交穿过四边中点，对角针脚虚线与菱形结在四角完全闭合',
-		recommendedFor: '方向 IV（现代和纸文芸志）、方向 I（装帧工坊版）',
-	},
-];
-
-export interface SectionSpec {
-	id: SectionId;
-	group: 'primary' | 'connect';
-	labelEn: string;
-	labelZh: string;
-	internalRoute: string;
-	moodNote: string;
-	subLink?: {
-		labelEn: string;
-		labelZh: string;
-		href: string;
-		external?: boolean;
-		note: string;
-	};
-}
-
-export const NAV_SECTIONS: SectionSpec[] = [
-	{
-		id: 'prologue',
-		group: 'primary',
-		labelEn: 'Prologue',
-		labelZh: '扉页',
-		internalRoute: '/',
-		moodNote: '品牌锚点 · 王女书斋门厅',
-	},
-	{
-		id: 'essays',
-		group: 'primary',
-		labelEn: 'Essays',
-		labelZh: '手记',
-		internalRoute: '/blog/',
-		moodNote: '温和纸页 · note.com 级空气长文',
-		subLink: {
-			labelEn: 'Series',
-			labelZh: '编册',
-			href: '/series/',
-			note: '9 个活跃专题',
-		},
-	},
-	{
-		id: 'gallery',
-		group: 'primary',
-		labelEn: 'Gallery',
-		labelZh: '画廊',
-		internalRoute: '/gallery/',
-		moodNote: '中立雾灰展墙 · 28 组公开作品',
-	},
-	{
-		id: 'library',
-		group: 'primary',
-		labelEn: 'Library',
-		labelZh: '图书室',
-		internalRoute: '/ebooks/',
-		moodNote: '静谧烟青书卷 · 1,095 册藏书',
-	},
-	{
-		id: 'resources',
-		group: 'primary',
-		labelEn: 'Resources',
-		labelZh: '典藏室',
-		internalRoute: '/resources/',
-		moodNote: '清透铁灰石纸 · 《元素法典》特藏保存',
-	},
-	{
-		id: 'salon',
-		group: 'connect',
-		labelEn: 'Tea Salon',
-		labelZh: '茶话会',
-		internalRoute: '/salon/',
-		moodNote: '柔和淡藤交流 · 置顶留言簿 + 轻话题',
-	},
-	{
-		id: 'links',
-		group: 'connect',
-		labelEn: 'Links',
-		labelZh: '导览',
-		internalRoute: '/links/',
-		moodNote: '外站星图 · 收纳 Annals 编年史与友链',
-		subLink: {
-			labelEn: 'Annals',
-			labelZh: '编年史',
-			href: 'https://annals.telysta.com',
-			external: true,
-			note: '《龙冠枯荣》独立世界观站',
-		},
-	},
-];
-
-export interface StageSpec {
-	id: StageId;
-	code: string;
-	name: string;
-	englishName: string;
-	summary: string;
-	choreography: string;
-}
-
-export const HOME_STAGES: StageSpec[] = [
-	{
-		id: 'editorial',
-		code: 'Stage 01',
-		name: '跨页画册裁切构图',
-		englishName: 'Editorial Registration Plate',
-		summary: '55 / 45 非对称画册跨页：透明底 1:2 竖图底部柔和消融，四角仅落 1px 装帧裁切定位角标',
-		choreography: '纸页静落式交叉淡入（360ms）+ 极轻 3px 纵深视差，保留极高阅读秩序',
-	},
-	{
-		id: 'luminous',
-		code: 'Stage 02',
-		name: '无框晨雾光晕舞台',
-		englishName: 'Frameless Luminous Stage',
-		summary: '彻底移除外框：透明人物自由立于大面积留白之中，背后浮现随五角色流转的柔和水彩光晕',
-		choreography: '人物与光晕双层轻视差（4–7px）+ 2 枚极细轮廓星芒/花瓣极慢呼吸（reduced-motion 静止）',
-	},
-	{
-		id: 'archway',
-		code: 'Stage 03',
-		name: '圣堂长窗破框构图',
-		englishName: 'Sanctuary Archway & Celestial Orbit',
-		summary: '极细 0.75px 建筑双线拱门与慢旋星轨托底，人物头冠与肩线优雅突破上拱线制造立体景深',
-		choreography: '星轨 120s/圈极慢匀速旋转 + 拱线精描显露 + 角色切换精准交叉叠化',
+		id: 'wind',
+		code: 'Pattern 03',
+		name: 'Wind & Handmade Paper',
+		chineseName: '微风长线与抄纸肌理（极简对照）',
+		tilePx: 280,
+		file: '/patterns/wind-paper.svg',
+		medium: '极简矢量对照',
+		designNote: '作为洛可可华丽暗纹的极简对照组：仅以连续风线与稀疏手工抄纸短纤衬托极简阅读情绪。',
 	},
 ];
