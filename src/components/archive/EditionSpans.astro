@@ -5,7 +5,7 @@ const { spans, mediaBase, noteIds } = Astro.props as { spans: TextBlock['spans']
 ---
 {spans.map(span => {
 	if ('image' in span) {
-		return mediaBase && <img src={new URL(span.image, mediaBase).href} loading="lazy" decoding="async" alt={span.alt} />;
+		return mediaBase && <img src={mediaBase + span.image} loading="lazy" decoding="async" alt={span.alt} />;
 	}
 	if ('marker' in span) {
 		return span.role === 'reference' && noteIds.has(span.marker) && <sup><a href={`#note-${span.marker}`}>〔批注 {span.marker}〕</a></sup>;

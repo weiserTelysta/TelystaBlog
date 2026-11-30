@@ -15,15 +15,26 @@ for (const width of [390, 1440]) {
 		await expect(page.getByRole('heading', { name: '元素法典', exact: true })).toBeVisible();
 		await expect(page.locator('.archive-reader__main img')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: '点赞，3 次' })).toBeVisible();
-		await page.locator('.archive-volumes').getByRole('link', { name: /^第二卷 / }).click();
-		await expect(page.getByRole('heading', { name: '第二卷' })).toBeVisible();
 		const volumes = page.getByRole('navigation', { name: '卷目' });
-		if (width < 900) await volumes.getByText('卷目', { exact: true }).click();
+		const openVolumes = async () => {
+			const details = volumes.locator('details');
+			if (!await details.evaluate(el => (el as HTMLDetailsElement).open)) await details.locator('summary').click();
+		};
+		await openVolumes();
+		await expect(volumes.locator('.archive-reader__volume-link')).toHaveCount(5);
+		await volumes.getByRole('link', { name: '第二卷', exact: true }).click();
+		await expect(page.getByRole('heading', { name: '第二卷', exact: true })).toBeVisible();
+		await expect(page.getByText('从标签到共同编纂', { exact: true })).toHaveCount(0);
+		await openVolumes();
+		await expect(volumes.getByRole('link', { name: '第二卷', exact: true })).toHaveAttribute('aria-current', 'page');
 		await volumes.getByRole('link', { name: '物象专章', exact: true }).click();
 		await expect(page).toHaveURL(/\/2\/#subjects$/);
 		await expect(page.getByRole('heading', { name: '物象专章' })).toBeInViewport();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await page.screenshot({ path: info.outputPath(`volume-${width}.png`) });
+		await openVolumes();
+		await volumes.getByRole('link', { name: '第一卷', exact: true }).click();
+		await expect(page.getByRole('heading', { name: '第一卷', exact: true })).toBeVisible();
 	});
 }
 
