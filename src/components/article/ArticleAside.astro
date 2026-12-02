@@ -22,19 +22,12 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 <aside class="article-aside" aria-label={toc.ariaLabel} data-article-aside>
 	<details class="article-aside__drawer" data-article-toc-disclosure>
 		<summary
-			class="article-aside__trigger"
+			class:list={['article-aside__trigger', editorial && 'ui-control ui-control--text']}
 			aria-controls={panelId}
 			aria-label={triggerLabel}
-			title={triggerLabel}
+			title={editorial ? undefined : triggerLabel}
 		>
-			{editorial ? (
-				<>
-					<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
-						<path d="M3 4h10M3 8h8M3 12h10" stroke-linecap="round" />
-					</svg>
-					<span>目录</span>
-				</>
-			) : <span class="article-aside__trigger-mark" aria-hidden="true"></span>}
+			{editorial ? '目录' : <span class="article-aside__trigger-mark" aria-hidden="true"></span>}
 		</summary>
 
 		<div class="article-aside__backdrop" data-article-toc-backdrop aria-hidden="true"></div>
@@ -132,7 +125,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		transform: scale(1);
 	}
 
-	.article-aside__trigger:focus-visible {
+	.article-aside__trigger:not(.ui-control--text):focus-visible {
 		border-radius: 2px;
 		outline: 1px solid var(--color-focus);
 		outline-offset: 3px;
@@ -267,7 +260,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		}
 
 		@media (prefers-reduced-motion: no-preference) {
-			.article-aside__drawer[open] .article-aside__panel {
+			.article-aside__drawer[open] .article-aside__panel:not(.surface-damask) {
 				animation: article-toc-drawer-enter var(--motion-medium) var(--motion-ease-out);
 			}
 		}

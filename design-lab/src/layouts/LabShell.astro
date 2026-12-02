@@ -176,21 +176,19 @@ const pageTitle = publicFrontend
 		</div>
 
 		<!-- Mobile Header (< 900px) -->
-		<header class="mobile-header">
-			<a href="/" class="ui-control ui-control--icon" aria-label="Telysta 首页"><BrandIdentity iconOnly /></a>
-			<button
-				type="button"
-				class="ui-control ui-control--surface"
-				data-mobile-open
-				aria-haspopup="dialog"
-				aria-controls="lab-mobile-drawer"
-				aria-expanded="false"
-			>
-				<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-					<path d="M3 6.5h14M3 10h14M3 13.5h9" stroke-linecap="round" />
-				</svg>
-				Menu
-			</button>
+		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
+			<a href="/" class="mobile-header__home ui-control ui-control--icon" aria-label="Telysta 首页"><BrandIdentity iconOnly /></a>
+			<div class="mobile-header__actions">
+				<slot name="reading-navigation" />
+				<button
+					type="button"
+					class="ui-control ui-control--text"
+					data-mobile-open
+					aria-haspopup="dialog"
+					aria-controls="lab-mobile-drawer"
+					aria-expanded="false"
+				>Menu</button>
+			</div>
 		</header>
 
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
@@ -199,9 +197,7 @@ const pageTitle = publicFrontend
 				<div>
 					<div class="mobile-drawer__head">
 						<a href="/" class="mobile-header__brand" aria-label="Telysta 首页"><BrandIdentity /></a>
-						<button type="button" class="ui-control ui-control--icon" data-mobile-close aria-label="Close navigation" autofocus>
-							<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke-linecap="round" /></svg>
-						</button>
+						<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 					</div>
 
 					<nav aria-label="Primary navigation (mobile)">
@@ -599,8 +595,10 @@ const pageTitle = publicFrontend
 
 			const mobileOpen = document.querySelector<HTMLButtonElement>('[data-mobile-open]');
 			const mobileDrawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
+			const readingContents = document.querySelector<HTMLDetailsElement>('.mobile-header [data-article-toc-disclosure]');
 			const mobileMotion = bindDrawer(mobileDrawer, document.querySelector('[data-mobile-close]'));
 			mobileOpen?.addEventListener('click', () => {
+				if (readingContents) readingContents.open = false;
 				mobileMotion.open();
 				mobileOpen.setAttribute('aria-expanded', 'true');
 			});
