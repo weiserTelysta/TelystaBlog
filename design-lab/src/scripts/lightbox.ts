@@ -1,6 +1,8 @@
 import PhotoSwipe from 'photoswipe';
 import 'photoswipe/style.css';
 import '../styles/lightbox.css';
+import '@site/styles/reactions.scss';
+import { createReactionControl } from '@site/lib/reactionsClient';
 
 export interface LightboxPlate {
 	src: string;
@@ -346,6 +348,9 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 				onInit: (bar) => {
 					bar.setAttribute('role', 'group');
 					bar.setAttribute('aria-label', '画廊查看器操作');
+					if (container.hasAttribute('data-gallery-reactions')) {
+						bar.append(createReactionControl('gallery', targetId, abort.signal));
+					}
 
 					// 1. Download Original Icon Button
 					const dl = document.createElement('a');

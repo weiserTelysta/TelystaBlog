@@ -38,6 +38,24 @@
 	pointer-events: auto;
 }
 
+.pswp__actions-bar .telysta-reaction {
+	--color-text-muted: #f2efe9;
+	--color-text-strong: #fff;
+	--color-accent-soft: #efbed1;
+	--color-accent-rgb: 242 239 233;
+	--color-background-soft: #242126;
+	--color-text: #f2efe9;
+}
+
+.pswp__actions-bar .telysta-reaction__button {
+	min-height: 42px;
+	padding-inline: 8px;
+}
+
+.pswp__actions-bar .telysta-reaction__button::after {
+	inset: 0;
+}
+
 .pswp__icon-btn {
 	display: inline-grid;
 	place-items: center;
