@@ -163,12 +163,16 @@ const dailyBooks = getDailyRecommendedBooks();
 	}
 
 	.prologue-opening__title {
+		inline-size: min-content;
+		max-inline-size: 100%;
 		margin: 0 0 30px;
-		font-family: var(--font-display);
-		font-size: var(--text-display);
-		font-weight: var(--title-weight);
-		letter-spacing: var(--title-tracking);
+		font-family: 'Cinzel', 'Trajan Pro', var(--font-serif);
+		font-size: clamp(1.65rem, 0.75rem + 5.5vw, var(--text-display));
+		font-weight: 400;
+		letter-spacing: 0.035em;
 		line-height: 1.06;
+		text-transform: uppercase;
+		overflow-wrap: break-word;
 		color: var(--ink);
 	}
 
