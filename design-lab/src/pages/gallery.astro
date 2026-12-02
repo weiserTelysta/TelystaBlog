@@ -2,6 +2,7 @@
 import LabShell from '../layouts/LabShell.astro';
 import GalleryImage from '../components/media/GalleryImage.astro';
 import { getAllGalleryItems, type LabGalleryItem } from '../data/loaders/gallery';
+import { serializeStructuredData } from '@site/lib/structuredData';
 
 const items = getAllGalleryItems();
 
@@ -70,7 +71,7 @@ items.forEach((item, order) => {
 		</ul>
 	</div>
 
-	<script id="gallery-payload" type="application/json" set:html={JSON.stringify(items)} />
+	<script is:inline id="gallery-payload" type="application/json" set:html={serializeStructuredData(items)} />
 </LabShell>
 
 <style>

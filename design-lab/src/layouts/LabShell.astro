@@ -1,4 +1,5 @@
 ---
+import '../../../.astro/design-lab-web-fonts/fonts.scss';
 import '../styles/fonts.css';
 import '../styles/themes.css';
 import '../styles/lab-shell.css';
@@ -6,7 +7,6 @@ import '../styles/damask-silk.css';
 import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
 import {
-	COMPOSITIONS,
 	LOGO_CANDIDATES,
 	PALETTES,
 	PATTERNS,
@@ -45,6 +45,11 @@ const {
 const ssrPatternKey = initialPattern === 'none' ? 'none' : initialPattern === 'auto' ? SECTION_PATTERN_MAP[initialSection] : initialPattern;
 const ssrPatternSpec = PATTERNS.find((p) => p.id === ssrPatternKey);
 const ssrPatternFile = ssrPatternSpec?.file || '/patterns/rococo-filigree.webp';
+const implementedNav = PRIMARY_NAV.filter((item) => item.labHref);
+const utilityNav = SECONDARY_NAV.map((item) => ({
+	...item,
+	href: item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
+}));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 ---
 
@@ -65,26 +70,30 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="robots" content="noindex, nofollow" />
+		{process.env.CF_PAGES_COMMIT_SHA && <meta name="telysta-commit" content={process.env.CF_PAGES_COMMIT_SHA} />}
 		<title>{title} · Telysta Design Lab</title>
 		{ssrPatternKey !== 'none' && <link rel="preload" as="image" href={ssrPatternFile} />}
 		<script is:inline>
 			(() => {
 				const params = new URLSearchParams(location.search);
 				const root = document.documentElement;
+				const saved = (key) => {
+					try { return localStorage.getItem(key); } catch { return null; }
+				};
 				const validComps = ['folio', 'sanctuary', 'archive'];
 				const validPalettes = ['warm', 'cool', 'nocturne'];
 				const validLogos = ['wordmark', 'silhouette', 'emblem'];
 
-				const comp = params.get('comp') || localStorage.getItem('vt.v3.comp') || root.dataset.composition || 'folio';
+				const comp = params.get('comp') || saved('vt.v3.comp') || root.dataset.composition || 'folio';
 				if (validComps.includes(comp)) root.dataset.composition = comp;
 
-				const pal = params.get('palette') || localStorage.getItem('vt.v3.palette') || root.dataset.palette || 'warm';
+				const pal = params.get('palette') || saved('vt.v3.palette') || root.dataset.palette || 'warm';
 				if (validPalettes.includes(pal)) root.dataset.palette = pal;
 
 				const sec = params.get('section') || root.dataset.section || 'prologue';
 				root.dataset.section = sec;
 
-				const logo = params.get('logo') || localStorage.getItem('vt.v3.logo') || root.dataset.logo || 'silhouette';
+				const logo = params.get('logo') || saved('vt.v3.logo') || root.dataset.logo || 'silhouette';
 				if (validLogos.includes(logo)) root.dataset.logo = logo;
 
 				// Never let a previous manual pattern click in localStorage override section-specific damasks across routes!
@@ -92,7 +101,7 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 				const pat = params.get('pattern') || root.dataset.pattern || 'auto';
 				root.dataset.pattern = pat;
 
-				const sidebar = params.get('sidebar') || localStorage.getItem('vt.v3.sidebar') || 'expanded';
+				const sidebar = params.get('sidebar') || saved('vt.v3.sidebar') || 'expanded';
 				root.dataset.sidebar = sidebar === 'collapsed' ? 'collapsed' : 'expanded';
 
 				try {
@@ -159,45 +168,31 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 					</div>
 
 					<nav aria-label="Primary navigation (mobile)">
-						{PRIMARY_NAV.map((item) =>
-							item.labHref ? (
-								<a
-									class="nav-link"
-									href={item.labHref}
-									data-nav-section={item.id}
-									aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
-								>
-									{item.label}
-								</a>
-							) : (
-								<button
-									type="button"
-									class="nav-link"
-									data-section-btn={item.id}
-									data-nav-section={item.id}
-									aria-current={item.id === initialSection ? 'true' : undefined}
-								>
-									{item.label}
-								</button>
-							),
-						)}
+						{implementedNav.map((item) => (
+							<a
+								class="nav-link"
+								href={item.labHref}
+								data-nav-section={item.id}
+								aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
+							>
+								{item.label}
+							</a>
+						))}
 					</nav>
 				</div>
 
 				<div class="sidebar__secondary">
-					{SECONDARY_NAV.map((item) =>
-						item.id === 'about' ? (
-							<a class="nav-link nav-link--secondary" href="/about">
-								{item.label}
-							</a>
-						) : (
-							<a class="nav-link nav-link--secondary" href={`#${item.id}`} onclick="return false;">
-								{item.label}
-							</a>
-						),
-					)}
+					{utilityNav.map((item) => (
+						<a
+							class="nav-link nav-link--secondary"
+							href={item.href}
+							aria-current={item.id === 'about' && labRoute === '/about' ? 'page' : undefined}
+						>
+							{item.label}
+						</a>
+					))}
 				</div>
-			</div>
+				</div>
 		</dialog>
 
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
@@ -211,50 +206,33 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 					</div>
 
 					<nav class="sidebar__nav" aria-label="Main sections">
-						{PRIMARY_NAV.map((item) =>
-							item.labHref ? (
-								<a
-									class="nav-link"
-									href={item.labHref}
-									data-nav-section={item.id}
-									data-tip={item.label}
-									aria-label={item.label}
-									aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
-								>
-									<span class="nav-link__full">{item.label}</span>
-									<span class="nav-link__short" aria-hidden="true">{item.shortCode}</span>
-								</a>
-							) : (
-								<button
-									type="button"
-									class="nav-link"
-									data-section-btn={item.id}
-									data-nav-section={item.id}
-									data-tip={item.label}
-									aria-label={item.label}
-									aria-current={item.id === initialSection ? 'true' : undefined}
-								>
-									<span class="nav-link__full">{item.label}</span>
-									<span class="nav-link__short" aria-hidden="true">{item.shortCode}</span>
-								</button>
-							),
-						)}
+						{implementedNav.map((item) => (
+							<a
+								class="nav-link"
+								href={item.labHref}
+								data-nav-section={item.id}
+								data-tip={item.label}
+								aria-label={item.label}
+								aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
+							>
+								<span class="nav-link__full">{item.label}</span>
+								<span class="nav-link__short" aria-hidden="true">{item.shortCode}</span>
+							</a>
+						))}
 					</nav>
 				</div>
 
 				<div class="sidebar__bottom">
 					<div class="sidebar__secondary" aria-label="Utility links">
-						{SECONDARY_NAV.map((item) =>
-							item.id === 'about' ? (
-								<a class="nav-link nav-link--secondary" href="/about" aria-current={labRoute === '/about' ? 'page' : undefined}>
-									{item.label}
-								</a>
-							) : (
-								<a class="nav-link nav-link--secondary" href={`#${item.id}`} onclick="return false;">
-									{item.label}
-								</a>
-							),
-						)}
+						{utilityNav.map((item) => (
+							<a
+								class="nav-link nav-link--secondary"
+								href={item.href}
+								aria-current={item.id === 'about' && labRoute === '/about' ? 'page' : undefined}
+							>
+								{item.label}
+							</a>
+						))}
 					</div>
 
 					<button
@@ -307,7 +285,7 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 				<a class="lab-dock__link" href="/about" aria-current={labRoute === '/about' ? 'page' : undefined}>About</a>
 				<a class="lab-dock__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>Patterns</a>
 				<a class="lab-dock__link" href="/system" aria-current={labRoute === '/system' ? 'page' : undefined}>System</a>
-			</div>
+				</div>
 
 			<div class="lab-dock__group" role="group" aria-label="Temperature-Locked Palette">
 				<span class="lab-dock__label">Color</span>

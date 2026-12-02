@@ -329,7 +329,7 @@ export function getAllResources(): ResourceCatalogItem[] {
 	return list;
 }
 
-export function getResourceVolumes(slug: string): LabCodexVolume[] {
+export async function getResourceVolumes(slug: string): Promise<LabCodexVolume[]> {
 	if (slug === 'quintessence') {
 		return getAllCodexVolumes();
 	}

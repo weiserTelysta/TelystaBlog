@@ -8,6 +8,7 @@
   "scripts": {
     "archive:dev": "node scripts/preview-local-archive.mjs",
     "lab": "node scripts/design-lab.mjs",
+    "lab:check": "astro check --root design-lab",
     "library:access": "tsx scripts/set-ebook-access.ts",
     "library:gateway:prepare": "tsx scripts/prepare-library-gateway.ts",
     "admin": "tsx scripts/admin/server.ts",
@@ -31,6 +32,7 @@
     "test:admin": "playwright test --config playwright.admin.config.ts",
     "typecheck": "astro check && tsc --noEmit",
     "check": "npm run typecheck && npm test && npm run build",
+    "postcheck": "node scripts/design-lab.mjs --cloudflare-preview",
     "preview": "astro preview",
     "astro": "astro",
     "library:stats": "tsx scripts/library-stats.ts",
