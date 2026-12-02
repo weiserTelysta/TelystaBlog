@@ -93,3 +93,10 @@ html[data-editorial-article] .article-page__inner {
 		padding-inline: 16px;
 	}
 }
+
+@media (prefers-reduced-motion: reduce) {
+	[data-editorial-article] .article-aside * {
+		animation: none !important;
+		transition: none !important;
+	}
+}
