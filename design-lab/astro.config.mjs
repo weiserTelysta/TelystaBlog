@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import webFonts from '../scripts/web-fonts.mjs';
 
 const labRoot = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = path.resolve(labRoot, '..');
@@ -13,6 +14,7 @@ export default defineConfig({
 	outDir: path.join(repoRoot, '.tmp', 'design-lab-dist'),
 	cacheDir: path.join(repoRoot, '.tmp', 'design-lab-cache'),
 	devToolbar: { enabled: false },
+	integrations: [webFonts({ designLab: true })],
 	vite: {
 		server: {
 			fs: {

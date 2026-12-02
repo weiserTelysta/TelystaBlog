@@ -7,3 +7,9 @@ Cloudflare Pages项目 `telystablog` 已连接 `weiserTelysta/TelystaBlog`，配
 初期API创建Git项目返回401／8000011，控制台一度无法读取分支。用户在控制台完成关联并创建上述项目后，拉取、构建、部署均成功。GitHub Pages已启用不会阻止Cloudflare Pages；不要为分支选择器报错而删除GitHub站点。若连接再次失效，再按[官方GitHub集成说明](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/#install-and-authorize-the-app)核对安装与操作者授权，而不是反复创建重复项目。
 
 后台仍独立使用 `workers/console/` 与 `workers/library-gateway/` 的配置、迁移和Secret；主站构建不扫描远端R2，也不把私人书目打入静态产物。Git push、Pages构建、Worker部署和R2文件写入分别报告结果。
+
+## Design Lab 分支预览
+
+`redesign/design-lab` 使用现有 Cloudflare Pages 项目的分支预览。 `npm run check` 在 Cloudflare 注入 `CF_PAGES=1` 且分支名精确匹配时，额外检查并构建 Design Lab 到 `dist/`。本地执行 `npm run lab -- --build` 输出到 `.tmp/design-lab-dist/`，可用 `npx astro preview --root design-lab` 检查。正式站仍由 `main` 的根目录构建发布。
+
+预览地址为 [Design Lab](https://redesign-design-lab.telystablog.pages.dev/)。核对 HTML 的 `telysta-commit` 元数据与远端 SHA，同时检查 `X-Robots-Tag: noindex`。后续迁移见 [预览验收与迁移计划](refactor/24-preview-readiness.md)。

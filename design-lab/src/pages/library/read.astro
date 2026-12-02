@@ -453,16 +453,22 @@ import LabShell from '../../layouts/LabShell.astro';
 		toolsEl.hidden = true;
 		msgEl.hidden = false;
 		actionsEl.replaceChildren();
+		dlTopLink.hidden = true;
 
 		titleEl.textContent = book.t;
 		cardTitleEl.textContent = book.t;
 		cardMetaEl.textContent = `${book.a.join('、') || '未署作者'} · ${book.cc} ${book.cs}${book.p ? ` · ${book.p}` : ''}`;
+		coverEl.replaceChildren();
+		coverEl.hidden = !book.cv;
 		if (book.cv) {
-			coverEl.hidden = false;
-			const wh = book.cw && book.ch ? ` width="${book.cw}" height="${book.ch}"` : '';
-			coverEl.innerHTML = `<img src="${book.cv}" alt="${book.t}"${wh} />`;
-		} else {
-			coverEl.hidden = true;
+			const cover = document.createElement('img');
+			cover.src = book.cv;
+			cover.alt = book.t;
+			if (book.cw && book.ch) {
+				cover.width = book.cw;
+				cover.height = book.ch;
+			}
+			coverEl.append(cover);
 		}
 
 		if (book.ac === 'protected' || book.fl.length === 0) {
@@ -525,7 +531,7 @@ import LabShell from '../../layouts/LabShell.astro';
 
 		const isProdOrigin = location.hostname === 'telysta.com' || location.hostname.endsWith('.telysta.com');
 		if (!isProdOrigin) {
-			stateEl.textContent = '本地预览环境受线上书库跨域保护，可直接下载原件阅读；在正式域名下将直接展开在线阅览。';
+			stateEl.textContent = '此预览站可下载原件。也可前往正式书室在线阅读。';
 			const dlBtn = document.createElement('a');
 			dlBtn.className = 'btn-primary';
 			dlBtn.href = toDownloadHref(targetFile.href);
@@ -536,8 +542,8 @@ import LabShell from '../../layouts/LabShell.astro';
 
 			const backBtn = document.createElement('a');
 			backBtn.className = 'btn-secondary';
-			backBtn.href = '/library';
-			backBtn.textContent = '返回书室';
+			backBtn.href = `https://telysta.com/ebooks/${encodeURIComponent(book.id)}/`;
+			backBtn.textContent = '前往正式书室';
 
 			actionsEl.append(dlBtn, backBtn);
 			return;
@@ -585,7 +591,7 @@ import LabShell from '../../layouts/LabShell.astro';
 			if (signal.aborted) return;
 			surfaceEl.hidden = true;
 			msgEl.hidden = false;
-			stateEl.textContent = '本地预览环境受线上书库跨域策略保护，无法直接内嵌读取字节流；在正式域名下将直接展开在线阅读，当前可直接下载原件阅读。';
+			stateEl.textContent = '暂时无法在线打开此文件。可下载原件后阅读。';
 
 			const dlBtn = document.createElement('a');
 			dlBtn.className = 'btn-primary';
@@ -636,9 +642,10 @@ import LabShell from '../../layouts/LabShell.astro';
 	(async () => {
 		try {
 			const res = await fetch('/api/library-catalog.json');
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			const data = await res.json();
 			const books = data.books as CompactBook[];
-			const target = books.find((b) => b.id === bookId) || books.find((b) => b.ac === 'public');
+			const target = books.find((b) => b.id === bookId);
 			if (!target) {
 				cardTitleEl.textContent = '未找到书目';
 				stateEl.textContent = '请从书室目录选择一本书进入阅读。';

@@ -1,54 +1,8 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { archives, type Archive, type ArchiveVolume } from '@site/config/content/archives';
-import mediaDimensions from '../media-dimensions.json';
+import { loadArchiveEdition, type ArchiveEdition } from '@site/lib/archiveEdition';
+import { archives, type ArchiveVolume } from '@site/config/content/archives';
+import { getMediaDimensions } from '../mediaDimensions';
 
-const codexDims = mediaDimensions.codex as Record<string, [number, number]>;
-
-function findRepoRoot(): string {
-	let dir = process.cwd();
-	for (let k = 0; k < 6; k++) {
-		if (fs.existsSync(path.join(dir, '.tmp/quintessence-cache'))) return dir;
-		dir = path.dirname(dir);
-	}
-	return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-}
-
-const repoRoot = findRepoRoot();
-const cacheDir = path.join(repoRoot, '.tmp/quintessence-cache');
-
-interface RawSpanText {
-	type: 'text';
-	text: string;
-}
-
-interface RawSpanImage {
-	type: 'image';
-	image: string;
-	alt?: string;
-}
-
-type RawSpan = RawSpanText | RawSpanImage;
-
-interface RawBlock {
-	id: string;
-	type: 'heading' | 'paragraph' | 'table';
-	level?: number;
-	text?: string;
-	editorNote?: boolean;
-	spans?: RawSpan[];
-	rows?: Array<Array<Array<{ type: string; spans?: RawSpan[] }>>>;
-}
-
-interface RawEdition {
-	schema: number;
-	source: {
-		edition: string;
-		sha256: string;
-	};
-	blocks: RawBlock[];
-}
+type TextBlock = Exclude<ArchiveEdition['blocks'][number], { type: 'table' }>;
 
 export interface CodexOutlineItem {
 	id: string;
@@ -85,8 +39,7 @@ export interface LabCodexVolume {
 
 const quintessenceArchive = archives[0];
 
-function plainTextOfSpans(spans?: RawSpan[]): string {
-	if (!spans) return '';
+function plainTextOfSpans(spans: TextBlock['spans']): string {
 	return spans
 		.map((s) => ('text' in s ? s.text : ''))
 		.join('')
@@ -94,7 +47,7 @@ function plainTextOfSpans(spans?: RawSpan[]): string {
 		.trim();
 }
 
-function parseVolume(vol: ArchiveVolume, edition: RawEdition): LabCodexVolume {
+function parseVolume(vol: ArchiveVolume, edition: ArchiveEdition): LabCodexVolume {
 	const mediaBase =
 		(vol.release?.mediaBase || 'https://assets.telysta.com/archives/quintessence/v2022.11.20-r1/media/').replace(
 			/\/+$/,
@@ -105,11 +58,11 @@ function parseVolume(vol: ArchiveVolume, edition: RawEdition): LabCodexVolume {
 	// Extract book frontispiece lines before the first heading
 	const firstHeadingIdx = blocks.findIndex((b) => b.type === 'heading');
 	const preSlice = firstHeadingIdx > 0 && firstHeadingIdx <= 60 ? blocks.slice(0, firstHeadingIdx) : [];
-	const hasPreImage = preSlice.some((b) => (b.spans || []).some((s) => 'image' in s));
+	const hasPreImage = preSlice.some((b) => b.type === 'table' || b.spans.some((s) => 'image' in s));
 	const splitAt = preSlice.length > 0 && !hasPreImage ? firstHeadingIdx : 0;
 	const frontispiece = blocks
 		.slice(0, splitAt)
-		.map((b) => plainTextOfSpans(b.spans))
+		.map((b) => b.type === 'table' ? '' : plainTextOfSpans(b.spans))
 		.filter((t) => t.length > 0);
 
 	const bodyBlocks = blocks.slice(splitAt);
@@ -127,7 +80,7 @@ function parseVolume(vol: ArchiveVolume, edition: RawEdition): LabCodexVolume {
 			continue;
 		}
 
-		if (b.type === 'table' && Array.isArray(b.rows)) {
+		if (b.type === 'table') {
 			const rows = b.rows.map((row) =>
 				row.map((cell) => cell.map((cb) => plainTextOfSpans(cb.spans)).filter(Boolean).join(' / ')),
 			);
@@ -135,16 +88,16 @@ function parseVolume(vol: ArchiveVolume, edition: RawEdition): LabCodexVolume {
 			continue;
 		}
 
-		const imgSpans = (b.spans || []).filter((s): s is RawSpanImage => 'image' in s);
+		const imgSpans = b.spans.filter((s) => 'image' in s);
 		for (let k = 0; k < imgSpans.length; k++) {
-			const dims = codexDims[imgSpans[k].image];
+			const { width, height } = getMediaDimensions('codex', imgSpans[k].image);
 			items.push({
 				id: k === 0 ? b.id : `${b.id}-img-${k}`,
 				kind: 'plate',
 				imageUrl: `${mediaBase}${imgSpans[k].image}`,
 				imageAlt: imgSpans[k].alt || '',
-				imageWidth: dims?.[0],
-				imageHeight: dims?.[1],
+				imageWidth: width,
+				imageHeight: height,
 			});
 		}
 
@@ -174,24 +127,10 @@ function parseVolume(vol: ArchiveVolume, edition: RawEdition): LabCodexVolume {
 	};
 }
 
-let cachedVolumes: LabCodexVolume[] | null = null;
-
-export function getAllResourceArchives(): Archive[] {
-	return archives;
-}
-
-export function getQuintessenceArchive(): Archive {
-	return quintessenceArchive;
-}
-
-export function getAllCodexVolumes(): LabCodexVolume[] {
-	if (cachedVolumes) return cachedVolumes;
-	const out: LabCodexVolume[] = [];
-	for (const vol of quintessenceArchive.volumes) {
-		const cacheFile = path.join(cacheDir, `volume-${vol.id}.json`);
-		const parsed = JSON.parse(fs.readFileSync(cacheFile, 'utf8')) as RawEdition;
-		out.push(parseVolume(vol, parsed));
-	}
-	cachedVolumes = out;
-	return out;
+export function getAllCodexVolumes(): Promise<LabCodexVolume[]> {
+	return Promise.all(quintessenceArchive.volumes.map(async (volume) => {
+		const edition = await loadArchiveEdition(volume.id, volume.release);
+		if (!edition) throw new Error(`Quintessence volume ${volume.id} has no pinned release.`);
+		return parseVolume(volume, edition);
+	}));
 }

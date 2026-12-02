@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'yaml';
 import { BLOG_CATEGORIES, type BlogCategoryId } from '@site/config/content/blogCategories';
 import { BLOG_SERIES, type BlogSeriesId } from '@site/config/content/blogSeries';
 import { buildPostExcerpt } from '@site/lib/blogExcerpt';
-import mediaDimensions from '../media-dimensions.json';
-
-const extraEssayDims = mediaDimensions.essays as Record<string, [number, number]>;
+import { getMediaDimensions } from '../mediaDimensions';
+import { readPostLinkIndex } from '../../../../scripts/lib/post-link-index.mjs';
+import { normalizeLinkName } from '@site/lib/postLinks.mjs';
+import { completePostMetadata } from '@site/lib/postMetadata';
+import { parseContentDate } from '@site/lib/contentDate';
 
 function findRepoRoot(): string {
 	let dir = process.cwd();
@@ -19,7 +20,6 @@ function findRepoRoot(): string {
 }
 
 const repoRoot = findRepoRoot();
-const postsRoot = path.join(repoRoot, 'src/content/weiser-posts');
 const cdnManifestPath = path.join(repoRoot, 'src/generated/cdn-assets.json');
 const scoresRoot = path.join(repoRoot, 'src/generated/scores');
 
@@ -139,24 +139,10 @@ function resolvePostImage(rawSrc: string): { src: string; width?: number; height
 		if (cdnHit) {
 			return { src: cleaned, width: cdnHit.width, height: cdnHit.height };
 		}
-		const extraHit = extraEssayDims[cleaned] ?? extraEssayDims[decoded];
-		if (extraHit) {
-			return { src: cleaned, width: extraHit[0], height: extraHit[1] };
-		}
-		return { src: cleaned };
+		const dimensions = getMediaDimensions('essays', decoded);
+		return { src: cleaned, ...(dimensions.width ? dimensions : getMediaDimensions('essays', cleaned)) };
 	}
 	return { src: cleaned };
-}
-
-function parseLooseDate(input: unknown): Date {
-	if (input instanceof Date && !Number.isNaN(input.getTime())) return input;
-	const str = String(input ?? '').trim();
-	const m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-	if (m) {
-		return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-	}
-	const parsed = new Date(str);
-	return Number.isNaN(parsed.getTime()) ? new Date(Date.UTC(2026, 0, 1)) : parsed;
 }
 
 const MONTHS_AP = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
@@ -302,14 +288,16 @@ function renderInline(md: string, wikiMap: Map<string, string>): string {
 	out = out.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_, targetRaw, aliasRaw) => {
 		const target = String(targetRaw).trim();
 		const label = String(aliasRaw ?? targetRaw).trim();
-		const href = wikiMap.get(target.toLowerCase());
+		const href = wikiMap.get(normalizeLinkName(target));
 		return href ? `<a href="${href}">${label}</a>` : label;
 	});
 	// Links [label](url)
 	out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, (_, label, href) => {
 		const isExt = /^https?:\/\//.test(href);
+		const isLegacyPage = /^\/(?:blog|ebooks|console)\b/.test(href);
+		const target = isLegacyPage ? `https://telysta.com${href}` : href;
 		const extra = isExt ? ' target="_blank" rel="noopener noreferrer"' : '';
-		return `<a href="${href}"${extra}>${label}</a>`;
+		return `<a href="${target}"${extra}>${label}</a>`;
 	});
 	// Bold & Italic & Strike
 	out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -499,15 +487,6 @@ function renderMarkdown(
 	return { html: htmlParts.join('\n'), headings, plainExcerpt, leadProse };
 }
 
-function walkMarkdown(dir: string, out: string[] = []): string[] {
-	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-		const full = path.join(dir, entry.name);
-		if (entry.isDirectory()) walkMarkdown(full, out);
-		else if (entry.name.endsWith('.md')) out.push(full);
-	}
-	return out;
-}
-
 const catById = new Map(BLOG_CATEGORIES.map((c) => [c.id, c]));
 
 let cachedEssays: LabEssay[] | null = null;
@@ -515,38 +494,22 @@ let cachedEssays: LabEssay[] | null = null;
 export function getAllLabEssays(): LabEssay[] {
 	if (cachedEssays) return cachedEssays;
 
-	const files = walkMarkdown(postsRoot);
-	const parsedDocs: Array<{ file: string; fm: Record<string, unknown>; body: string; slug: string; title: string }> = [];
+	const index = readPostLinkIndex(repoRoot);
 	const wikiMap = new Map<string, string>();
-
-	for (const file of files) {
-		const raw = fs.readFileSync(file, 'utf8');
-		const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
-		if (!m) continue;
-		const fm = yaml.parse(m[1]) as Record<string, unknown>;
-		if (fm.draft === true) continue;
-
-		const uuid = String(fm.uuid || path.basename(file, '.md')).trim();
-		const slug = `WEISER${uuid}`;
-		const title = String(fm.title || path.basename(file, '.md')).trim();
-		const href = `/essays/${slug}`;
-		wikiMap.set(title.toLowerCase(), href);
-		wikiMap.set(slug.toLowerCase(), href);
-		if (fm.titleEn) wikiMap.set(String(fm.titleEn).trim().toLowerCase(), href);
-		if (Array.isArray(fm.aliases)) {
-			for (const alias of fm.aliases) {
-				const key = String(alias).trim().toLowerCase();
-				if (key) wikiMap.set(key, href);
-			}
-		}
-		parsedDocs.push({ file, fm, body: m[2], slug, title });
+	for (const [name, post] of index.names) {
+		if (post.data.draft !== true) wikiMap.set(name, `/essays/${post.id}`);
 	}
 
 	const items: LabEssay[] = [];
 
-	for (const { fm, body, slug, title } of parsedDocs) {
-		const dateObj = parseLooseDate(fm.publishedAt);
-		const updatedObj = fm.updatedAt ? parseLooseDate(fm.updatedAt) : dateObj;
+	for (const post of index.posts) {
+		if (post.data.draft === true) continue;
+		const { file, body, id: slug } = post;
+		const fm = completePostMetadata(post.data, body, file);
+		const title = String(fm.title);
+		const dateObj = parseContentDate(fm.publishedAt);
+		const updatedObj = parseContentDate(fm.updatedAt);
+		if (!dateObj || !updatedObj) throw new Error(`${file}: invalid article date.`);
 		const year = dateObj.getUTCFullYear();
 		const monthIdx = dateObj.getUTCMonth();
 		const day = dateObj.getUTCDate();

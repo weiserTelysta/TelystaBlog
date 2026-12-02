@@ -175,8 +175,9 @@ function attachFocusInGuard(root: HTMLElement, signal: AbortSignal) {
 	);
 }
 
-export function bindGalleryLightbox(container: HTMLElement | null, entries: LightboxEntry[]): () => void {
-	if (!container || entries.length === 0) return () => {};
+export function bindGalleryLightbox(element: HTMLElement | null, entries: LightboxEntry[]): () => void {
+	if (!element || entries.length === 0) return () => {};
+	const container = element;
 
 	const existing = boundGalleryContainers.get(container);
 	if (existing) {
@@ -259,7 +260,7 @@ export function bindGalleryLightbox(container: HTMLElement | null, entries: Ligh
 			imageClickAction: 'zoom',
 			doubleTapAction: 'zoom',
 			bgClickAction: () => closeViewer(),
-			tapAction: (pt, e) => {
+			tapAction: (_pt, e) => {
 				const target = e.target as HTMLElement | null;
 				if (!target?.closest('.pswp__img, .pswp__actions-bar, .pswp__series-arrow')) {
 					closeViewer();
@@ -630,8 +631,9 @@ function cleanCaptionText(raw?: string): string {
  * ScreenshotImage, and ResourceHero. Reuses Telysta's dark gallery theme,
  * keyboard shortcuts (Esc, +, -, 0), backdrop close, and original download.
  */
-export function bindZoomLightbox(container: HTMLElement | null, selector = '[data-zoom-image]'): () => void {
-	if (!container) return () => {};
+export function bindZoomLightbox(element: HTMLElement | null, selector = '[data-zoom-image]'): () => void {
+	if (!element) return () => {};
+	const container = element;
 
 	const existing = boundZoomContainers.get(container);
 	if (existing) {

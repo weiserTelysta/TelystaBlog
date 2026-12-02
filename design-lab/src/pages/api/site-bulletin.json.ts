@@ -6,7 +6,7 @@ export const GET: APIRoute = () => {
 	return new Response(
 		JSON.stringify({
 			version: 1,
-			source: 'worker-milestone-queue',
+			source: 'static-milestone-queue',
 			updatedAt: items[0]?.date || '2026-11-22',
 			items,
 		}),

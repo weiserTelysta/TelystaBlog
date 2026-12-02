@@ -1,6 +1,7 @@
 ---
 import LabShell from '../../layouts/LabShell.astro';
 import { getLibraryCatalogData } from '../../data/loaders/library';
+import { serializeStructuredData } from '@site/lib/structuredData';
 
 const catalog = getLibraryCatalogData();
 const PAGE_SIZE = 24;
@@ -151,7 +152,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	</div>
 
 	<!-- Embedded lightweight class & folder tree metadata so folder drill-down is 0ms instant -->
-	<script id="lib-classes-payload" type="application/json" set:html={JSON.stringify(catalog.classes)} />
+	<script is:inline id="lib-classes-payload" type="application/json" set:html={serializeStructuredData(catalog.classes)} />
 
 	<!-- Concise Book Detail Panel: Inherits Library's rococo-acanthus Damask, Real Read & Real Download Only -->
 	<dialog class="book-drawer surface-damask" aria-labelledby="drawer-book-title" data-book-drawer>
@@ -931,16 +932,12 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 </style>
 
 <script>
+	import type { ClcClassSummary } from '../../data/loaders/library';
+
 	interface BookFile {
 		format: string;
 		href: string;
 		bytes: number;
-	}
-
-	interface CoverAsset {
-		src: string;
-		width?: number;
-		height?: number;
 	}
 
 	interface CompactBook {
@@ -961,28 +958,10 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		fl: BookFile[];
 	}
 
-	interface BooklistSummary {
-		code: string;
-		name: string;
-		letter: string;
-		count: number;
-		covers: string[];
-		coverAssets?: CoverAsset[];
-	}
-
-	interface ClassSummary {
-		letter: string;
-		name: string;
-		count: number;
-		covers: string[];
-		coverAssets?: CoverAsset[];
-		booklists: BooklistSummary[];
-	}
-
 	const PAGE_SIZE = 24;
 	const BOOK_LINK_REL = 'noopener noreferrer nofollow';
 
-	const classesData: ClassSummary[] = JSON.parse(
+	const classesData: ClcClassSummary[] = JSON.parse(
 		document.getElementById('lib-classes-payload')?.textContent || '[]',
 	);
 	const classByLetter = new Map(classesData.map((c) => [c.letter, c]));
@@ -1085,6 +1064,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	async function ensureCatalog(): Promise<CompactBook[]> {
 		if (catalogBooks) return catalogBooks;
 		const res = await fetch('/api/library-catalog.json');
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const data = await res.json();
 		catalogBooks = data.books as CompactBook[];
 		return catalogBooks;
@@ -1148,7 +1128,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			foldersHeading.textContent = '分类书单';
 			foldersGrid.innerHTML = classesData
 				.map((cls) => {
-					const items = cls.coverAssets ?? cls.covers.map((src) => ({ src }));
+					const items = cls.coverAssets;
 					const imgs = items
 						.map((cov) => {
 							const wh = cov.width && cov.height ? ` width="${cov.width}" height="${cov.height}"` : '';
@@ -1169,7 +1149,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			foldersHeading.textContent = `${clsMeta.letter} · ${clsMeta.name} 细分类书单`;
 			foldersGrid.innerHTML = clsMeta.booklists
 				.map((bl) => {
-					const items = bl.coverAssets ?? bl.covers.map((src) => ({ src }));
+					const items = bl.coverAssets;
 					const imgs = items
 						.map((cov) => {
 							const wh = cov.width && cov.height ? ` width="${cov.width}" height="${cov.height}"` : '';

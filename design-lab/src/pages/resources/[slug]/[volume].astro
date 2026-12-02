@@ -4,7 +4,7 @@ import CodexPlate from '../../../components/media/CodexPlate.astro';
 import { getAllResources, getResourceVolumes } from '../../../data/loaders/resources';
 import type { LabCodexVolume } from '../../../data/loaders/quintessence';
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
 	const out: Array<{
 		params: { slug: string; volume: string };
 		props: {
@@ -18,7 +18,7 @@ export function getStaticPaths() {
 	}> = [];
 
 	for (const res of getAllResources()) {
-		const vols = getResourceVolumes(res.slug);
+		const vols = await getResourceVolumes(res.slug);
 		vols.forEach((vol, idx) => {
 			out.push({
 				params: { slug: res.slug, volume: vol.id },
