@@ -6,6 +6,9 @@ import '../styles/lab-shell.css';
 import '../styles/damask-silk.css';
 import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
+import ShareMetadata from '@site/components/site/ShareMetadata.astro';
+import { SITE_CONFIG } from '@site/config/site';
+import { publicFrontend } from '../data/publication';
 import {
 	LOGO_CANDIDATES,
 	PALETTES,
@@ -22,6 +25,8 @@ import {
 
 interface Props {
 	title: string;
+	description?: string;
+	noIndex?: boolean;
 	labRoute: '/' | '/essays' | '/series' | '/gallery' | '/library' | '/resources' | '/about' | '/system' | '/patterns';
 	initialComposition?: CompositionId;
 	initialPalette?: PaletteId;
@@ -33,6 +38,8 @@ interface Props {
 
 const {
 	title,
+	description = SITE_CONFIG.defaultDescription,
+	noIndex = false,
 	labRoute,
 	initialComposition = 'folio',
 	initialPalette = 'warm',
@@ -51,6 +58,10 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 	href: item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
+const showLab = !publicFrontend && process.env.CF_PAGES !== '1';
+const pageTitle = publicFrontend
+	? Astro.url.pathname === '/' ? 'Vademecum Telystae' : `${title} · Telysta`
+	: `${title} · Telysta Design Lab`;
 ---
 
 <!doctype html>
@@ -69,17 +80,29 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="robots" content="noindex, nofollow" />
+		{(!publicFrontend || noIndex) && <meta name="robots" content="noindex, nofollow" />}
 		{process.env.CF_PAGES_COMMIT_SHA && <meta name="telysta-commit" content={process.env.CF_PAGES_COMMIT_SHA} />}
-		<title>{title} · Telysta Design Lab</title>
+		<title>{pageTitle}</title>
+		{publicFrontend && <>
+			<meta name="description" content={description} />
+			<link rel="icon" href="/favicon.ico" />
+			<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+			<link rel="sitemap" href="/sitemap.xml" />
+			<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
+			<ShareMetadata title={pageTitle} description={description} />
+		</>}
 		{ssrPatternKey !== 'none' && <link rel="preload" as="image" href={ssrPatternFile} />}
-		<script is:inline>
+		<script is:inline define:vars={{ showLab }}>
 			(() => {
 				const params = new URLSearchParams(location.search);
 				const root = document.documentElement;
 				const saved = (key) => {
 					try { return localStorage.getItem(key); } catch { return null; }
 				};
+				const sidebar = (showLab ? params.get('sidebar') : null) || saved('vt.v3.sidebar') || 'expanded';
+				root.dataset.sidebar = sidebar === 'collapsed' ? 'collapsed' : 'expanded';
+				if (!showLab) return;
+
 				const validComps = ['folio', 'sanctuary', 'archive'];
 				const validPalettes = ['warm', 'cool', 'nocturne'];
 				const validLogos = ['wordmark', 'silhouette', 'emblem'];
@@ -100,15 +123,6 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 				try { localStorage.removeItem('vt.v3.pattern'); } catch {}
 				const pat = params.get('pattern') || root.dataset.pattern || 'auto';
 				root.dataset.pattern = pat;
-
-				const sidebar = params.get('sidebar') || saved('vt.v3.sidebar') || 'expanded';
-				root.dataset.sidebar = sidebar === 'collapsed' ? 'collapsed' : 'expanded';
-
-				try {
-					if (sessionStorage.getItem('vt.lab.tocCollapsed') === '1') {
-						root.dataset.tocCollapsed = '1';
-					}
-				} catch {}
 
 				if (params.get('static') === '1') root.dataset.static = '1';
 				if (params.get('naked') === '1') root.dataset.naked = '1';
@@ -273,6 +287,7 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 		)}
 
 		<!-- Quiet Floating Lab Control Dock (Collapsed by default into subtle Lab pill; hidden in ?clean=1 captures) -->
+		{showLab && <>
 		<aside class="lab-dock" aria-label="Design Lab Controls" data-lab-dock hidden>
 			<div class="lab-dock__group">
 				<span class="lab-dock__label">P2</span>
@@ -347,6 +362,7 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 			<button type="button" class="lab-dock__btn" data-dock-hide>Hide</button>
 		</aside>
 		<button type="button" class="lab-dock-reopen" data-dock-show>Lab</button>
+		</>}
 
 		<script>
 			const SECTION_PATTERN: Record<string, string> = {

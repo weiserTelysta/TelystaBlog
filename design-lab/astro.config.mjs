@@ -9,6 +9,7 @@ const repoRoot = path.resolve(labRoot, '..');
 
 export default defineConfig({
 	root: labRoot,
+	site: 'https://telysta.com',
 	srcDir: './src',
 	publicDir: './public',
 	outDir: path.join(repoRoot, '.tmp', 'design-lab-dist'),

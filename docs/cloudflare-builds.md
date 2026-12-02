@@ -8,8 +8,8 @@ Cloudflare Pages项目 `telystablog` 已连接 `weiserTelysta/TelystaBlog`，配
 
 后台仍独立使用 `workers/console/` 与 `workers/library-gateway/` 的配置、迁移和Secret；主站构建不扫描远端R2，也不把私人书目打入静态产物。Git push、Pages构建、Worker部署和R2文件写入分别报告结果。
 
-## Design Lab 分支预览
+## 新前端与预览
 
-`redesign/design-lab` 使用现有 Cloudflare Pages 项目的分支预览。 `npm run check` 在 Cloudflare 注入 `CF_PAGES=1` 且分支名精确匹配时，额外检查并构建 Design Lab 到 `dist/`。本地执行 `npm run lab -- --build` 输出到 `.tmp/design-lab-dist/`，可用 `npx astro preview --root design-lab` 检查。正式站仍由 `main` 的根目录构建发布。
+`main` 和 `redesign/design-lab` 使用同一个 `npm run check` 构建公开前端。构建先生成原有文章、书籍、文献卷页及站点索引，再将新版入口、系列和档案目录加入 `dist/`。本地 `npm run lab` 打开实验环境。实验工具条、System 和 Patterns 样张页只用于本地调试。
 
-预览地址为 [Design Lab](https://redesign-design-lab.telystablog.pages.dev/)。核对 HTML 的 `telysta-commit` 元数据与远端 SHA，同时检查 `X-Robots-Tag: noindex`。后续迁移见 [预览验收与迁移计划](refactor/24-preview-readiness.md)。
+核对 HTML 的 `telysta-commit` 元数据与远端 SHA。预览域应返回 `X-Robots-Tag: noindex`，正式首页提供 canonical、RSS 和 sitemap 入口。旧站的完整版本保留在 Git 提交 `7ea619f` 和 Cloudflare 生产部署 `3c9cc7f1-071d-4eaa-9551-c14f5aa00574`，需要恢复时可选中该部署执行 Cloudflare 回滚。[分支预览](https://redesign-design-lab.telystablog.pages.dev/) · [Cloudflare 回滚指南](https://developers.cloudflare.com/pages/configuration/rollbacks/)

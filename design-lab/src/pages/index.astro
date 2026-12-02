@@ -1,5 +1,6 @@
 ---
 import LabShell from '../layouts/LabShell.astro';
+import { essayHref } from '../data/publication';
 import { PERSONAL_IDENTITY, SUPERFLUOUS_WORDS } from '../data/realContent';
 import { getLatestUpdatedEssay } from '../data/loaders/posts';
 import { getMajorSiteBulletins } from '../data/loaders/bulletin';
@@ -90,7 +91,7 @@ const dailyBooks = getDailyRecommendedBooks();
 					<h2 id="prologue-essays-heading" class="section-label">Recent Essays</h2>
 
 					<article class="prologue-essay">
-						<a class="prologue-essay__link" href={`/essays/${latestEssay.slug}`}>
+						<a class="prologue-essay__link" href={essayHref(latestEssay.slug)}>
 							<h3 class="prologue-essay__title">{latestEssay.title}</h3>
 							<p class="prologue-essay__summary">{latestEssay.leadProse || latestEssay.excerpt}</p>
 							<time class="prologue-essay__date" datetime={latestEssay.publishedAt}>{latestEssay.displayDate}</time>

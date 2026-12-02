@@ -1,5 +1,6 @@
 ---
 import LabShell from '../../layouts/LabShell.astro';
+import { publicFrontend } from '../../data/publication';
 import { getLibraryCatalogData } from '../../data/loaders/library';
 import { serializeStructuredData } from '@site/lib/structuredData';
 
@@ -9,8 +10,8 @@ const initialBooks = catalog.books.slice(0, PAGE_SIZE);
 const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE));
 ---
 
-<LabShell title="Library" labRoute="/library" initialPalette="warm" initialSection="library" initialPattern="auto">
-	<div class="lab-stage lib-wrap">
+<LabShell title="Library" description="Telysta 的公开藏书，按中图分类检索、阅读与下载。" labRoute="/library" initialPalette="warm" initialSection="library" initialPattern="auto">
+	<div class="lab-stage lib-wrap" data-public-library={publicFrontend ? '' : undefined}>
 		<header class="lib-head">
 			<div class="lib-head__top">
 				<h1 class="lab-page-title">Library</h1>
@@ -71,6 +72,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 				</div>
 			</div>
 		</header>
+		{publicFrontend && <p><a class="directory-link" href="/ebooks/">完整书目与借阅</a></p>}
 
 		<!-- Folder Path Breadcrumb (Visible when inside a Major Category or Subcategory Folder) -->
 		<nav class="lib-breadcrumb" aria-label="书单分类路径" data-lib-breadcrumb hidden></nav>
@@ -183,6 +185,11 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 </LabShell>
 
 <style>
+	.directory-link {
+		text-decoration: underline;
+		text-underline-offset: 0.22em;
+	}
+
 	.sr-only {
 		position: absolute;
 		width: 1px;
@@ -933,6 +940,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 <script>
 	import type { ClcClassSummary } from '../../data/loaders/library';
+	import { readerHref } from '@site/lib/ebooks/readerLinks';
 
 	interface BookFile {
 		format: string;
@@ -959,6 +967,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	}
 
 	const PAGE_SIZE = 24;
+	const usesPublicReader = document.querySelector('[data-public-library]') !== null;
 	const BOOK_LINK_REL = 'noopener noreferrer nofollow';
 
 	const classesData: ClcClassSummary[] = JSON.parse(
@@ -1290,7 +1299,9 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 					readLink.rel = BOOK_LINK_REL;
 					readLink.textContent = '阅读 PDF';
 				} else {
-					readLink.href = `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`;
+					readLink.href = usesPublicReader
+						? readerHref(book.id, file.format)
+						: `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`;
 					readLink.textContent = `在线阅读 ${file.format}`;
 				}
 				readRow.append(readLink);
