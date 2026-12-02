@@ -1,0 +1,43 @@
+@keyframes editorial-enter {
+	from { opacity: 0.55; transform: translateY(5px); }
+}
+
+@keyframes drawer-shade {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+.lab-page-title {
+	animation: editorial-enter var(--dur-crossfade) var(--ease-editorial);
+}
+
+dialog[data-motion-drawer] {
+	--surface-pattern-strength: 0.35;
+	position: fixed;
+	inset-block: 0;
+	overscroll-behavior: contain;
+}
+
+dialog[data-motion-drawer='start'] { inset-inline: 0 auto; }
+dialog[data-motion-drawer='end'] { inset-inline: auto 0; }
+
+dialog[data-motion-drawer]::backdrop {
+	background: oklch(20% 0.018 61 / 0.32);
+	animation: drawer-shade var(--dur-crossfade) ease-out both;
+}
+
+dialog[data-motion-drawer][data-closing]::backdrop {
+	animation: drawer-shade var(--dur-micro) ease-in reverse both;
+}
+
+html:has(dialog[data-motion-drawer][open]) {
+	overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	dialog[data-motion-drawer]::backdrop { animation: none; }
+}
+
+html:is([data-static='1'], [data-naked='1']) dialog[data-motion-drawer]::backdrop {
+	animation: none;
+}

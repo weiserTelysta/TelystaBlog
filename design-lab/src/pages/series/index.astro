@@ -16,11 +16,11 @@ const initialRange =
 
 			<div class="series-ledger">
 				<nav class="series-filter" aria-label="按类别筛选系列">
-					<button type="button" class="cat-tab" data-s-cat="all" aria-pressed="true">全部</button>
+					<button type="button" class="cat-tab ui-filter" data-s-cat="all" aria-pressed="true">全部</button>
 					{activeCategories.map((catId) => {
 						const meta = catMetaMap.get(catId);
 						return (
-							<button type="button" class="cat-tab" data-s-cat={catId} aria-pressed="false">
+							<button type="button" class="cat-tab ui-filter" data-s-cat={catId} aria-pressed="false">
 								{meta?.subtitle || catId}
 							</button>
 						);
@@ -31,13 +31,14 @@ const initialRange =
 			</div>
 		</header>
 
-		<ol class="series-catalogue stagger-list" data-series-grid>
+		<ol class="series-catalogue" data-series-grid>
 			{seriesList.map((series, idx) => {
 				const numLabel = String(idx + 1).padStart(2, '0');
 				return (
 					<li
 						class="series-row"
 						data-series-row
+						data-reveal={idx < 8 ? '' : undefined}
 						data-category={series.category}
 					>
 						<a class="series-card" href={`/series/${series.id}`}>
@@ -104,27 +105,6 @@ const initialRange =
 		display: flex;
 		flex-wrap: wrap;
 		gap: 10px 24px;
-	}
-
-	.cat-tab {
-		position: relative;
-		padding: 2px 0;
-		font-family: var(--font-prose);
-		font-size: 14px;
-		line-height: 1.5;
-		color: var(--ink-muted);
-		border-bottom: 1.5px solid transparent;
-		transition: color 180ms var(--ease-editorial), border-color 180ms var(--ease-editorial);
-	}
-
-	.cat-tab:hover {
-		color: var(--ink);
-	}
-
-	.cat-tab[aria-pressed='true'] {
-		color: var(--accent);
-		font-weight: 500;
-		border-bottom-color: var(--accent);
 	}
 
 	.series-range {
@@ -357,7 +337,6 @@ const initialRange =
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.cat-tab,
 		.series-card__title,
 		.series-card__cover img {
 			transition: none;
@@ -366,6 +345,8 @@ const initialRange =
 </style>
 
 <script>
+	import { reveal } from '../../scripts/motion';
+
 	const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-s-cat]'));
 	const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-series-row]'));
 	const grid = document.querySelector<HTMLElement>('[data-series-grid]');
@@ -394,12 +375,12 @@ const initialRange =
 
 	btns.forEach((btn) => {
 		btn.addEventListener('click', () => {
+			if (btn.getAttribute('aria-pressed') === 'true') return;
 			const cat = btn.dataset.sCat || 'all';
 			btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
 			syncSeriesFilter(cat);
-			if (grid && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.static !== '1') {
-				grid.animate([{ opacity: 0.76 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-			}
+			reveal(grid);
+
 		});
 	});
 </script>

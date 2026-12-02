@@ -149,17 +149,17 @@ const { resource, eager = false } = Astro.props;
 		align-items: flex-start;
 	}
 
-	.res-entry__link:hover .res-entry__title {
+	.res-entry__link:is(:hover, :focus-visible, :active) .res-entry__title {
 		color: var(--accent);
 	}
 
-	.res-entry__link:hover .res-entry__action {
+	.res-entry__link:is(:hover, :focus-visible, :active) .res-entry__action {
 		color: var(--accent);
 		border-bottom-color: var(--accent);
 	}
 
-	.res-entry__link:hover :global(.res-archive-plate img) {
-		transform: translateY(-2px);
+	@media (hover: hover) and (pointer: fine) {
+		.res-entry__link:hover :global(.res-archive-plate img) { transform: translateY(-2px); }
 	}
 
 	.res-entry__link:hover :global(.res-folio-imprint) {

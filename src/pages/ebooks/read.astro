@@ -5,7 +5,7 @@ import '../../styles/reader.scss';
 <Layout title="在线阅览 · 书室" description="在书室中阅读电子书。" starfield={false} readingMode noIndex>
 	<main class="library-reader" data-library-reader>
 		<header class="reader-bar">
-			<a href="/ebooks/" class="reader-back" data-reader-back>Library</a>
+			<a href={process.env.TELYSTA_PUBLIC_FRONTEND === '1' ? '/library/' : '/ebooks/'} class="reader-back" data-reader-back>Library</a>
 			<h1 data-reader-title>在线阅览</h1>
 			<div class="ebook-reading-links" data-reader-formats aria-label="阅读格式"></div>
 			<div class="reader-toolbar" data-reader-tools hidden>

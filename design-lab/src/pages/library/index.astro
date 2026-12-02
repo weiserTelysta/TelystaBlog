@@ -36,7 +36,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			<div class="lib-controls">
 				<!-- Collapsible CLC Quick Switcher -->
 				<details class="clc-drawer" data-clc-drawer>
-					<summary class="clc-drawer__summary">
+					<summary class="clc-drawer__summary ui-control">
 						<span>中图分类</span>
 						<strong data-clc-current>全部藏书</strong>
 						<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
@@ -45,13 +45,13 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 					</summary>
 
 					<nav class="clc-drawer__panel surface-damask" aria-label="中国图书馆分类法">
-						<button type="button" class="clc-option" data-clc="ALL" data-clc-label="全部藏书" aria-pressed="true">
+						<button type="button" class="clc-option ui-filter" data-clc="ALL" data-clc-label="全部藏书" aria-pressed="true">
 							全部藏书
 						</button>
 						{catalog.classes.map((cls) => (
 							<button
 								type="button"
-								class="clc-option"
+								class="clc-option ui-filter"
 								data-clc={cls.letter}
 								data-clc-label={`${cls.letter} · ${cls.name}`}
 								aria-pressed="false"
@@ -64,53 +64,30 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 				<!-- Format Filter -->
 				<div class="lib-formats" role="group" aria-label="文件格式筛选">
-					<button type="button" class="fmt-tab" data-fmt="ALL" aria-pressed="true">全部格式</button>
-					<button type="button" class="fmt-tab" data-fmt="EPUB" aria-pressed="false">EPUB</button>
-					<button type="button" class="fmt-tab" data-fmt="PDF" aria-pressed="false">PDF</button>
-					<button type="button" class="fmt-tab" data-fmt="AZW3" aria-pressed="false">AZW3</button>
-					<button type="button" class="fmt-tab" data-fmt="MOBI" aria-pressed="false">MOBI</button>
+					<button type="button" class="fmt-tab ui-filter" data-fmt="ALL" aria-pressed="true">全部格式</button>
+					<button type="button" class="fmt-tab ui-filter" data-fmt="EPUB" aria-pressed="false">EPUB</button>
+					<button type="button" class="fmt-tab ui-filter" data-fmt="PDF" aria-pressed="false">PDF</button>
+					<button type="button" class="fmt-tab ui-filter" data-fmt="AZW3" aria-pressed="false">AZW3</button>
+					<button type="button" class="fmt-tab ui-filter" data-fmt="MOBI" aria-pressed="false">MOBI</button>
 				</div>
 			</div>
 		</header>
-		{publicFrontend && <p><a class="directory-link" href="/ebooks/">完整书目与借阅</a></p>}
 
 		<!-- Folder Path Breadcrumb (Visible when inside a Major Category or Subcategory Folder) -->
 		<nav class="lib-breadcrumb" aria-label="书单分类路径" data-lib-breadcrumb hidden></nav>
 
-		<!-- Hierarchical Archival Folder Classification (大类文件夹 -> 细分类书单文件夹, Homage to telysta.com/ebooks) -->
-		<details class="lib-folders-section" data-folders-section open>
-			<summary class="lib-folders-section__summary">
-				<span data-folders-heading>分类书单</span>
-				<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+		<details class="lib-folders-section" data-folders-section hidden>
+			<summary class="lib-folders-section__summary ui-control">
+				<span data-folders-heading>细分类书单</span>
+				<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
 					<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
 				</svg>
 			</summary>
-
-			<nav class="lib-folders" aria-label="分类文件夹" data-folders-grid>
-				{catalog.classes.map((cls, clsIdx) => (
-					<button
-						type="button"
-						class="lib-folder"
-						data-folder-cat={cls.letter}
-						aria-label={`进入分类：${cls.letter} · ${cls.name}（${cls.count} 册）`}
-					>
-						<span class="lib-folder__pocket" aria-hidden="true" data-non-naked>
-							{cls.coverAssets.map((cov) => (
-								<img src={cov.src} width={cov.width} height={cov.height} alt="" loading={clsIdx < 16 ? 'eager' : 'lazy'} decoding="async" />
-							))}
-							<span class="lib-folder__code">{cls.letter}</span>
-						</span>
-						<span class="lib-folder__info">
-							<strong class="lib-folder__name">{cls.name}</strong>
-							<small class="lib-folder__meta">{cls.letter} · {cls.count} 册</small>
-						</span>
-					</button>
-				))}
-			</nav>
+			<nav class="lib-folders" aria-label="细分类书单" data-folders-grid></nav>
 		</details>
 
 		<!-- Clean Two-Column Bibliographic Grid -->
-		<ul class="lib-grid stagger-list" data-lib-list>
+		<ul class="lib-grid" data-lib-list>
 			{initialBooks.map((book, idx) => (
 				<li>
 					<button type="button" class="book-card" data-open-book={book.id}>
@@ -147,21 +124,24 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 		<!-- Centered Adjacent Pagination -->
 		<nav class="lib-pager" aria-label="书目分页" data-lib-pager>
-			<button type="button" class="pager-btn" data-page-prev disabled>← 上一页</button>
+			<button type="button" class="pager-btn ui-control ui-control--surface" data-page-prev disabled>← 上一页</button>
 			<span class="pager-info" data-page-info>1 / {initialPageCount}</span>
-			<button type="button" class="pager-btn" data-page-next>下一页 →</button>
+			<button type="button" class="pager-btn ui-control ui-control--surface" data-page-next>下一页 →</button>
 		</nav>
+		{publicFrontend && catalog.protectedBooks > 0 && (
+			<p class="lib-invited"><a class="ui-control" href="/ebooks/">受邀藏书入口</a></p>
+		)}
 	</div>
 
 	<!-- Embedded lightweight class & folder tree metadata so folder drill-down is 0ms instant -->
 	<script is:inline id="lib-classes-payload" type="application/json" set:html={serializeStructuredData(catalog.classes)} />
 
 	<!-- Concise Book Detail Panel: Inherits Library's rococo-acanthus Damask, Real Read & Real Download Only -->
-	<dialog class="book-drawer surface-damask" aria-labelledby="drawer-book-title" data-book-drawer>
+	<dialog class="book-drawer surface-damask" aria-labelledby="drawer-book-title" data-book-drawer data-motion-drawer="end">
 		<div class="book-drawer__inner">
 			<div class="book-drawer__top">
 				<span class="book-drawer__clc" data-d-clc></span>
-				<button type="button" class="book-drawer__close" data-d-close aria-label="关闭书籍详情">
+				<button type="button" class="ui-control ui-control--icon" data-d-close aria-label="关闭书籍详情" autofocus>
 					<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
 						<path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
 					</svg>
@@ -185,9 +165,13 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 </LabShell>
 
 <style>
-	.directory-link {
-		text-decoration: underline;
-		text-underline-offset: 0.22em;
+	.lib-invited {
+		margin: var(--space-7) 0 0;
+		text-align: center;
+	}
+
+	.lib-invited a {
+		--control-ink: var(--ink-muted);
 	}
 
 	.sr-only {
@@ -308,10 +292,6 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		padding: 2px 0;
-		font-size: 13.5px;
-		color: var(--ink-secondary);
-		border-bottom: 1px solid transparent;
 		cursor: pointer;
 		user-select: none;
 	}
@@ -327,6 +307,10 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 	.clc-drawer__summary svg {
 		transition: transform 200ms var(--ease-editorial);
+	}
+
+	.clc-drawer[open] .clc-drawer__panel {
+		animation: editorial-enter var(--dur-crossfade) var(--ease-editorial);
 	}
 
 	.clc-drawer[open] .clc-drawer__summary svg {
@@ -348,14 +332,9 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	}
 
 	.clc-option {
-		text-align: left;
-		padding: 5px 4px;
-		font-size: 13px;
-		color: var(--ink-secondary);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		transition: color 160ms ease;
+		justify-content: flex-start;
+		min-inline-size: 0;
+		text-align: start;
 	}
 
 	.clc-option span {
@@ -364,34 +343,10 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		margin-right: 4px;
 	}
 
-	.clc-option:hover,
-	.clc-option[aria-pressed='true'] {
-		color: var(--accent);
-		font-weight: 500;
-	}
-
 	.lib-formats {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px 18px;
-	}
-
-	.fmt-tab {
-		padding: 3px 0;
-		font-size: 13px;
-		color: var(--ink-muted);
-		border-bottom: 1px solid transparent;
-		transition: color 180ms ease, border-color 180ms ease;
-	}
-
-	.fmt-tab:hover {
-		color: var(--ink);
-	}
-
-	.fmt-tab[aria-pressed='true'] {
-		color: var(--accent);
-		font-weight: 500;
-		border-bottom-color: var(--accent);
+		gap: 4px;
 	}
 
 	/* Folder Breadcrumb Path */
@@ -426,8 +381,8 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 	/* Tactile Archival Folder Classification Section (Homage to telysta.com/ebooks) */
 	.lib-folders-section {
-		margin: 0 0 42px;
-		padding-bottom: 32px;
+		margin: 0 0 24px;
+		padding-bottom: 18px;
 		border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
 	}
 
@@ -440,14 +395,14 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		margin-bottom: 20px;
-		font-family: var(--font-editorial-title);
-		font-size: 14px;
-		font-weight: 500;
-		font-synthesis: none;
-		color: var(--ink-muted);
+		margin-bottom: 12px;
+		--control-ink: var(--ink-secondary);
 		cursor: pointer;
 		user-select: none;
+	}
+
+	.lib-folders-section[open] .lib-folders {
+		animation: editorial-enter var(--dur-crossfade) var(--ease-editorial);
 	}
 
 	.lib-folders-section__summary::-webkit-details-marker {
@@ -702,7 +657,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 24px;
+		gap: var(--control-gap);
 		margin-top: 48px;
 		font-size: 13.5px;
 		color: var(--ink-secondary);
@@ -710,22 +665,6 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 	.lib-pager[hidden] {
 		display: none !important;
-	}
-
-	.pager-btn {
-		min-height: 36px;
-		padding: 4px 6px;
-		color: var(--ink);
-		transition: color 160ms ease;
-	}
-
-	.pager-btn:hover:not(:disabled) {
-		color: var(--accent);
-	}
-
-	.pager-btn:disabled {
-		opacity: 0.35;
-		cursor: default;
 	}
 
 	.pager-info {
@@ -746,10 +685,6 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		color: var(--ink);
 	}
 
-	.book-drawer::backdrop {
-		background: oklch(14% 0.01 255 / 0.42);
-	}
-
 	.book-drawer__inner {
 		padding: 28px 30px 40px;
 		display: flex;
@@ -767,19 +702,6 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	.book-drawer__clc {
 		font-size: 12.5px;
 		color: var(--ink-muted);
-	}
-
-	.book-drawer__close {
-		display: grid;
-		place-items: center;
-		width: 36px;
-		height: 36px;
-		color: var(--ink-muted);
-		transition: color 160ms ease;
-	}
-
-	.book-drawer__close:hover {
-		color: var(--ink);
 	}
 
 	.book-drawer__hero {
@@ -847,49 +769,8 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 	.book-drawer__actions {
 		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		padding-top: 6px;
-	}
-
-	.book-drawer__actions :global(.action-group) {
-		display: flex;
 		flex-wrap: wrap;
-		gap: 10px;
-	}
-
-	.book-drawer__actions :global(.btn-read) {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 40px;
-		padding: 8px 18px;
-		background: var(--ink);
-		color: var(--bg);
-		font-size: 13.5px;
-		transition: background-color 180ms ease;
-	}
-
-	.book-drawer__actions :global(.btn-read:hover) {
-		background: var(--accent);
-	}
-
-	.book-drawer__actions :global(.btn-download) {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 40px;
-		padding: 8px 18px;
-		border: 1px solid var(--rule-strong);
-		background: color-mix(in srgb, var(--bg) 80%, transparent);
-		color: var(--ink);
-		font-size: 13.5px;
-		transition: border-color 180ms ease, color 180ms ease;
-	}
-
-	.book-drawer__actions :global(.btn-download:hover) {
-		border-color: var(--accent);
-		color: var(--accent);
+		gap: var(--control-gap);
 	}
 
 	.book-drawer__actions :global(.protected-note) {
@@ -941,6 +822,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 <script>
 	import type { ClcClassSummary } from '../../data/loaders/library';
 	import { readerHref } from '@site/lib/ebooks/readerLinks';
+	import { bindDrawer, motionAllowed, reveal } from '../../scripts/motion';
 
 	interface BookFile {
 		format: string;
@@ -981,6 +863,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	const searchInput = document.querySelector<HTMLInputElement>('[data-lib-search]')!;
 	const searchKbd = document.querySelector<HTMLElement>('[data-lib-kbd]');
 	const clcDrawer = document.querySelector<HTMLDetailsElement>('[data-clc-drawer]')!;
+	const clcSummary = clcDrawer.querySelector<HTMLElement>('summary')!;
 	const clcCurrent = document.querySelector<HTMLElement>('[data-clc-current]')!;
 	const clcBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-clc]'));
 	const fmtBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fmt]'));
@@ -1001,6 +884,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	const dPub = document.querySelector<HTMLElement>('[data-d-pub]')!;
 	const dDesc = document.querySelector<HTMLElement>('[data-d-desc]')!;
 	const dActions = document.querySelector<HTMLElement>('[data-d-actions]')!;
+	const bookMotion = bindDrawer(drawer, document.querySelector('[data-d-close]'));
 
 	// OS-aware search shortcut badge
 	const uaPlatform =
@@ -1033,7 +917,9 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		}
 	});
 
-	let catalogBooks: CompactBook[] | null = null;
+	let catalogRequest: Promise<CompactBook[]> | undefined;
+	let catalogRevision = 0;
+	let renderedFolderClass: string | undefined;
 	let activeClc = 'ALL';
 	let activeBooklist = '';
 	let activeFmt = 'ALL';
@@ -1070,13 +956,18 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		}
 	}
 
-	async function ensureCatalog(): Promise<CompactBook[]> {
-		if (catalogBooks) return catalogBooks;
-		const res = await fetch('/api/library-catalog.json');
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		const data = await res.json();
-		catalogBooks = data.books as CompactBook[];
-		return catalogBooks;
+	function ensureCatalog(): Promise<CompactBook[]> {
+		catalogRequest ??= fetch('/api/library-catalog.json')
+			.then(async (response) => {
+				if (!response.ok) throw new Error(`HTTP ${response.status}`);
+				const catalog = await response.json();
+				return catalog.books as CompactBook[];
+			})
+			.catch((error) => {
+				catalogRequest = undefined;
+				throw error;
+			});
+		return catalogRequest;
 	}
 
 	function renderFolderView() {
@@ -1126,35 +1017,14 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			breadcrumbEl.innerHTML = parts.join('');
 		}
 
-		// Hide folders when actively searching text, on page > 1, or inside a leaf booklist folder
-		if (q || currentPage > 1 || activeBooklist) {
-			foldersSection.hidden = true;
-			return;
+		foldersSection.hidden = Boolean(q || currentPage > 1 || activeBooklist || !clsMeta?.booklists.length);
+		if (renderedFolderClass !== activeClc) {
+			renderedFolderClass = activeClc;
+			foldersSection.open = false;
+			foldersGrid.replaceChildren();
 		}
 
-		if (activeClc === 'ALL') {
-			foldersSection.hidden = false;
-			foldersHeading.textContent = '分类书单';
-			foldersGrid.innerHTML = classesData
-				.map((cls) => {
-					const items = cls.coverAssets;
-					const imgs = items
-						.map((cov) => {
-							const wh = cov.width && cov.height ? ` width="${cov.width}" height="${cov.height}"` : '';
-							return `<img src="${escapeHtml(cov.src)}"${wh} alt="" loading="lazy" decoding="async" />`;
-						})
-						.join('');
-					return (
-						`<button type="button" class="lib-folder" data-folder-cat="${escapeHtml(cls.letter)}" aria-label="进入分类：${escapeHtml(cls.letter)} · ${escapeHtml(cls.name)}（${cls.count} 册）">` +
-						`<span class="lib-folder__pocket" aria-hidden="true">${imgs}<span class="lib-folder__code">${escapeHtml(cls.letter)}</span></span>` +
-						`<span class="lib-folder__info"><strong class="lib-folder__name">${escapeHtml(cls.name)}</strong><small class="lib-folder__meta">${escapeHtml(cls.letter)} · ${cls.count} 册</small></span>` +
-						`</button>`
-					);
-				})
-				.join('');
-		} else if (clsMeta && clsMeta.booklists.length > 0) {
-			foldersSection.hidden = false;
-			foldersSection.open = true;
+		if (!foldersSection.hidden && clsMeta && !foldersGrid.hasChildNodes()) {
 			foldersHeading.textContent = `${clsMeta.letter} · ${clsMeta.name} 细分类书单`;
 			foldersGrid.innerHTML = clsMeta.booklists
 				.map((bl) => {
@@ -1173,8 +1043,6 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 					);
 				})
 				.join('');
-		} else {
-			foldersSection.hidden = true;
 		}
 	}
 
@@ -1204,7 +1072,9 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		renderFolderView();
 		syncUrl(historyMode);
 
+		const revision = ++catalogRevision;
 		const books = await ensureCatalog();
+		if (revision !== catalogRevision) return;
 		const q = searchInput.value.trim().toLowerCase();
 
 		const filtered = books.filter((b) => {
@@ -1252,6 +1122,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 				);
 			})
 			.join('');
+		if (historyMode !== 'none') reveal(listEl);
 	}
 
 	async function openBookDrawer(bookId: string, trigger?: HTMLElement | null) {
@@ -1285,14 +1156,9 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			note.textContent = '该书目仅对站主与受邀账户开放阅览与下载。';
 			dActions.append(note);
 		} else {
-			const readRow = document.createElement('div');
-			readRow.className = 'action-group';
-			const dlRow = document.createElement('div');
-			dlRow.className = 'action-group';
-
 			for (const file of book.fl) {
 				const readLink = document.createElement('a');
-				readLink.className = 'btn-read';
+				readLink.className = 'btn-read ui-control ui-control--primary';
 				if (file.format === 'PDF') {
 					readLink.href = toPdfPreviewHref(file.href);
 					readLink.target = '_blank';
@@ -1304,52 +1170,20 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 						: `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`;
 					readLink.textContent = `在线阅读 ${file.format}`;
 				}
-				readRow.append(readLink);
 
 				const dlLink = document.createElement('a');
-				dlLink.className = 'btn-download';
+				dlLink.className = 'btn-download ui-control ui-control--surface';
 				dlLink.href = toDownloadHref(file.href);
 				dlLink.target = '_blank';
 				dlLink.rel = BOOK_LINK_REL;
 				dlLink.setAttribute('download', '');
 				dlLink.setAttribute('data-download-link', file.format);
 				dlLink.textContent = `下载 ${file.format}${formatSize(file.bytes)}`;
-				dlRow.append(dlLink);
-			}
-
-			dActions.append(readRow, dlRow);
-		}
-
-		if (!drawer.open) {
-			drawer.showModal();
-			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.static === '1';
-			if (!reduced) {
-				drawer.animate(
-					[
-						{ opacity: 0, transform: 'translateX(14px)' },
-						{ opacity: 1, transform: 'translateX(0)' },
-					],
-					{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-				);
+				dActions.append(readLink, dlLink);
 			}
 		}
-	}
 
-	function closeBookDrawer() {
-		if (!drawer.open) return;
-		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.static === '1';
-		if (reduced) {
-			drawer.close();
-			return;
-		}
-		const anim = drawer.animate(
-			[
-				{ opacity: 1, transform: 'translateX(0)' },
-				{ opacity: 0, transform: 'translateX(10px)' },
-			],
-			{ duration: 160, easing: 'ease-in' },
-		);
-		anim.onfinish = () => drawer.close();
+		bookMotion.open();
 	}
 
 	// CLC Quick Dropdown Selection
@@ -1358,6 +1192,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			activeClc = btn.dataset.clc || 'ALL';
 			activeBooklist = '';
 			clcDrawer.open = false;
+			clcSummary.focus({ preventScroll: true });
 			currentPage = 1;
 			void renderCatalog('push');
 		});
@@ -1365,14 +1200,6 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 	// Folder Grid Drill-Down (Major Class Folder -> Subcategory Booklist Folder)
 	foldersGrid.addEventListener('click', (e) => {
-		const catBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-folder-cat]');
-		if (catBtn) {
-			activeClc = catBtn.dataset.folderCat || 'ALL';
-			activeBooklist = '';
-			currentPage = 1;
-			void renderCatalog('push');
-			return;
-		}
 		const blBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-folder-booklist]');
 		if (blBtn) {
 			activeClc = blBtn.dataset.folderParent || activeClc;
@@ -1410,14 +1237,14 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		if (currentPage > 1) {
 			currentPage--;
 			void renderCatalog('push');
-			window.scrollTo({ top: 0, behavior: 'smooth' });
+			window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
 		}
 	});
 
 	nextBtn.addEventListener('click', () => {
 		currentPage++;
 		void renderCatalog('push');
-		window.scrollTo({ top: 0, behavior: 'smooth' });
+		window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
 	});
 
 	listEl.addEventListener('click', (e) => {
@@ -1426,14 +1253,6 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		void openBookDrawer(btn.dataset.openBook || '', btn);
 	});
 
-	document.querySelector('[data-d-close]')?.addEventListener('click', closeBookDrawer);
-	drawer.addEventListener('click', (e) => {
-		if (e.target === drawer) closeBookDrawer();
-	});
-	drawer.addEventListener('cancel', (e) => {
-		e.preventDefault();
-		closeBookDrawer();
-	});
 	drawer.addEventListener('close', () => {
 		lastTrigger?.focus({ preventScroll: true });
 	});
@@ -1446,10 +1265,11 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 	document.addEventListener('keydown', (e) => {
 		if (e.key === 'Escape' && clcDrawer.open && !drawer.open) {
 			clcDrawer.open = false;
+			clcSummary.focus({ preventScroll: true });
 		}
 	});
 
-	function restoreFromUrl() {
+	function restoreFromUrl(initial = false) {
 		const params = new URLSearchParams(location.search);
 		const urlCat = params.get('category') || 'ALL';
 		const urlBl = params.get('booklist') || '';
@@ -1468,15 +1288,15 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 		searchInput.value = urlQ;
 		currentPage = urlPage;
 
-		if (activeClc !== 'ALL' || activeBooklist || activeFmt !== 'ALL' || urlQ || urlPage > 1) {
+		if (!initial || activeClc !== 'ALL' || activeBooklist || activeFmt !== 'ALL' || urlQ || urlPage > 1) {
 			void renderCatalog('none');
 		} else {
 			renderFolderView();
 		}
 	}
 
-	window.addEventListener('popstate', restoreFromUrl);
-	restoreFromUrl();
+	window.addEventListener('popstate', () => restoreFromUrl());
+	restoreFromUrl(true);
 
 	const initialBookId = new URLSearchParams(location.search).get('book');
 	if (initialBookId) {

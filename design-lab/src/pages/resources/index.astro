@@ -18,7 +18,7 @@ const resources = getAllResources();
 			<h1 class="lab-page-title">Resources</h1>
 		</header>
 
-		<ul class="resources-catalogue stagger-list" data-resources-grid>
+		<ul class="resources-catalogue" data-resources-grid data-reveal>
 			{resources.map((resource, idx) => (
 				<li data-res-item data-category={resource.category}>
 					<ResourceCard resource={resource} eager={idx < 2} />

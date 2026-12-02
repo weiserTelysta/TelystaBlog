@@ -48,7 +48,7 @@
 }
 
 .pswp__actions-bar .telysta-reaction__button {
-	min-height: 42px;
+	min-height: var(--control-size);
 	padding-inline: 8px;
 }
 
@@ -59,11 +59,11 @@
 .pswp__icon-btn {
 	display: inline-grid;
 	place-items: center;
-	width: 42px;
-	height: 42px;
+	width: var(--control-size);
+	height: var(--control-size);
 	padding: 0;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--control-radius);
 	background: transparent;
 	color: #f2efe9;
 	text-decoration: none;
@@ -75,6 +75,11 @@
 .pswp__icon-btn:hover {
 	opacity: 1;
 	background: rgba(255, 255, 255, 0.1);
+}
+
+.pswp__icon-btn:active:not(:disabled) {
+	opacity: 1;
+	background: rgba(255, 255, 255, 0.18);
 }
 
 .pswp__icon-btn:focus-visible {
