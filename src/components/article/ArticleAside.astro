@@ -10,11 +10,13 @@ type ArticleHeading = {
 
 type Props = {
 	headings: ArticleHeading[];
+	editorial?: boolean;
 };
 
-const { headings } = Astro.props;
+const { headings, editorial = false } = Astro.props;
 const { toc } = ARTICLE_PAGE_CONFIG;
 const panelId = 'article-toc-panel';
+const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 ---
 
 <aside class="article-aside" aria-label={toc.ariaLabel} data-article-aside>
@@ -22,10 +24,17 @@ const panelId = 'article-toc-panel';
 		<summary
 			class="article-aside__trigger"
 			aria-controls={panelId}
-			aria-label={toc.title}
-			title={toc.title}
+			aria-label={triggerLabel}
+			title={triggerLabel}
 		>
-			<span class="article-aside__trigger-mark" aria-hidden="true"></span>
+			{editorial ? (
+				<>
+					<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+						<path d="M3 4h10M3 8h8M3 12h10" stroke-linecap="round" />
+					</svg>
+					<span>目录</span>
+				</>
+			) : <span class="article-aside__trigger-mark" aria-hidden="true"></span>}
 		</summary>
 
 		<div class="article-aside__backdrop" data-article-toc-backdrop aria-hidden="true"></div>

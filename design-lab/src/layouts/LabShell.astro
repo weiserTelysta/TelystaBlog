@@ -66,6 +66,7 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const showLab = !publicFrontend && process.env.CF_PAGES !== '1';
+const sidebarWideQuery = '(min-width: 1440px)';
 const pageTitle = publicFrontend
 	? Astro.url.pathname === '/' ? 'Vademecum Telystae' : `${title} · Telysta`
 	: `${title} · Telysta Design Lab`;
@@ -100,15 +101,24 @@ const pageTitle = publicFrontend
 			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
 		</>}
 		{ssrPatternKey !== 'none' && <link rel="preload" as="image" href={ssrPatternFile} />}
-		<script is:inline define:vars={{ showLab }}>
+		<script is:inline define:vars={{ showLab, sidebarWideQuery }}>
 			(() => {
 				const params = new URLSearchParams(location.search);
 				const root = document.documentElement;
 				const saved = (key) => {
 					try { return localStorage.getItem(key); } catch { return null; }
 				};
-				const sidebar = (showLab ? params.get('sidebar') : null) || saved('vt.v3.sidebar') || 'expanded';
-				root.dataset.sidebar = sidebar === 'collapsed' ? 'collapsed' : 'expanded';
+				const wideSidebar = matchMedia(sidebarWideQuery);
+				const applySidebarPreference = () => {
+					const key = wideSidebar.matches ? 'vt.v4.sidebar.wide' : 'vt.v4.sidebar.compact';
+					root.dataset.sidebarPreferenceKey = key;
+					const choice = (showLab ? params.get('sidebar') : null) || saved(key);
+					const collapsed = choice === 'collapsed' || (choice !== 'expanded' && !wideSidebar.matches);
+					root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
+					document.querySelector('[data-sidebar-toggle]')?.setAttribute('aria-expanded', String(!collapsed));
+				};
+				applySidebarPreference();
+				wideSidebar.addEventListener('change', applySidebarPreference);
 				if (!showLab) return;
 
 				const validComps = ['folio', 'sanctuary', 'archive'];
@@ -521,9 +531,12 @@ const pageTitle = publicFrontend
 				syncButtons();
 			}
 
-			function setSidebar(collapsed: boolean) {
+			function setSidebar(collapsed: boolean, remember = false) {
 				root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
-				try { localStorage.setItem('vt.v3.sidebar', root.dataset.sidebar); } catch {}
+				const key = root.dataset.sidebarPreferenceKey;
+				if (remember && key) {
+					try { localStorage.setItem(key, root.dataset.sidebar); } catch {}
+				}
 				const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
 				if (toggle) toggle.setAttribute('aria-expanded', String(!collapsed));
 			}
@@ -561,13 +574,13 @@ const pageTitle = publicFrontend
 			});
 
 			document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.addEventListener('click', () => {
-				setSidebar(root.dataset.sidebar !== 'collapsed');
+				setSidebar(root.dataset.sidebar !== 'collapsed', true);
 			});
 			document.addEventListener('keydown', (event) => {
 				if (event.key !== '[' || event.metaKey || event.ctrlKey || event.altKey) return;
 				const target = event.target as HTMLElement | null;
 				if (target?.closest('input, textarea, select, [contenteditable]')) return;
-				setSidebar(root.dataset.sidebar !== 'collapsed');
+				setSidebar(root.dataset.sidebar !== 'collapsed', true);
 			});
 
 			// Mobile drawer open/close + Escape focus restore
