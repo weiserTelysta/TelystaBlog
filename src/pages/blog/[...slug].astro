@@ -97,7 +97,7 @@ const ArticlePage = publicFrontend ? 'div' : 'main';
 			{hasToc && !publicFrontend && <ArticleAside headings={tocHeadings} />}
 		</article>
 	</ArticlePage>
-	{hasToc && publicFrontend && <ArticleAside slot="overlay" headings={tocHeadings} editorial />}
+	{hasToc && publicFrontend && <ArticleAside slot="reading-navigation" headings={tocHeadings} editorial />}
 	{publicFrontend && <PageScrollIndicator />}
 </ArticleLayout>
 

@@ -740,6 +740,23 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	color: var(--ink);
 }
 
+.mobile-header__actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+@media (width > 900px) {
+	.mobile-header--reading,
+	.mobile-header--reading .mobile-header__actions {
+		display: contents;
+	}
+
+	.mobile-header--reading :is(.mobile-header__home, [data-mobile-open]) {
+		display: none;
+	}
+}
+
 .mobile-drawer {
 	margin: 0;
 	padding: 0;
