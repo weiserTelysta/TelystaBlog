@@ -13,6 +13,9 @@ declare global {
 
 const drawerStates = new WeakMap<HTMLDetailsElement, DrawerState>();
 const compactViewport = window.matchMedia(ARTICLE_PAGE_CONFIG.toc.drawer.compactMediaQuery);
+const floatingEditorialViewport = window.matchMedia('(width < 1080px)');
+const isEditorialArticle = () => document.documentElement.hasAttribute('data-editorial-article');
+const isModalDrawer = () => compactViewport.matches && !isEditorialArticle();
 let documentScrollLocked = false;
 
 const setDocumentScrollLocked = (locked: boolean) => {
@@ -31,7 +34,7 @@ const setDocumentScrollLocked = (locked: boolean) => {
 };
 
 const syncDocumentScrollLock = () => {
-	const hasOpenCompactDrawer = compactViewport.matches && Array.from(
+	const hasOpenCompactDrawer = isModalDrawer() && Array.from(
 		document.querySelectorAll<HTMLDetailsElement>('[data-article-toc-disclosure]'),
 	).some((drawer) => drawer.open);
 
@@ -78,7 +81,7 @@ const initDrawer = (drawer: HTMLDetailsElement) => {
 			return;
 		}
 
-		if (event.key !== 'Tab' || !drawer.open || !compactViewport.matches) {
+		if (event.key !== 'Tab' || !drawer.open || !isModalDrawer()) {
 			return;
 		}
 
@@ -100,11 +103,11 @@ const initDrawer = (drawer: HTMLDetailsElement) => {
 	const handleLinkClick = (event: MouseEvent) => {
 		if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		if (
-			compactViewport.matches &&
+			(isModalDrawer() || (isEditorialArticle() && floatingEditorialViewport.matches)) &&
 			event.target instanceof Element &&
 			event.target.closest('[data-toc-link]')
 		) {
-			closeDrawer(false);
+			closeDrawer(isEditorialArticle() && event.detail === 0);
 		}
 	};
 

@@ -1885,7 +1885,7 @@ html[data-naked='1'] .surface-damask::before {
 	transform: rotate(45deg) scale(1.18);
 }
 
-html[data-clean='1'] .back-to-top {
+html[data-clean='1']:not([data-editorial-article]) .back-to-top {
 	bottom: clamp(32px, 6vh, 64px);
 }
 

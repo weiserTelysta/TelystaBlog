@@ -72,12 +72,12 @@ const dailyBooks = getDailyRecommendedBooks();
 
 				<button
 					type="button"
-					class="prologue-oc__name"
-					data-oc-caption
+					class="prologue-oc__switch"
+					data-oc-switch
 					aria-label={`切换角色，当前为 ${portraits[0].name}`}
 					hidden
-				>{portraits[0].name}</button>
-				<noscript><span class="prologue-oc__name">{portraits[0].name}</span></noscript>
+				></button>
+				<span class="prologue-oc__name" data-oc-caption aria-hidden="true">{portraits[0].name}</span>
 			</aside>
 		</header>
 
@@ -260,16 +260,39 @@ const dailyBooks = getDailyRecommendedBooks();
 		user-select: none;
 	}
 
-	.prologue-oc__name {
-		position: relative;
+	.prologue-oc__switch {
+		position: absolute;
+		inset: 0;
 		z-index: 2;
-		margin-top: 6px;
-		padding: 3px 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.prologue-oc__switch:focus-visible {
+		outline: 1px solid var(--accent);
+		outline-offset: -4px;
+	}
+
+	.prologue-oc__name {
+		position: absolute;
+		bottom: 5%;
+		z-index: 3;
+		padding: 3px 10px;
+		background: var(--bg-elevated);
 		font-family: var(--font-display);
 		font-size: 13px;
 		letter-spacing: 0.04em;
 		color: var(--accent);
-		border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 180ms ease;
+	}
+
+	@media (hover: hover) {
+		.prologue-oc:hover .prologue-oc__name {
+			opacity: 1;
+		}
 	}
 
 	/* Clean Section Rhythm (Minimal horizontal lines, generous vertical breathing space) */
@@ -520,17 +543,20 @@ const dailyBooks = getDailyRecommendedBooks();
 	}
 
 	const portraitStage = document.querySelector<HTMLElement>('[data-oc-stage]');
-	const portraitCaption = portraitStage?.querySelector<HTMLButtonElement>('[data-oc-caption]');
-	if (portraitStage && portraitCaption) {
+	const portraitCaption = portraitStage?.querySelector<HTMLElement>('[data-oc-caption]');
+	const portraitSwitch = portraitStage?.querySelector<HTMLButtonElement>('[data-oc-switch]');
+	if (portraitStage && portraitCaption && portraitSwitch) {
 		const stage = portraitStage;
 		const caption = portraitCaption;
+		const trigger = portraitSwitch;
 		const slides = Array.from(stage.querySelectorAll<HTMLElement>('[data-oc-slide]'));
 		const halo = stage.querySelector<HTMLElement>('[data-oc-halo]');
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		const hoverViewport = matchMedia('(hover: hover)');
 		let current = slides[0];
 		let loading = false;
 		let timer: number | undefined;
-		caption.hidden = false;
+		trigger.hidden = false;
 
 		async function switchPortrait() {
 			if (loading) return;
@@ -550,7 +576,7 @@ const dailyBooks = getDailyRecommendedBooks();
 				current = next;
 				const name = next.dataset.ocName || '';
 				caption.textContent = name;
-				caption.setAttribute('aria-label', `切换角色，当前为 ${name}`);
+				trigger.setAttribute('aria-label', `切换角色，当前为 ${name}`);
 				halo?.style.setProperty('--oc-glow', next.dataset.ocGlow || 'transparent');
 			} catch {
 				image.removeAttribute('src');
@@ -562,17 +588,18 @@ const dailyBooks = getDailyRecommendedBooks();
 		function syncTimer() {
 			window.clearInterval(timer);
 			if (reducedMotion.matches || document.hidden || document.documentElement.dataset.static === '1') return;
-			if (stage.matches(':hover, :focus-within')) return;
+			if (trigger.matches(':focus-visible') || (hoverViewport.matches && stage.matches(':hover'))) return;
 			timer = window.setInterval(switchPortrait, 6800);
 		}
 
-		caption.addEventListener('click', switchPortrait);
+		trigger.addEventListener('click', switchPortrait);
 		stage.addEventListener('mouseenter', syncTimer);
 		stage.addEventListener('mouseleave', syncTimer);
 		stage.addEventListener('focusin', syncTimer);
 		stage.addEventListener('focusout', () => requestAnimationFrame(syncTimer));
 		document.addEventListener('visibilitychange', syncTimer);
 		reducedMotion.addEventListener('change', syncTimer);
+		hoverViewport.addEventListener('change', syncTimer);
 		window.addEventListener('lab:update', syncTimer);
 		syncTimer();
 	}

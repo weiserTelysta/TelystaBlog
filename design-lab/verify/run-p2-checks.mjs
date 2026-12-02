@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
 import { preview } from 'astro';
+import { expect } from '@playwright/test';
 import { chromium, webkit } from 'playwright';
 
 const PORT = 4334;
@@ -206,14 +207,21 @@ try {
 				report.screenshots.push(f);
 			}
 
-			// The single caption changes together with the decoded artwork.
+			// The caption appears over the portrait on hover and tracks the decoded artwork.
 			const caption = page.locator('[data-oc-caption]');
+			const portrait = page.locator('[data-oc-switch]');
+			await page.mouse.move(0, 0);
+			await expect(caption).toHaveCSS('opacity', '0');
+			await portrait.hover();
+			await expect(caption).toHaveCSS('opacity', '1');
 			const previousName = await caption.textContent();
-			await caption.click();
+			await portrait.click();
 			await page.waitForFunction((name) => {
 				const current = document.querySelector('.prologue-oc__slide.is-active')?.getAttribute('data-oc-name');
 				return current && current !== name && document.querySelector('[data-oc-caption]')?.textContent === current;
 			}, previousName);
+			await page.mouse.move(0, 0);
+			await expect(caption).toHaveCSS('opacity', '0');
 
 			// 3. Essays (/essays & /essays/[slug]): OS Shortcut Search, No Tag/Series Clutter, Opening Prose, Whole-Card Click, Collapsible Scroll-Spy TOC, Series Footer & Vertical Back-to-Top
 			await page.goto(`${BASE_URL}/essays?clean=1`, { waitUntil: 'domcontentloaded' });
