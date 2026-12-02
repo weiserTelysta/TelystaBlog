@@ -58,7 +58,7 @@ const { nodes, level = 1 } = Astro.props;
 		min-width: 0;
 		padding: 4px 5px;
 		border-radius: 2px;
-		color: rgba(178, 190, 209, 0.54);
+		color: var(--article-toc-ink, rgba(178, 190, 209, 0.54));
 		font-size: 0.76rem;
 		font-weight: 450;
 		line-height: 1.5;
@@ -68,23 +68,23 @@ const { nodes, level = 1 } = Astro.props;
 	}
 
 	.article-toc__item--depth-2 > a {
-		color: rgba(198, 208, 223, 0.68);
+		color: var(--article-toc-ink-strong, rgba(198, 208, 223, 0.68));
 		font-size: 0.82rem;
 		font-weight: 520;
 	}
 
 	.article-toc__item--depth-3 > a {
-		color: rgba(184, 196, 214, 0.58);
+		color: var(--article-toc-ink, rgba(184, 196, 214, 0.58));
 		font-size: 0.78rem;
 	}
 
 	.article-toc__item > a:hover {
-		color: rgba(216, 224, 236, 0.86);
+		color: var(--article-toc-accent, rgba(216, 224, 236, 0.86));
 	}
 
 	.article-toc__item > a.is-active,
 	.article-toc__item > a[aria-current='location'] {
-		color: rgba(224, 231, 241, 0.94);
+		color: var(--article-toc-accent, rgba(224, 231, 241, 0.94));
 		font-weight: 550;
 	}
 

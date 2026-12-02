@@ -81,7 +81,7 @@ const panelId = 'article-toc-panel';
 		background: transparent;
 		cursor: pointer;
 		list-style: none;
-		color: rgb(var(--color-accent-rgb) / 0.56);
+		color: var(--article-toc-ink, rgb(var(--color-accent-rgb) / 0.56));
 		pointer-events: auto;
 		animation: article-toc-trigger-enter 0.56s var(--motion-ease-out) 0.38s backwards;
 		transition: color var(--motion-fast) ease;
@@ -114,7 +114,7 @@ const panelId = 'article-toc-panel';
 
 	.article-aside__trigger:hover,
 	.article-aside__drawer[open] .article-aside__trigger {
-		color: rgba(205, 221, 235, 0.76);
+		color: var(--article-toc-accent, rgba(205, 221, 235, 0.76));
 	}
 
 	.article-aside__trigger:hover::before,
