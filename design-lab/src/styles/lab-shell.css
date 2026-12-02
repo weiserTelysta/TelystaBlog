@@ -733,11 +733,8 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	border-bottom: 1px solid color-mix(in srgb, var(--rule) 64%, transparent);
 }
 
-.mobile-header__brand {
-	font-family: var(--font-display);
-	font-size: 19px;
-	font-weight: var(--title-weight);
-	color: var(--ink);
+.mobile-header .mobile-header__home {
+	padding: 0;
 }
 
 .mobile-drawer {
@@ -766,6 +763,11 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	align-items: center;
 	justify-content: space-between;
 	margin-bottom: 28px;
+}
+
+.mobile-drawer__brand {
+	inline-size: 148px;
+	min-inline-size: 0;
 }
 
 /* ============================================================================
