@@ -953,6 +953,7 @@ try {
 				for (const route of ['/', '/essays', '/series', '/gallery', '/library', '/resources', '/resources/quintessence/1']) {
 					await rPage.goto(`${BASE_URL}${route}?clean=1`, { waitUntil: 'domcontentloaded' });
 					await waitFonts(rPage, 160);
+					if (route === '/series') await waitImages(rPage, '.series-card__cover img');
 					if (route === '/series' && vpLabel === 'mobile-390x844') {
 						const mSeriesFullWidthCopy = await rPage.evaluate(() => {
 							const card = document.querySelector('.series-card');
