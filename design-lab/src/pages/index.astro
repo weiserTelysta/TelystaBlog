@@ -160,19 +160,18 @@ const dailyBooks = getDailyRecommendedBooks();
 
 	.prologue-opening {
 		max-width: 620px;
+		container-type: inline-size;
 	}
 
 	.prologue-opening__title {
-		inline-size: min-content;
-		max-inline-size: 100%;
 		margin: 0 0 30px;
 		font-family: 'Cinzel', 'Trajan Pro', var(--font-serif);
-		font-size: clamp(1.65rem, 0.75rem + 5.5vw, var(--text-display));
+		font-size: min(6.9cqi, 4rem);
 		font-weight: 400;
 		letter-spacing: 0.035em;
 		line-height: 1.06;
 		text-transform: uppercase;
-		overflow-wrap: break-word;
+		white-space: nowrap;
 		color: var(--ink);
 	}
 
@@ -276,17 +275,18 @@ const dailyBooks = getDailyRecommendedBooks();
 
 	.prologue-oc__name {
 		position: absolute;
-		bottom: 5%;
+		inset-inline-start: 13%;
+		bottom: 4%;
 		z-index: 3;
-		padding: 3px 10px;
-		background: var(--bg-elevated);
-		font-family: var(--font-display);
-		font-size: 13px;
-		letter-spacing: 0.04em;
-		color: var(--accent);
+		font-family: 'Pinyon Script', Georgia, serif;
+		font-size: clamp(2rem, 3.2vw, 3rem);
+		line-height: 1.15;
+		color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+		text-shadow: 0 0 10px var(--bg);
+		white-space: nowrap;
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 180ms ease;
+		transition: opacity 280ms ease;
 	}
 
 	@media (hover: hover) {
