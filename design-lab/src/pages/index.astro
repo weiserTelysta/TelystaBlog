@@ -6,22 +6,24 @@ import { getLatestUpdatedEssay } from '../data/loaders/posts';
 import { getMajorSiteBulletins } from '../data/loaders/bulletin';
 import { getDailyRecommendedBooks } from '../data/loaders/library';
 
-import ocTelysta from '@site/assets/images/accordion/accordion_telysta.webp';
-import ocWeiser from '@site/assets/images/accordion/accordion_weiser.webp';
-import ocRhaelysa from '@site/assets/images/accordion/accordion_rhaelysa_02.webp';
-import ocAlice from '@site/assets/images/accordion/accordion_alice.webp';
-import ocMirelle from '@site/assets/images/accordion/accordion_mirelle.webp';
+import { BLOG_CATEGORY_VISUALS } from '@site/config/visuals/categoryVisuals';
 
 const firstStarMs = Date.now() - Date.parse(`${PERSONAL_IDENTITY.firstStarDate}T00:00:00+08:00`);
 const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 
-const ocCharacters = [
-	{ id: 'telysta', name: 'Telysta', image: ocTelysta, focalPos: 'center top', glow: 'oklch(68% 0.085 24 / 0.16)' },
-	{ id: 'weiser', name: 'Weiser', image: ocWeiser, focalPos: 'center top', glow: 'oklch(76% 0.075 82 / 0.16)' },
-	{ id: 'rhaelysa', name: 'Rhaelysa', image: ocRhaelysa, focalPos: 'center top', glow: 'oklch(72% 0.065 48 / 0.15)' },
-	{ id: 'alice', name: 'Alice', image: ocAlice, focalPos: 'center top', glow: 'oklch(72% 0.06 248 / 0.14)' },
-	{ id: 'mirelle', name: 'Mirelle', image: ocMirelle, focalPos: 'center top', glow: 'oklch(76% 0.035 72 / 0.15)' },
-];
+const ocGlow: Record<string, string> = {
+	Telysta: 'oklch(68% 0.085 24 / 0.16)',
+	Weiser: 'oklch(76% 0.075 82 / 0.16)',
+	Rhaelysa: 'oklch(72% 0.065 48 / 0.15)',
+	Alice: 'oklch(72% 0.06 248 / 0.14)',
+	Mirelle: 'oklch(76% 0.035 72 / 0.16)',
+};
+const portraits = [
+	...BLOG_CATEGORY_VISUALS.filter((visual) => visual.id === 'collection'),
+	...BLOG_CATEGORY_VISUALS.filter((visual) => visual.id !== 'collection'),
+].map(({ id, image, cardInscription }) => ({
+	id, image, name: cardInscription.prefix, glow: ocGlow[cardInscription.prefix] ?? 'transparent',
+}));
 
 const latestEssay = getLatestUpdatedEssay();
 const siteBulletins = getMajorSiteBulletins(5);
@@ -45,42 +47,37 @@ const dailyBooks = getDailyRecommendedBooks();
 			</div>
 
 			<aside class="prologue-oc" aria-label="Character portraits" data-oc-stage data-non-naked>
-				<div class="prologue-oc__halo" data-oc-halo style={`--oc-glow: ${ocCharacters[0].glow};`} aria-hidden="true"></div>
+				<div class="prologue-oc__halo" data-oc-halo style={`--oc-glow: ${portraits[0].glow};`} aria-hidden="true"></div>
 
 				<div class="prologue-oc__viewport">
-					{ocCharacters.map((char, idx) => (
+					{portraits.map((char, idx) => (
 						<figure
 							class:list={['t-media', 't-media--portrait', 't-media--portrait-crop', 'prologue-oc__slide', idx === 0 && 'is-active']}
-							style={`--focal-pos: ${char.focalPos};`}
 							data-oc-slide={char.id}
+							data-oc-name={char.name}
 							data-oc-glow={char.glow}
 							aria-hidden={idx === 0 ? 'false' : 'true'}
 						>
 							<img
-								src={char.image.src}
+								src={idx === 0 ? char.image.src : undefined}
+								data-src={idx === 0 ? undefined : char.image.src}
 								width={char.image.width}
 								height={char.image.height}
 								alt={char.name}
-								loading={idx === 0 ? 'eager' : 'lazy'}
 								decoding={idx === 0 ? 'sync' : 'async'}
 							/>
 						</figure>
 					))}
 				</div>
 
-				<div class="prologue-oc__switcher" role="tablist" aria-label="切换角色形象">
-					{ocCharacters.map((char, idx) => (
-						<button
-							type="button"
-							role="tab"
-							class="prologue-oc__tab"
-							data-oc-tab={idx}
-							aria-selected={idx === 0 ? 'true' : 'false'}
-						>
-							{char.name}
-						</button>
-					))}
-				</div>
+				<button
+					type="button"
+					class="prologue-oc__name"
+					data-oc-caption
+					aria-label={`切换角色，当前为 ${portraits[0].name}`}
+					hidden
+				>{portraits[0].name}</button>
+				<noscript><span class="prologue-oc__name">{portraits[0].name}</span></noscript>
 			</aside>
 		</header>
 
@@ -259,35 +256,16 @@ const dailyBooks = getDailyRecommendedBooks();
 		user-select: none;
 	}
 
-	.prologue-oc__switcher {
+	.prologue-oc__name {
 		position: relative;
 		z-index: 2;
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 6px 14px;
 		margin-top: 6px;
-	}
-
-	.prologue-oc__tab {
 		padding: 3px 0;
 		font-family: var(--font-display);
-		font-size: 12px;
+		font-size: 13px;
 		letter-spacing: 0.04em;
-		color: var(--ink-muted);
-		border-bottom: 1px solid transparent;
-		transition:
-			color 200ms var(--ease-editorial),
-			border-color 200ms var(--ease-editorial);
-	}
-
-	.prologue-oc__tab:hover {
-		color: var(--ink);
-	}
-
-	.prologue-oc__tab[aria-selected='true'] {
 		color: var(--accent);
-		border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent);
+		border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
 	}
 
 	/* Clean Section Rhythm (Minimal horizontal lines, generous vertical breathing space) */
@@ -537,81 +515,62 @@ const dailyBooks = getDailyRecommendedBooks();
 			.catch(() => {});
 	}
 
-	// 2. Soft Feathered OC Character Switcher (720ms crossfade, 6.8s interval, pause on hover/focus/reduced-motion)
-	const stage = document.querySelector<HTMLElement>('[data-oc-stage]');
-	if (stage) {
+	const portraitStage = document.querySelector<HTMLElement>('[data-oc-stage]');
+	const portraitCaption = portraitStage?.querySelector<HTMLButtonElement>('[data-oc-caption]');
+	if (portraitStage && portraitCaption) {
+		const stage = portraitStage;
+		const caption = portraitCaption;
 		const slides = Array.from(stage.querySelectorAll<HTMLElement>('[data-oc-slide]'));
-		const tabs = Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-oc-tab]'));
 		const halo = stage.querySelector<HTMLElement>('[data-oc-halo]');
-		const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-		let currentIdx = 0;
-		let paused = false;
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		let current = slides[0];
+		let loading = false;
 		let timer: number | undefined;
+		caption.hidden = false;
 
-		function isStaticMode() {
-			return reducedQuery.matches || document.documentElement.dataset.static === '1';
-		}
+		async function switchPortrait() {
+			if (loading) return;
+			const candidates = slides.filter((slide) => slide.dataset.ocName !== current.dataset.ocName);
+			const next = candidates[Math.floor(Math.random() * candidates.length)];
+			const image = next?.querySelector('img');
+			if (!image) return;
 
-		function showCharacter(nextIdx: number) {
-			currentIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
-			slides.forEach((slide, idx) => {
-				const active = idx === currentIdx;
-				slide.classList.toggle('is-active', active);
-				slide.setAttribute('aria-hidden', String(!active));
-				if (active && halo && slide.dataset.ocGlow) {
-					halo.style.setProperty('--oc-glow', slide.dataset.ocGlow);
-				}
-			});
-			tabs.forEach((tab, idx) => {
-				tab.setAttribute('aria-selected', String(idx === currentIdx));
-			});
-		}
-
-		function stopAuto() {
-			if (timer !== undefined) {
-				window.clearInterval(timer);
-				timer = undefined;
+			loading = true;
+			try {
+				if (!image.hasAttribute('src') && image.dataset.src) image.src = image.dataset.src;
+				await image.decode();
+				current.classList.remove('is-active');
+				current.setAttribute('aria-hidden', 'true');
+				next.classList.add('is-active');
+				next.setAttribute('aria-hidden', 'false');
+				current = next;
+				const name = next.dataset.ocName || '';
+				caption.textContent = name;
+				caption.setAttribute('aria-label', `切换角色，当前为 ${name}`);
+				halo?.style.setProperty('--oc-glow', next.dataset.ocGlow || 'transparent');
+			} catch {
+				image.removeAttribute('src');
+			} finally {
+				loading = false;
 			}
 		}
 
-		function startAuto() {
-			stopAuto();
-			if (paused || isStaticMode() || slides.length <= 1) return;
-			timer = window.setInterval(() => {
-				if (!document.hidden && !paused && !isStaticMode()) {
-					showCharacter(currentIdx + 1);
-				}
-			}, 6800);
+		function syncTimer() {
+			window.clearInterval(timer);
+			if (reducedMotion.matches || document.hidden || document.documentElement.dataset.static === '1') return;
+			if (stage.matches(':hover, :focus-within')) return;
+			timer = window.setInterval(switchPortrait, 6800);
 		}
 
-		tabs.forEach((tab, idx) => {
-			tab.addEventListener('click', () => {
-				showCharacter(idx);
-				startAuto();
-			});
-		});
-
-		stage.addEventListener('mouseenter', () => {
-			paused = true;
-			stopAuto();
-		});
-		stage.addEventListener('mouseleave', () => {
-			paused = false;
-			startAuto();
-		});
-		stage.addEventListener('focusin', () => {
-			paused = true;
-			stopAuto();
-		});
-		stage.addEventListener('focusout', (e) => {
-			if (!stage.contains(e.relatedTarget as Node | null)) {
-				paused = false;
-				startAuto();
-			}
-		});
-
-		reducedQuery.addEventListener('change', startAuto);
-		window.addEventListener('lab:update', startAuto);
-		startAuto();
+		caption.addEventListener('click', switchPortrait);
+		stage.addEventListener('mouseenter', syncTimer);
+		stage.addEventListener('mouseleave', syncTimer);
+		stage.addEventListener('focusin', syncTimer);
+		stage.addEventListener('focusout', () => requestAnimationFrame(syncTimer));
+		document.addEventListener('visibilitychange', syncTimer);
+		reducedMotion.addEventListener('change', syncTimer);
+		window.addEventListener('lab:update', syncTimer);
+		syncTimer();
 	}
+
 </script>

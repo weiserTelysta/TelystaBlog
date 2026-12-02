@@ -1,6 +1,6 @@
 ---
 import LabShell from '../../layouts/LabShell.astro';
-import { essayHref, publicFrontend } from '../../data/publication';
+import { essayHref } from '../../data/publication';
 import { BLOG_CATEGORIES, getAllLabEssays } from '../../data/loaders/posts';
 
 const essays = getAllLabEssays();
@@ -75,7 +75,6 @@ for (const essay of essays) {
 				)}
 			</div>
 		</header>
-		{publicFrontend && <p><a class="directory-link" href="/blog/">文章分类与全文搜索</a></p>}
 
 		<!-- Chronological Manuscript Stream: Marginal Year Axis + Airy Pure-Typography Reading Column -->
 		<div class="essays-timeline" data-essay-stream>
@@ -122,11 +121,6 @@ for (const essay of essays) {
 </LabShell>
 
 <style>
-	.directory-link {
-		text-decoration: underline;
-		text-underline-offset: 0.22em;
-	}
-
 	.sr-only {
 		position: absolute;
 		width: 1px;
