@@ -22,7 +22,9 @@ html[data-editorial-article] {
 	--type-prose-size: clamp(1.04rem, 1rem + 0.35vw, 1.16rem);
 	--site-header-clearance: 78px;
 	--article-controls-right: 16px;
-	--article-toc-bottom: 116px;
+	--article-toc-trigger-bottom: 66px;
+	--article-toc-bottom: calc(var(--article-toc-trigger-bottom) + 50px);
+	--article-toc-list-max-height: min(46dvh, 360px, calc(100dvh - var(--article-toc-bottom) - 86px));
 	--article-toc-ink: var(--ink-muted);
 	--article-toc-ink-strong: var(--ink);
 	--article-toc-accent: var(--accent);
@@ -87,7 +89,7 @@ html[data-editorial-article] .article-page__inner {
 }
 
 [data-editorial-article] .article-aside__trigger {
-	bottom: 66px;
+	bottom: var(--article-toc-trigger-bottom);
 }
 
 [data-editorial-article] .back-to-top {
@@ -124,7 +126,6 @@ html[data-editorial-article] .article-page__inner {
 	left: auto;
 	box-sizing: border-box;
 	width: min(320px, calc(100% - 32px));
-	height: min(56dvh, 440px, calc(100dvh - var(--article-toc-bottom) - 64px));
 	padding: 14px 12px 8px 16px;
 	border: 1px solid var(--rule);
 	background: var(--bg-elevated);
@@ -132,8 +133,12 @@ html[data-editorial-article] .article-page__inner {
 }
 
 [data-editorial-article] .article-aside__toc-list {
-	padding-bottom: 12px;
+	height: auto;
+	max-height: var(--article-toc-list-max-height);
+	padding-bottom: 6px;
 	scroll-padding-bottom: 12px;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--accent) 42%, transparent) transparent;
 }
 
 @media (min-width: 1080px) {
@@ -149,6 +154,8 @@ html[data-editorial-article] .article-page__inner {
 			calc(100vw - var(--article-toc-space))
 		);
 		--article-controls-right: calc(100vw - var(--article-column-edge) - 44px);
+		--article-toc-bottom: var(--article-toc-trigger-bottom);
+		--article-toc-list-max-height: min(45dvh, 400px);
 	}
 
 	html[data-editorial-article][data-fullscreen='1']:has(.article-aside) {
@@ -164,15 +171,17 @@ html[data-editorial-article] .article-page__inner {
 	}
 
 	[data-editorial-article] .article-aside__panel {
-		top: clamp(70px, 8vh, 100px);
 		right: max(24px, calc((100vw - 1500px) / 2));
-		bottom: 28px;
 		left: calc(var(--article-column-edge) + 54px);
 		width: auto;
-		height: auto;
-		padding: 4px 0;
+		padding: 0 0 0 8px;
 		border: 0;
+		border-inline-start: 1px solid var(--rule);
 		background: transparent;
+	}
+
+	[data-editorial-article] .article-aside__toc-list [data-toc-link] {
+		padding-block: 3px;
 	}
 }
 
