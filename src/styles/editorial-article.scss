@@ -87,3 +87,9 @@ html[data-editorial-article] .article-page__inner {
 		background: var(--bg-elevated);
 	}
 }
+
+@media (max-width: 640px) {
+	html[data-editorial-article] .main-canvas {
+		padding-inline: 16px;
+	}
+}
