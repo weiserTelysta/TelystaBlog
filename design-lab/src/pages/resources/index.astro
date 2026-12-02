@@ -6,7 +6,13 @@ import { getAllResources } from '../../data/loaders/resources';
 const resources = getAllResources();
 ---
 
-<LabShell title="Resources" labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+<LabShell title="Resources" description="Telysta 收藏的互联网文献与公开资源。" labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+	<script is:inline>
+		const params = new URLSearchParams(location.search);
+		if (['all', 'illustration', 'image', 'music', 'video', 'project', 'other'].includes(params.get('type')) || location.hash === '#works') {
+			location.replace('/gallery/' + location.search + location.hash);
+		}
+	</script>
 	<div class="lab-stage resources-archive">
 		<header class="resources-head">
 			<h1 class="lab-page-title">Resources</h1>

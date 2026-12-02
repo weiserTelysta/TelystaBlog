@@ -19,7 +19,7 @@ const detail = resource.detailContent;
 const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resource.cover.height * 1.15);
 ---
 
-<LabShell title={`${resource.title} · Resources`} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+<LabShell title={`${resource.title} · Resources`} description={resource.description} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
 	<div class="lab-stage">
 		<div class="resource-detail" data-resource-detail>
 			<nav class="res-crumb" aria-label="当前位置">

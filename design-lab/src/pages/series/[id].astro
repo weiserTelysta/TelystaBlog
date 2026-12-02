@@ -1,5 +1,6 @@
 ---
 import LabShell from '../../layouts/LabShell.astro';
+import { essayHref } from '../../data/publication';
 import { getAllLabSeries, type LabSeriesItem } from '../../data/loaders/posts';
 
 export function getStaticPaths() {
@@ -25,7 +26,7 @@ const cover = series.cover;
 const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 ---
 
-<LabShell title={`${series.title} · Series`} labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
+<LabShell title={`${series.title} · Series`} description={series.description} labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
 	<div class="lab-stage">
 		<div class="series-detail">
 			<nav class="series-crumb" aria-label="当前位置">
@@ -53,7 +54,7 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 			<ol class="chapter-list stagger-list">
 				{series.posts.map((post, idx) => (
 					<li>
-						<a href={`/essays/${post.slug}`}>
+						<a href={essayHref(post.slug)}>
 							<span class="chapter-list__num">{String(idx + 1).padStart(2, '0')}</span>
 							<div class="chapter-list__body">
 								<div class="chapter-list__head">

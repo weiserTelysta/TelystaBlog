@@ -1,5 +1,6 @@
 ---
 import LabShell from '../../layouts/LabShell.astro';
+import { essayHref, publicFrontend } from '../../data/publication';
 import { BLOG_CATEGORIES, getAllLabEssays } from '../../data/loaders/posts';
 
 const essays = getAllLabEssays();
@@ -32,7 +33,7 @@ for (const essay of essays) {
 }
 ---
 
-<LabShell title="Essays" labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
+<LabShell title="Essays" description="Weiser 的随笔、技术笔记、专题文章与创作记录。" labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
 	<div class="lab-stage essays-page">
 		<header class="essays-head">
 			<div class="essays-head__top">
@@ -74,6 +75,7 @@ for (const essay of essays) {
 				)}
 			</div>
 		</header>
+		{publicFrontend && <p><a class="directory-link" href="/blog/">文章分类与全文搜索</a></p>}
 
 		<!-- Chronological Manuscript Stream: Marginal Year Axis + Airy Pure-Typography Reading Column -->
 		<div class="essays-timeline" data-essay-stream>
@@ -93,7 +95,7 @@ for (const essay of essays) {
 								>
 									<article class="essay-card">
 										<h3 class="essay-card__title">
-											<a class="essay-card__link" href={`/essays/${essay.slug}`}>
+										<a class="essay-card__link" href={essayHref(essay.slug)}>
 												{essay.title}
 											</a>
 										</h3>
@@ -120,6 +122,11 @@ for (const essay of essays) {
 </LabShell>
 
 <style>
+	.directory-link {
+		text-decoration: underline;
+		text-underline-offset: 0.22em;
+	}
+
 	.sr-only {
 		position: absolute;
 		width: 1px;

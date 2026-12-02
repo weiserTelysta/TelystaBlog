@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { getAllLabEssays, getLatestUpdatedEssay } from './posts';
 import { getAllGalleryItems } from './gallery';
 import { getAllResources } from './resources';
+import { essayHref } from '../publication';
 
 function findRepoRoot(): string {
 	let dir = process.cwd();
@@ -166,7 +167,7 @@ export function getMajorSiteBulletins(limit = 5): BulletinItem[] {
 			id: `post-${e.slug}`,
 			kind: 'essay' as const,
 			title: e.title,
-			href: `/essays/${e.slug}`,
+		href: essayHref(e.slug),
 			date: e.publishedAt,
 			shortDate: e.shortDate,
 		}));

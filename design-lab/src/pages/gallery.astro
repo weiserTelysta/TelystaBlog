@@ -25,7 +25,7 @@ items.forEach((item, order) => {
 });
 ---
 
-<LabShell title="Gallery" labRoute="/gallery" initialPalette="warm" initialSection="gallery" initialPattern="auto">
+<LabShell title="Gallery" description="Telysta 的公开插画、角色作品与图片档案。" labRoute="/gallery" initialPalette="warm" initialSection="gallery" initialPattern="auto">
 	<div class="lab-stage gallery-wrap">
 		<header class="gallery-head">
 			<h1 class="lab-page-title">Gallery</h1>
@@ -41,7 +41,7 @@ items.forEach((item, order) => {
 		</header>
 
 		<!-- True Natural-Aspect-Ratio Masonry Waterfall (瀑布流 · 完全跟随图片自身比例与尺寸) -->
-		<div class="masonry-grid" data-gallery-grid data-non-naked>
+		<div id="works" class="masonry-grid" data-gallery-grid data-non-naked>
 			{ssrCols.map((col, colIdx) => (
 				<div class="masonry-col" data-masonry-col={colIdx}>
 					{col.map(({ item, order }) => (
@@ -262,14 +262,24 @@ items.forEach((item, order) => {
 	}
 
 	filterBtns.forEach((btn) => {
-		btn.addEventListener('click', () => applyFilter(btn.dataset.gType || 'all'));
+		btn.addEventListener('click', () => {
+			const filter = btn.dataset.gType || 'all';
+			const url = new URL(location.href);
+			if (filter === 'all') url.searchParams.delete('type');
+			else url.searchParams.set('type', filter);
+			history.pushState(null, '', url);
+			applyFilter(filter);
+		});
 	});
 
-	window.addEventListener('resize', () => packMasonry(false), { passive: true });
-	// Sync immediately if initial viewport is tablet or mobile
-	if (getColumnCount() !== 3) {
-		packMasonry(true);
+	function syncFilterFromUrl() {
+		const type = new URLSearchParams(location.search).get('type');
+		applyFilter(type === 'illustration' || type === 'image' ? type : 'all');
 	}
+
+	window.addEventListener('popstate', syncFilterFromUrl);
+	window.addEventListener('resize', () => packMasonry(false), { passive: true });
+	if (new URLSearchParams(location.search).has('type') || getColumnCount() !== 3) syncFilterFromUrl();
 
 	bindGalleryLightbox(grid, allItems);
 </script>

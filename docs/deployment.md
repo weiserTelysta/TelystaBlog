@@ -22,10 +22,10 @@ npm run check
 
 该命令依次完成：
 
-1. Astro 与 TypeScript 检查。
+1. 正式内容与新前端的 Astro 和 TypeScript 检查。
 2. Node 单元测试。
 3. 内容一致性检查。
-4. Astro 生产构建。
+4. Astro 生产构建，合成新版公开入口与原有永久链接。
 
 文章在类型检查与构建时共用自动补全规则，支持直接新建日期文件名的 Markdown；用法和公开/草稿默认值见 [文章写作指南](article-authoring.md)。内容检查不会自动改写源文档，`npm run build` 还会检查已生成简谱是否与源文件一致。
 
@@ -56,7 +56,7 @@ npm run preview
 
 推送到 `main` 后自动部署。部署失败时先查看类型、测试、内容检查和构建四个阶段中最早失败的一项。
 
-提交涉及交互时，另运行 `npm run test:browser`；涉及本地后台时运行 `npm run test:admin`。这两组浏览器检查目前不在 Pages 工作流中，不能从 Actions 的构建成功推断它们已经执行。
+提交涉及原有文章、阅读器或旧界面兼容时，运行 `npm run test:browser`。新版公开界面用 `npm run check` 和 `npm run preview` 打开 `dist/` 核对，并在 Cloudflare 分支预览复测。涉及本地后台时，另运行 `npm run test:admin`。浏览器检查独立于 Pages 构建。
 
 Windows 环境若出现 Satteri 原生模块被 Application Control 阻止的错误，请查看 [已验证的 WASI 兼容方式](maintenance.md#windows-本机原生模块加载失败)。本地兼容方式不修改 CI 环境，也不随 Git 提交临时依赖。
 
