@@ -39,7 +39,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 
 		<div class="article-aside__backdrop" data-article-toc-backdrop aria-hidden="true"></div>
 
-		<div class="article-aside__panel" id={panelId} data-article-toc-panel>
+		<div class:list={['article-aside__panel', editorial && 'surface-damask']} id={panelId} data-article-toc-panel>
 			<div
 				class="article-aside__toc-list"
 				data-scroll-native
@@ -81,7 +81,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		left: calc(var(--toc-content-edge) + 8px);
 		z-index: 3;
 		display: flex;
-		width: 40px;
+		width: 44px;
 		height: 48px;
 		align-items: center;
 		justify-content: center;
@@ -92,7 +92,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		list-style: none;
 		color: var(--article-toc-ink, rgb(var(--color-accent-rgb) / 0.56));
 		pointer-events: auto;
-		animation: article-toc-trigger-enter 0.56s var(--motion-ease-out) 0.38s backwards;
+		animation: article-toc-trigger-enter var(--motion-medium) var(--motion-ease-out) backwards;
 		transition: color var(--motion-fast) ease;
 	}
 
@@ -105,7 +105,6 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		background: radial-gradient(circle, rgb(var(--color-accent-rgb) / 0.16), transparent 68%);
 		opacity: 0.16;
 		transform: scale(0.78);
-		animation: article-toc-trigger-glint 0.86s ease 0.62s backwards;
 		transition: opacity var(--motion-fast) ease, transform var(--motion-medium) var(--motion-ease-out);
 	}
 
@@ -121,7 +120,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		outline: none;
 	}
 
-	.article-aside__trigger:hover,
+	.article-aside__trigger:is(:hover, :active),
 	.article-aside__drawer[open] .article-aside__trigger {
 		color: var(--article-toc-accent, rgba(205, 221, 235, 0.76));
 	}
@@ -267,6 +266,12 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 			backdrop-filter: blur(14px);
 		}
 
+		@media (prefers-reduced-motion: no-preference) {
+			.article-aside__drawer[open] .article-aside__panel {
+				animation: article-toc-drawer-enter var(--motion-medium) var(--motion-ease-out);
+			}
+		}
+
 		.article-aside__drawer[open] .article-aside__backdrop {
 			opacity: 1;
 			visibility: visible;
@@ -314,21 +319,8 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		}
 	}
 
-	@keyframes article-toc-trigger-glint {
-		0% {
-			opacity: 0;
-			transform: scale(0.64);
-		}
-
-		48% {
-			opacity: 0.46;
-			transform: scale(1.08);
-		}
-
-		100% {
-			opacity: 0.16;
-			transform: scale(0.78);
-		}
+	@keyframes article-toc-drawer-enter {
+		from { transform: translateX(12px); opacity: 0; }
 	}
 </style>
 

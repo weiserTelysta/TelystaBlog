@@ -51,7 +51,7 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 
 		<section class="monograph-chapters" aria-labelledby="chapters-heading">
 			<h2 id="chapters-heading" class="sr-only">系列文章</h2>
-			<ol class="chapter-list stagger-list">
+			<ol class="chapter-list" data-reveal>
 				{series.posts.map((post, idx) => (
 					<li>
 						<a href={essayHref(post.slug)}>

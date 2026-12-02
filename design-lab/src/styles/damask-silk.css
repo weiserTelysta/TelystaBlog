@@ -49,5 +49,5 @@
 
 /* Openable Panels & Drawers share the exact Cream Silk Jacquard feel */
 .surface-damask::before {
-	opacity: calc(var(--pattern-base-opacity, 0.34) * 0.88) !important;
+	opacity: calc(var(--pattern-base-opacity, 0.34) * var(--surface-pattern-strength, 0.88));
 }

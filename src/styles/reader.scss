@@ -14,7 +14,15 @@ body.is-reading { overflow: hidden; background: var(--color-background-soft); }
 .reader-bar h1 { flex: 1; min-width: 0; margin: 0; font: 500 var(--type-body-size)/1.5 var(--font-body); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .reader-back { flex-shrink: 0; color: var(--color-accent); font-family: var(--font-display); font-size: var(--type-nav-size); }
 .reader-bar button, .reader-contents button { border: 0; border-radius: var(--radius-control); padding: 8px; min-height: 44px; background: transparent; color: var(--color-text-muted); font: inherit; font-size: var(--type-control-size); cursor: pointer; touch-action: manipulation; }
-.reader-bar button:hover, .reader-contents button:hover, .reader-bar button[aria-pressed="true"] { color: var(--color-accent); }
+.reader-bar button[aria-pressed="true"],
+.reader-bar button:active:not(:disabled),
+.reader-contents button:active {
+	background: rgb(var(--color-accent-rgb) / 0.12);
+	color: var(--color-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+	.reader-bar button:hover:not(:disabled), .reader-contents button:hover { color: var(--color-accent); }
+}
 .reader-bar button:disabled { opacity: .35; cursor: default; }
 .reader-bar [data-reader-toc]:disabled { display: none; }
 .reader-fullscreen-icon { display: none; }
@@ -69,6 +77,15 @@ body.is-reading { overflow: hidden; background: var(--color-background-soft); }
 	.reader-bar button { padding-inline: 8px; }
 	.reader-progress { max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
 }
-@media (prefers-reduced-motion: no-preference) { .reader-contents[open] { animation: reader-fade 180ms ease-out; } @keyframes reader-fade { from { opacity: 0; } to { opacity: 1; } } }
+@media (prefers-reduced-motion: no-preference) {
+	.reader-bar button, .reader-contents button { transition: color var(--motion-fast), background-color var(--motion-fast); }
+	.reader-contents[open] { animation: reader-fade var(--motion-medium) var(--motion-ease-out); }
+	@keyframes reader-fade { from { opacity: 0; } }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+	.reader-contents[open] { animation-name: reader-slide; }
+	.reader-contents[open]::backdrop { animation: reader-fade var(--motion-medium) var(--motion-ease-out); }
+	@keyframes reader-slide { from { opacity: 0.5; transform: translateX(-16px); } }
+}
 
 .reader-message a { display: inline-block; color: var(--color-accent); min-height: 44px; padding: 10px; }
