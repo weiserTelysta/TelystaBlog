@@ -3,6 +3,7 @@ import LabShell from '../layouts/LabShell.astro';
 import GalleryImage from '../components/media/GalleryImage.astro';
 import { getAllGalleryItems, type LabGalleryItem } from '../data/loaders/gallery';
 import { serializeStructuredData } from '@site/lib/structuredData';
+import { publicFrontend } from '../data/publication';
 
 const items = getAllGalleryItems();
 
@@ -41,7 +42,7 @@ items.forEach((item, order) => {
 		</header>
 
 		<!-- True Natural-Aspect-Ratio Masonry Waterfall (瀑布流 · 完全跟随图片自身比例与尺寸) -->
-		<div id="works" class="masonry-grid" data-gallery-grid data-non-naked>
+		<div id="works" class="masonry-grid" data-gallery-grid data-non-naked data-gallery-reactions={publicFrontend ? '' : undefined}>
 			{ssrCols.map((col, colIdx) => (
 				<div class="masonry-col" data-masonry-col={colIdx}>
 					{col.map(({ item, order }) => (
