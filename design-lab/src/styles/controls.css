@@ -1,0 +1,90 @@
+:root {
+	--control-size: 44px;
+	--filter-size: 36px;
+	--control-radius: 6px;
+	--control-padding: 14px;
+	--control-gap: 8px;
+}
+
+@media (any-pointer: coarse) {
+	:root { --filter-size: var(--control-size); }
+}
+
+:is(.ui-control, .ui-filter) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--control-gap);
+	min-block-size: var(--control-size);
+	min-inline-size: var(--control-size);
+	padding: 6px var(--control-padding);
+	border: 1px solid var(--control-border, transparent);
+	border-radius: var(--control-radius);
+	background-color: var(--control-bg, transparent);
+	color: var(--control-ink, var(--ink));
+	font: 500 var(--text-sm)/1.3 var(--font-sans);
+	text-decoration: none;
+	transition:
+		background-color var(--dur-micro) ease,
+		border-color var(--dur-micro) ease,
+		color var(--dur-micro) ease,
+		scale var(--dur-micro) var(--ease-editorial);
+}
+
+.ui-control--surface {
+	--control-border: var(--rule-strong);
+	--control-bg: color-mix(in srgb, var(--bg-elevated) 46%, transparent);
+}
+
+.ui-control--primary {
+	--control-ink: var(--accent);
+	--control-border: color-mix(in srgb, var(--accent) 42%, var(--rule));
+	--control-bg: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.ui-control--icon {
+	inline-size: var(--control-size);
+	padding: 0;
+	flex: 0 0 var(--control-size);
+}
+
+.ui-control svg {
+	inline-size: 17px;
+	block-size: 17px;
+	flex-shrink: 0;
+}
+
+.ui-filter {
+	--control-ink: var(--ink-secondary);
+	min-block-size: var(--filter-size);
+	padding-inline: 10px;
+}
+
+.ui-filter[aria-pressed='true'] {
+	--control-ink: var(--accent);
+	--control-border: color-mix(in srgb, var(--accent) 34%, transparent);
+	--control-bg: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:is(.ui-control, .ui-filter):hover:not(:disabled) {
+		color: var(--accent);
+		background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+	}
+}
+
+:is(.ui-control, .ui-filter):active:not(:disabled) {
+	color: var(--accent);
+	background-color: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html:not([data-static='1'], [data-naked='1']) :is(.ui-control, .ui-filter):active:not(:disabled) {
+		scale: 0.98;
+	}
+}
+
+:is(.ui-control, .ui-filter):disabled {
+	opacity: 0.45;
+	cursor: default;
+}

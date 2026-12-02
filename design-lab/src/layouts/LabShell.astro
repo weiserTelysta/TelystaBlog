@@ -3,9 +3,12 @@ import '../../../.astro/design-lab-web-fonts/fonts.scss';
 import '../styles/fonts.css';
 import '../styles/themes.css';
 import '../styles/lab-shell.css';
+import '../styles/controls.css';
+import '../styles/motion.css';
 import '../styles/damask-silk.css';
 import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
+import BrandIdentity from '../components/BrandIdentity.astro';
 import ShareMetadata from '@site/components/site/ShareMetadata.astro';
 import { SITE_CONFIG } from '@site/config/site';
 import type { ArticleMetadata } from '@site/lib/structuredData';
@@ -62,7 +65,7 @@ const ssrPatternFile = ssrPatternSpec?.file || '/patterns/rococo-filigree.webp';
 const implementedNav = PRIMARY_NAV.filter((item) => item.labHref);
 const utilityNav = SECONDARY_NAV.map((item) => ({
 	...item,
-	href: item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
+	href: publicFrontend || item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const showLab = !publicFrontend && process.env.CF_PAGES !== '1';
@@ -94,8 +97,8 @@ const pageTitle = publicFrontend
 		<title>{pageTitle}</title>
 		{publicFrontend && <>
 			<meta name="description" content={description} />
-			<link rel="icon" href="/favicon.ico" />
-			<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+			<link rel="icon" type="image/png" sizes="192x192" href="/brand/telysta-icon.png" />
+			<link rel="apple-touch-icon" href="/brand/telysta-touch-icon.png" />
 			<link rel="sitemap" href="/sitemap.xml" />
 			<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
 			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
@@ -115,7 +118,6 @@ const pageTitle = publicFrontend
 					const choice = (showLab ? params.get('sidebar') : null) || saved(key);
 					const collapsed = choice === 'collapsed' || (choice !== 'expanded' && !wideSidebar.matches);
 					root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
-					document.querySelector('[data-sidebar-toggle]')?.setAttribute('aria-expanded', String(!collapsed));
 				};
 				applySidebarPreference();
 				wideSidebar.addEventListener('change', applySidebarPreference);
@@ -175,27 +177,30 @@ const pageTitle = publicFrontend
 
 		<!-- Mobile Header (< 900px) -->
 		<header class="mobile-header">
-			<a href="/" class="mobile-header__brand">Telysta</a>
+			<a href="/" class="ui-control ui-control--icon" aria-label="Telysta 首页"><BrandIdentity iconOnly /></a>
 			<button
 				type="button"
-				class="mobile-header__menu"
+				class="ui-control ui-control--surface"
 				data-mobile-open
 				aria-haspopup="dialog"
 				aria-controls="lab-mobile-drawer"
 				aria-expanded="false"
 			>
+				<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+					<path d="M3 6.5h14M3 10h14M3 13.5h9" stroke-linecap="round" />
+				</svg>
 				Menu
 			</button>
 		</header>
 
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
-		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask" aria-label="Site navigation" data-mobile-drawer>
+		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
 			<div class="mobile-drawer__inner">
 				<div>
 					<div class="mobile-drawer__head">
-						<span class="mobile-header__brand">Telysta</span>
-						<button type="button" class="mobile-drawer__close" data-mobile-close aria-label="Close navigation">
-							Close
+						<a href="/" class="mobile-header__brand" aria-label="Telysta 首页"><BrandIdentity /></a>
+						<button type="button" class="ui-control ui-control--icon" data-mobile-close aria-label="Close navigation" autofocus>
+							<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke-linecap="round" /></svg>
 						</button>
 					</div>
 
@@ -233,7 +238,7 @@ const pageTitle = publicFrontend
 				<div>
 					<div class="sidebar__header">
 						<a href="/" class="sidebar__brand-link" aria-label="Vademecum Telystae Home">
-							<BrandLogo variant={initialLogo} />
+							{publicFrontend ? <BrandIdentity /> : <BrandLogo variant={initialLogo} />}
 						</a>
 					</div>
 
@@ -282,7 +287,7 @@ const pageTitle = publicFrontend
 				</div>
 			</aside>
 
-			<main id="lab-main" class="main-canvas page-enter">
+			<main id="lab-main" class="main-canvas">
 				<slot />
 			</main>
 		</div>
@@ -383,6 +388,8 @@ const pageTitle = publicFrontend
 		</>}
 
 		<script>
+			import { bindDrawer, motionAllowed, observeReveals } from '../scripts/motion';
+
 			const SECTION_PATTERN: Record<string, string> = {
 				prologue: 'rococo-filigree',
 				essays: 'rococo-camellia',
@@ -531,14 +538,21 @@ const pageTitle = publicFrontend
 				syncButtons();
 			}
 
-			function setSidebar(collapsed: boolean, remember = false) {
+			const desktopUtility = document.querySelector<HTMLElement>('.sidebar .sidebar__secondary');
+			const sidebarToggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+			function syncSidebarControls() {
+				const collapsed = root.dataset.sidebar === 'collapsed';
+				if (desktopUtility) desktopUtility.inert = collapsed;
+				sidebarToggle?.setAttribute('aria-expanded', String(!collapsed));
+			}
+			new MutationObserver(syncSidebarControls).observe(root, { attributeFilter: ['data-sidebar'] });
+
+			function setSidebar(collapsed: boolean) {
 				root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
 				const key = root.dataset.sidebarPreferenceKey;
-				if (remember && key) {
+				if (key) {
 					try { localStorage.setItem(key, root.dataset.sidebar); } catch {}
 				}
-				const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
-				if (toggle) toggle.setAttribute('aria-expanded', String(!collapsed));
 			}
 
 			document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
@@ -573,32 +587,29 @@ const pageTitle = publicFrontend
 				syncButtons();
 			});
 
-			document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')?.addEventListener('click', () => {
-				setSidebar(root.dataset.sidebar !== 'collapsed', true);
+			sidebarToggle?.addEventListener('click', () => {
+				setSidebar(root.dataset.sidebar !== 'collapsed');
 			});
 			document.addEventListener('keydown', (event) => {
 				if (event.key !== '[' || event.metaKey || event.ctrlKey || event.altKey) return;
 				const target = event.target as HTMLElement | null;
 				if (target?.closest('input, textarea, select, [contenteditable]')) return;
-				setSidebar(root.dataset.sidebar !== 'collapsed', true);
+				setSidebar(root.dataset.sidebar !== 'collapsed');
 			});
 
-			// Mobile drawer open/close + Escape focus restore
 			const mobileOpen = document.querySelector<HTMLButtonElement>('[data-mobile-open]');
-			const mobileClose = document.querySelector<HTMLButtonElement>('[data-mobile-close]');
 			const mobileDrawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
+			const mobileMotion = bindDrawer(mobileDrawer, document.querySelector('[data-mobile-close]'));
 			mobileOpen?.addEventListener('click', () => {
-				mobileDrawer?.showModal();
+				mobileMotion.open();
 				mobileOpen.setAttribute('aria-expanded', 'true');
-			});
-			mobileClose?.addEventListener('click', () => mobileDrawer?.close());
-			mobileDrawer?.addEventListener('click', (event) => {
-				if (event.target === mobileDrawer) mobileDrawer.close();
 			});
 			mobileDrawer?.addEventListener('close', () => {
 				mobileOpen?.setAttribute('aria-expanded', 'false');
 				mobileOpen?.focus({ preventScroll: true });
 			});
+
+			observeReveals();
 
 			// Lab dock hide/reopen (collapsed by default so pages stay visually clean; persisted per session)
 			const dock = document.querySelector<HTMLElement>('[data-lab-dock]');
@@ -620,7 +631,7 @@ const pageTitle = publicFrontend
 
 			applyPatternLayer(true);
 			syncButtons();
-			setSidebar(root.dataset.sidebar === 'collapsed');
+			syncSidebarControls();
 
 			// Global Back-to-Top button (appears smoothly after scrolling past 320px)
 			const backToTopBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
@@ -639,8 +650,7 @@ const pageTitle = publicFrontend
 				};
 				window.addEventListener('scroll', syncBackToTop, { passive: true });
 				backToTopBtn.addEventListener('click', () => {
-					const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.static === '1';
-					window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+					window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
 				});
 				syncBackToTop();
 			}

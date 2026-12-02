@@ -1,0 +1,43 @@
+---
+interface Props {
+	iconOnly?: boolean;
+}
+
+const { iconOnly = false } = Astro.props;
+---
+
+<span class="site-identity" aria-hidden="true" style="--site-profile-mark: url('/brand/telysta-profile-mark.png')">
+	<span class="site-identity__mark"></span>
+	{!iconOnly && <span class="site-identity__name">Telysta</span>}
+</span>
+
+<style>
+	.site-identity {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--ink);
+	}
+
+	.site-identity__mark {
+		inline-size: 32px;
+		block-size: 32px;
+		flex: none;
+		background: var(--accent);
+		-webkit-mask: var(--site-profile-mark) center / contain no-repeat;
+		mask: var(--site-profile-mark) center / contain no-repeat;
+	}
+
+	.site-identity__name {
+		font: 400 22px/1 var(--font-display);
+	}
+
+	:global(html[data-sidebar='collapsed'] .sidebar) .site-identity {
+		display: flex;
+		justify-content: center;
+	}
+
+	:global(html[data-sidebar='collapsed'] .sidebar) .site-identity__name {
+		display: none;
+	}
+</style>

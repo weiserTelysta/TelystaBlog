@@ -49,7 +49,7 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 					<section class="res-section" aria-labelledby="volumes-heading">
 						<h2 id="volumes-heading" class="section-label">分卷阅读与原件下载</h2>
 
-						<ol class="volume-grid stagger-list">
+						<ol class="volume-grid" data-reveal>
 							{detail.volumes.map((vol, idx) => (
 								<li class="volume-card" data-volume-card={vol.id}>
 									<div class="volume-card__top">
@@ -126,7 +126,7 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 							))}
 
 							{sec.items && sec.items.length > 0 && (
-								<ul class="collection-items stagger-list">
+								<ul class="collection-items">
 									{sec.items.map((item) => (
 										<li>
 											<a class="collection-item" href={item.href}>

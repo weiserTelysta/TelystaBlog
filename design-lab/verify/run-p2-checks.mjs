@@ -730,7 +730,7 @@ try {
 				await page.screenshot({ path: f, fullPage: false });
 				report.screenshots.push(f);
 			}
-			const rootFolderCount = await page.locator('[data-folder-cat]').count();
+			const rootFoldersHidden = await page.locator('[data-folders-section]').isHidden();
 			const clcStartsClosed = await page.locator('[data-clc-drawer]').evaluate((d) => !d.open);
 			await page.locator('.clc-drawer__summary').click();
 			await page.waitForTimeout(160);
@@ -740,11 +740,9 @@ try {
 				await page.screenshot({ path: f, fullPage: false });
 				report.screenshots.push(f);
 			}
-			// Close dropdown and click K Major Folder directly to test Folder Drill-Down!
-			await page.locator('.clc-drawer__summary').click();
-			await page.waitForTimeout(100);
-			await page.locator('[data-folder-cat="K"]').click();
-			await page.waitForTimeout(240);
+			await page.locator('[data-clc="K"]').click();
+			const kFoldersStartClosed = await page.locator('[data-folders-section]').evaluate(d => !d.open);
+			await page.locator('.lib-folders-section__summary').click();
 			await waitImages(page, '.lib-folder__pocket img');
 			await waitImages(page, '.book-card__cover img');
 			if (engineName === 'chromium') {
@@ -764,6 +762,12 @@ try {
 
 			// Open Book Detail Drawer
 			await page.locator('[data-open-book]').first().click();
+			const bookDrawer = page.locator('[data-book-drawer]');
+			await bookDrawer.waitFor({ state: 'visible' });
+			const drawerEntranceDuration = await bookDrawer.evaluate((dialog) =>
+				dialog.getAnimations().find((animation) => animation.effect?.target === dialog)
+					?.effect?.getTiming().duration ?? 0,
+			);
 			await page.waitForTimeout(260);
 			if (engineName === 'chromium') {
 				const f = path.join(shotsDir, 'after-library-drawer-1440x900.png');
@@ -798,7 +802,9 @@ try {
 			const drawerClosedByEsc = await page.locator('[data-book-drawer]').evaluate((d) => !d.open);
 
 			engineRes.checks.library = {
-				rootFolderCount,
+				rootFoldersHidden,
+				kFoldersStartClosed,
+				drawerEntranceDuration,
 				kSubfolderCount,
 				kCrumbText,
 				leafCrumbText,
@@ -809,7 +815,9 @@ try {
 				drawerClosedByEsc,
 			};
 			if (
-				rootFolderCount < 12 ||
+				!rootFoldersHidden ||
+				!kFoldersStartClosed ||
+				drawerEntranceDuration !== 260 ||
 				kSubfolderCount < 5 ||
 				!kCrumbText.includes('K · 历史、地理') ||
 				!leafCrumbText.includes('K0') ||
@@ -963,6 +971,11 @@ try {
 					await rPage.goto(`${BASE_URL}${route}?clean=1`, { waitUntil: 'domcontentloaded' });
 					await waitFonts(rPage, 160);
 					if (route === '/series') await waitImages(rPage, '.series-card__cover img');
+					if (vpLabel === 'mobile-390x844') {
+						const homeLink = rPage.locator('.mobile-header').getByRole('link', { name: 'Telysta 首页' });
+						await expect(homeLink.locator('.site-identity__mark')).toBeVisible();
+						await expect(homeLink).toHaveText('');
+					}
 					if (route === '/series' && vpLabel === 'mobile-390x844') {
 						const mSeriesFullWidthCopy = await rPage.evaluate(() => {
 							const card = document.querySelector('.series-card');

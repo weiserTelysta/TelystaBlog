@@ -33,9 +33,9 @@ items.forEach((item, order) => {
 
 			<div class="gallery-ledger">
 				<nav class="gallery-filters" aria-label="作品类型筛选">
-					<button type="button" class="cat-tab" data-g-type="all" aria-pressed="true">全部</button>
-					<button type="button" class="cat-tab" data-g-type="illustration" aria-pressed="false">插画</button>
-					<button type="button" class="cat-tab" data-g-type="image" aria-pressed="false">图片</button>
+					<button type="button" class="cat-tab ui-filter" data-g-type="all" aria-pressed="true">全部</button>
+					<button type="button" class="cat-tab ui-filter" data-g-type="illustration" aria-pressed="false">插画</button>
+					<button type="button" class="cat-tab ui-filter" data-g-type="image" aria-pressed="false">图片</button>
 				</nav>
 				<span class="gallery-count" data-gallery-count aria-live="polite">{items.length} 幅</span>
 			</div>
@@ -50,6 +50,7 @@ items.forEach((item, order) => {
 							id={item.id}
 							class="gallery-cell"
 							data-gallery-item
+							data-reveal={order < 12 ? '' : undefined}
 							data-id={item.id}
 							data-type={item.type}
 							data-order={order}
@@ -104,25 +105,7 @@ items.forEach((item, order) => {
 	.gallery-filters {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 10px 24px;
-	}
-
-	.cat-tab {
-		padding: 2px 0;
-		font-size: 14px;
-		color: var(--ink-muted);
-		border-bottom: 1.5px solid transparent;
-		transition: color 180ms ease, border-color 180ms ease;
-	}
-
-	.cat-tab:hover {
-		color: var(--ink);
-	}
-
-	.cat-tab[aria-pressed='true'] {
-		color: var(--accent);
-		font-weight: 500;
-		border-bottom-color: var(--accent);
+		gap: 4px;
 	}
 
 	.gallery-count {
@@ -145,6 +128,8 @@ items.forEach((item, order) => {
 		gap: 18px;
 		min-width: 0;
 	}
+
+	.masonry-col:empty { display: none; }
 
 	.gallery-cell {
 		margin: 0;
@@ -179,9 +164,6 @@ items.forEach((item, order) => {
 		.masonry-col {
 			gap: 16px;
 		}
-		.masonry-col[data-masonry-col='2'] {
-			display: none;
-		}
 	}
 
 	@media (max-width: 560px) {
@@ -193,14 +175,12 @@ items.forEach((item, order) => {
 			gap: 14px;
 		}
 		.masonry-col[data-masonry-col='1'],
-		.masonry-col[data-masonry-col='2'] {
-			display: none;
-		}
 	}
 </style>
 
 <script>
 	import { bindGalleryLightbox, type LightboxEntry } from '../scripts/lightbox';
+	import { reveal } from '../scripts/motion';
 
 	const raw = document.getElementById('gallery-payload')?.textContent || '[]';
 	const allItems = JSON.parse(raw) as LightboxEntry[];
@@ -265,11 +245,13 @@ items.forEach((item, order) => {
 	filterBtns.forEach((btn) => {
 		btn.addEventListener('click', () => {
 			const filter = btn.dataset.gType || 'all';
+			if (filter === activeType) return;
 			const url = new URL(location.href);
 			if (filter === 'all') url.searchParams.delete('type');
 			else url.searchParams.set('type', filter);
 			history.pushState(null, '', url);
 			applyFilter(filter);
+			reveal(grid);
 		});
 	});
 
