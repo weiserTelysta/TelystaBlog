@@ -70,9 +70,19 @@ const { item, eager = false, showCaption = false, flexByAspect = false, class: c
 		font-variant-numeric: tabular-nums;
 	}
 
-	.t-media--gallery:hover .gallery-caption,
 	.t-media--gallery:focus-visible .gallery-caption {
 		opacity: 1;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.t-media--gallery:hover .gallery-caption { opacity: 1; }
+	}
+
+	@media (hover: none) {
+		.gallery-caption { opacity: 1; }
+		.t-media--gallery:active .gallery-caption {
+			background: linear-gradient(to top, oklch(14% 0.01 255 / 0.84), transparent);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

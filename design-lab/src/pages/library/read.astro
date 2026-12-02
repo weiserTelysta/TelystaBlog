@@ -22,21 +22,21 @@ import LabShell from '../../layouts/LabShell.astro';
 				<div class="reader-formats" data-r-formats aria-label="可用格式"></div>
 
 				<div class="reader-tools" data-r-tools hidden>
-					<button type="button" class="r-tool-btn" data-r-toc-btn aria-haspopup="dialog" aria-expanded="false">目录</button>
-					<button type="button" class="r-tool-btn" data-r-prev disabled>上一页</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-toc-btn aria-haspopup="dialog" aria-expanded="false">目录</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-prev disabled>上一页</button>
 					<span class="reader-progress" data-r-progress aria-live="polite"></span>
-					<button type="button" class="r-tool-btn" data-r-next disabled>下一页</button>
-					<button type="button" class="r-tool-btn" data-r-smaller aria-label="缩小字号">A−</button>
-					<button type="button" class="r-tool-btn" data-r-larger aria-label="放大字号">A+</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-next disabled>下一页</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-smaller aria-label="缩小字号">A−</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-larger aria-label="放大字号">A+</button>
 				</div>
 
 				<div class="reader-themes" role="group" aria-label="阅读背景">
-					<button type="button" class="r-tool-btn" data-r-theme="paper" aria-pressed="true">纸白</button>
-					<button type="button" class="r-tool-btn" data-r-theme="sepia" aria-pressed="false">暖米</button>
-					<button type="button" class="r-tool-btn" data-r-theme="night" aria-pressed="false">暗夜</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-theme="paper" aria-pressed="true">纸白</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-theme="sepia" aria-pressed="false">暖米</button>
+					<button type="button" class="r-tool-btn ui-filter" data-r-theme="night" aria-pressed="false">暗夜</button>
 				</div>
 
-				<a class="r-download-link" data-r-download href="/library" hidden>下载</a>
+				<a class="r-download-link ui-control ui-control--surface" data-r-download href="/library" hidden>下载</a>
 			</div>
 		</header>
 
@@ -56,11 +56,11 @@ import LabShell from '../../layouts/LabShell.astro';
 			<div class="reader-surface" data-r-surface hidden></div>
 		</div>
 
-		<dialog class="reader-toc-dialog" aria-label="书籍目录" data-r-toc-dialog>
+		<dialog class="reader-toc-dialog" aria-label="书籍目录" data-r-toc-dialog data-motion-drawer="start">
 			<div class="reader-toc-inner">
 				<div class="reader-toc-head">
 					<strong>目录</strong>
-					<button type="button" class="reader-toc-close" data-r-toc-close aria-label="关闭目录">×</button>
+					<button type="button" class="reader-toc-close ui-control ui-control--icon" data-r-toc-close aria-label="关闭目录">×</button>
 				</div>
 				<nav class="reader-toc-list" data-r-toc-list aria-label="章节目录"></nav>
 			</div>
@@ -155,36 +155,6 @@ import LabShell from '../../layouts/LabShell.astro';
 		white-space: nowrap;
 	}
 
-	.r-tool-btn,
-	.r-download-link,
-	.reader-formats :global(button),
-	.reader-formats :global(a) {
-		padding: 4px 2px;
-		font-size: 12.5px;
-		color: var(--r-muted);
-		border-bottom: 1px solid transparent;
-		transition: color 160ms ease, border-color 160ms ease;
-	}
-
-	.r-tool-btn:hover:not(:disabled),
-	.r-download-link:hover,
-	.reader-formats :global(button:hover),
-	.reader-formats :global(a:hover) {
-		color: var(--r-ink);
-	}
-
-	.r-tool-btn[aria-pressed='true'],
-	.reader-formats :global([aria-pressed='true']) {
-		color: var(--r-accent);
-		font-weight: 500;
-		border-bottom-color: var(--r-accent);
-	}
-
-	.r-tool-btn:disabled {
-		opacity: 0.35;
-		cursor: default;
-	}
-
 	.reader-progress {
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
@@ -260,26 +230,6 @@ import LabShell from '../../layouts/LabShell.astro';
 		gap: 12px;
 	}
 
-	.reader-fallback-actions :global(.btn-primary) {
-		display: inline-flex;
-		align-items: center;
-		min-height: 40px;
-		padding: 8px 18px;
-		background: var(--r-ink);
-		color: var(--r-bg);
-		font-size: 13.5px;
-	}
-
-	.reader-fallback-actions :global(.btn-secondary) {
-		display: inline-flex;
-		align-items: center;
-		min-height: 40px;
-		padding: 8px 18px;
-		border: 1px solid var(--r-rule);
-		color: var(--r-ink);
-		font-size: 13.5px;
-	}
-
 	.reader-toc-dialog {
 		margin: 0;
 		padding: 0;
@@ -291,10 +241,6 @@ import LabShell from '../../layouts/LabShell.astro';
 		border-right: 1px solid var(--r-rule);
 		background: var(--r-bg);
 		color: var(--r-ink);
-	}
-
-	.reader-toc-dialog::backdrop {
-		background: oklch(12% 0.01 255 / 0.42);
 	}
 
 	.reader-toc-inner {
@@ -312,10 +258,8 @@ import LabShell from '../../layouts/LabShell.astro';
 	}
 
 	.reader-toc-close {
-		width: 32px;
-		height: 32px;
 		font-size: 20px;
-		color: var(--r-muted);
+		--control-ink: var(--r-muted);
 	}
 
 	.reader-toc-list :global(button) {
@@ -338,6 +282,8 @@ import LabShell from '../../layouts/LabShell.astro';
 </style>
 
 <script>
+	import { bindDrawer } from '../../scripts/motion';
+
 	import type { ReaderCallbacks, ReaderOutlineItem, ReaderView } from '@site/lib/ebooks/readerTypes';
 
 	interface BookFile {
@@ -474,7 +420,7 @@ import LabShell from '../../layouts/LabShell.astro';
 		if (book.ac === 'protected' || book.fl.length === 0) {
 			stateEl.textContent = '该书目仅对站主与受邀账户开放阅览与下载。';
 			const back = document.createElement('a');
-			back.className = 'btn-secondary';
+			back.className = 'ui-control ui-control--surface';
 			back.href = '/library';
 			back.textContent = '返回书室';
 			actionsEl.append(back);
@@ -501,6 +447,7 @@ import LabShell from '../../layouts/LabShell.astro';
 			} else {
 				const b = document.createElement('button');
 				b.type = 'button';
+				b.className = 'ui-filter';
 				b.textContent = f.format;
 				b.setAttribute('aria-pressed', String(f.format === targetFile.format));
 				b.addEventListener('click', () => void openBook(book, f.format));
@@ -511,14 +458,14 @@ import LabShell from '../../layouts/LabShell.astro';
 		if (targetFile.format === 'PDF') {
 			stateEl.textContent = 'PDF 书籍由浏览器原生打开阅览，亦可直接下载原件。';
 			const openPdf = document.createElement('a');
-			openPdf.className = 'btn-primary';
+			openPdf.className = 'ui-control ui-control--primary';
 			openPdf.href = toPdfPreviewHref(targetFile.href);
 			openPdf.target = '_blank';
 			openPdf.rel = BOOK_LINK_REL;
 			openPdf.textContent = '在新标签页打开 PDF';
 
 			const dlPdf = document.createElement('a');
-			dlPdf.className = 'btn-secondary';
+			dlPdf.className = 'ui-control ui-control--surface';
 			dlPdf.href = toDownloadHref(targetFile.href);
 			dlPdf.target = '_blank';
 			dlPdf.rel = BOOK_LINK_REL;
@@ -533,7 +480,7 @@ import LabShell from '../../layouts/LabShell.astro';
 		if (!isProdOrigin) {
 			stateEl.textContent = '此预览站可下载原件。也可前往正式书室在线阅读。';
 			const dlBtn = document.createElement('a');
-			dlBtn.className = 'btn-primary';
+			dlBtn.className = 'ui-control ui-control--primary';
 			dlBtn.href = toDownloadHref(targetFile.href);
 			dlBtn.target = '_blank';
 			dlBtn.rel = BOOK_LINK_REL;
@@ -541,7 +488,7 @@ import LabShell from '../../layouts/LabShell.astro';
 			dlBtn.textContent = `下载 ${targetFile.format} 原件`;
 
 			const backBtn = document.createElement('a');
-			backBtn.className = 'btn-secondary';
+			backBtn.className = 'ui-control ui-control--surface';
 			backBtn.href = `https://telysta.com/ebooks/${encodeURIComponent(book.id)}/`;
 			backBtn.textContent = '前往正式书室';
 
@@ -594,7 +541,7 @@ import LabShell from '../../layouts/LabShell.astro';
 			stateEl.textContent = '暂时无法在线打开此文件。可下载原件后阅读。';
 
 			const dlBtn = document.createElement('a');
-			dlBtn.className = 'btn-primary';
+			dlBtn.className = 'ui-control ui-control--primary';
 			dlBtn.href = toDownloadHref(targetFile.href);
 			dlBtn.target = '_blank';
 			dlBtn.rel = BOOK_LINK_REL;
@@ -602,7 +549,7 @@ import LabShell from '../../layouts/LabShell.astro';
 			dlBtn.textContent = `下载 ${targetFile.format} 原件`;
 
 			const backBtn = document.createElement('a');
-			backBtn.className = 'btn-secondary';
+			backBtn.className = 'ui-control ui-control--surface';
 			backBtn.href = '/library';
 			backBtn.textContent = '返回书室';
 
@@ -615,13 +562,10 @@ import LabShell from '../../layouts/LabShell.astro';
 	document.querySelector('[data-r-smaller]')?.addEventListener('click', () => void currentView?.smaller());
 	document.querySelector('[data-r-larger]')?.addEventListener('click', () => void currentView?.larger());
 
+	const tocMotion = bindDrawer(tocDialog, document.querySelector('[data-r-toc-close]'));
 	tocBtn.addEventListener('click', () => {
-		tocDialog.showModal();
+		tocMotion.open();
 		tocBtn.setAttribute('aria-expanded', 'true');
-	});
-	document.querySelector('[data-r-toc-close]')?.addEventListener('click', () => tocDialog.close());
-	tocDialog.addEventListener('click', (e) => {
-		if (e.target === tocDialog) tocDialog.close();
 	});
 	tocDialog.addEventListener('close', () => {
 		tocBtn.setAttribute('aria-expanded', 'false');

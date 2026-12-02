@@ -49,7 +49,7 @@ const dailyBooks = getDailyRecommendedBooks();
 			<aside class="prologue-oc" aria-label="Character portraits" data-oc-stage data-non-naked>
 				<div class="prologue-oc__halo" data-oc-halo style={`--oc-glow: ${portraits[0].glow};`} aria-hidden="true"></div>
 
-				<div class="prologue-oc__viewport">
+				<div class="prologue-oc__viewport" data-reveal>
 					{portraits.map((char, idx) => (
 						<figure
 							class:list={['t-media', 't-media--portrait', 't-media--portrait-crop', 'prologue-oc__slide', idx === 0 && 'is-active']}
@@ -82,7 +82,7 @@ const dailyBooks = getDailyRecommendedBooks();
 		</header>
 
 		<!-- 2. Balanced Updates Band: Latest Essay on Left + Curated Major Updates Queue on Right -->
-		<section class="prologue-section" aria-labelledby="prologue-essays-heading">
+		<section class="prologue-section" data-reveal aria-labelledby="prologue-essays-heading">
 			<div class="prologue-updates">
 				<div class="prologue-updates__featured">
 					<h2 id="prologue-essays-heading" class="section-label">Recent Essays</h2>
@@ -114,7 +114,7 @@ const dailyBooks = getDailyRecommendedBooks();
 		</section>
 
 		<!-- 3. Daily Books (Clean Cover + Title + Author) -->
-		<section class="prologue-section" aria-labelledby="prologue-books-heading">
+		<section class="prologue-section" data-reveal aria-labelledby="prologue-books-heading">
 			<h2 id="prologue-books-heading" class="section-label">每日书籍</h2>
 
 			<div class="daily-books__grid">
@@ -159,21 +159,27 @@ const dailyBooks = getDailyRecommendedBooks();
 	}
 
 	.prologue-opening {
+		container-type: inline-size;
 		max-width: 620px;
 	}
 
 	.prologue-opening__title {
-		inline-size: min-content;
-		max-inline-size: 100%;
 		margin: 0 0 30px;
 		font-family: 'Cinzel', 'Trajan Pro', var(--font-serif);
-		font-size: clamp(1.65rem, 0.75rem + 5.5vw, var(--text-display));
+		font-size: clamp(1.25rem, 8cqi, var(--text-display));
 		font-weight: 400;
-		letter-spacing: 0.035em;
+		letter-spacing: 0.018em;
 		line-height: 1.06;
 		text-transform: uppercase;
-		overflow-wrap: break-word;
+		white-space: nowrap;
 		color: var(--ink);
+	}
+
+	@container (width < 16.25rem) {
+		.prologue-opening__title {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
 	}
 
 	.prologue-letter p {
@@ -210,7 +216,7 @@ const dailyBooks = getDailyRecommendedBooks();
 		z-index: 0;
 		pointer-events: none;
 		background: radial-gradient(ellipse 56% 54% at 52% 44%, var(--oc-glow, transparent), transparent 76%);
-		transition: background 720ms ease;
+
 	}
 
 	.prologue-oc__viewport {
@@ -238,16 +244,16 @@ const dailyBooks = getDailyRecommendedBooks();
 		align-items: flex-start;
 		justify-content: center;
 		opacity: 0;
-		transform: translateY(7px) scale(0.992);
+		transform: translateY(4px);
 		pointer-events: none;
 		transition:
-			opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
-			transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+			opacity var(--dur-editorial) var(--ease-editorial),
+			transform var(--dur-editorial) var(--ease-editorial);
 	}
 
 	.prologue-oc__slide.is-active {
 		opacity: 1;
-		transform: translateY(0) scale(1);
+		transform: translateY(0);
 		pointer-events: auto;
 	}
 
@@ -279,7 +285,8 @@ const dailyBooks = getDailyRecommendedBooks();
 		bottom: 5%;
 		z-index: 3;
 		padding: 3px 10px;
-		background: var(--bg-elevated);
+		background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
+		border-radius: var(--control-radius);
 		font-family: var(--font-display);
 		font-size: 13px;
 		letter-spacing: 0.04em;
@@ -289,7 +296,20 @@ const dailyBooks = getDailyRecommendedBooks();
 		transition: opacity 180ms ease;
 	}
 
-	@media (hover: hover) {
+	.prologue-oc__switch:focus-visible + .prologue-oc__name {
+		opacity: 1;
+	}
+
+	.prologue-oc__switch:not([hidden]) + .prologue-oc__name::after {
+		content: ' →';
+	}
+
+	@media (hover: none) {
+		.prologue-oc__name { opacity: 1; }
+		.prologue-oc__switch:active + .prologue-oc__name { background: var(--accent-wash); }
+	}
+
+	@media (hover: hover) and (pointer: fine) {
 		.prologue-oc:hover .prologue-oc__name {
 			opacity: 1;
 		}
@@ -500,6 +520,8 @@ const dailyBooks = getDailyRecommendedBooks();
 </style>
 
 <script>
+	import { motionAllowed } from '../scripts/motion';
+
 	// 1. Progressive Worker Milestone Queue Hydration (/api/site-bulletin.json -> console.telysta.com/api/bulletin)
 	const queueEl = document.querySelector<HTMLOListElement>('[data-bulletin-queue]');
 	if (queueEl) {
@@ -552,7 +574,8 @@ const dailyBooks = getDailyRecommendedBooks();
 		const slides = Array.from(stage.querySelectorAll<HTMLElement>('[data-oc-slide]'));
 		const halo = stage.querySelector<HTMLElement>('[data-oc-halo]');
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-		const hoverViewport = matchMedia('(hover: hover)');
+		const hoverViewport = matchMedia('(hover: hover) and (pointer: fine)');
+		let portraitVisible = !('IntersectionObserver' in window);
 		let current = slides[0];
 		let loading = false;
 		let timer: number | undefined;
@@ -587,11 +610,17 @@ const dailyBooks = getDailyRecommendedBooks();
 
 		function syncTimer() {
 			window.clearInterval(timer);
-			if (reducedMotion.matches || document.hidden || document.documentElement.dataset.static === '1') return;
-			if (trigger.matches(':focus-visible') || (hoverViewport.matches && stage.matches(':hover'))) return;
+			if (!motionAllowed() || document.hidden || !portraitVisible) return;
+			if ((hoverViewport.matches && stage.matches(':hover')) || trigger.matches(':focus-visible')) return;
 			timer = window.setInterval(switchPortrait, 6800);
 		}
 
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(([entry]) => {
+				portraitVisible = entry.intersectionRatio >= 0.35;
+				syncTimer();
+			}, { threshold: 0.35 }).observe(stage);
+		}
 		trigger.addEventListener('click', switchPortrait);
 		stage.addEventListener('mouseenter', syncTimer);
 		stage.addEventListener('mouseleave', syncTimer);
