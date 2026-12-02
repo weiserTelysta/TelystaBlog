@@ -177,7 +177,7 @@ const pageTitle = publicFrontend
 
 		<!-- Mobile Header (< 900px) -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
-			<a href="/" class="mobile-header__home ui-control ui-control--icon" aria-label="Telysta 首页"><BrandIdentity iconOnly /></a>
+			<a href="/" class="mobile-header__home ui-control" aria-label="Telysta 首页"><BrandIdentity /></a>
 			<div class="mobile-header__actions">
 				<slot name="reading-navigation" />
 				<button
@@ -196,7 +196,7 @@ const pageTitle = publicFrontend
 			<div class="mobile-drawer__inner">
 				<div>
 					<div class="mobile-drawer__head">
-						<a href="/" class="mobile-header__brand" aria-label="Telysta 首页"><BrandIdentity /></a>
+						<a href="/" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
 						<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 					</div>
 
@@ -234,7 +234,7 @@ const pageTitle = publicFrontend
 				<div>
 					<div class="sidebar__header">
 						<a href="/" class="sidebar__brand-link" aria-label="Vademecum Telystae Home">
-							{publicFrontend ? <BrandIdentity /> : <BrandLogo variant={initialLogo} />}
+							<BrandLogo variant={initialLogo} />
 						</a>
 					</div>
 

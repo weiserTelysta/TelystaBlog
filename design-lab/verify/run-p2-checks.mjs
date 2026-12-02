@@ -207,6 +207,19 @@ try {
 				report.screenshots.push(f);
 			}
 
+			const sidebar = page.locator('.sidebar__brand-link');
+			const expandedBrand = sidebar.locator('.brand-mark__b-full');
+			const collapsedBrand = sidebar.locator('.brand-mark__b-mini');
+			await expect(expandedBrand).toHaveCSS('opacity', '1');
+			await expect(expandedBrand.locator('.brand-mark__b-art')).toHaveCSS('mask-image', /telysta-silhouette-clean\.png/);
+			await expect(expandedBrand.locator('.brand-mark__b-word')).toHaveCSS('font-family', /MonteCarlo/);
+			await page.locator('[data-sidebar-toggle]').click();
+			await expect(expandedBrand).toHaveCSS('opacity', '0');
+			await expect(collapsedBrand).toHaveCSS('opacity', '1');
+			await expect(collapsedBrand).toHaveCSS('mask-image', /telysta-profile-mark\.png/);
+			await page.locator('[data-sidebar-toggle]').click();
+			await expect(expandedBrand).toHaveCSS('opacity', '1');
+
 			// The caption appears over the portrait on hover and tracks the decoded artwork.
 			const caption = page.locator('[data-oc-caption]');
 			const portrait = page.locator('[data-oc-switch]');
@@ -973,7 +986,9 @@ try {
 					if (route === '/series') await waitImages(rPage, '.series-card__cover img');
 					if (vpLabel === 'mobile-390x844') {
 						const homeLink = rPage.locator('.mobile-header').getByRole('link', { name: 'Telysta 首页' });
-						await expect(homeLink.locator('.site-identity__mark')).toBeVisible();
+						const mark = homeLink.locator('.site-identity__mark');
+						await expect(mark).toBeVisible();
+						await expect(mark).toHaveCSS('mask-image', /telysta-silhouette-clean\.png/);
 						await expect(homeLink).toHaveText('');
 					}
 					if (route === '/series' && vpLabel === 'mobile-390x844') {
