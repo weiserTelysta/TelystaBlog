@@ -3,10 +3,10 @@ import LabShell from '../layouts/LabShell.astro';
 import { PALETTES, PATTERNS } from '../data/directions';
 ---
 
-<LabShell title="7 Section-Specific Painted Rococo Damasks" labRoute="/patterns" initialPalette="warm" initialSection="prologue" initialPattern="auto">
-	<div class="canvas-wide">
+<LabShell title="Patterns · 7 Bespoke Rococo Damasks" labRoute="/patterns" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+	<div class="lab-stage">
 		<header class="pat-head">
-			<h1>Seven Bespoke Painted Rococo Damasks</h1>
+			<h1 class="lab-page-title">Patterns</h1>
 			<p>
 				左侧 7 个主导航栏目各配有一幅独立绘制、经数学无缝校准的 18 世纪法式洛可可铜版暗纹（四方连续零接缝），与柔和氛围渐变一同固定铺展于整个画布及<strong>透明侧栏之下</strong>。默认处于「按栏目自动切换」模式，点击任意栏目即可观察暗纹若隐若现的柔和叠化，也可手动锁定任意纹样或切换至纯净无纹样基线。
 			</p>
@@ -100,12 +100,7 @@ import { PALETTES, PATTERNS } from '../data/directions';
 	}
 
 	.pat-head h1 {
-		margin: 0 0 14px;
-		font-family: var(--font-display);
-		font-size: clamp(1.7rem, 3vw, 2.25rem);
-		font-weight: var(--title-weight);
-		letter-spacing: var(--title-tracking);
-		line-height: 1.2;
+		margin: 0 0 18px;
 	}
 
 	.pat-head p {
@@ -212,7 +207,7 @@ import { PALETTES, PATTERNS } from '../data/directions';
 	.pat-board__prose {
 		position: relative;
 		height: 196px;
-		background: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
+		background: transparent;
 		border: 1px solid var(--rule);
 		overflow: hidden;
 	}

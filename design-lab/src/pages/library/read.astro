@@ -1,0 +1,652 @@
+---
+import LabShell from '../../layouts/LabShell.astro';
+---
+
+<LabShell
+	title="在线阅读 · Library"
+	labRoute="/library"
+	initialPalette="warm"
+	initialSection="library"
+	initialPattern="none"
+	fullscreenMode={true}
+>
+	<div class="reader-shell" data-reader-shell data-reader-theme="paper">
+		<header class="reader-topbar">
+			<div class="reader-topbar__left">
+				<a class="reader-back" href="/library">← Library</a>
+				<span class="reader-sep" aria-hidden="true">|</span>
+				<strong class="reader-book-title" data-r-title>在线阅读</strong>
+			</div>
+
+			<div class="reader-topbar__right">
+				<div class="reader-formats" data-r-formats aria-label="可用格式"></div>
+
+				<div class="reader-tools" data-r-tools hidden>
+					<button type="button" class="r-tool-btn" data-r-toc-btn aria-haspopup="dialog" aria-expanded="false">目录</button>
+					<button type="button" class="r-tool-btn" data-r-prev disabled>上一页</button>
+					<span class="reader-progress" data-r-progress aria-live="polite"></span>
+					<button type="button" class="r-tool-btn" data-r-next disabled>下一页</button>
+					<button type="button" class="r-tool-btn" data-r-smaller aria-label="缩小字号">A−</button>
+					<button type="button" class="r-tool-btn" data-r-larger aria-label="放大字号">A+</button>
+				</div>
+
+				<div class="reader-themes" role="group" aria-label="阅读背景">
+					<button type="button" class="r-tool-btn" data-r-theme="paper" aria-pressed="true">纸白</button>
+					<button type="button" class="r-tool-btn" data-r-theme="sepia" aria-pressed="false">暖米</button>
+					<button type="button" class="r-tool-btn" data-r-theme="night" aria-pressed="false">暗夜</button>
+				</div>
+
+				<a class="r-download-link" data-r-download href="/library" hidden>下载</a>
+			</div>
+		</header>
+
+		<div class="reader-stage" data-r-stage>
+			<div class="reader-message" data-r-message>
+				<div class="reader-fallback-card" data-r-card>
+					<div class="t-media t-media--book-cover reader-fallback-cover" data-r-cover hidden></div>
+					<div class="reader-fallback-copy">
+						<h1 data-r-card-title>正在载入书目…</h1>
+						<p class="reader-fallback-meta" data-r-card-meta></p>
+						<p class="reader-fallback-state" data-r-state role="status" aria-live="polite">正在连接书库文件…</p>
+						<div class="reader-fallback-actions" data-r-actions></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="reader-surface" data-r-surface hidden></div>
+		</div>
+
+		<dialog class="reader-toc-dialog" aria-label="书籍目录" data-r-toc-dialog>
+			<div class="reader-toc-inner">
+				<div class="reader-toc-head">
+					<strong>目录</strong>
+					<button type="button" class="reader-toc-close" data-r-toc-close aria-label="关闭目录">×</button>
+				</div>
+				<nav class="reader-toc-list" data-r-toc-list aria-label="章节目录"></nav>
+			</div>
+		</dialog>
+	</div>
+</LabShell>
+
+<style>
+	.reader-shell {
+		--r-bg: #faf7f2;
+		--r-bar: #f3ede3;
+		--r-ink: #1e1b18;
+		--r-muted: #686159;
+		--r-rule: #e2dad0;
+		--r-accent: #7a2e3a;
+		min-height: 100dvh;
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		background: var(--r-bg);
+		color: var(--r-ink);
+		transition: background-color 240ms ease, color 200ms ease;
+	}
+
+	.reader-shell[data-reader-theme='sepia'] {
+		--r-bg: #f4ecdd;
+		--r-bar: #ebe1cf;
+		--r-ink: #2a231c;
+		--r-muted: #6c5e4e;
+		--r-rule: #dacdb7;
+		--r-accent: #7a3328;
+	}
+
+	.reader-shell[data-reader-theme='night'] {
+		--r-bg: #121419;
+		--r-bar: #171a21;
+		--r-ink: #dfe3eb;
+		--r-muted: #939aa8;
+		--r-rule: #282d38;
+		--r-accent: #c99aa8;
+	}
+
+	.reader-topbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px 20px;
+		padding: 11px 22px;
+		background: var(--r-bar);
+		border-bottom: 1px solid var(--r-rule);
+		font-size: 13px;
+	}
+
+	.reader-topbar__left,
+	.reader-topbar__right,
+	.reader-tools,
+	.reader-themes,
+	.reader-formats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 14px;
+	}
+
+	.reader-tools[hidden],
+	.reader-surface[hidden],
+	.reader-message[hidden],
+	.r-download-link[hidden],
+	.reader-fallback-cover[hidden] {
+		display: none !important;
+	}
+
+	.reader-back {
+		color: var(--r-muted);
+		transition: color 160ms ease;
+	}
+
+	.reader-back:hover {
+		color: var(--r-accent);
+	}
+
+	.reader-sep {
+		color: var(--r-rule);
+	}
+
+	.reader-book-title {
+		font-family: var(--font-editorial-title);
+		font-weight: 500;
+		max-width: min(360px, 46vw);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.r-tool-btn,
+	.r-download-link,
+	.reader-formats :global(button),
+	.reader-formats :global(a) {
+		padding: 4px 2px;
+		font-size: 12.5px;
+		color: var(--r-muted);
+		border-bottom: 1px solid transparent;
+		transition: color 160ms ease, border-color 160ms ease;
+	}
+
+	.r-tool-btn:hover:not(:disabled),
+	.r-download-link:hover,
+	.reader-formats :global(button:hover),
+	.reader-formats :global(a:hover) {
+		color: var(--r-ink);
+	}
+
+	.r-tool-btn[aria-pressed='true'],
+	.reader-formats :global([aria-pressed='true']) {
+		color: var(--r-accent);
+		font-weight: 500;
+		border-bottom-color: var(--r-accent);
+	}
+
+	.r-tool-btn:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.reader-progress {
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: var(--r-muted);
+	}
+
+	.reader-stage {
+		position: relative;
+		min-height: calc(100dvh - 52px);
+		display: grid;
+	}
+
+	.reader-surface {
+		width: 100%;
+		height: calc(100dvh - 52px);
+		overflow: hidden;
+	}
+
+	.reader-surface :global(.reader-epub) {
+		width: 100%;
+		height: 100%;
+	}
+
+	.reader-message {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 40px 24px;
+	}
+
+	.reader-fallback-card {
+		display: flex;
+		align-items: flex-start;
+		gap: 28px;
+		max-width: 600px;
+		width: 100%;
+	}
+
+	.reader-fallback-cover {
+		flex-shrink: 0;
+		width: 112px;
+		height: 160px;
+		align-items: start;
+		justify-items: start;
+	}
+
+	.reader-fallback-copy h1 {
+		margin: 0 0 8px;
+		font-family: var(--font-editorial-title);
+		font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+		font-weight: 500;
+		line-height: 1.35;
+	}
+
+	.reader-fallback-meta {
+		margin: 0 0 14px;
+		font-family: var(--font-prose);
+		font-size: 14px;
+		color: var(--r-muted);
+	}
+
+	.reader-fallback-state {
+		margin: 0 0 22px;
+		font-family: var(--font-prose);
+		font-size: 15px;
+		line-height: 1.85;
+		color: var(--r-ink);
+	}
+
+	.reader-fallback-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+
+	.reader-fallback-actions :global(.btn-primary) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 8px 18px;
+		background: var(--r-ink);
+		color: var(--r-bg);
+		font-size: 13.5px;
+	}
+
+	.reader-fallback-actions :global(.btn-secondary) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 8px 18px;
+		border: 1px solid var(--r-rule);
+		color: var(--r-ink);
+		font-size: 13.5px;
+	}
+
+	.reader-toc-dialog {
+		margin: 0;
+		padding: 0;
+		width: min(340px, 88vw);
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		border: 0;
+		border-right: 1px solid var(--r-rule);
+		background: var(--r-bg);
+		color: var(--r-ink);
+	}
+
+	.reader-toc-dialog::backdrop {
+		background: oklch(12% 0.01 255 / 0.42);
+	}
+
+	.reader-toc-inner {
+		padding: 22px 24px;
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+	}
+
+	.reader-toc-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 14px;
+	}
+
+	.reader-toc-close {
+		width: 32px;
+		height: 32px;
+		font-size: 20px;
+		color: var(--r-muted);
+	}
+
+	.reader-toc-list :global(button) {
+		display: block;
+		width: 100%;
+		text-align: left;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--r-rule);
+		font-family: var(--font-editorial-title);
+		font-size: 14px;
+		color: var(--r-ink);
+	}
+
+	@media (max-width: 640px) {
+		.reader-fallback-card {
+			flex-direction: column;
+			gap: 18px;
+		}
+	}
+</style>
+
+<script>
+	import type { ReaderCallbacks, ReaderOutlineItem, ReaderView } from '@site/lib/ebooks/readerTypes';
+
+	interface BookFile {
+		format: string;
+		href: string;
+		bytes: number;
+	}
+
+	interface CompactBook {
+		id: string;
+		t: string;
+		a: string[];
+		d: string;
+		p: string;
+		cc: string;
+		cs: string;
+		ac: 'public' | 'protected';
+		cv: string;
+		cw?: number;
+		ch?: number;
+		fl: BookFile[];
+	}
+
+	const BOOK_LINK_REL = 'noopener noreferrer nofollow';
+	const shell = document.querySelector<HTMLElement>('[data-reader-shell]')!;
+	const titleEl = document.querySelector<HTMLElement>('[data-r-title]')!;
+	const formatsEl = document.querySelector<HTMLElement>('[data-r-formats]')!;
+	const toolsEl = document.querySelector<HTMLElement>('[data-r-tools]')!;
+	const dlTopLink = document.querySelector<HTMLAnchorElement>('[data-r-download]')!;
+	const msgEl = document.querySelector<HTMLElement>('[data-r-message]')!;
+	const surfaceEl = document.querySelector<HTMLElement>('[data-r-surface]')!;
+	const coverEl = document.querySelector<HTMLElement>('[data-r-cover]')!;
+	const cardTitleEl = document.querySelector<HTMLElement>('[data-r-card-title]')!;
+	const cardMetaEl = document.querySelector<HTMLElement>('[data-r-card-meta]')!;
+	const stateEl = document.querySelector<HTMLElement>('[data-r-state]')!;
+	const actionsEl = document.querySelector<HTMLElement>('[data-r-actions]')!;
+	const progressEl = document.querySelector<HTMLElement>('[data-r-progress]')!;
+	const prevBtn = document.querySelector<HTMLButtonElement>('[data-r-prev]')!;
+	const nextBtn = document.querySelector<HTMLButtonElement>('[data-r-next]')!;
+	const tocBtn = document.querySelector<HTMLButtonElement>('[data-r-toc-btn]')!;
+	const tocDialog = document.querySelector<HTMLDialogElement>('[data-r-toc-dialog]')!;
+	const tocList = document.querySelector<HTMLElement>('[data-r-toc-list]')!;
+
+	const params = new URLSearchParams(location.search);
+	const bookId = params.get('book') || '';
+	let currentView: ReaderView | undefined;
+	let abortCtrl: AbortController | undefined;
+
+	function toDownloadHref(href: string): string {
+		try {
+			const u = new URL(href);
+			u.searchParams.set('download', '1');
+			return u.href;
+		} catch {
+			return href;
+		}
+	}
+
+	function toPdfPreviewHref(href: string): string {
+		try {
+			const u = new URL(href);
+			u.searchParams.delete('download');
+			return u.href;
+		} catch {
+			return href;
+		}
+	}
+
+	document.querySelectorAll<HTMLButtonElement>('[data-r-theme]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			shell.dataset.readerTheme = btn.dataset.rTheme || 'paper';
+			document.querySelectorAll<HTMLButtonElement>('[data-r-theme]').forEach((b) => {
+				b.setAttribute('aria-pressed', String(b === btn));
+			});
+		});
+	});
+
+	function renderOutline(items: ReaderOutlineItem[]) {
+		tocList.replaceChildren();
+		const flat: ReaderOutlineItem[] = [];
+		const walk = (arr: ReaderOutlineItem[]) => {
+			for (const it of arr) {
+				flat.push(it);
+				if (it.children?.length) walk(it.children);
+			}
+		};
+		walk(items);
+		if (flat.length === 0) {
+			const p = document.createElement('p');
+			p.style.fontSize = '13.5px';
+			p.textContent = '该书籍未内置章节目录。';
+			tocList.append(p);
+			return;
+		}
+		for (const item of flat) {
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.textContent = item.label;
+			btn.addEventListener('click', () => {
+				void item.go();
+				tocDialog.close();
+			});
+			tocList.append(btn);
+		}
+	}
+
+	async function openBook(book: CompactBook, requestedFormat?: string) {
+		abortCtrl?.abort();
+		currentView?.destroy();
+		currentView = undefined;
+		surfaceEl.replaceChildren();
+		surfaceEl.hidden = true;
+		toolsEl.hidden = true;
+		msgEl.hidden = false;
+		actionsEl.replaceChildren();
+
+		titleEl.textContent = book.t;
+		cardTitleEl.textContent = book.t;
+		cardMetaEl.textContent = `${book.a.join('、') || '未署作者'} · ${book.cc} ${book.cs}${book.p ? ` · ${book.p}` : ''}`;
+		if (book.cv) {
+			coverEl.hidden = false;
+			const wh = book.cw && book.ch ? ` width="${book.cw}" height="${book.ch}"` : '';
+			coverEl.innerHTML = `<img src="${book.cv}" alt="${book.t}"${wh} />`;
+		} else {
+			coverEl.hidden = true;
+		}
+
+		if (book.ac === 'protected' || book.fl.length === 0) {
+			stateEl.textContent = '该书目仅对站主与受邀账户开放阅览与下载。';
+			const back = document.createElement('a');
+			back.className = 'btn-secondary';
+			back.href = '/library';
+			back.textContent = '返回书室';
+			actionsEl.append(back);
+			return;
+		}
+
+		const targetFile = book.fl.find((f) => f.format === requestedFormat) || book.fl[0];
+		dlTopLink.hidden = false;
+		dlTopLink.href = toDownloadHref(targetFile.href);
+		dlTopLink.target = '_blank';
+		dlTopLink.rel = BOOK_LINK_REL;
+		dlTopLink.setAttribute('download', '');
+		dlTopLink.textContent = `下载 ${targetFile.format}`;
+
+		formatsEl.replaceChildren();
+		for (const f of book.fl) {
+			if (f.format === 'PDF') {
+				const a = document.createElement('a');
+				a.href = toPdfPreviewHref(f.href);
+				a.target = '_blank';
+				a.rel = BOOK_LINK_REL;
+				a.textContent = 'PDF';
+				formatsEl.append(a);
+			} else {
+				const b = document.createElement('button');
+				b.type = 'button';
+				b.textContent = f.format;
+				b.setAttribute('aria-pressed', String(f.format === targetFile.format));
+				b.addEventListener('click', () => void openBook(book, f.format));
+				formatsEl.append(b);
+			}
+		}
+
+		if (targetFile.format === 'PDF') {
+			stateEl.textContent = 'PDF 书籍由浏览器原生打开阅览，亦可直接下载原件。';
+			const openPdf = document.createElement('a');
+			openPdf.className = 'btn-primary';
+			openPdf.href = toPdfPreviewHref(targetFile.href);
+			openPdf.target = '_blank';
+			openPdf.rel = BOOK_LINK_REL;
+			openPdf.textContent = '在新标签页打开 PDF';
+
+			const dlPdf = document.createElement('a');
+			dlPdf.className = 'btn-secondary';
+			dlPdf.href = toDownloadHref(targetFile.href);
+			dlPdf.target = '_blank';
+			dlPdf.rel = BOOK_LINK_REL;
+			dlPdf.setAttribute('download', '');
+			dlPdf.textContent = '下载 PDF 原件';
+
+			actionsEl.append(openPdf, dlPdf);
+			return;
+		}
+
+		const isProdOrigin = location.hostname === 'telysta.com' || location.hostname.endsWith('.telysta.com');
+		if (!isProdOrigin) {
+			stateEl.textContent = '本地预览环境受线上书库跨域保护，可直接下载原件阅读；在正式域名下将直接展开在线阅览。';
+			const dlBtn = document.createElement('a');
+			dlBtn.className = 'btn-primary';
+			dlBtn.href = toDownloadHref(targetFile.href);
+			dlBtn.target = '_blank';
+			dlBtn.rel = BOOK_LINK_REL;
+			dlBtn.setAttribute('download', '');
+			dlBtn.textContent = `下载 ${targetFile.format} 原件`;
+
+			const backBtn = document.createElement('a');
+			backBtn.className = 'btn-secondary';
+			backBtn.href = '/library';
+			backBtn.textContent = '返回书室';
+
+			actionsEl.append(dlBtn, backBtn);
+			return;
+		}
+
+		stateEl.textContent = `正在读取 ${targetFile.format} 文件…`;
+		abortCtrl = new AbortController();
+		const signal = abortCtrl.signal;
+
+		try {
+			const res = await fetch(targetFile.href, { credentials: 'include', signal });
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const blob = await res.blob();
+			if (signal.aborted) return;
+
+			const stage = document.createElement('div');
+			stage.className = 'reader-epub';
+			surfaceEl.append(stage);
+			surfaceEl.hidden = false;
+
+			const callbacks: ReaderCallbacks = {
+				navigate: (dir) => void currentView?.[dir](),
+				escape: () => {
+					if (tocDialog.open) tocDialog.close();
+				},
+				progress: (val) => {
+					progressEl.textContent = val.label;
+					prevBtn.disabled = val.isFirst;
+					nextBtn.disabled = val.isLast;
+				},
+				outline: (items) => renderOutline(items),
+			};
+
+			if (targetFile.format === 'EPUB') {
+				const { openEpubReader } = await import('@site/lib/ebooks/readerEpub');
+				currentView = await openEpubReader(await blob.arrayBuffer(), stage, callbacks, signal);
+			} else {
+				const { openKindleReader } = await import('@site/lib/ebooks/readerKindle');
+				currentView = await openKindleReader(blob, stage, callbacks, signal);
+			}
+
+			msgEl.hidden = true;
+			toolsEl.hidden = false;
+		} catch {
+			if (signal.aborted) return;
+			surfaceEl.hidden = true;
+			msgEl.hidden = false;
+			stateEl.textContent = '本地预览环境受线上书库跨域策略保护，无法直接内嵌读取字节流；在正式域名下将直接展开在线阅读，当前可直接下载原件阅读。';
+
+			const dlBtn = document.createElement('a');
+			dlBtn.className = 'btn-primary';
+			dlBtn.href = toDownloadHref(targetFile.href);
+			dlBtn.target = '_blank';
+			dlBtn.rel = BOOK_LINK_REL;
+			dlBtn.setAttribute('download', '');
+			dlBtn.textContent = `下载 ${targetFile.format} 原件`;
+
+			const backBtn = document.createElement('a');
+			backBtn.className = 'btn-secondary';
+			backBtn.href = '/library';
+			backBtn.textContent = '返回书室';
+
+			actionsEl.append(dlBtn, backBtn);
+		}
+	}
+
+	prevBtn.addEventListener('click', () => void currentView?.previous());
+	nextBtn.addEventListener('click', () => void currentView?.next());
+	document.querySelector('[data-r-smaller]')?.addEventListener('click', () => void currentView?.smaller());
+	document.querySelector('[data-r-larger]')?.addEventListener('click', () => void currentView?.larger());
+
+	tocBtn.addEventListener('click', () => {
+		tocDialog.showModal();
+		tocBtn.setAttribute('aria-expanded', 'true');
+	});
+	document.querySelector('[data-r-toc-close]')?.addEventListener('click', () => tocDialog.close());
+	tocDialog.addEventListener('click', (e) => {
+		if (e.target === tocDialog) tocDialog.close();
+	});
+	tocDialog.addEventListener('close', () => {
+		tocBtn.setAttribute('aria-expanded', 'false');
+		tocBtn.focus({ preventScroll: true });
+	});
+
+	document.addEventListener('keydown', (e) => {
+		if (tocDialog.open || !currentView) return;
+		if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+			e.preventDefault();
+			void currentView.previous();
+		} else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+			e.preventDefault();
+			void currentView.next();
+		}
+	});
+
+	(async () => {
+		try {
+			const res = await fetch('/api/library-catalog.json');
+			const data = await res.json();
+			const books = data.books as CompactBook[];
+			const target = books.find((b) => b.id === bookId) || books.find((b) => b.ac === 'public');
+			if (!target) {
+				cardTitleEl.textContent = '未找到书目';
+				stateEl.textContent = '请从书室目录选择一本书进入阅读。';
+				return;
+			}
+			await openBook(target, (params.get('format') || '').toUpperCase() || undefined);
+		} catch {
+			stateEl.textContent = '读取书目目录失败，请返回书室重试。';
+		}
+	})();
+</script>

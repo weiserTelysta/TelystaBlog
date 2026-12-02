@@ -61,28 +61,31 @@
 [data-palette='warm'] {
 	--is-dark: 0;
 
-	--bg: oklch(97.9% 0.007 74);
-	--bg-elevated: oklch(96.4% 0.009 73);
-	--mat-bg: oklch(95.4% 0.011 72);
-	--mat-border: oklch(89.5% 0.010 72);
+	--bg: oklch(97.1% 0.013 78);
+	--bg-elevated: oklch(98.3% 0.009 79);
+	--mat-bg: oklch(95.3% 0.013 76);
+	--mat-border: oklch(89.2% 0.012 75);
 
 	--bg-atmosphere:
-		radial-gradient(ellipse 76% 62% at 14% 12%, oklch(96.2% 0.020 56 / 0.72), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 88% 18%, oklch(96.6% 0.017 24 / 0.54), transparent 62%),
-		radial-gradient(ellipse 72% 62% at 62% 88%, oklch(96.8% 0.014 82 / 0.58), transparent 66%);
+		radial-gradient(ellipse 76% 62% at 14% 12%, oklch(96.0% 0.021 72 / 0.72), transparent 64%),
+		radial-gradient(ellipse 68% 58% at 88% 18%, oklch(96.5% 0.016 58 / 0.54), transparent 62%),
+		radial-gradient(ellipse 72% 62% at 62% 88%, oklch(96.6% 0.016 82 / 0.58), transparent 66%);
 
 	--ink: oklch(21.0% 0.012 56);
 	--ink-secondary: oklch(39.0% 0.012 60);
 	--ink-muted: oklch(48.0% 0.011 62);
 
-	--rule: oklch(88.2% 0.010 72);
-	--rule-strong: oklch(78.5% 0.012 70);
+	--rule: oklch(88.0% 0.011 75);
+	--rule-strong: oklch(79.5% 0.013 74);
 
 	--accent: oklch(41.8% 0.112 17);
 	--accent-wash: oklch(93.8% 0.017 20);
 
-	--pattern-ink: oklch(36% 0.026 28);
-	--pattern-base-opacity: 0.062;
+	/* Warm Cream Silk Jacquard Relief (Champagne-almond weave + sunlit ivory silk catchlight, zero grey soot) */
+	--pattern-ink: oklch(72.5% 0.036 72);
+	--pattern-highlight: oklch(99.8% 0.004 84);
+	--pattern-base-opacity: 0.36;
+	--pattern-highlight-opacity: 0.85;
 
 	--font-display: var(--font-serif);
 	--title-weight: 400;
@@ -91,24 +94,28 @@
 	--prose-leading: 1.98;
 }
 
-/* Subtle Temperature-Locked Section Variations within Warm Family */
+/* Subtle Temperature-Locked Section Variations within Warm Cream Family */
 [data-palette='warm'][data-section='essays'] {
-	--bg: oklch(98.3% 0.005 78);
+	--bg: oklch(97.4% 0.011 79);
 	--accent: oklch(41.2% 0.100 22);
 }
+[data-palette='warm'][data-section='series'] {
+	--bg: oklch(97.2% 0.012 75);
+	--accent: oklch(41.5% 0.095 26);
+}
 [data-palette='warm'][data-section='gallery'] {
-	--bg: oklch(97.4% 0.006 70);
+	--bg: oklch(97.0% 0.011 74);
 	--bg-atmosphere:
-		radial-gradient(ellipse 72% 60% at 18% 16%, oklch(95.6% 0.016 42 / 0.65), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 86% 24%, oklch(96.2% 0.014 78 / 0.55), transparent 64%);
+		radial-gradient(ellipse 72% 60% at 18% 16%, oklch(95.8% 0.018 68 / 0.65), transparent 64%),
+		radial-gradient(ellipse 68% 58% at 86% 24%, oklch(96.4% 0.015 80 / 0.55), transparent 64%);
 	--accent: oklch(41.5% 0.095 16);
 }
 [data-palette='warm'][data-section='library'],
 [data-palette='warm'][data-section='resources'] {
-	--bg: oklch(97.7% 0.007 82);
+	--bg: oklch(97.2% 0.012 80);
 	--bg-atmosphere:
-		radial-gradient(ellipse 74% 60% at 18% 16%, oklch(96.0% 0.018 88 / 0.65), transparent 64%),
-		radial-gradient(ellipse 68% 56% at 84% 24%, oklch(96.4% 0.015 68 / 0.55), transparent 64%);
+		radial-gradient(ellipse 74% 60% at 18% 16%, oklch(96.0% 0.018 82 / 0.65), transparent 64%),
+		radial-gradient(ellipse 68% 56% at 84% 24%, oklch(96.4% 0.015 72 / 0.55), transparent 64%);
 	--accent: oklch(40.8% 0.078 44);
 }
 [data-palette='warm'][data-section='salon'] {
@@ -147,8 +154,10 @@
 	--accent: oklch(40.5% 0.098 250);
 	--accent-wash: oklch(93.2% 0.016 248);
 
-	--pattern-ink: oklch(32% 0.025 248);
-	--pattern-base-opacity: 0.058;
+	--pattern-ink: oklch(74% 0.022 246);
+	--pattern-highlight: oklch(99.8% 0.002 244);
+	--pattern-base-opacity: 0.30;
+	--pattern-highlight-opacity: 0.78;
 
 	--font-display: 'Avenir Next', 'Helvetica Neue', var(--font-sans);
 	--title-weight: 500;
@@ -183,34 +192,37 @@
 }
 
 /* ============================================================================
-   PALETTE C — DEEP NOCTURNE VELVET (Coherent Global Dark: H 248°–278°)
-   Low-glare midnight indigo from Prologue through long-form Essays.
+   PALETTE C — DEEP NOCTURNE (Noble Midnight Slate & Pewter Silver: H 242°–258°)
+   Zero flashy violet/magenta glow; dignified candlelit-ink depth from Prologue through Essays.
    ============================================================================ */
 [data-palette='nocturne'] {
 	--is-dark: 1;
 
-	--bg: oklch(16.6% 0.014 258);
-	--bg-elevated: oklch(19.8% 0.015 258);
-	--mat-bg: oklch(21.4% 0.016 258);
-	--mat-border: oklch(30.0% 0.015 258);
+	--bg: oklch(15.6% 0.008 250);
+	--bg-elevated: oklch(18.8% 0.009 250);
+	--mat-bg: oklch(20.2% 0.009 250);
+	--mat-border: oklch(28.5% 0.010 250);
 
+	/* Restrained sculptural midnight-slate & muted warm-umber veil (zero neon purple/pink) */
 	--bg-atmosphere:
-		radial-gradient(ellipse 76% 62% at 16% 14%, oklch(23.2% 0.035 276 / 0.68), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 86% 18%, oklch(22.2% 0.036 342 / 0.54), transparent 62%),
-		radial-gradient(ellipse 70% 60% at 56% 88%, oklch(21.2% 0.026 232 / 0.54), transparent 66%);
+		radial-gradient(ellipse 80% 64% at 16% 12%, oklch(20.6% 0.014 246 / 0.62), transparent 66%),
+		radial-gradient(ellipse 72% 58% at 86% 22%, oklch(19.4% 0.010 68 / 0.36), transparent 64%),
+		radial-gradient(ellipse 76% 62% at 54% 92%, oklch(18.8% 0.012 232 / 0.45), transparent 68%);
 
-	--ink: oklch(89.5% 0.008 82);
-	--ink-secondary: oklch(77.5% 0.010 252);
-	--ink-muted: oklch(68.2% 0.011 254);
+	--ink: oklch(88.8% 0.007 80);
+	--ink-secondary: oklch(75.8% 0.008 248);
+	--ink-muted: oklch(66.5% 0.009 248);
 
-	--rule: oklch(28.5% 0.015 258);
-	--rule-strong: oklch(37.5% 0.016 256);
+	--rule: oklch(26.8% 0.009 250);
+	--rule-strong: oklch(35.8% 0.010 248);
 
-	--accent: oklch(76.8% 0.068 352);
-	--accent-wash: oklch(24.5% 0.022 352);
+	--accent: oklch(75.5% 0.056 18);
+	--accent-wash: oklch(23.5% 0.016 18);
 
-	--pattern-ink: oklch(84% 0.020 330);
-	--pattern-base-opacity: 0.056;
+	--pattern-ink: oklch(32% 0.012 248);
+	--pattern-highlight: oklch(23% 0.010 72);
+	--pattern-base-opacity: 0.34;
+	--pattern-highlight-opacity: 0.48;
 
 	--font-display: var(--font-serif);
 	--title-weight: 400;
@@ -220,20 +232,20 @@
 }
 
 [data-palette='nocturne'][data-section='essays'] {
-	--bg: oklch(16.4% 0.013 258);
+	--bg: oklch(15.4% 0.007 250);
 }
 [data-palette='nocturne'][data-section='gallery'] {
-	--bg: oklch(15.2% 0.012 262);
+	--bg: oklch(14.6% 0.007 252);
 }
 [data-palette='nocturne'][data-section='library'],
 [data-palette='nocturne'][data-section='resources'] {
-	--bg: oklch(16.8% 0.014 246);
-	--accent: oklch(77.5% 0.056 264);
+	--bg: oklch(15.8% 0.008 242);
+	--accent: oklch(76.2% 0.044 236);
 }
 [data-palette='nocturne'][data-section='salon'] {
-	--bg: oklch(16.9% 0.014 268);
-	--accent: oklch(76.8% 0.066 344);
+	--bg: oklch(15.9% 0.008 256);
+	--accent: oklch(75.5% 0.052 24);
 }
 [data-palette='nocturne'][data-section='links'] {
-	--bg: oklch(16.6% 0.014 256);
+	--bg: oklch(15.6% 0.008 248);
 }

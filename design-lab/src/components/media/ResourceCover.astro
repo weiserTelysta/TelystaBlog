@@ -1,0 +1,130 @@
+---
+import type { ResourceCover as ResourceCoverData } from '../../data/loaders/resources';
+
+interface Props {
+	cover?: ResourceCoverData;
+	title: string;
+	eager?: boolean;
+	class?: string;
+}
+
+const { cover, title, eager = false, class: className } = Astro.props;
+---
+
+<div
+	class:list={[
+		't-media',
+		'res-archive-plate',
+		!cover && 'res-archive-plate--imprint',
+		className,
+	]}
+	data-non-naked
+>
+	{cover ? (
+		<img
+			src={cover.src}
+			width={cover.width}
+			height={cover.height}
+			alt={title}
+			loading={eager ? 'eager' : 'lazy'}
+			decoding="async"
+		/>
+	) : (
+		<div class="res-folio-imprint" aria-hidden="true">
+			<span class="res-folio-imprint__line"></span>
+			<span class="res-folio-imprint__diamond"></span>
+			<span class="res-folio-imprint__line"></span>
+		</div>
+	)}
+</div>
+
+<style>
+	.res-archive-plate {
+		display: flex;
+		justify-content: flex-start;
+		align-items: flex-start;
+		margin: 0;
+		padding: 0;
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+	}
+
+	/* Frameless natural-proportion archival cover: zero border, zero mat, zero crop */
+	.res-archive-plate img {
+		display: block;
+		width: auto;
+		height: auto;
+		max-width: 198px;
+		max-height: 298px;
+		object-fit: contain;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		background: transparent;
+		transition: transform 260ms var(--ease-editorial);
+	}
+
+	/* Compact horizontal Transparent Folio Imprint for coverless entries:
+	   Light double-hairline seal over silk damask — never a giant fake 3:4 blank cover */
+	.res-folio-imprint {
+		position: relative;
+		width: 84px;
+		height: 32px;
+		margin-top: 6px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		background: transparent;
+		border: 1px solid color-mix(in srgb, var(--rule-strong) 54%, transparent);
+		transition: border-color 220ms var(--ease-editorial);
+	}
+
+	.res-folio-imprint::before {
+		content: '';
+		position: absolute;
+		inset: 3px;
+		border: 1px solid color-mix(in srgb, var(--rule) 48%, transparent);
+		pointer-events: none;
+	}
+
+	.res-folio-imprint__line {
+		width: 12px;
+		height: 1px;
+		background: color-mix(in srgb, var(--rule-strong) 70%, transparent);
+	}
+
+	.res-folio-imprint__diamond {
+		width: 4.5px;
+		height: 4.5px;
+		border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--rule-strong));
+		transform: rotate(45deg);
+	}
+
+	@media (max-width: 1120px) {
+		.res-archive-plate img {
+			max-width: 168px;
+			max-height: 252px;
+		}
+	}
+
+	@media (max-width: 720px) {
+		.res-archive-plate img {
+			max-width: min(54vw, 184px);
+			max-height: 276px;
+		}
+
+		.res-archive-plate--imprint {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.res-archive-plate img,
+		.res-folio-imprint {
+			transition: none;
+		}
+	}
+</style>

@@ -1,0 +1,53 @@
+/* ============================================================================
+   CREAM SILK JACQUARD WOVEN RELIEF
+   Replaces flat dark-ink masking with dual-layer woven textile relief:
+   - ::before -> Sunlit ivory silk catchlight (-1.2px, -1.2px)
+   - ::after  -> Warm champagne-buttercream weave thread (0, 0)
+   ============================================================================ */
+.pattern-backdrop__mask {
+	background-color: transparent !important;
+	-webkit-mask-image: none !important;
+	mask-image: none !important;
+	opacity: 0;
+	transition: opacity var(--dur-pattern) ease;
+}
+
+.pattern-backdrop__mask[data-active='1'] {
+	opacity: 1 !important;
+}
+
+.pattern-backdrop__mask::before,
+.pattern-backdrop__mask::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	-webkit-mask-image: var(--layer-url, none);
+	mask-image: var(--layer-url, none);
+	-webkit-mask-repeat: repeat;
+	mask-repeat: repeat;
+	-webkit-mask-size: var(--layer-size, 420px) var(--layer-size, 420px);
+	mask-size: var(--layer-size, 420px) var(--layer-size, 420px);
+	transition: background-color 360ms ease;
+}
+
+/* Luminous Ivory Silk Specular Crest */
+.pattern-backdrop__mask::before {
+	background-color: var(--pattern-highlight, #fffdf8);
+	-webkit-mask-position: -1.25px -1.25px;
+	mask-position: -1.25px -1.25px;
+	opacity: var(--pattern-highlight-opacity, 0.82);
+}
+
+/* Warm Champagne-Almond Woven Thread */
+.pattern-backdrop__mask::after {
+	background-color: var(--pattern-ink);
+	-webkit-mask-position: 0 0;
+	mask-position: 0 0;
+	opacity: var(--pattern-base-opacity, 0.34);
+}
+
+/* Openable Panels & Drawers share the exact Cream Silk Jacquard feel */
+.surface-damask::before {
+	opacity: calc(var(--pattern-base-opacity, 0.34) * 0.88) !important;
+}

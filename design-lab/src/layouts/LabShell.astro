@@ -2,6 +2,8 @@
 import '../styles/fonts.css';
 import '../styles/themes.css';
 import '../styles/lab-shell.css';
+import '../styles/damask-silk.css';
+import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
 import {
 	COMPOSITIONS,
@@ -10,6 +12,7 @@ import {
 	PATTERNS,
 	PRIMARY_NAV,
 	SECONDARY_NAV,
+	SECTION_PATTERN_MAP,
 	type CompositionId,
 	type LogoVariantId,
 	type PaletteId,
@@ -19,12 +22,13 @@ import {
 
 interface Props {
 	title: string;
-	labRoute: '/' | '/essay' | '/system' | '/patterns';
+	labRoute: '/' | '/essays' | '/series' | '/gallery' | '/library' | '/resources' | '/about' | '/system' | '/patterns';
 	initialComposition?: CompositionId;
 	initialPalette?: PaletteId;
 	initialSection?: SectionId;
 	initialLogo?: LogoVariantId;
 	initialPattern?: PatternMode;
+	fullscreenMode?: boolean;
 }
 
 const {
@@ -35,7 +39,13 @@ const {
 	initialSection = 'prologue',
 	initialLogo = 'silhouette',
 	initialPattern = 'auto',
+	fullscreenMode = false,
 } = Astro.props;
+
+const ssrPatternKey = initialPattern === 'none' ? 'none' : initialPattern === 'auto' ? SECTION_PATTERN_MAP[initialSection] : initialPattern;
+const ssrPatternSpec = PATTERNS.find((p) => p.id === ssrPatternKey);
+const ssrPatternFile = ssrPatternSpec?.file || '/patterns/rococo-filigree.webp';
+const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 ---
 
 <!doctype html>
@@ -46,13 +56,17 @@ const {
 	data-section={initialSection}
 	data-logo={initialLogo}
 	data-pattern={initialPattern}
+	data-active-pattern={ssrPatternKey}
 	data-sidebar="expanded"
+	data-fullscreen={fullscreenMode ? '1' : undefined}
+	style={ssrPatternKey !== 'none' ? `--current-pattern-url: url('${ssrPatternFile}'); --current-pattern-size: ${ssrPatternSize};` : undefined}
 >
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="robots" content="noindex, nofollow" />
 		<title>{title} · Telysta Design Lab</title>
+		{ssrPatternKey !== 'none' && <link rel="preload" as="image" href={ssrPatternFile} />}
 		<script is:inline>
 			(() => {
 				const params = new URLSearchParams(location.search);
@@ -73,15 +87,32 @@ const {
 				const logo = params.get('logo') || localStorage.getItem('vt.v3.logo') || root.dataset.logo || 'silhouette';
 				if (validLogos.includes(logo)) root.dataset.logo = logo;
 
-				const pat = params.get('pattern') || localStorage.getItem('vt.v3.pattern') || root.dataset.pattern || 'auto';
+				// Never let a previous manual pattern click in localStorage override section-specific damasks across routes!
+				try { localStorage.removeItem('vt.v3.pattern'); } catch {}
+				const pat = params.get('pattern') || root.dataset.pattern || 'auto';
 				root.dataset.pattern = pat;
 
 				const sidebar = params.get('sidebar') || localStorage.getItem('vt.v3.sidebar') || 'expanded';
 				root.dataset.sidebar = sidebar === 'collapsed' ? 'collapsed' : 'expanded';
 
+				try {
+					if (sessionStorage.getItem('vt.lab.tocCollapsed') === '1') {
+						root.dataset.tocCollapsed = '1';
+					}
+				} catch {}
+
 				if (params.get('static') === '1') root.dataset.static = '1';
 				if (params.get('naked') === '1') root.dataset.naked = '1';
-				if (params.get('clean') === '1') root.dataset.clean = '1';
+				if (params.get('clean') === '1') {
+					root.dataset.clean = '1';
+					try { sessionStorage.setItem('vt.lab.clean', '1'); } catch {}
+				} else if (params.get('clean') === '0') {
+					try { sessionStorage.removeItem('vt.lab.clean'); } catch {}
+				} else {
+					try {
+						if (sessionStorage.getItem('vt.lab.clean') === '1') root.dataset.clean = '1';
+					} catch {}
+				}
 			})();
 		</script>
 	</head>
@@ -91,7 +122,12 @@ const {
 		<!-- Fixed Atmospheric Gradient + Dual-Layer Crossfading Bespoke Rococo Damask -->
 		<div class="atmosphere-layer" aria-hidden="true"></div>
 		<div class="pattern-backdrop" aria-hidden="true">
-			<div class="pattern-backdrop__mask" data-pat-layer="a" data-active="0"></div>
+			<div
+				class="pattern-backdrop__mask"
+				data-pat-layer="a"
+				data-active={ssrPatternKey !== 'none' ? '1' : '0'}
+				style={ssrPatternKey !== 'none' ? `--layer-url: url('${ssrPatternFile}'); --layer-size: ${ssrPatternSize};` : undefined}
+			></div>
 			<div class="pattern-backdrop__mask" data-pat-layer="b" data-active="0"></div>
 			<div class="pattern-backdrop__calm"></div>
 		</div>
@@ -111,8 +147,8 @@ const {
 			</button>
 		</header>
 
-		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped) -->
-		<dialog id="lab-mobile-drawer" class="mobile-drawer" aria-label="Site navigation" data-mobile-drawer>
+		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
+		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask" aria-label="Site navigation" data-mobile-drawer>
 			<div class="mobile-drawer__inner">
 				<div>
 					<div class="mobile-drawer__head">
@@ -129,7 +165,7 @@ const {
 									class="nav-link"
 									href={item.labHref}
 									data-nav-section={item.id}
-									aria-current={item.id === initialSection ? 'page' : undefined}
+									aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
 								>
 									{item.label}
 								</a>
@@ -149,11 +185,17 @@ const {
 				</div>
 
 				<div class="sidebar__secondary">
-					{SECONDARY_NAV.map((item) => (
-						<a class="nav-link nav-link--secondary" href={`#${item.id}`} onclick="return false;">
-							{item.label}
-						</a>
-					))}
+					{SECONDARY_NAV.map((item) =>
+						item.id === 'about' ? (
+							<a class="nav-link nav-link--secondary" href="/about">
+								{item.label}
+							</a>
+						) : (
+							<a class="nav-link nav-link--secondary" href={`#${item.id}`} onclick="return false;">
+								{item.label}
+							</a>
+						),
+					)}
 				</div>
 			</div>
 		</dialog>
@@ -177,7 +219,7 @@ const {
 									data-nav-section={item.id}
 									data-tip={item.label}
 									aria-label={item.label}
-									aria-current={item.id === initialSection ? 'page' : undefined}
+									aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
 								>
 									<span class="nav-link__full">{item.label}</span>
 									<span class="nav-link__short" aria-hidden="true">{item.shortCode}</span>
@@ -202,15 +244,17 @@ const {
 
 				<div class="sidebar__bottom">
 					<div class="sidebar__secondary" aria-label="Utility links">
-						{SECONDARY_NAV.map((item) => (
-							<a
-								class="nav-link nav-link--secondary"
-								href={`#${item.id}`}
-								onclick="return false;"
-							>
-								{item.label}
-							</a>
-						))}
+						{SECONDARY_NAV.map((item) =>
+							item.id === 'about' ? (
+								<a class="nav-link nav-link--secondary" href="/about" aria-current={labRoute === '/about' ? 'page' : undefined}>
+									{item.label}
+								</a>
+							) : (
+								<a class="nav-link nav-link--secondary" href={`#${item.id}`} onclick="return false;">
+									{item.label}
+								</a>
+							),
+						)}
 					</div>
 
 					<button
@@ -228,34 +272,41 @@ const {
 				</div>
 			</aside>
 
-			<main id="lab-main" class="main-canvas">
+			<main id="lab-main" class="main-canvas page-enter">
 				<slot />
 			</main>
 		</div>
 
-		<!-- Quiet Floating Lab Control Dock (Hidden in ?clean=1 screenshots) -->
-		<aside class="lab-dock" aria-label="Design Lab Controls" data-lab-dock>
-			<div class="lab-dock__group">
-				<span class="lab-dock__label">Page</span>
-				<a class="lab-dock__link" href="/" aria-current={labRoute === '/' ? 'page' : undefined}>Prologue</a>
-				<a class="lab-dock__link" href="/essay" aria-current={labRoute === '/essay' ? 'page' : undefined}>Essay</a>
-				<a class="lab-dock__link" href="/system" aria-current={labRoute === '/system' ? 'page' : undefined}>System</a>
-				<a class="lab-dock__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>Patterns</a>
-			</div>
+		<slot name="overlay" />
 
-			<div class="lab-dock__group" role="group" aria-label="Homepage Composition">
-				<span class="lab-dock__label">Comp</span>
-				{COMPOSITIONS.map((comp) => (
-					<button
-						type="button"
-						class="lab-dock__btn"
-						data-comp-btn={comp.id}
-						aria-pressed={comp.id === initialComposition ? 'true' : 'false'}
-						title={`${comp.code} · ${comp.chineseName}`}
-					>
-						{comp.code.replace('Comp ', '')}
-					</button>
-				))}
+		{!fullscreenMode && (
+			<button
+				type="button"
+				class="back-to-top"
+				data-back-to-top
+				aria-label="返回顶部"
+				aria-hidden="true"
+				tabindex="-1"
+			>
+				<span class="back-to-top__line" aria-hidden="true"></span>
+				<span class="back-to-top__label">TOP</span>
+				<span class="back-to-top__mark" aria-hidden="true"></span>
+			</button>
+		)}
+
+		<!-- Quiet Floating Lab Control Dock (Collapsed by default into subtle Lab pill; hidden in ?clean=1 captures) -->
+		<aside class="lab-dock" aria-label="Design Lab Controls" data-lab-dock hidden>
+			<div class="lab-dock__group">
+				<span class="lab-dock__label">P2</span>
+				<a class="lab-dock__link" href="/" aria-current={labRoute === '/' ? 'page' : undefined}>Prologue</a>
+				<a class="lab-dock__link" href="/essays" aria-current={labRoute === '/essays' ? 'page' : undefined}>Essays</a>
+				<a class="lab-dock__link" href="/series" aria-current={labRoute === '/series' ? 'page' : undefined}>Series</a>
+				<a class="lab-dock__link" href="/gallery" aria-current={labRoute === '/gallery' ? 'page' : undefined}>Gallery</a>
+				<a class="lab-dock__link" href="/library" aria-current={labRoute === '/library' ? 'page' : undefined}>Library</a>
+				<a class="lab-dock__link" href="/resources" aria-current={labRoute === '/resources' ? 'page' : undefined}>Resources</a>
+				<a class="lab-dock__link" href="/about" aria-current={labRoute === '/about' ? 'page' : undefined}>About</a>
+				<a class="lab-dock__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>Patterns</a>
+				<a class="lab-dock__link" href="/system" aria-current={labRoute === '/system' ? 'page' : undefined}>System</a>
 			</div>
 
 			<div class="lab-dock__group" role="group" aria-label="Temperature-Locked Palette">
@@ -317,17 +368,19 @@ const {
 			</button>
 			<button type="button" class="lab-dock__btn" data-dock-hide>Hide</button>
 		</aside>
-		<button type="button" class="lab-dock-reopen" data-dock-show hidden>Lab</button>
+		<button type="button" class="lab-dock-reopen" data-dock-show>Lab</button>
 
 		<script>
 			const SECTION_PATTERN: Record<string, string> = {
 				prologue: 'rococo-filigree',
 				essays: 'rococo-camellia',
+				series: 'rococo-trellis',
 				gallery: 'rococo-lily',
 				library: 'rococo-acanthus',
 				resources: 'rococo-celestial',
 				salon: 'rococo-porcelain',
-				links: 'rococo-foliate',
+				links: 'rococo-filigree',
+				about: 'rococo-porcelain',
 			};
 
 			const PATTERN_META: Record<string, { file: string; size: string }> = {
@@ -337,7 +390,7 @@ const {
 				'rococo-acanthus': { file: '/patterns/rococo-acanthus.webp', size: '400px' },
 				'rococo-celestial': { file: '/patterns/rococo-celestial.webp', size: '420px' },
 				'rococo-porcelain': { file: '/patterns/rococo-porcelain.webp', size: '400px' },
-				'rococo-foliate': { file: '/patterns/rococo-foliate.webp', size: '420px' },
+				'rococo-trellis': { file: '/patterns/rococo-trellis.webp', size: '420px' },
 			};
 
 			const root = document.documentElement;
@@ -356,12 +409,14 @@ const {
 				if (resolvedKey === 'none' || !PATTERN_META[resolvedKey]) {
 					layerA.dataset.active = '0';
 					layerB.dataset.active = '0';
+					root.style.setProperty('--current-pattern-url', 'none');
 					currentResolvedPattern = 'none';
 					return;
 				}
-				if (resolvedKey === currentResolvedPattern) return;
-
 				const meta = PATTERN_META[resolvedKey];
+				root.style.setProperty('--current-pattern-url', `url('${meta.file}')`);
+				root.style.setProperty('--current-pattern-size', meta.size);
+				if (resolvedKey === currentResolvedPattern) return;
 				const nextLayerName: 'a' | 'b' = immediate ? 'a' : activeLayer === 'a' ? 'b' : 'a';
 				const incoming = nextLayerName === 'a' ? layerA : layerB;
 				const outgoing = nextLayerName === 'a' ? layerB : layerA;
@@ -454,7 +509,6 @@ const {
 
 			function setPattern(id: string) {
 				root.dataset.pattern = id;
-				try { localStorage.setItem('vt.v3.pattern', id); } catch {}
 				applyPatternLayer(false);
 				syncButtons();
 			}
@@ -531,22 +585,50 @@ const {
 				mobileOpen?.focus({ preventScroll: true });
 			});
 
-			// Lab dock hide/reopen
+			// Lab dock hide/reopen (collapsed by default so pages stay visually clean; persisted per session)
 			const dock = document.querySelector<HTMLElement>('[data-lab-dock]');
 			const dockHide = document.querySelector<HTMLButtonElement>('[data-dock-hide]');
 			const dockShow = document.querySelector<HTMLButtonElement>('[data-dock-show]');
-			dockHide?.addEventListener('click', () => {
-				if (dock) dock.hidden = true;
-				if (dockShow) dockShow.hidden = false;
-			});
-			dockShow?.addEventListener('click', () => {
-				if (dock) dock.hidden = false;
-				if (dockShow) dockShow.hidden = true;
-			});
+			function setDockOpen(open: boolean) {
+				if (dock) dock.hidden = !open;
+				if (dockShow) dockShow.hidden = open;
+				try {
+					if (open) sessionStorage.setItem('vt.lab.dockOpen', '1');
+					else sessionStorage.removeItem('vt.lab.dockOpen');
+				} catch {}
+			}
+			try {
+				if (sessionStorage.getItem('vt.lab.dockOpen') === '1') setDockOpen(true);
+			} catch {}
+			dockHide?.addEventListener('click', () => setDockOpen(false));
+			dockShow?.addEventListener('click', () => setDockOpen(true));
 
 			applyPatternLayer(true);
 			syncButtons();
 			setSidebar(root.dataset.sidebar === 'collapsed');
+
+			// Global Back-to-Top button (appears smoothly after scrolling past 320px)
+			const backToTopBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
+			if (backToTopBtn) {
+				let isTopVisible = false;
+				const syncBackToTop = () => {
+					const hasOpenModal = Boolean(
+						document.querySelector('dialog[open], .pswp--open, [data-toc-drawer-open="1"]'),
+					);
+					const next = window.scrollY > 320 && !hasOpenModal;
+					if (next === isTopVisible) return;
+					isTopVisible = next;
+					backToTopBtn.classList.toggle('is-visible', next);
+					backToTopBtn.setAttribute('aria-hidden', String(!next));
+					backToTopBtn.tabIndex = next ? 0 : -1;
+				};
+				window.addEventListener('scroll', syncBackToTop, { passive: true });
+				backToTopBtn.addEventListener('click', () => {
+					const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.static === '1';
+					window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+				});
+				syncBackToTop();
+			}
 		</script>
 	</body>
 </html>

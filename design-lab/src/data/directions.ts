@@ -1,7 +1,7 @@
 export type CompositionId = 'folio' | 'sanctuary' | 'archive';
 export type PaletteId = 'warm' | 'cool' | 'nocturne';
 export type LogoVariantId = 'wordmark' | 'silhouette' | 'emblem';
-export type SectionId = 'prologue' | 'essays' | 'gallery' | 'library' | 'resources' | 'salon' | 'links';
+export type SectionId = 'prologue' | 'essays' | 'series' | 'gallery' | 'library' | 'resources' | 'salon' | 'links' | 'about';
 export type PatternKey =
 	| 'rococo-filigree'
 	| 'rococo-camellia'
@@ -9,7 +9,7 @@ export type PatternKey =
 	| 'rococo-acanthus'
 	| 'rococo-celestial'
 	| 'rococo-porcelain'
-	| 'rococo-foliate';
+	| 'rococo-trellis';
 export type PatternMode = 'auto' | 'none' | PatternKey;
 
 export interface CompositionSpec {
@@ -149,16 +149,17 @@ export const LOGO_CANDIDATES: LogoCandidateSpec[] = [
 
 export const PRIMARY_NAV: NavItemSpec[] = [
 	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', internalRoute: '/', labHref: '/', patternId: 'rococo-filigree' },
-	{ id: 'essays', label: 'Essays', shortCode: 'Es', internalRoute: '/blog/', labHref: '/essay', patternId: 'rococo-camellia' },
-	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', internalRoute: '/gallery/', patternId: 'rococo-lily' },
-	{ id: 'library', label: 'Library', shortCode: 'Li', internalRoute: '/ebooks/', patternId: 'rococo-acanthus' },
-	{ id: 'resources', label: 'Resources', shortCode: 'Re', internalRoute: '/resources/', patternId: 'rococo-celestial' },
+	{ id: 'essays', label: 'Essays', shortCode: 'Es', internalRoute: '/blog/', labHref: '/essays', patternId: 'rococo-camellia' },
+	{ id: 'series', label: 'Series', shortCode: 'Se', internalRoute: '/series/', labHref: '/series', patternId: 'rococo-trellis' },
+	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', internalRoute: '/gallery/', labHref: '/gallery', patternId: 'rococo-lily' },
+	{ id: 'library', label: 'Library', shortCode: 'Li', internalRoute: '/ebooks/', labHref: '/library', patternId: 'rococo-acanthus' },
+	{ id: 'resources', label: 'Resources', shortCode: 'Re', internalRoute: '/resources/', labHref: '/resources', patternId: 'rococo-celestial' },
 	{ id: 'salon', label: 'Tea Salon', shortCode: 'Ts', internalRoute: '/salon/', patternId: 'rococo-porcelain' },
-	{ id: 'links', label: 'Links', shortCode: 'Ln', internalRoute: '/links/', patternId: 'rococo-foliate' },
+	{ id: 'links', label: 'Links', shortCode: 'Ln', internalRoute: '/links/', patternId: 'rococo-filigree' },
 ];
 
 export const SECONDARY_NAV: SecondaryNavItem[] = [
-	{ id: 'about', label: 'About', shortCode: 'Ab', internalRoute: '/about/' },
+	{ id: 'about', label: 'About', shortCode: 'Ab', internalRoute: '/about' },
 	{ id: 'rss', label: 'RSS', shortCode: 'Rs', internalRoute: '/rss.xml' },
 	{ id: 'console', label: 'Console', shortCode: 'Co', internalRoute: '/console/' },
 ];
@@ -216,13 +217,13 @@ export const PATTERNS: PatternSpec[] = [
 		id: 'rococo-celestial',
 		sectionId: 'resources',
 		sectionLabel: 'Resources',
-		code: 'Celestial',
-		name: 'Enlightenment Celestial Compass',
-		chineseName: '启蒙时代铜版星象蔷薇花丝',
+		code: 'Brocade',
+		name: 'French Silk Floral Brocade',
+		chineseName: '法式奶油牡丹丝带提花织锦',
 		tilePx: 420,
 		file: '/patterns/rococo-celestial.webp',
-		medium: '绘画铜版线描 · 数学四向镜像无缝蒙版',
-		designNote: 'Resources 专属暗纹：纤细罗盘蔷薇、微星与古典草木花丝，呼应《元素法典》与「sic itur ad astra」。',
+		medium: '柔光缎面提花浮雕 · 菱形半错位无缝蒙版',
+		designNote: 'Resources 专属暗纹：法式洛可可重瓣牡丹、茉莉星花与柔滑丝带提花，配合双层奶油亮光与暖杏底纹浮雕，呈现真实丝绸织物肌理。',
 	},
 	{
 		id: 'rococo-porcelain',
@@ -237,27 +238,29 @@ export const PATTERNS: PatternSpec[] = [
 		designNote: 'Tea Salon 专属暗纹：法式瓷器细绘茶花、忍冬蔓与轻盈花枝，为访客留言沙龙增添温和雅致的茶室氛围。',
 	},
 	{
-		id: 'rococo-foliate',
-		sectionId: 'links',
-		sectionLabel: 'Links',
-		code: 'Foliate',
-		name: 'Rococo Foliate Cross-Vine',
-		chineseName: '洛可可四向阿坎瑟斯花蔓',
+		id: 'rococo-trellis',
+		sectionId: 'series',
+		sectionLabel: 'Series',
+		code: 'Trellis',
+		name: 'Rocaille Shell & Garden Trellis',
+		chineseName: '洛可可贝壳格栅与风铃花蔓',
 		tilePx: 420,
-		file: '/patterns/rococo-foliate.webp',
+		file: '/patterns/rococo-trellis.webp',
 		medium: '绘画铜版线描 · 菱形错位四方连续无缝蒙版',
-		designNote: 'Links 专属暗纹：四向舒展的阿坎瑟斯花蔓经菱形错位拼接，枝梢彼此轻扣，象征四方延伸的友链脉络。',
+		designNote: 'Series 专属暗纹：路易十五式洛可可贝壳浮雕、开敞菱格花窗与风铃花蔓，经菱形半错位拼接，优雅通透。',
 	},
 ];
 
 export const SECTION_PATTERN_MAP: Record<SectionId, PatternKey> = {
 	prologue: 'rococo-filigree',
 	essays: 'rococo-camellia',
+	series: 'rococo-trellis',
 	gallery: 'rococo-lily',
 	library: 'rococo-acanthus',
 	resources: 'rococo-celestial',
 	salon: 'rococo-porcelain',
-	links: 'rococo-foliate',
+	links: 'rococo-filigree',
+	about: 'rococo-porcelain',
 };
 
 export const MOTION_SPEC = [

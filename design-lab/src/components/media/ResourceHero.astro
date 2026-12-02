@@ -1,0 +1,44 @@
+---
+import type { ResourceCover as ResourceCoverData } from '../../data/loaders/resources';
+
+interface Props {
+	cover: ResourceCoverData;
+	title: string;
+	zoomable?: boolean;
+	class?: string;
+}
+
+const { cover, title, zoomable = true, class: className } = Astro.props;
+---
+
+<figure class:list={['t-media', 't-media--resource-hero', className]} data-non-naked>
+	{zoomable ? (
+		<button
+			type="button"
+			class="t-media__zoom"
+			data-zoom-image
+			data-zoom-src={cover.src}
+			data-zoom-alt={title}
+			data-zoom-caption={title}
+			aria-label={`放大查看《${title}》封面`}
+		>
+			<img
+				src={cover.src}
+				width={cover.width}
+				height={cover.height}
+				alt={title}
+				loading="eager"
+				decoding="sync"
+			/>
+		</button>
+	) : (
+		<img
+			src={cover.src}
+			width={cover.width}
+			height={cover.height}
+			alt={title}
+			loading="eager"
+			decoding="sync"
+		/>
+	)}
+</figure>

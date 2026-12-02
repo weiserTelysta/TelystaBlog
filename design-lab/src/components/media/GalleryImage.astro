@@ -1,0 +1,83 @@
+---
+import type { LabGalleryItem } from '../../data/loaders/gallery';
+
+interface Props {
+	item: LabGalleryItem;
+	eager?: boolean;
+	showCaption?: boolean;
+	flexByAspect?: boolean;
+	class?: string;
+}
+
+const { item, eager = false, showCaption = false, flexByAspect = false, class: className } = Astro.props;
+---
+
+<button
+	type="button"
+	class:list={['t-media', 't-media--gallery', className]}
+	style={flexByAspect ? `--ar: ${item.aspectRatio};` : `aspect-ratio: ${item.width} / ${item.height};`}
+	data-open-lightbox={item.id}
+	aria-label={`放大查看《${item.title}》`}
+>
+	<img
+		src={item.coverSrc}
+		width={item.width}
+		height={item.height}
+		class:list={[item.pixelArt && 'is-pixel']}
+		alt={item.title}
+		loading={eager ? 'eager' : 'lazy'}
+		decoding="async"
+	/>
+	{showCaption && (
+		<span class="gallery-caption" aria-hidden="true">
+			<span class="gallery-caption__title">{item.title}</span>
+			{item.plates.length > 1 && <span class="gallery-caption__count">1 / {item.plates.length}</span>}
+		</span>
+	)}
+</button>
+
+<style>
+	.gallery-caption {
+		position: absolute;
+		inset: auto 0 0 0;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 28px 14px 10px;
+		background: linear-gradient(to top, oklch(14% 0.01 255 / 0.72), transparent);
+		color: #f4f1eb;
+		font-family: var(--font-editorial-title);
+		font-size: 13px;
+		text-align: left;
+		opacity: 0;
+		transition: opacity 200ms ease;
+		pointer-events: none;
+	}
+
+	.gallery-caption__title {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.gallery-caption__count {
+		flex-shrink: 0;
+		font-family: var(--font-ui);
+		font-size: 11px;
+		opacity: 0.82;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.t-media--gallery:hover .gallery-caption,
+	.t-media--gallery:focus-visible .gallery-caption {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.gallery-caption {
+			transition: none;
+		}
+	}
+</style>

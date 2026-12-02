@@ -1,0 +1,55 @@
+---
+import LabShell from '../../layouts/LabShell.astro';
+import ResourceCard from '../../components/ResourceCard.astro';
+import { getAllResources } from '../../data/loaders/resources';
+
+const resources = getAllResources();
+---
+
+<LabShell title="Resources" labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+	<div class="lab-stage resources-archive">
+		<header class="resources-head">
+			<h1 class="lab-page-title">Resources</h1>
+		</header>
+
+		<ul class="resources-catalogue stagger-list" data-resources-grid>
+			{resources.map((resource, idx) => (
+				<li data-res-item data-category={resource.category}>
+					<ResourceCard resource={resource} eager={idx < 2} />
+				</li>
+			))}
+		</ul>
+	</div>
+</LabShell>
+
+<style>
+	.resources-archive {
+		width: 100%;
+		max-width: 1040px;
+		margin-inline: auto;
+	}
+
+	/* Carbon $spacing-09 (48px) editorial breathing room below unadorned masthead */
+	.resources-head {
+		margin-bottom: 48px;
+	}
+
+	.resources-head h1 {
+		margin: 0;
+	}
+
+	.resources-catalogue {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 86%, transparent);
+	}
+
+	@media (max-width: 720px) {
+		.resources-head {
+			margin-bottom: 32px;
+		}
+	}
+</style>
