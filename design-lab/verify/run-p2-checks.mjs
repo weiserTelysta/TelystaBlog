@@ -175,7 +175,7 @@ try {
 			engineRes.checks.prologue = prologueCheck;
 			if (
 				prologueCheck.overflow ||
-				prologueCheck.ocSlides !== 5 ||
+				prologueCheck.ocSlides !== 7 ||
 				prologueCheck.essayLinksInSection !== 1 ||
 				!prologueCheck.latestEssayTitle.includes('人类完蛋啦') ||
 				!prologueCheck.latestEssaySummary.startsWith('（说了一些嘲讽的话）') ||
@@ -206,13 +206,14 @@ try {
 				report.screenshots.push(f);
 			}
 
-			// Test OC Character Switcher
-			await page.locator('[data-oc-tab="1"]').click();
-			await page.waitForTimeout(240);
-			const weiserActive = await page.locator('[data-oc-slide="weiser"].is-active').count();
-			if (weiserActive !== 1) {
-				engineRes.errors.push(`Prologue OC switch (${weiserActive}) failed`);
-			}
+			// The single caption changes together with the decoded artwork.
+			const caption = page.locator('[data-oc-caption]');
+			const previousName = await caption.textContent();
+			await caption.click();
+			await page.waitForFunction((name) => {
+				const current = document.querySelector('.prologue-oc__slide.is-active')?.getAttribute('data-oc-name');
+				return current && current !== name && document.querySelector('[data-oc-caption]')?.textContent === current;
+			}, previousName);
 
 			// 3. Essays (/essays & /essays/[slug]): OS Shortcut Search, No Tag/Series Clutter, Opening Prose, Whole-Card Click, Collapsible Scroll-Spy TOC, Series Footer & Vertical Back-to-Top
 			await page.goto(`${BASE_URL}/essays?clean=1`, { waitUntil: 'domcontentloaded' });

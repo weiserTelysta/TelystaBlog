@@ -15,9 +15,11 @@ import { buildPostRedirects } from './src/lib/postLinks.mjs';
 import { fileURLToPath } from 'node:url';
 import webFonts from './scripts/web-fonts.mjs';
 
+const repoRoot = fileURLToPath(new URL('.', import.meta.url));
+
 // GitHub Pages serves Astro's static HTML redirects; no server rewrite is needed.
 const redirects = {
-  ...buildPostRedirects(readPostLinkIndex(fileURLToPath(new URL('.', import.meta.url)))),
+  ...buildPostRedirects(readPostLinkIndex(repoRoot)),
   '/series/serava-notes/': '/series/mirelle-notes/',
 };
 
@@ -33,6 +35,7 @@ export default defineConfig({
   devToolbar: {
     enabled: false,
   },
+  vite: { resolve: { alias: { '@site': fileURLToPath(new URL('./src', import.meta.url)) } } },
   markdown: {
 		syntaxHighlight: 'shiki',
 		shikiConfig: {
@@ -44,7 +47,7 @@ export default defineConfig({
       rehypePlugins: [rehypeKatex, rehypeCdnImages],
     }),
   },
-  integrations: [webFonts(), react(), singleSitemap((path, publicLibraryPaths) => {
+  integrations: [webFonts(), webFonts({ designLab: true, sourceRoot: repoRoot }), react(), singleSitemap((path, publicLibraryPaths) => {
     const pathname = decodeURI(path);
     return isDiscoverablePath(pathname, publicLibraryPaths) && !Object.hasOwn(redirects, pathname);
   })],

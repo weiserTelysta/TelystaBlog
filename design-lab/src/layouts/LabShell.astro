@@ -8,6 +8,7 @@ import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
 import ShareMetadata from '@site/components/site/ShareMetadata.astro';
 import { SITE_CONFIG } from '@site/config/site';
+import type { ArticleMetadata } from '@site/lib/structuredData';
 import { publicFrontend } from '../data/publication';
 import {
 	LOGO_CANDIDATES,
@@ -26,6 +27,9 @@ import {
 interface Props {
 	title: string;
 	description?: string;
+	shareImage?: string;
+	shareImageAlt?: string;
+	article?: ArticleMetadata;
 	noIndex?: boolean;
 	labRoute: '/' | '/essays' | '/series' | '/gallery' | '/library' | '/resources' | '/about' | '/system' | '/patterns';
 	initialComposition?: CompositionId;
@@ -39,6 +43,9 @@ interface Props {
 const {
 	title,
 	description = SITE_CONFIG.defaultDescription,
+	shareImage,
+	shareImageAlt,
+	article,
 	noIndex = false,
 	labRoute,
 	initialComposition = 'folio',
@@ -75,6 +82,7 @@ const pageTitle = publicFrontend
 	data-active-pattern={ssrPatternKey}
 	data-sidebar="expanded"
 	data-fullscreen={fullscreenMode ? '1' : undefined}
+	data-editorial-article={article ? '' : undefined}
 	style={ssrPatternKey !== 'none' ? `--current-pattern-url: url('${ssrPatternFile}'); --current-pattern-size: ${ssrPatternSize};` : undefined}
 >
 	<head>
@@ -89,7 +97,7 @@ const pageTitle = publicFrontend
 			<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 			<link rel="sitemap" href="/sitemap.xml" />
 			<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
-			<ShareMetadata title={pageTitle} description={description} />
+			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
 		</>}
 		{ssrPatternKey !== 'none' && <link rel="preload" as="image" href={ssrPatternFile} />}
 		<script is:inline define:vars={{ showLab }}>

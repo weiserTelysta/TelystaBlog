@@ -12,6 +12,7 @@
     "design-lab"
   ],
   "compilerOptions": {
+    "paths": { "@site/*": ["./src/*"] },
     "jsx": "react-jsx",
     "jsxImportSource": "react"
   }

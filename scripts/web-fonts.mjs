@@ -82,14 +82,14 @@ export async function prepareWebFonts(root, { designLab = false } = {}) {
 }
 
 /** @returns {import('astro').AstroIntegration} */
-export default function webFonts({ designLab = false } = {}) {
+export default function webFonts({ designLab = false, sourceRoot = '' } = {}) {
   let root;
   return {
-    name: 'telysta-web-fonts',
+    name: designLab ? 'telysta-editorial-web-fonts' : 'telysta-web-fonts',
     hooks: {
       'astro:config:setup': async ({ config, command, logger }) => {
         if (command === 'preview') return;
-        root = fileURLToPath(designLab ? new URL('..', config.root) : config.root);
+        root = sourceRoot || fileURLToPath(designLab ? new URL('..', config.root) : config.root);
         const fonts = await prepareWebFonts(root, { designLab });
         logger.info(fonts.map(font => `${font.id}: ${(font.bytes / 1024).toFixed(1)} KiB`).join(', '));
       },

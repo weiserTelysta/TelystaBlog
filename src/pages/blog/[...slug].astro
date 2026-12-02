@@ -7,6 +7,8 @@ import ArticleHeader from '../../components/article/ArticleHeader.astro';
 import ArticleMathStyles from '../../components/article/ArticleMathStyles.astro';
 import ArticleSeriesNav from '../../components/article/ArticleSeriesNav.astro';
 import Layout from '../../layouts/Layout.astro';
+import LabShell from '../../../design-lab/src/layouts/LabShell.astro';
+import { publicFrontend } from '../../../design-lab/src/data/publication';
 import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
 import {
 	getSeriesNavigation,
@@ -19,6 +21,7 @@ import { SITE_CONFIG } from '../../config/site';
 import publishedAuthors from '../../../data/post-authors.json';
 import { isPublishedPostAuthor } from '../../lib/postPublicationSource';
 import '../../components/article/ArticleImageViewer.scss';
+import '../../styles/editorial-article.scss';
 
 export async function getStaticPaths() {
 	const entries = (await getCollection('posts')) as PostEntry[];
@@ -60,18 +63,22 @@ const tocHeadings = headings.filter(
 );
 const hasToc = tocHeadings.length >= ARTICLE_PAGE_CONFIG.toc.minHeadingCount;
 const hasMath = typeof entry.body === 'string' && /(?:\$\$[\s\S]+?\$\$|(?<!\\)\$[^$\n]+\$)/.test(entry.body);
+const ArticleLayout = publicFrontend ? LabShell : Layout;
+const ArticlePage = publicFrontend ? 'div' : 'main';
 ---
 
-<Layout
-	title={`${post.title}${ARTICLE_PAGE_CONFIG.meta.titleSeparator}${SITE_CONFIG.name}`}
+<ArticleLayout
+	title={publicFrontend ? post.title : `${post.title}${ARTICLE_PAGE_CONFIG.meta.titleSeparator}${SITE_CONFIG.name}`}
 	description={post.description}
 	shareImage={post.cover}
 	shareImageAlt={post.title}
 	article={{ title: articleTitle, publishedAt: post.publishedAt, updatedAt: post.updatedAt, tags: post.tags, author }}
+	labRoute="/essays"
+	initialSection="essays"
 	starfieldVariant="subtle" readingSurface
 >
 	{hasMath && <ArticleMathStyles />}
-	<main class="article-page">
+	<ArticlePage class="article-page">
 		<article class="article-page__inner" data-telysta-post={entry.id} data-post-source={entry.data.sourceHash} data-post-revision={publication?.revision}>
 			<ArticleHeader post={post} title={articleTitle} author={author} />
 
@@ -88,8 +95,8 @@ const hasMath = typeof entry.body === 'string' && /(?:\$\$[\s\S]+?\$\$|(?<!\\)\$
 
 			{hasToc && <ArticleAside headings={tocHeadings} />}
 		</article>
-	</main>
-</Layout>
+	</ArticlePage>
+</ArticleLayout>
 
 <style lang="scss">
 	.article-page {
