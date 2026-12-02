@@ -1,0 +1,911 @@
+---
+import LabShell from '../../layouts/LabShell.astro';
+import { getAllLabEssays, getAllLabSeries, type LabEssay } from '../../data/loaders/posts';
+
+export function getStaticPaths() {
+	const essays = getAllLabEssays();
+	return essays.map((essay) => ({
+		params: { slug: essay.slug },
+		props: { essay },
+	}));
+}
+
+interface Props {
+	essay: LabEssay;
+}
+
+const { essay } = Astro.props;
+const allSeries = getAllLabSeries();
+const currentSeries = essay.series ? allSeries.find((s) => s.id === essay.series) : undefined;
+const seriesIndex = currentSeries ? currentSeries.posts.findIndex((p) => p.slug === essay.slug) : -1;
+const prevInSeries = currentSeries && seriesIndex > 0 ? currentSeries.posts[seriesIndex - 1] : undefined;
+const nextInSeries =
+	currentSeries && seriesIndex >= 0 && seriesIndex < currentSeries.posts.length - 1
+		? currentSeries.posts[seriesIndex + 1]
+		: undefined;
+const hasToc = essay.headings.length >= 2;
+---
+
+<LabShell title={essay.title} labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
+	<div class:list={['essay-detail-layout', !hasToc && 'is-no-toc']} data-essay-layout data-essay-slug={essay.slug}>
+		<article class="essay-article" data-article-body>
+			<header class="article-head">
+				<h1 class="article-head__title">{essay.title}</h1>
+				<p class="article-head__meta">
+					<time datetime={essay.publishedAt}>{essay.displayDate}</time>
+				</p>
+			</header>
+
+			<div class="article-prose" set:html={essay.html} />
+
+			{currentSeries && (
+				<nav class="series-nav" aria-label="系列文章导航">
+					<a class="series-nav__head" href={`/series/${currentSeries.id}`} aria-label={`所属系列：${currentSeries.title}`}>
+						<strong>{currentSeries.title}</strong>
+					</a>
+
+					<ol class="series-nav__controls">
+						<li>
+							{prevInSeries ? (
+								<a
+									class="series-nav__action is-prev"
+									href={`/essays/${prevInSeries.slug}`}
+									rel="prev"
+									aria-label={`上一章：${prevInSeries.title}`}
+								>
+									<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+										<path d="M12.5 8h-9m4-4-4 4 4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+									</svg>
+									<span>上一章</span>
+								</a>
+							) : (
+								<span class="series-nav__action is-disabled" aria-disabled="true">
+									<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+										<path d="M12.5 8h-9m4-4-4 4 4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+									</svg>
+									<span>上一章</span>
+								</span>
+							)}
+						</li>
+						<li>
+							<a class="series-nav__action" href={`/series/${currentSeries.id}`}>
+								<span>目录</span>
+							</a>
+						</li>
+						<li>
+							{nextInSeries ? (
+								<a
+									class="series-nav__action is-next"
+									href={`/essays/${nextInSeries.slug}`}
+									rel="next"
+									aria-label={`下一章：${nextInSeries.title}`}
+								>
+									<span>下一章</span>
+									<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+										<path d="M3.5 8h9m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+									</svg>
+								</a>
+							) : (
+								<span class="series-nav__action is-disabled" aria-disabled="true">
+									<span>下一章</span>
+									<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+										<path d="M3.5 8h9m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+									</svg>
+								</span>
+							)}
+						</li>
+					</ol>
+				</nav>
+			)}
+		</article>
+	</div>
+
+	<Fragment slot="overlay">
+		<!-- Quiet Editorial Reading Progress Thread (Viewport-Fixed Outside #lab-main) -->
+		<div class="reading-progress" aria-hidden="true">
+			<div class="reading-progress__bar" data-reading-bar></div>
+		</div>
+
+		{hasToc && (
+			<>
+				<aside class="desktop-toc" aria-label="文章目录" data-desktop-toc>
+					<button
+						type="button"
+						class="desktop-toc__toggle"
+						data-toc-toggle
+						aria-expanded="true"
+						aria-controls="essay-desktop-toc-body"
+						aria-label="收起文章目录"
+					>
+						<span class="desktop-toc__title">Contents</span>
+					</button>
+
+					<div id="essay-desktop-toc-body" class="desktop-toc__body" data-desktop-toc-body>
+						<div class="desktop-toc__scroll" data-toc-scroll>
+							<ol class="toc-list">
+								{essay.headings.map((h) => (
+									<li class:list={[`is-l${h.level}`]}>
+										<a href={`#${h.id}`} data-toc-link={h.id}>{h.text}</a>
+									</li>
+								))}
+							</ol>
+						</div>
+					</div>
+				</aside>
+
+				<!-- Compact Viewport TOC Drawer Trigger (Visible ONLY on viewports <= 1339px) -->
+				<button
+					type="button"
+					class="toc-edge-trigger"
+					data-toc-edge-trigger
+					aria-label="展开文章目录"
+				>
+					<span class="toc-edge-trigger__mark" aria-hidden="true"></span>
+				</button>
+
+				<dialog class="toc-drawer surface-damask" aria-label="文章目录" data-toc-drawer>
+					<div class="toc-drawer__inner">
+						<div class="toc-drawer__head">
+							<span class="desktop-toc__title">Contents</span>
+							<button type="button" class="toc-drawer__close" data-toc-drawer-close aria-label="关闭目录">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+									<path d="m7 7 10 10M17 7 7 17" stroke-linecap="round" />
+								</svg>
+							</button>
+						</div>
+						<div class="toc-drawer__scroll" data-toc-drawer-scroll>
+							<ol class="toc-list">
+								{essay.headings.map((h) => (
+									<li class:list={[`is-l${h.level}`]}>
+										<a href={`#${h.id}`} data-toc-link={h.id}>{h.text}</a>
+									</li>
+								))}
+							</ol>
+						</div>
+					</div>
+				</dialog>
+			</>
+		)}
+	</Fragment>
+</LabShell>
+
+<style>
+	/* Rock-solid centered reading measure: opening/closing the right TOC NEVER shifts or reflows prose (0px jitter) */
+	.essay-detail-layout {
+		width: 100%;
+		max-width: var(--measure);
+		margin-inline: auto;
+	}
+
+	.essay-article {
+		min-width: 0;
+	}
+
+	.article-head__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.article-prose :global(h2),
+	.article-prose :global(h3),
+	.article-prose :global(h4) {
+		scroll-margin-top: 32px;
+	}
+
+	/* Reading-Column-Anchored Margin TOC — floats gracefully beside the 660px prose column (never edge-hugging, 0px prose shift) */
+	.desktop-toc {
+		--toc-w: 204px;
+		position: fixed;
+		top: 84px;
+		left: min(calc(50vw + var(--rail-w) / 2 + 330px + 44px), calc(100vw - var(--toc-w) - 24px));
+		width: var(--toc-w);
+		z-index: 45;
+		transition: left var(--dur-sidebar) var(--ease-editorial);
+	}
+
+	/* Pure Typographic Frameless Toggle: click "Contents" directly to fold/unfold in place (zero symbol chrome) */
+	.desktop-toc__toggle {
+		display: inline-flex;
+		align-items: center;
+		padding: 4px 2px 10px 0;
+		color: var(--ink-muted);
+		opacity: 0.92;
+		transition: color 180ms ease, opacity 200ms var(--ease-editorial);
+	}
+
+	.desktop-toc__toggle:hover,
+	.desktop-toc__toggle:focus-visible {
+		color: var(--accent);
+		opacity: 1;
+	}
+
+	:global(html[data-toc-collapsed='1']) .desktop-toc__toggle {
+		opacity: 0.56;
+	}
+
+	:global(html[data-toc-collapsed='1']) .desktop-toc__toggle:hover,
+	:global(html[data-toc-collapsed='1']) .desktop-toc__toggle:focus-visible {
+		opacity: 1;
+	}
+
+	.desktop-toc__title {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 13.5px;
+		letter-spacing: 0.03em;
+		color: inherit;
+	}
+
+	.desktop-toc__body {
+		padding-left: 16px;
+		border-left: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+		opacity: 1;
+		visibility: visible;
+		transform: translate3d(0, 0, 0);
+		pointer-events: auto;
+		transition:
+			opacity 210ms var(--ease-editorial),
+			transform 230ms var(--ease-editorial),
+			visibility 0s linear 0s;
+	}
+
+	:global(html[data-toc-collapsed='1']) .desktop-toc__body {
+		opacity: 0;
+		visibility: hidden;
+		transform: translate3d(0, -6px, 0);
+		pointer-events: none;
+		transition:
+			opacity 170ms var(--ease-editorial),
+			transform 190ms var(--ease-editorial),
+			visibility 0s linear 190ms;
+	}
+
+	/* Scrollable TOC with hidden native scrollbar + gentle edge fade mask (never collides with TOP ornament) */
+	.desktop-toc__scroll {
+		max-height: min(500px, calc(100dvh - 280px));
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 2px 4px 20px 0;
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+
+	.desktop-toc__scroll::-webkit-scrollbar {
+		display: none;
+	}
+
+	.desktop-toc__scroll[data-fade-bottom='1']:not([data-fade-top='1']) {
+		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+		mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+	}
+
+	.desktop-toc__scroll[data-fade-top='1']:not([data-fade-bottom='1']) {
+		-webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
+		mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
+	}
+
+	.desktop-toc__scroll[data-fade-top='1'][data-fade-bottom='1'] {
+		-webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 calc(100% - 28px), transparent 100%);
+		mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 calc(100% - 28px), transparent 100%);
+	}
+
+	.toc-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.toc-list li {
+		min-width: 0;
+	}
+
+	.toc-list li.is-l3 {
+		padding-left: 12px;
+	}
+
+	.toc-list li.is-l4 {
+		padding-left: 24px;
+	}
+
+	.toc-list a {
+		display: block;
+		padding: 2px 0;
+		font-size: 13px;
+		line-height: 1.5;
+		color: var(--ink-muted);
+		overflow-wrap: break-word;
+		transition: color 160ms ease;
+	}
+
+	.toc-list li.is-l2 > a {
+		font-weight: 500;
+		color: color-mix(in srgb, var(--ink-secondary) 86%, var(--ink-muted));
+	}
+
+	.toc-list li.is-l4 > a {
+		font-size: 12.25px;
+	}
+
+	.toc-list a:hover {
+		color: var(--ink);
+	}
+
+	.toc-list a[aria-current='location'] {
+		color: var(--accent);
+		font-weight: 500;
+	}
+
+	/* Compact Viewport TOC Bookmark Trigger (Hidden on desktop >= 1340px; frameless editorial mark on <= 1339px) */
+	.toc-edge-trigger {
+		position: fixed;
+		right: clamp(16px, 2.2vw, 28px);
+		top: 84px;
+		z-index: 86;
+		display: none;
+		align-items: center;
+		justify-content: center;
+		width: 38px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: color-mix(in srgb, var(--accent) 68%, var(--ink-muted));
+		cursor: pointer;
+		transition: color 180ms ease, background-color 180ms ease;
+	}
+
+	.toc-edge-trigger:hover {
+		color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 7%, transparent);
+	}
+
+	.toc-edge-trigger__mark {
+		position: relative;
+		display: block;
+		width: 12px;
+		height: 22px;
+		border-left: 1px solid currentColor;
+		transform: translateX(2px);
+	}
+
+	.toc-edge-trigger__mark::before {
+		content: '';
+		position: absolute;
+		top: 3px;
+		left: 4px;
+		width: 2px;
+		height: 2px;
+		border-radius: 50%;
+		background: currentColor;
+		box-shadow: 0 6px 0 currentColor, 0 12px 0 currentColor;
+	}
+
+	/* Responsive Slide-Over TOC Drawer (<= 1339px) */
+	.toc-drawer {
+		position: fixed;
+		inset: 0 0 0 auto;
+		width: min(330px, 86vw);
+		max-width: 100%;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-left: 1px solid var(--rule-strong);
+		color: var(--ink);
+	}
+
+	.toc-drawer::backdrop {
+		background: rgba(18, 16, 14, 0.34);
+		backdrop-filter: blur(2px);
+	}
+
+	.toc-drawer__inner {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		padding: 28px 24px;
+	}
+
+	.toc-drawer__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: 14px;
+		margin-bottom: 16px;
+		border-bottom: 1px solid var(--rule);
+		color: var(--ink-muted);
+	}
+
+	.toc-drawer__close {
+		display: inline-grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		color: var(--ink-muted);
+	}
+
+	.toc-drawer__close:hover {
+		color: var(--accent);
+	}
+
+	.toc-drawer__scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding-bottom: 28px;
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+
+	.toc-drawer__scroll::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* Rich prose extras: inline figures, quiet code blocks, lists */
+	.article-prose :global(ul),
+	.article-prose :global(ol) {
+		margin: 0 0 24px;
+		padding-left: 22px;
+	}
+
+	.article-prose :global(li) {
+		margin-bottom: 8px;
+	}
+
+	.article-prose :global(a) {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--accent) 42%, transparent);
+		text-underline-offset: 3px;
+	}
+
+	.article-prose :global(code) {
+		font-family: var(--font-mono);
+		font-size: 0.86em;
+		padding: 1px 5px;
+		background: color-mix(in srgb, var(--mat-bg) 82%, transparent);
+		border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+	}
+
+	.article-prose :global(.essay-code-block) {
+		position: relative;
+		margin: 28px 0;
+		background: var(--bg-elevated);
+		border: 1px solid var(--rule);
+	}
+
+	.article-prose :global(.essay-code-block pre) {
+		margin: 0;
+		padding: 18px 20px;
+		overflow-x: auto;
+		font-family: var(--font-mono);
+		font-size: 13px;
+		line-height: 1.65;
+		color: var(--ink);
+	}
+
+	.article-prose :global(.essay-code-block pre code) {
+		background: none;
+		border: 0;
+		padding: 0;
+		font-size: inherit;
+	}
+
+	.article-prose :global(.essay-code-copy) {
+		position: absolute;
+		top: 10px;
+		right: 12px;
+		padding: 3px 9px;
+		font-family: var(--font-mono);
+		font-size: 11px;
+		color: var(--ink-muted);
+		border: 1px solid var(--rule);
+		background: var(--bg);
+		transition: color var(--dur-micro) ease, border-color var(--dur-micro) ease;
+	}
+
+	.article-prose :global(.essay-code-copy:hover) {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+
+	.article-prose :global(.essay-table-wrap) {
+		margin: 28px 0;
+		overflow-x: auto;
+	}
+
+	.article-prose :global(.essay-table) {
+		width: 100%;
+		border-collapse: collapse;
+		font-family: var(--font-sans);
+		font-size: 14px;
+		line-height: 1.65;
+	}
+
+	.article-prose :global(.essay-table th),
+	.article-prose :global(.essay-table td) {
+		padding: 10px 12px;
+		border-bottom: 1px solid var(--rule);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.article-prose :global(.essay-table th) {
+		font-weight: 500;
+		color: var(--ink);
+		border-bottom-color: var(--rule-strong);
+	}
+
+	.article-prose :global(.essay-score) {
+		margin: 30px 0;
+		border: 1px solid var(--rule);
+		border-radius: 6px;
+		background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
+		overflow: hidden;
+	}
+
+	.article-prose :global(.essay-score__head) {
+		padding: 10px 16px;
+		border-bottom: 1px solid var(--rule);
+		font-family: var(--font-display);
+		font-size: 12.5px;
+		letter-spacing: 0.06em;
+		color: var(--ink-muted);
+	}
+
+	.article-prose :global(.essay-score__viewport) {
+		padding: 18px 16px;
+		overflow-x: auto;
+		color: var(--ink);
+	}
+
+	.article-prose :global(.essay-score__svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+		min-width: 520px;
+	}
+
+	/* Clean Editorial Series Colophon Navigation — Single Top Rule, True Edge Alignment to 660px Prose */
+	.series-nav {
+		margin-top: clamp(56px, 8vw, 84px);
+		padding-top: 26px;
+		border-top: 1px solid var(--rule);
+	}
+
+	.series-nav__head {
+		display: inline-flex;
+		align-items: baseline;
+		padding: 0 0 18px;
+		transition: color 180ms ease;
+	}
+
+	.series-nav__head strong {
+		font-family: var(--font-editorial-title);
+		font-size: clamp(18px, 1.8vw, 19.5px);
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.35;
+		color: var(--ink);
+		transition: color 180ms ease;
+	}
+
+	.series-nav__head:hover strong {
+		color: var(--accent);
+	}
+
+	.series-nav__controls {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		align-items: center;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.series-nav__action {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		min-height: 36px;
+		padding: 6px 0;
+		font-size: 13.5px;
+		line-height: 1.4;
+		color: var(--ink-secondary);
+		transition: color 180ms ease;
+	}
+
+	.series-nav__controls li:nth-child(1) {
+		text-align: left;
+	}
+
+	.series-nav__controls li:nth-child(2) {
+		text-align: center;
+	}
+
+	.series-nav__controls li:nth-child(3) {
+		text-align: right;
+	}
+
+	.series-nav__action svg {
+		transition: transform 180ms var(--ease-editorial);
+	}
+
+	.series-nav__action:not(.is-disabled):hover {
+		color: var(--accent);
+	}
+
+	.series-nav__action.is-prev:hover svg {
+		transform: translateX(-2px);
+	}
+
+	.series-nav__action.is-next:hover svg {
+		transform: translateX(2px);
+	}
+
+	.series-nav__action.is-disabled {
+		color: color-mix(in srgb, var(--ink-muted) 42%, var(--bg));
+		cursor: default;
+	}
+
+	@media (max-width: 1339px) {
+		.desktop-toc {
+			display: none !important;
+		}
+		.toc-edge-trigger {
+			display: flex;
+		}
+	}
+
+	@media (max-width: 900px) {
+		.article-prose :global(h2),
+		.article-prose :global(h3),
+		.article-prose :global(h4) {
+			scroll-margin-top: 76px;
+		}
+		.toc-edge-trigger {
+			top: 64px;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.toc-edge-trigger {
+			right: 16px;
+			top: auto;
+			bottom: 74px;
+			width: 36px;
+			height: 40px;
+			border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--rule));
+			background: color-mix(in srgb, var(--bg) 82%, transparent);
+			backdrop-filter: blur(8px);
+			-webkit-backdrop-filter: blur(8px);
+		}
+	}
+</style>
+
+<script>
+	import { bindZoomLightbox } from '../../scripts/lightbox';
+
+	// 1. Editorial reading progress thread
+	const bar = document.querySelector<HTMLElement>('[data-reading-bar]');
+	function updateProgress() {
+		if (!bar) return;
+		const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+		bar.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / scrollable))})`;
+	}
+	window.addEventListener('scroll', updateProgress, { passive: true });
+	window.addEventListener('resize', updateProgress, { passive: true });
+	updateProgress();
+
+	// 2. Single-Anchor Reading-Column Margin TOC + Responsive Drawer + Scroll-Spy + Soft Edge Fade
+	const COMPACT_TOC_MAX_WIDTH = 1339;
+	const rootEl = document.documentElement;
+	const layoutEl = document.querySelector<HTMLElement>('[data-essay-layout]');
+	const desktopToc = document.querySelector<HTMLElement>('[data-desktop-toc]');
+	const desktopTocBody = document.querySelector<HTMLElement>('[data-desktop-toc-body]');
+	const desktopToggle = document.querySelector<HTMLButtonElement>('[data-toc-toggle]');
+	const edgeTrigger = document.querySelector<HTMLButtonElement>('[data-toc-edge-trigger]');
+	const tocDrawer = document.querySelector<HTMLDialogElement>('[data-toc-drawer]');
+	const tocDrawerClose = document.querySelector<HTMLButtonElement>('[data-toc-drawer-close]');
+	const desktopScroll = document.querySelector<HTMLElement>('[data-toc-scroll]');
+	const drawerScroll = document.querySelector<HTMLElement>('[data-toc-drawer-scroll]');
+	const articleBody = document.querySelector<HTMLElement>('[data-article-body]');
+	const allTocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+
+	function isCompactTocViewport() {
+		return window.innerWidth <= COMPACT_TOC_MAX_WIDTH;
+	}
+
+	function syncScrollFade(scrollBox: HTMLElement | null) {
+		if (!scrollBox) return;
+		const canScroll = scrollBox.scrollHeight - scrollBox.clientHeight > 6;
+		const fadeTop = canScroll && scrollBox.scrollTop > 8;
+		const fadeBottom = canScroll && scrollBox.scrollTop + scrollBox.clientHeight < scrollBox.scrollHeight - 8;
+		scrollBox.dataset.fadeTop = fadeTop ? '1' : '0';
+		scrollBox.dataset.fadeBottom = fadeBottom ? '1' : '0';
+	}
+
+	function syncTocAccessibility() {
+		const compact = isCompactTocViewport();
+		const collapsed = rootEl.dataset.tocCollapsed === '1';
+
+		if (layoutEl) {
+			if (collapsed) layoutEl.dataset.tocCollapsed = '1';
+			else delete layoutEl.dataset.tocCollapsed;
+		}
+
+		if (desktopToc) {
+			desktopToc.inert = compact;
+			desktopToc.setAttribute('aria-hidden', String(compact));
+		}
+
+		if (desktopTocBody) {
+			const bodyHidden = compact || collapsed;
+			desktopTocBody.inert = bodyHidden;
+			desktopTocBody.setAttribute('aria-hidden', String(bodyHidden));
+		}
+
+		if (desktopToggle) {
+			desktopToggle.setAttribute('aria-expanded', String(!collapsed));
+			desktopToggle.setAttribute('aria-label', collapsed ? '展开文章目录' : '收起文章目录');
+		}
+
+		if (edgeTrigger) {
+			edgeTrigger.tabIndex = compact ? 0 : -1;
+			edgeTrigger.setAttribute('aria-hidden', String(!compact));
+		}
+
+		syncScrollFade(desktopScroll);
+	}
+
+	// Restore desktop TOC collapsed preference if previously toggled
+	try {
+		if (sessionStorage.getItem('vt.lab.tocCollapsed') === '1') {
+			rootEl.dataset.tocCollapsed = '1';
+		} else {
+			delete rootEl.dataset.tocCollapsed;
+		}
+	} catch {}
+	syncTocAccessibility();
+
+	desktopToggle?.addEventListener('click', () => {
+		const nextCollapsed = rootEl.dataset.tocCollapsed !== '1';
+		if (nextCollapsed) {
+			rootEl.dataset.tocCollapsed = '1';
+			try { sessionStorage.setItem('vt.lab.tocCollapsed', '1'); } catch {}
+		} else {
+			delete rootEl.dataset.tocCollapsed;
+			try { sessionStorage.removeItem('vt.lab.tocCollapsed'); } catch {}
+		}
+		syncTocAccessibility();
+		if (!nextCollapsed) syncActiveToc(true);
+	});
+
+	edgeTrigger?.addEventListener('click', () => {
+		if (tocDrawer && !tocDrawer.open) {
+			tocDrawer.showModal();
+			syncActiveToc(true);
+		}
+	});
+
+	desktopScroll?.addEventListener('scroll', () => syncScrollFade(desktopScroll), { passive: true });
+
+	tocDrawerClose?.addEventListener('click', () => tocDrawer?.close());
+	tocDrawer?.addEventListener('click', (ev) => {
+		if (ev.target === tocDrawer) tocDrawer.close();
+	});
+	tocDrawer?.addEventListener('close', () => {
+		if (isCompactTocViewport()) edgeTrigger?.focus({ preventScroll: true });
+	});
+
+	allTocLinks.forEach((link) => {
+		link.addEventListener('click', () => {
+			if (tocDrawer?.open) tocDrawer.close();
+		});
+	});
+
+	window.addEventListener('resize', syncTocAccessibility, { passive: true });
+
+	// Collect unique heading targets in document order
+	const seenIds = new Set<string>();
+	const headingTargets: HTMLElement[] = [];
+	for (const link of allTocLinks) {
+		const id = link.dataset.tocLink || '';
+		if (!id || seenIds.has(id)) continue;
+		seenIds.add(id);
+		const el = document.getElementById(id);
+		if (el) headingTargets.push(el);
+	}
+
+	let activeHeadingId = '';
+	let spyRaf = 0;
+
+	function revealInScrollBox(scrollBox: HTMLElement | null, activeId: string, instant: boolean) {
+		if (!scrollBox || scrollBox.getClientRects().length === 0) return;
+		if (getComputedStyle(scrollBox).visibility === 'hidden') return;
+		const link = scrollBox.querySelector<HTMLAnchorElement>(`[data-toc-link="${activeId}"]`);
+		if (!link) return;
+		const boxRect = scrollBox.getBoundingClientRect();
+		const linkRect = link.getBoundingClientRect();
+		const relTop = linkRect.top - boxRect.top + scrollBox.scrollTop;
+		const relBottom = relTop + linkRect.height;
+		const comfortTop = scrollBox.scrollTop + scrollBox.clientHeight * 0.22;
+		const comfortBottom = scrollBox.scrollTop + scrollBox.clientHeight * 0.74;
+		if (relTop >= comfortTop && relBottom <= comfortBottom) return;
+		const nextTop = Math.max(0, relTop - scrollBox.clientHeight * 0.34);
+		scrollBox.scrollTo({
+			top: nextTop,
+			behavior: instant || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+		});
+	}
+
+	function syncActiveToc(instant = false) {
+		spyRaf = 0;
+		if (headingTargets.length === 0) return;
+
+		const readingLine = window.scrollY + 128;
+		let chosen = headingTargets[0];
+
+		for (const h of headingTargets) {
+			const top = h.getBoundingClientRect().top + window.scrollY;
+			if (top <= readingLine) chosen = h;
+			else break;
+		}
+
+		// If scrolled near the bottom of the article, highlight final heading
+		if (articleBody) {
+			const articleBottom = articleBody.getBoundingClientRect().bottom + window.scrollY;
+			if (window.scrollY + window.innerHeight >= articleBottom - 64) {
+				chosen = headingTargets[headingTargets.length - 1];
+			}
+		}
+
+		if (chosen.id === activeHeadingId && !instant) return;
+		activeHeadingId = chosen.id;
+
+		allTocLinks.forEach((link) => {
+			if (link.dataset.tocLink === activeHeadingId) {
+				link.setAttribute('aria-current', 'location');
+			} else {
+				link.removeAttribute('aria-current');
+			}
+		});
+
+		revealInScrollBox(desktopScroll, activeHeadingId, instant);
+		if (tocDrawer?.open) revealInScrollBox(drawerScroll, activeHeadingId, instant);
+	}
+
+	function queueTocSync() {
+		if (!spyRaf) spyRaf = window.requestAnimationFrame(() => syncActiveToc(false));
+	}
+
+	if (headingTargets.length > 0) {
+		window.addEventListener('scroll', queueTocSync, { passive: true });
+		window.addEventListener('resize', queueTocSync, { passive: true });
+		syncActiveToc(true);
+	}
+
+	// 3. One-click code block copy
+	document.querySelectorAll<HTMLButtonElement>('[data-copy-code]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			const code = btn.parentElement?.querySelector('code')?.textContent || '';
+			try {
+				await navigator.clipboard.writeText(code);
+				btn.textContent = 'Copied';
+				window.setTimeout(() => (btn.textContent = 'Copy'), 1500);
+			} catch {
+				btn.textContent = 'Select';
+			}
+		});
+	});
+
+	// 4. Unified PhotoSwipe lightbox for article illustrations & screenshots
+	bindZoomLightbox(articleBody);
+</script>

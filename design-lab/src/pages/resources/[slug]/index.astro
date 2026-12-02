@@ -1,0 +1,471 @@
+---
+import LabShell from '../../../layouts/LabShell.astro';
+import ResourceHero from '../../../components/media/ResourceHero.astro';
+import { getAllResources, type ResourceCatalogItem } from '../../../data/loaders/resources';
+
+export function getStaticPaths() {
+	return getAllResources().map((resource) => ({
+		params: { slug: resource.slug },
+		props: { resource },
+	}));
+}
+
+interface Props {
+	resource: ResourceCatalogItem;
+}
+
+const { resource } = Astro.props;
+const detail = resource.detailContent;
+const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resource.cover.height * 1.15);
+---
+
+<LabShell title={`${resource.title} · Resources`} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+	<div class="lab-stage">
+		<div class="resource-detail" data-resource-detail>
+			<nav class="res-crumb" aria-label="当前位置">
+				<a href="/resources">Resources</a>
+				<span aria-hidden="true">/</span>
+				<span aria-current="page">{resource.title}</span>
+			</nav>
+
+			<header class:list={['res-hero', !resource.cover && 'res-hero--nocover', isLandscapeCover && 'res-hero--landscape']}>
+				{resource.cover && <ResourceHero cover={resource.cover} title={resource.title} />}
+
+				<div class="res-hero__copy">
+					<h1>{resource.title}</h1>
+					{resource.subtitle && <p class="res-hero__sub" lang="en">{resource.subtitle}</p>}
+					<p class="res-hero__meta">{resource.category} · {resource.archiveMeta}</p>
+					<p class="res-hero__desc">{resource.description}</p>
+				</div>
+			</header>
+
+			{detail.kind === 'codex' && (
+				<>
+					<section class="res-section" aria-labelledby="volumes-heading">
+						<h2 id="volumes-heading" class="section-label">分卷阅读与原件下载</h2>
+
+						<ol class="volume-grid stagger-list">
+							{detail.volumes.map((vol, idx) => (
+								<li class="volume-card" data-volume-card={vol.id}>
+									<div class="volume-card__top">
+										<span class="volume-card__num">{String(idx + 1).padStart(2, '0')}</span>
+										<a class="volume-card__main" href={`/resources/${resource.slug}/${vol.id}/`}>
+											<strong>{vol.title}</strong>
+											<p>{vol.description}</p>
+										</a>
+									</div>
+									<div class="volume-card__links">
+										<a href={`/resources/${resource.slug}/${vol.id}/`}>在线阅读</a>
+										{vol.downloadHref && (
+											<a href={vol.downloadHref} target="_blank" rel="noopener noreferrer">DOCX 原件 ↓</a>
+										)}
+										{vol.translationHref && (
+											<a href={vol.translationHref} target="_blank" rel="noopener noreferrer">
+												{vol.translationLabel || '译本'} ↗
+											</a>
+										)}
+									</div>
+								</li>
+							))}
+						</ol>
+					</section>
+
+					<section class="res-section res-section--divider" aria-labelledby="notes-heading">
+						<h2 id="notes-heading" class="section-label">背景与保存说明</h2>
+						<div class="res-prose">
+							{detail.notes.map((sec) => (
+								<div class="res-prose__block">
+									<h3>{sec.title}</h3>
+									{sec.paragraphs.map((p) => (
+										<p>{p}</p>
+									))}
+								</div>
+							))}
+						</div>
+
+						{detail.sources.length > 0 && (
+							<div class="res-sources">
+								<h3>参考来源</h3>
+								<ul>
+									{detail.sources.map((src) => (
+										<li>
+											{'href' in src ? (
+												<a href={src.href} target="_blank" rel="noopener noreferrer">{src.title} ↗</a>
+											) : (
+												<span class="res-sources__group">
+													<span class="res-sources__prefix">{src.prefix}</span>
+													{src.links.map((lk, idx) => (
+														<>
+															{idx > 0 && <span class="res-sources__sep" aria-hidden="true">/</span>}
+															<a href={lk.href} target="_blank" rel="noopener noreferrer">{lk.title} ↗</a>
+														</>
+													))}
+												</span>
+											)}
+										</li>
+									))}
+								</ul>
+							</div>
+						)}
+					</section>
+				</>
+			)}
+
+			{detail.kind === 'collection' && (
+				<>
+					{detail.sections.map((sec) => (
+						<section class="res-section" id={sec.id} aria-labelledby={`sec-${sec.id}`}>
+							<h2 id={`sec-${sec.id}`} class="section-label">{sec.title}</h2>
+							{sec.paragraphs?.map((p) => (
+								<p class="res-collection-lead">{p}</p>
+							))}
+
+							{sec.items && sec.items.length > 0 && (
+								<ul class="collection-items stagger-list">
+									{sec.items.map((item) => (
+										<li>
+											<a class="collection-item" href={item.href}>
+												<div>
+													<strong>{item.title}</strong>
+													{item.description && <p>{item.description}</p>}
+												</div>
+												{item.badge && <span class="collection-item__badge">{item.badge}</span>}
+											</a>
+										</li>
+									))}
+								</ul>
+							)}
+						</section>
+					))}
+
+					{detail.sources && detail.sources.length > 0 && (
+						<section class="res-section res-section--divider" aria-labelledby="col-sources-heading">
+							<h2 id="col-sources-heading" class="section-label">外部参考</h2>
+							<div class="res-sources">
+								<ul>
+									{detail.sources.map((src) => (
+										<li>
+											{'href' in src ? (
+												<a href={src.href} target="_blank" rel="noopener noreferrer">{src.title} ↗</a>
+											) : (
+												<span class="res-sources__group">
+													<span class="res-sources__prefix">{src.prefix}</span>
+													{src.links.map((lk, idx) => (
+														<>
+															{idx > 0 && <span class="res-sources__sep" aria-hidden="true">/</span>}
+															<a href={lk.href} target="_blank" rel="noopener noreferrer">{lk.title} ↗</a>
+														</>
+													))}
+												</span>
+											)}
+										</li>
+									))}
+								</ul>
+							</div>
+						</section>
+					)}
+				</>
+			)}
+		</div>
+	</div>
+</LabShell>
+
+<style>
+	.resource-detail {
+		width: 100%;
+		max-width: 860px;
+	}
+
+	.res-crumb {
+		display: flex;
+		gap: 8px;
+		margin-bottom: 28px;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.res-crumb a:hover {
+		color: var(--accent);
+	}
+
+	.res-hero {
+		display: grid;
+		grid-template-columns: 192px minmax(0, 1fr);
+		gap: 28px 40px;
+		align-items: start;
+		margin-bottom: 52px;
+	}
+
+	.res-hero--landscape {
+		grid-template-columns: 256px minmax(0, 1fr);
+	}
+
+	.res-hero--nocover {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.res-hero__copy {
+		padding-top: 4px;
+	}
+
+	.res-hero__copy h1 {
+		margin: 0 0 6px;
+		font-family: var(--font-editorial-title);
+		font-size: clamp(1.85rem, 3vw, 2.45rem);
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.2;
+	}
+
+	.res-hero__sub {
+		margin: 0 0 10px;
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: 15px;
+		color: var(--ink-muted);
+	}
+
+	.res-hero__meta {
+		margin: 0 0 16px;
+		font-size: 13.5px;
+		color: var(--ink-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.res-hero__desc {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 15px;
+		line-height: 1.88;
+		color: var(--ink-secondary);
+		max-width: 42em;
+	}
+
+	.res-section {
+		margin-bottom: 52px;
+	}
+
+	.res-section--divider {
+		padding-top: 36px;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+	}
+
+	/* Transparent Editorial Volume Ledger: Zero opaque card fill obscuring Rococo damask! */
+	.volume-grid {
+		list-style: none;
+		margin: 16px 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 48px;
+		row-gap: 0;
+		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 78%, transparent);
+	}
+
+	.volume-card {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 14px;
+		padding: 24px 0 26px;
+		background: transparent;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.volume-card__top {
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr);
+		gap: 10px;
+		align-items: baseline;
+	}
+
+	.volume-card__num {
+		font-family: var(--font-display);
+		font-size: 13px;
+		letter-spacing: 0.06em;
+		font-variant-numeric: tabular-nums;
+		color: var(--accent);
+	}
+
+	.volume-card__main strong {
+		display: block;
+		margin-bottom: 6px;
+		font-family: var(--font-editorial-title);
+		font-size: 18px;
+		font-weight: 500;
+		font-synthesis: none;
+		color: var(--ink);
+		transition: color 180ms ease;
+	}
+
+	.volume-card__main:hover strong {
+		color: var(--accent);
+	}
+
+	.volume-card__main p {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 14px;
+		line-height: 1.75;
+		color: var(--ink-secondary);
+	}
+
+	.volume-card__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 18px;
+		padding-left: 38px;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.volume-card__links a:first-child {
+		color: var(--ink);
+		border-bottom: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+		padding-bottom: 1px;
+	}
+
+	.volume-card__links a:hover {
+		color: var(--accent);
+		border-bottom-color: var(--accent);
+	}
+
+	.res-collection-lead {
+		margin: 0 0 18px;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.85;
+		color: var(--ink-secondary);
+	}
+
+	.collection-items {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	.collection-item {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 20px;
+		padding: 18px 0;
+		background: transparent;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 78%, transparent);
+		transition: color 180ms ease;
+	}
+
+	.collection-item:hover strong {
+		color: var(--accent);
+	}
+
+	.collection-item strong {
+		display: block;
+		font-family: var(--font-editorial-title);
+		font-size: 16.5px;
+		font-weight: 500;
+		font-synthesis: none;
+		color: var(--ink);
+		transition: color 180ms ease;
+	}
+
+	.collection-item p {
+		margin: 4px 0 0;
+		font-family: var(--font-prose);
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+	}
+
+	.collection-item__badge {
+		flex-shrink: 0;
+		font-size: 12px;
+		color: var(--ink-muted);
+	}
+
+	.res-prose {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+		max-width: 68ch;
+	}
+
+	.res-prose__block h3,
+	.res-sources h3 {
+		margin: 0 0 8px;
+		font-family: var(--font-editorial-title);
+		font-size: 16.5px;
+		font-weight: 500;
+		font-synthesis: none;
+	}
+
+	.res-prose__block p {
+		margin: 0 0 12px;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.9;
+		color: var(--ink-secondary);
+	}
+
+	.res-sources {
+		margin-top: 32px;
+	}
+
+	.res-sources ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 9px;
+	}
+
+	.res-sources li {
+		font-family: var(--font-prose);
+		font-size: 13.5px;
+		line-height: 1.7;
+		color: var(--ink-secondary);
+	}
+
+	.res-sources a {
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+		transition: color 160ms ease;
+	}
+
+	.res-sources a:hover {
+		color: var(--accent);
+	}
+
+	.res-sources__group {
+		display: inline;
+	}
+
+	.res-sources__prefix {
+		color: var(--ink-secondary);
+	}
+
+	.res-sources__sep {
+		margin-inline: 6px;
+		color: var(--ink-muted);
+	}
+
+	@media (max-width: 720px) {
+		.res-hero {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 20px;
+		}
+		.res-hero :global(.t-media--resource-hero img) {
+			max-width: 176px;
+		}
+		.volume-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	import { bindZoomLightbox } from '../../../scripts/lightbox';
+
+	bindZoomLightbox(document.querySelector<HTMLElement>('[data-resource-detail]'));
+</script>

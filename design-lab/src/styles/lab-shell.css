@@ -113,15 +113,25 @@ button {
 	opacity: var(--pattern-base-opacity);
 }
 
-/* Gentle reading calm mask centered over prose column while leaving sidebar & margins lush */
+/* Gentle reading calm veil — lets strengthened Rococo damask stay gracefully perceptible */
 .pattern-backdrop__calm {
 	position: absolute;
 	inset: 0;
 	background: radial-gradient(
-		ellipse 48% 58% at 60% 48%,
-		color-mix(in srgb, var(--bg) 34%, transparent),
+		ellipse 46% 56% at 58% 48%,
+		color-mix(in srgb, var(--bg) 18%, transparent),
 		transparent 82%
 	);
+}
+
+html[data-fullscreen='1'] .sidebar,
+html[data-fullscreen='1'] .mobile-header {
+	display: none !important;
+}
+
+html[data-fullscreen='1'] .main-canvas {
+	margin-left: 0 !important;
+	padding: 0 !important;
 }
 
 html[data-pattern='none'] .pattern-backdrop__mask,
@@ -151,8 +161,10 @@ html[data-naked='1'] *::after {
 	*::before,
 	*::after {
 		animation-duration: 0.001ms !important;
+		animation-delay: 0ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.001ms !important;
+		transition-delay: 0ms !important;
 		scroll-behavior: auto !important;
 	}
 }
@@ -233,12 +245,20 @@ html[data-sidebar='collapsed'] .sidebar {
 .sidebar__brand-link {
 	display: block;
 	width: 100%;
+	overflow: hidden;
 	color: var(--ink);
-	transition: opacity var(--dur-micro) var(--ease-editorial);
 }
 
-.sidebar__brand-link:hover {
-	opacity: 0.86;
+.sidebar__brand-link:hover .brand-mark__a-full,
+.sidebar__brand-link:hover .brand-mark__a-mini,
+.sidebar__brand-link:hover .brand-mark__c-word {
+	color: var(--accent);
+}
+
+.sidebar__brand-link:hover .brand-mark__b-art,
+.sidebar__brand-link:hover .brand-mark__b-mini,
+.sidebar__brand-link:hover .brand-mark__c-mark {
+	background-color: var(--accent);
 }
 
 /* THREE RESTRAINED LOGO CANDIDATES (Zero-jump smooth crossfade on sidebar collapse) */
@@ -290,7 +310,7 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 
 .brand-mark__a-mini {
 	position: absolute;
-	left: 50%;
+	left: 22px;
 	top: 50%;
 	transform: translate(-50%, -50%) scale(0.84);
 	opacity: 0;
@@ -308,10 +328,14 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 .brand-mark__b {
 	position: relative;
 	height: 54px;
+	width: 100%;
+	overflow: hidden;
 }
 
 .brand-mark__b-full {
-	position: relative;
+	position: absolute;
+	left: 0;
+	top: 0;
 	display: block;
 	width: 148px;
 	height: 54px;
@@ -335,6 +359,7 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 	-webkit-mask-position: left center;
 	mask-position: left center;
 	opacity: 0.88;
+	transition: background-color var(--dur-micro) var(--ease-editorial);
 }
 
 .brand-mark__b-word {
@@ -352,13 +377,14 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 	pointer-events: none;
 }
 
+/* Anchored to collapsed 64px rail center (10px pad + 6px + 16px = 32px) so it never drifts sideways */
 .brand-mark__b-mini {
 	position: absolute;
-	left: 50%;
-	top: 50%;
+	left: 6px;
+	top: 11px;
 	width: 32px;
 	height: 32px;
-	transform: translate(-50%, -50%) scale(0.8);
+	transform: scale(0.84);
 	opacity: 0;
 	pointer-events: none;
 	background-color: color-mix(in srgb, var(--accent) 68%, var(--ink));
@@ -372,7 +398,8 @@ html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
 	mask-position: center;
 	transition:
 		opacity var(--dur-crossfade) var(--ease-editorial) 60ms,
-		transform var(--dur-sidebar) var(--ease-editorial) 30ms;
+		transform var(--dur-sidebar) var(--ease-editorial) 30ms,
+		background-color var(--dur-micro) var(--ease-editorial);
 }
 
 /* Logo C */
@@ -431,7 +458,7 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__b-full {
 
 html[data-sidebar='collapsed'] .sidebar .brand-mark__b-mini {
 	opacity: 1;
-	transform: translate(-50%, -50%) scale(1);
+	transform: scale(1);
 }
 
 html[data-sidebar='collapsed'] .sidebar .brand-mark__c-mark {
@@ -510,12 +537,17 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
 		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
-/* MonteCarlo Calligraphic Monograms for Collapsed Rail (Pr, Es, Ga, Li, Re, Ts, Ln) */
+/* MonteCarlo Calligraphic Monograms for Collapsed Rail (anchored to 44px inner rail width — zero horizontal drift) */
 .nav-link__short {
 	position: absolute;
-	left: 50%;
-	top: 50%;
-	transform: translate(-50%, -50%) scale(0.84);
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transform: scale(0.86);
 	opacity: 0;
 	pointer-events: none;
 	font-family: var(--font-script);
@@ -536,7 +568,7 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
 	content: '';
 	position: absolute;
 	left: 50%;
-	bottom: -4px;
+	bottom: 2px;
 	width: 14px;
 	height: 1px;
 	background-color: var(--accent);
@@ -595,7 +627,7 @@ html[data-sidebar='collapsed'] .sidebar .nav-link__full {
 
 html[data-sidebar='collapsed'] .sidebar .nav-link__short {
 	opacity: 1;
-	transform: translate(-50%, -50%) scale(1);
+	transform: scale(1);
 }
 
 html[data-sidebar='collapsed'] .sidebar .nav-link[aria-current='page'],
@@ -620,7 +652,7 @@ html[data-sidebar='collapsed'] .sidebar .nav-link[aria-current='true'] .nav-link
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	max-height: 120px;
+	max-height: 96px;
 	opacity: 1;
 	transform: translateX(0);
 	overflow: hidden;
@@ -676,7 +708,7 @@ html[data-sidebar='collapsed'] .sidebar__secondary {
 }
 
 html[data-sidebar='collapsed'] .sidebar__toggle {
-	padding-left: 14px;
+	padding-left: 15px;
 }
 
 html[data-sidebar='collapsed'] .sidebar__toggle-text {
@@ -771,10 +803,22 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	margin-inline: auto;
 }
 
+/* Unified Section Stage: Guarantees identical H1 (x, y) origin across all primary nav routes */
+.lab-stage,
 .canvas-wide {
 	width: 100%;
 	max-width: 1040px;
 	margin-inline: auto;
+}
+
+.lab-page-title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-display);
+	font-weight: var(--title-weight);
+	letter-spacing: var(--title-tracking);
+	line-height: 1.06;
+	color: var(--ink);
 }
 
 .section-label {
@@ -790,44 +834,6 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	height: 1px;
 	background: var(--rule);
 	margin: 0;
-}
-
-/* Unified Cohesive Artwork Matting — Harmonizes transparent portraits & botanical watercolors */
-.art-plate {
-	position: relative;
-	margin: 0;
-	overflow: hidden;
-	background: var(--mat-bg);
-	border: 1px solid color-mix(in srgb, var(--mat-border) 68%, transparent);
-}
-
-.art-plate--botanical {
-	padding: 24px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.art-plate img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	object-position: center 6%;
-}
-
-.art-plate--contain img {
-	object-fit: contain;
-	object-position: center center;
-}
-
-.art-caption {
-	margin-top: 9px;
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-	font-size: var(--text-meta);
-	color: var(--ink-muted);
 }
 
 .site-colophon {
@@ -974,8 +980,8 @@ html[data-naked='1'] .folio-hero {
 
 .folio-writing__split {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
-	gap: 36px clamp(40px, 6vw, 84px);
+	grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.98fr);
+	gap: 36px clamp(44px, 6.2vw, 88px);
 	align-items: start;
 }
 
@@ -1005,12 +1011,13 @@ html[data-naked='1'] .folio-hero {
 }
 
 .lead-essay__excerpt {
-	margin: 0 0 18px;
+	margin: 0;
 	font-family: var(--font-prose);
 	font-size: 15px;
-	line-height: 1.92;
+	line-height: 1.98;
+	text-wrap: pretty;
 	color: var(--ink-secondary);
-	max-width: 44ch;
+	max-width: 48ch;
 }
 
 .lead-essay__more {
@@ -1605,18 +1612,29 @@ html[data-naked='1'] .archive-salon__writing {
 .article-prose h2 {
 	margin: 48px 0 18px;
 	font-family: var(--font-editorial-title);
-	font-size: 1.38rem;
-	font-weight: 600;
+	font-size: 1.42rem;
+	font-weight: 500;
+	font-synthesis: none;
 	letter-spacing: 0.015em;
-	line-height: 1.4;
+	line-height: 1.42;
 }
 
 .article-prose h3 {
 	margin: 34px 0 14px;
 	font-family: var(--font-editorial-title);
-	font-size: 1.12rem;
-	font-weight: 600;
+	font-size: 1.16rem;
+	font-weight: 500;
+	font-synthesis: none;
 	letter-spacing: 0.015em;
+}
+
+.article-prose h4 {
+	margin: 26px 0 12px;
+	font-family: var(--font-editorial-title);
+	font-size: 1.03rem;
+	font-weight: 500;
+	font-synthesis: none;
+	letter-spacing: 0.01em;
 }
 
 .article-prose p {
@@ -1642,7 +1660,7 @@ html[data-naked='1'] .archive-salon__writing {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px 14px;
-	max-width: calc(100vw - 32px);
+	max-width: calc(100vw - var(--rail-w) - 32px);
 	padding: 8px 12px;
 	background: oklch(18% 0.01 255 / 0.94);
 	color: oklch(90% 0.008 80);
@@ -1697,12 +1715,204 @@ html[data-clean='1'] .lab-dock-reopen,
 	right: 16px;
 	bottom: 16px;
 	z-index: 120;
-	padding: 6px 10px;
-	background: oklch(18% 0.01 255);
-	color: oklch(90% 0.008 80);
-	border: 1px solid oklch(38% 0.01 255);
+	padding: 5px 10px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+	color: var(--ink-muted);
+	border: 1px solid color-mix(in srgb, var(--rule-strong) 78%, transparent);
 	font-family: var(--font-mono);
 	font-size: 11px;
+	letter-spacing: 0.03em;
+	transition: color 160ms ease, border-color 160ms ease;
+}
+
+.lab-dock-reopen:hover {
+	color: var(--accent);
+	border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+}
+
+/* ============================================================================
+   SECTION DAMASK SURFACES (Drawers & Panels inherit section Rococo watermark),
+   MOTION SYSTEM (Page entrance + gentle stagger) & GLOBAL BACK-TO-TOP
+   ============================================================================ */
+.surface-damask {
+	position: relative;
+	isolation: isolate;
+	background-color: var(--bg);
+}
+
+.surface-damask::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background-color: var(--pattern-ink);
+	-webkit-mask-image: var(--current-pattern-url, none);
+	mask-image: var(--current-pattern-url, none);
+	-webkit-mask-repeat: repeat;
+	mask-repeat: repeat;
+	-webkit-mask-size: var(--current-pattern-size, 400px) var(--current-pattern-size, 400px);
+	mask-size: var(--current-pattern-size, 400px) var(--current-pattern-size, 400px);
+	opacity: calc(var(--pattern-base-opacity) * 0.92);
+}
+
+html[data-pattern='none'] .surface-damask::before,
+html[data-naked='1'] .surface-damask::before {
+	display: none;
+}
+
+@keyframes lab-page-enter {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.page-enter {
+	animation: lab-page-enter 380ms var(--ease-editorial) backwards;
+}
+
+.stagger-list > * {
+	animation: lab-page-enter 360ms var(--ease-editorial) backwards;
+}
+.stagger-list > *:nth-child(1) { animation-delay: 20ms; }
+.stagger-list > *:nth-child(2) { animation-delay: 55ms; }
+.stagger-list > *:nth-child(3) { animation-delay: 90ms; }
+.stagger-list > *:nth-child(4) { animation-delay: 125ms; }
+.stagger-list > *:nth-child(5) { animation-delay: 160ms; }
+.stagger-list > *:nth-child(n + 6) { animation-delay: 185ms; }
+
+/* Beautified Telysta Vertical Editorial Back-to-Top Ornament */
+.back-to-top {
+	position: fixed;
+	right: clamp(18px, 2.5vw, 34px);
+	bottom: clamp(68px, 12vh, 122px);
+	z-index: 88;
+	display: grid;
+	justify-items: center;
+	gap: 9px;
+	width: 40px;
+	padding: 4px 0;
+	border: 0;
+	background: transparent;
+	color: color-mix(in srgb, var(--ink-muted) 88%, transparent);
+	font-family: var(--font-display);
+	text-transform: uppercase;
+	cursor: pointer;
+	opacity: 0;
+	pointer-events: none;
+	transform: translate3d(0, 12px, 0);
+	transition:
+		opacity 260ms var(--ease-editorial),
+		transform 260ms var(--ease-editorial),
+		color 200ms ease;
+}
+
+.back-to-top.is-visible {
+	opacity: 1;
+	pointer-events: auto;
+	transform: translate3d(0, 0, 0);
+}
+
+.back-to-top__line {
+	width: 1px;
+	height: 58px;
+	background: linear-gradient(
+		180deg,
+		transparent,
+		color-mix(in srgb, var(--accent) 34%, transparent) 20%,
+		color-mix(in srgb, var(--ink) 48%, var(--accent)) 52%,
+		color-mix(in srgb, var(--accent) 24%, transparent) 84%,
+		transparent
+	);
+	transition:
+		height 240ms var(--ease-editorial),
+		background 220ms ease;
+}
+
+.back-to-top__label {
+	writing-mode: vertical-rl;
+	text-orientation: mixed;
+	font-size: 11px;
+	font-weight: 560;
+	letter-spacing: 0.24em;
+	line-height: 1;
+	color: inherit;
+	transition: color 200ms ease;
+}
+
+.back-to-top__mark {
+	width: 6.5px;
+	height: 6.5px;
+	border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
+	background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+	transform: rotate(45deg);
+	transition:
+		transform 220ms var(--ease-editorial),
+		border-color 200ms ease,
+		background-color 200ms ease,
+		box-shadow 220ms ease;
+}
+
+.back-to-top:hover,
+.back-to-top:focus-visible {
+	color: var(--accent);
+}
+
+.back-to-top:hover .back-to-top__line {
+	height: 66px;
+	background: linear-gradient(
+		180deg,
+		transparent,
+		color-mix(in srgb, var(--accent) 56%, transparent) 18%,
+		var(--accent) 50%,
+		color-mix(in srgb, var(--accent) 38%, transparent) 82%,
+		transparent
+	);
+}
+
+.back-to-top:hover .back-to-top__mark {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 24%, var(--bg));
+	box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
+	transform: rotate(45deg) scale(1.18);
+}
+
+html[data-clean='1'] .back-to-top {
+	bottom: clamp(32px, 6vh, 64px);
+}
+
+@media (max-width: 760px) {
+	.back-to-top {
+		right: 16px;
+		bottom: 22px;
+		width: 36px;
+		height: 36px;
+		gap: 0;
+		place-items: center;
+		border-radius: 8px;
+		border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--rule));
+		background: color-mix(in srgb, var(--bg) 82%, transparent);
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
+	}
+
+	.back-to-top__line,
+	.back-to-top__label {
+		display: none;
+	}
+
+	.back-to-top__mark {
+		width: 7px;
+		height: 7px;
+	}
 }
 
 /* ============================================================================
@@ -1723,6 +1933,9 @@ html[data-clean='1'] .lab-dock-reopen,
 @media (max-width: 900px) {
 	.sidebar {
 		display: none;
+	}
+	.lab-dock {
+		max-width: calc(100vw - 32px);
 	}
 	.mobile-header {
 		display: flex;

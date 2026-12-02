@@ -1,33 +1,78 @@
 ---
 import LabShell from '../layouts/LabShell.astro';
 import BrandLogo from '../components/BrandLogo.astro';
-import { COMPOSITIONS, LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } from '../data/directions';
+import ArticleImage from '../components/media/ArticleImage.astro';
+import { LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } from '../data/directions';
+import blogBanner from '@site/assets/banner/blog-banner.png';
+const SECTION_ARCHETYPES = [
+	{
+		code: '01 · Prologue',
+		chineseName: '序厅 · 7:5 个人书简与消息账本',
+		subtitle: 'Personal Salon & Milestone Ledger',
+		desc: '首屏以左侧自序配右侧柔光羽化五角色立绘；中部左置单篇最新随笔、右置跨栏目重要更新账本，底部以无边框三书与星夜题记收束。',
+		href: '/',
+	},
+	{
+		code: '02 · Essays',
+		chineseName: '随笔 · 旁注纪年手稿长卷',
+		subtitle: 'Marginal-Year Chronological Stream',
+		desc: '摒弃密集横线与标签堆叠，采用左侧粘性年份纪年轴配 680px 纯文字阅读流，直接呈现正文开篇原句。',
+		href: '/essays',
+	},
+	{
+		code: '03 · Series',
+		chineseName: '专题 · 双列编辑式文艺刊物',
+		subtitle: 'Two-Column Editorial Periodical',
+		desc: '双细线分类账本统摄全页；每个双列单元内部将序号、分类、标题、简介、篇数与 124px 无边框原比例插画紧扣成独立组合。',
+		href: '/series',
+	},
+	{
+		code: '04 · Resources',
+		chineseName: '档案 · 三轨紧凑数字档案目录',
+		subtitle: 'Compact Three-Zone Archive Catalogue',
+		desc: '以 104px 分类轨、520px 馆藏摘要组与 198px 原比例无边框书封紧邻编排；无封面资源采用轻巧透明双细线菱钿题签。',
+		href: '/resources',
+	},
+	{
+		code: '05 · Gallery',
+		chineseName: '画廊 · 自然长宽比三列瀑布流',
+		subtitle: 'Natural-Proportion Masonry Exhibition',
+		desc: '完全尊重每幅插画与像素画的原始画幅比例，零相框、零裁切；点击进入按套图隔离的深色专业灯箱。',
+		href: '/gallery',
+	},
+	{
+		code: '06 · Library',
+		chineseName: '书室 · 双层档案袋分类与藏书目',
+		subtitle: 'Tactile CLC Pocket Folders & Shelf',
+		desc: '还原露出双封面的中图法一级学科与二级细分类档案袋钻取路径，抽屉继承阿坎瑟斯奶油提花并提供真实下载。',
+		href: '/library',
+	},
+];
 ---
 
-<LabShell title="Design System · Logos, OKLCH & Motion" labRoute="/system" initialPalette="warm" initialSection="prologue" initialPattern="auto">
-	<div class="canvas-wide">
+<LabShell title="System · Design Architecture" labRoute="/system" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+	<div class="lab-stage">
 		<header class="sys-head">
-			<h1>Design System · Hierarchy, Color &amp; Motion</h1>
+			<h1 class="lab-page-title">System</h1>
 			<p>
-				集中核验 Telysta 重构的四层设计规范：品牌字标候选（Logo B 已确认）、三套色温锁定的 OKLCH 色彩体系与实时 sRGB WCAG 2.1 AA 测算、以及四类目的明确的克制动效与静态完整度检验。
+				集中核验 Telysta 的整体视觉规范：六大栏目的差异化编辑构图母型、置于洛可可丝绸底纹上的品牌字标、三套色温锁定的 OKLCH 色彩与实时 WCAG 2.1 AA 对比度测算、克制动效及无边框媒体规范。
 			</p>
 		</header>
 
-		<!-- 1. Three Materially Different Homepage Compositions Overview -->
+		<!-- 1. Six Distinct Page Archetypes (Anti-Template Editorial System) -->
 		<section class="sys-block" aria-labelledby="sys-comp-heading">
-			<h2 id="sys-comp-heading" class="section-label">Three Materially Different Compositions</h2>
+			<h2 id="sys-comp-heading" class="section-label">Six Editorial Page Archetypes · 差异化栏目构图</h2>
 			<div class="sys-comp-grid">
-				{COMPOSITIONS.map((comp) => (
+				{SECTION_ARCHETYPES.map((arch) => (
 					<div class="sys-comp-item">
 						<div>
-							<strong class="sys-comp-item__title">{comp.code} · {comp.chineseName}</strong>
-							<p class="sys-comp-item__en">{comp.name}</p>
-							<p class="sys-comp-item__desc">{comp.spatialConcept}</p>
-							<p class="sys-comp-item__meta">{comp.rhythmSummary}</p>
+							<strong class="sys-comp-item__title">{arch.code} · {arch.chineseName}</strong>
+							<p class="sys-comp-item__en">{arch.subtitle}</p>
+							<p class="sys-comp-item__desc">{arch.desc}</p>
 						</div>
-						<button type="button" class="text-action" data-comp-btn={comp.id} aria-pressed="false">
-							Open on Prologue →
-						</button>
+						<a class="text-action" href={arch.href}>
+							进入栏目 →
+						</a>
 					</div>
 				))}
 			</div>
@@ -125,7 +170,7 @@ import { COMPOSITIONS, LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } fro
 			<div class="motion-stage" data-motion-stage>
 				<div class="motion-stage__rule reveal-rule"></div>
 				<div class="motion-stage__inner">
-					<div class="art-plate motion-stage__plate reveal-art">
+					<div class="t-media t-media--portrait t-media--portrait-crop motion-stage__plate reveal-art" style="--focal-pos: 50% 6%;">
 						<img src="/featured/weiser-artnouveau.webp" width="760" height="1519" alt="Motion curtain reveal sample" loading="eager" decoding="sync" />
 					</div>
 					<div class="motion-stage__copy">
@@ -157,28 +202,57 @@ import { COMPOSITIONS, LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } fro
 				))}
 			</div>
 		</section>
+
+		<!-- 5. Telysta Media Design System Specimen (Frameless Content vs Technical Screenshot) -->
+		<section class="sys-block" aria-labelledby="sys-media-heading" data-media-specimen>
+			<h2 id="sys-media-heading" class="section-label">Media Design System · ArticleImage &amp; Screenshot / Diagram</h2>
+			<p class="media-spec-intro">
+				图片是内容，不是装饰品。正文插图默认零边框、零卡纸、保留原图纵横比；仅技术图解与浅底截图使用极细 1px 界线区分底布，均支持点击放大灯箱。
+			</p>
+			<div class="media-spec-grid">
+				<div class="media-spec-cell">
+					<p class="media-spec-tag">ArticleImage · 横版正文插图（零边框、自然居中）</p>
+					<ArticleImage
+						src={blogBanner.src}
+						width={blogBanner.width}
+						height={blogBanner.height}
+						alt="Telysta 横版插画样本"
+						caption="ArticleImage：默认无边框、无卡纸，保留 16:9 原始比例"
+						eager={true}
+					/>
+				</div>
+				<div class="media-spec-cell">
+					<p class="media-spec-tag">Screenshot / Diagram · 软件界面截图（1px 细线区分浅底）</p>
+					<ArticleImage
+						variant="screenshot"
+						src="/featured/telysta-ui-specimen.webp"
+						width={1200}
+						height={750}
+						alt="Telysta Library 书室界面真实截图"
+						caption="Screenshot / Diagram：零裁切、零内边距阴影，仅以极细 1px 线区分背景"
+						eager={true}
+					/>
+				</div>
+			</div>
+		</section>
 	</div>
 </LabShell>
 
 <style>
 	.sys-head {
 		max-width: 680px;
-		margin-bottom: 56px;
+		margin-bottom: 52px;
 	}
 
 	.sys-head h1 {
-		margin: 0 0 14px;
-		font-family: var(--font-display);
-		font-size: clamp(1.75rem, 3vw, 2.35rem);
-		font-weight: var(--title-weight);
-		letter-spacing: var(--title-tracking);
-		line-height: 1.2;
+		margin: 0 0 18px;
 	}
 
 	.sys-head p {
 		margin: 0;
 		font-family: var(--font-prose);
 		font-size: 15px;
+		line-height: 1.88;
 		color: var(--ink-secondary);
 	}
 
@@ -247,8 +321,9 @@ import { COMPOSITIONS, LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } fro
 		min-height: 92px;
 		display: flex;
 		align-items: center;
-		padding: 18px 20px;
-		background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+		padding: 18px 0;
+		background: transparent;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
 		border-bottom: 1px solid var(--rule);
 	}
 
@@ -500,11 +575,39 @@ import { COMPOSITIONS, LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } fro
 		font-size: 12px;
 	}
 
+	.media-spec-intro {
+		margin: 0 0 28px;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.88;
+		color: var(--ink-secondary);
+		max-width: 66ch;
+	}
+
+	.media-spec-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 28px 36px;
+		align-items: start;
+	}
+
+	.media-spec-tag {
+		margin: 0 0 12px;
+		font-size: 12.5px;
+		color: var(--ink-muted);
+	}
+
+	.media-spec-cell :global(.t-media) {
+		margin-top: 0;
+		margin-bottom: 0;
+	}
+
 	@media (max-width: 900px) {
 		.sys-comp-grid,
 		.logo-study-grid,
 		.motion-stage__inner,
-		.motion-row {
+		.motion-row,
+		.media-spec-grid {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.swatch-row {
@@ -514,6 +617,9 @@ import { COMPOSITIONS, LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } fro
 </style>
 
 <script>
+	import { bindZoomLightbox } from '../scripts/lightbox';
+
+	bindZoomLightbox(document.querySelector<HTMLElement>('[data-media-specimen]'));
 	const probeCanvas = document.createElement('canvas');
 	probeCanvas.width = 1;
 	probeCanvas.height = 1;

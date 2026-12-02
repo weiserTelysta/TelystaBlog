@@ -1,0 +1,42 @@
+---
+interface Props {
+	id?: string;
+	src: string;
+	alt?: string;
+	caption?: string;
+	width?: number;
+	height?: number;
+	volumeTitle?: string;
+	class?: string;
+}
+
+const { id, src, alt = '', caption, width, height, volumeTitle = '', class: className } = Astro.props;
+const cleanAlt = /^descript$/i.test(alt.trim()) ? '' : alt.trim();
+const visibleCaption = caption?.trim() || '';
+const hasIntrinsic = Boolean(width && height && width > 0 && height > 0);
+const intrinsicStyle = hasIntrinsic ? `--img-w: ${width}; --img-h: ${height};` : undefined;
+---
+
+<figure id={id} class:list={['t-media', 't-media--codex-plate', 'codex-plate', className]} data-non-naked>
+	<button
+		type="button"
+		class="t-media__zoom"
+		data-zoom-image
+		data-zoom-src={src}
+		data-zoom-alt={cleanAlt || volumeTitle}
+		data-zoom-caption={visibleCaption || cleanAlt}
+		aria-label="放大查看图版"
+	>
+		<img
+			src={src}
+			alt={cleanAlt}
+			width={width}
+			height={height}
+			data-intrinsic={hasIntrinsic ? '' : undefined}
+			style={intrinsicStyle}
+			loading="lazy"
+			decoding="async"
+		/>
+	</button>
+	{visibleCaption && <figcaption class="t-media__caption">{visibleCaption}</figcaption>}
+</figure>

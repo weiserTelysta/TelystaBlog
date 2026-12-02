@@ -1,0 +1,181 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import { PERSONAL_IDENTITY, PERSONAL_SOCIALS } from '../data/realContent';
+
+const firstStarMs = Date.now() - Date.parse(`${PERSONAL_IDENTITY.firstStarDate}T00:00:00+08:00`);
+const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
+---
+
+<LabShell title="About · 见我" labRoute="/about" initialPalette="warm" initialSection="about" initialPattern="auto">
+	<div class="lab-stage about-page">
+		<header class="about-head">
+			<h1 class="lab-page-title">About</h1>
+			<div class="about-intro">
+				<p class="about-lead">{PERSONAL_IDENTITY.bioPrimary}</p>
+				<p class="about-sub">{PERSONAL_IDENTITY.bioSecondary}</p>
+			</div>
+		</header>
+
+		<div class="about-directory">
+			<section class="about-block" aria-labelledby="about-links-heading">
+				<h2 id="about-links-heading" class="section-label">往来与联络</h2>
+				<ul class="about-social-list">
+					{PERSONAL_SOCIALS.map((link) => (
+						<li>
+							<a
+								href={link.href}
+								target={link.external ? '_blank' : undefined}
+								rel={link.external ? 'noopener noreferrer' : undefined}
+							>
+								<strong>{link.label}</strong>
+								<span>{link.href.replace(/^mailto:/, '').replace(/^https?:\/\//, '')}</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			</section>
+
+			<section class="about-block" aria-labelledby="about-elsewhere-heading">
+				<h2 id="about-elsewhere-heading" class="section-label">旗下子站与空间</h2>
+				<div class="about-companion">
+					<a class="about-companion__link" href="https://annals.telysta.com" target="_blank" rel="noopener noreferrer">
+						<strong class="about-companion__title">Annals · 《龙冠枯荣》 ↗</strong>
+						<p class="about-companion__desc">独立的架空历史与世界观编年史站点，收录王朝纪年、人物谱系与设定文献。</p>
+					</a>
+				</div>
+			</section>
+		</div>
+
+		<footer class="site-colophon">
+			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
+			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
+		</footer>
+	</div>
+</LabShell>
+
+<style>
+	.about-head {
+		margin-bottom: 52px;
+	}
+
+	.about-head h1 {
+		margin: 0 0 30px;
+	}
+
+	.about-intro {
+		max-width: 640px;
+	}
+
+	.about-lead {
+		margin: 0 0 14px;
+		font-family: var(--font-prose);
+		font-size: 16.5px;
+		line-height: 2;
+		color: var(--ink);
+		text-wrap: pretty;
+	}
+
+	.about-sub {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 15.5px;
+		line-height: 1.98;
+		color: var(--ink-secondary);
+		text-wrap: pretty;
+	}
+
+	/* Classical Colophon Two-Column Spread: Balances visual center of gravity on the 1040px stage */
+	.about-directory {
+		display: grid;
+		grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+		gap: 44px clamp(44px, 6vw, 80px);
+		align-items: start;
+		padding-top: 38px;
+		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 82%, transparent);
+		margin-bottom: 56px;
+	}
+
+	.about-block .section-label {
+		margin-bottom: 18px;
+	}
+
+	.about-social-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	}
+
+	.about-social-list li {
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	}
+
+	.about-social-list a {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 6px 18px;
+		padding: 15px 0;
+		transition: color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.about-social-list strong {
+		font-family: var(--font-display);
+		font-size: 15.5px;
+		font-weight: 500;
+		color: var(--ink);
+		transition: color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.about-social-list a:hover strong {
+		color: var(--accent);
+	}
+
+	.about-social-list span {
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.about-companion {
+		padding-top: 16px;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	}
+
+	.about-companion__link {
+		display: block;
+		padding-bottom: 18px;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	}
+
+	.about-companion__title {
+		display: block;
+		margin-bottom: 8px;
+		font-family: var(--font-editorial-title);
+		font-size: 18px;
+		font-weight: 500;
+		font-synthesis: none;
+		color: var(--ink);
+		transition: color 180ms ease;
+	}
+
+	.about-companion__link:hover .about-companion__title {
+		color: var(--accent);
+	}
+
+	.about-companion__desc {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.82;
+		color: var(--ink-secondary);
+		text-wrap: pretty;
+	}
+
+	@media (max-width: 820px) {
+		.about-directory {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 40px;
+		}
+	}
+</style>

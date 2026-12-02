@@ -1,459 +1,616 @@
 ---
 import LabShell from '../layouts/LabShell.astro';
-import {
-	PERSONAL_CREATIVE_WORKS,
-	PERSONAL_IDENTITY,
-	PERSONAL_SOCIALS,
-	QUIET_SPACES,
-	RECENT_ESSAYS,
-	SUPERFLUOUS_WORDS,
-} from '../data/realContent';
+import { PERSONAL_IDENTITY, SUPERFLUOUS_WORDS } from '../data/realContent';
+import { getLatestUpdatedEssay } from '../data/loaders/posts';
+import { getMajorSiteBulletins } from '../data/loaders/bulletin';
+import { getDailyRecommendedBooks } from '../data/loaders/library';
+
+import ocTelysta from '@site/assets/images/accordion/accordion_telysta.webp';
+import ocWeiser from '@site/assets/images/accordion/accordion_weiser.webp';
+import ocRhaelysa from '@site/assets/images/accordion/accordion_rhaelysa_02.webp';
+import ocAlice from '@site/assets/images/accordion/accordion_alice.webp';
+import ocMirelle from '@site/assets/images/accordion/accordion_mirelle.webp';
 
 const firstStarMs = Date.now() - Date.parse(`${PERSONAL_IDENTITY.firstStarDate}T00:00:00+08:00`);
 const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 
-const leadEssay = RECENT_ESSAYS.find((e) => e.slug === 'byzantium') || RECENT_ESSAYS[0];
-const compactEssays = RECENT_ESSAYS.filter((e) => e.slug !== leadEssay.slug);
-
-const telystaArt = PERSONAL_CREATIVE_WORKS.featuredPortrait;
-const weiserDressArt = PERSONAL_CREATIVE_WORKS.studies[0];
-const botanicalArt = PERSONAL_CREATIVE_WORKS.studies[2];
-
-const archiveMapItems = [
-	{ name: 'Essays', note: '随笔与读书札记', href: '/essay' },
-	{ name: 'Library', note: '私人电子书架', href: '#library', section: 'library' },
-	{ name: 'Gallery', note: '插画委托与设定', href: '#gallery', section: 'gallery' },
-	{ name: 'Resources', note: '《元素法典》与资料', href: '#resources', section: 'resources' },
-	{ name: 'Annals ↗', note: '《龙冠枯荣》编年史', href: 'https://annals.telysta.com', external: true },
-	{ name: 'Tea Salon', note: '访客留言与茶室', href: '#salon', section: 'salon' },
+const ocCharacters = [
+	{ id: 'telysta', name: 'Telysta', image: ocTelysta, focalPos: 'center top', glow: 'oklch(68% 0.085 24 / 0.16)' },
+	{ id: 'weiser', name: 'Weiser', image: ocWeiser, focalPos: 'center top', glow: 'oklch(76% 0.075 82 / 0.16)' },
+	{ id: 'rhaelysa', name: 'Rhaelysa', image: ocRhaelysa, focalPos: 'center top', glow: 'oklch(72% 0.065 48 / 0.15)' },
+	{ id: 'alice', name: 'Alice', image: ocAlice, focalPos: 'center top', glow: 'oklch(72% 0.06 248 / 0.14)' },
+	{ id: 'mirelle', name: 'Mirelle', image: ocMirelle, focalPos: 'center top', glow: 'oklch(76% 0.035 72 / 0.15)' },
 ];
 
-const introLines = SUPERFLUOUS_WORDS.lines.slice(0, 3);
-const vowLines = SUPERFLUOUS_WORDS.lines.slice(3, 7);
-const closingLines = SUPERFLUOUS_WORDS.lines.slice(7);
+const latestEssay = getLatestUpdatedEssay();
+const siteBulletins = getMajorSiteBulletins(5);
+const dailyBooks = getDailyRecommendedBooks();
 ---
 
-<LabShell title="Prologue" labRoute="/" initialComposition="folio" initialPalette="warm" initialSection="prologue" initialPattern="auto">
-	<!-- ========================================================================
-	     COMPOSITION I — EDITORIAL ASYMMETRIC FOLIO (01 演进版)
-	     7:5 个人扉页（完整呈现《一些多余的话》与个人外链）
-	     -> 左大右小全宋体/文楷文章区 -> 一主二辅策展画廊 -> 开放三栏典藏
-	     ======================================================================== -->
-	<div class="comp-panel canvas-wide" data-comp="folio">
-		<header class="folio-hero">
-			<div>
-				<p class="folio-hero__byline">Weiser · 宁波</p>
-				<h1 class="folio-hero__title">{PERSONAL_IDENTITY.siteTitle}</h1>
+<LabShell title="Prologue" labRoute="/" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+	<div class="lab-stage prologue-page">
+		<!-- 1. Balanced 7:5 Opening: Personal Preface on Left + Feathered OC Character Stage on Right -->
+		<header class="prologue-hero">
+			<div class="prologue-opening">
+				<h1 class="lab-page-title prologue-opening__title">{PERSONAL_IDENTITY.siteTitle}</h1>
 
-				<div class="personal-letter" aria-label={SUPERFLUOUS_WORDS.title}>
-					<p class="personal-letter__heading">{SUPERFLUOUS_WORDS.title}</p>
-					{introLines.map((line) => (
-						<p>{line}</p>
+				<div class="prologue-letter">
+					{SUPERFLUOUS_WORDS.lines.map((line, idx) => (
+						<p class:list={[idx >= 7 && 'is-closing']}>
+							{line}
+						</p>
 					))}
-					<div class="personal-letter__vows">
-						{vowLines.map((line) => (
-							<p>{line}</p>
-						))}
-					</div>
-					{closingLines.map((line) => (
-						<p class="is-closing">{line}</p>
-					))}
-				</div>
-
-				<div class="folio-signature">
-					<div class="folio-signature__links" aria-label="Personal links">
-						{PERSONAL_SOCIALS.map((link) => (
-							<a
-								href={link.href}
-								target={link.external ? '_blank' : undefined}
-								rel={link.external ? 'noopener noreferrer' : undefined}
-							>
-								{link.label}
-							</a>
-						))}
-					</div>
 				</div>
 			</div>
 
-			<figure class="folio-hero__art" data-non-naked>
-				<div class="art-plate folio-hero__plate reveal-art">
-					<img
-						src="/featured/weiser-artnouveau.webp"
-						width="760"
-						height="1519"
-						alt="Weiser 装饰画风委托作品"
-						loading="eager"
-						decoding="sync"
-					/>
-				</div>
-				<figcaption class="art-caption">
-					<span>Weiser · Art Nouveau</span>
-					<span>Gallery</span>
-				</figcaption>
-			</figure>
-		</header>
+			<aside class="prologue-oc" aria-label="Character portraits" data-oc-stage data-non-naked>
+				<div class="prologue-oc__halo" data-oc-halo style={`--oc-glow: ${ocCharacters[0].glow};`} aria-hidden="true"></div>
 
-		<!-- Beloved Left-Large Featured + Right-Compact Chronological List, unified in Literary Serif -->
-		<section class="folio-writing" aria-labelledby="folio-essays-heading">
-			<h2 id="folio-essays-heading" class="section-label">Recent Essays</h2>
-			<div class="folio-writing__split">
-				<a class="lead-essay" href="/essay?post=byzantium">
-					<div class="lead-essay__meta">{leadEssay.date} · {leadEssay.category}</div>
-					<h3 class="lead-essay__title">{leadEssay.title}</h3>
-					<p class="lead-essay__excerpt">{leadEssay.excerpt}</p>
-					<span class="lead-essay__more">阅读全文 →</span>
-				</a>
-
-				<ul class="compact-essays">
-					{compactEssays.map((essay) => (
-						<li>
-							<a href={essay.featuredInReader ? `/essay?post=${essay.slug}` : '/essay'}>
-								<span class="compact-essays__title">{essay.title}</span>
-								<time class="compact-essays__date">{essay.date.replace(', 2026', '')}</time>
-							</a>
-						</li>
+				<div class="prologue-oc__viewport">
+					{ocCharacters.map((char, idx) => (
+						<figure
+							class:list={['t-media', 't-media--portrait', 't-media--portrait-crop', 'prologue-oc__slide', idx === 0 && 'is-active']}
+							style={`--focal-pos: ${char.focalPos};`}
+							data-oc-slide={char.id}
+							data-oc-glow={char.glow}
+							aria-hidden={idx === 0 ? 'false' : 'true'}
+						>
+							<img
+								src={char.image.src}
+								width={char.image.width}
+								height={char.image.height}
+								alt={char.name}
+								loading={idx === 0 ? 'eager' : 'lazy'}
+								decoding={idx === 0 ? 'sync' : 'async'}
+							/>
+						</figure>
 					))}
-				</ul>
-			</div>
-		</section>
+				</div>
 
-		<section class="folio-gallery" aria-labelledby="folio-gallery-heading" data-non-naked>
-			<h2 id="folio-gallery-heading" class="section-label">Selected Works</h2>
-			<div class="folio-gallery__grid">
-				<figure style="margin: 0;">
-					<div class="art-plate folio-gallery__main-plate">
-						<img
-							src={telystaArt.image.src}
-							width={telystaArt.image.width}
-							height={telystaArt.image.height}
-							alt="Telysta 原创角色立绘"
-							loading="eager"
-							decoding="sync"
-						/>
-					</div>
-					<figcaption class="art-caption">
-						<span>Telysta</span>
-						<span>Original Character · Gallery</span>
-					</figcaption>
-				</figure>
-
-				<div class="folio-gallery__side">
-					<div class="folio-gallery__note">
-						<p>{PERSONAL_CREATIVE_WORKS.intro}</p>
-						<button type="button" class="folio-gallery__link" data-section-btn="gallery">
-							进入画廊暗纹预览 →
+				<div class="prologue-oc__switcher" role="tablist" aria-label="切换角色形象">
+					{ocCharacters.map((char, idx) => (
+						<button
+							type="button"
+							role="tab"
+							class="prologue-oc__tab"
+							data-oc-tab={idx}
+							aria-selected={idx === 0 ? 'true' : 'false'}
+						>
+							{char.name}
 						</button>
-					</div>
-
-					<div class="folio-gallery__subgrid">
-						<figure style="margin: 0;">
-							<div class="art-plate folio-gallery__sub-plate">
-								<img
-									src={weiserDressArt.image.src}
-									width={weiserDressArt.image.width}
-									height={weiserDressArt.image.height}
-									alt={weiserDressArt.title}
-									loading="eager"
-									decoding="sync"
-								/>
-							</div>
-							<figcaption class="art-caption">
-								<span>{weiserDressArt.title}</span>
-								<span>Commission</span>
-							</figcaption>
-						</figure>
-
-						<figure style="margin: 0;">
-							<div class="art-plate art-plate--botanical art-plate--contain folio-gallery__sub-plate">
-								<img
-									src={botanicalArt.image.src}
-									width={botanicalArt.image.width}
-									height={botanicalArt.image.height}
-									alt={botanicalArt.title}
-									loading="eager"
-									decoding="sync"
-								/>
-							</div>
-							<figcaption class="art-caption">
-								<span>{botanicalArt.title}</span>
-								<span>Botanical</span>
-							</figcaption>
-						</figure>
-					</div>
-				</div>
-			</div>
-		</section>
-
-		<section class="folio-archive" aria-labelledby="folio-archive-heading">
-			<h2 id="folio-archive-heading" class="section-label">Study &amp; Archive</h2>
-			<div class="folio-archive__cols">
-				<a href="#" data-section-btn="library" onclick="return false;">
-					<h3>Library</h3>
-					<p>电子书是人类进步的电梯。收纳个人私人藏书与在线阅读书架，支持流式阅读与中图分类检索。</p>
-				</a>
-				<a href="#" data-section-btn="resources" onclick="return false;">
-					<h3>Resources</h3>
-					<p>收藏值得留下的参考资料，涵盖《元素法典》特藏目录、全文检索与个人常用工具文档。</p>
-				</a>
-				<a href="https://annals.telysta.com" target="_blank" rel="noopener noreferrer">
-					<h3>Annals ↗</h3>
-					<p>一些过去的故事——独立的架空历史与世界观编年史站点《龙冠枯荣》。</p>
-				</a>
-			</div>
-		</section>
-
-		<footer class="site-colophon">
-			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
-			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
-		</footer>
-	</div>
-
-	<!-- ========================================================================
-	     COMPOSITION II — MONOGRAPHIC VERTICAL SANCTUARY (纵轴诗意书斋)
-	     Pure typographic opening with 《一些多余的话》 (640px) -> wide panoramic 3-plate interlude (1040px) -> 640px serif essays -> book ledger
-	     ======================================================================== -->
-	<div class="comp-panel" data-comp="sanctuary">
-		<header class="sanctuary-opening">
-			<p class="sanctuary-opening__place">Weiser · 宁波 · Personal Digital Study</p>
-			<h1 class="sanctuary-opening__title">{PERSONAL_IDENTITY.siteTitle}</h1>
-			<div class="personal-letter" style="margin-bottom: 0;" aria-label={SUPERFLUOUS_WORDS.title}>
-				<p class="personal-letter__heading">{SUPERFLUOUS_WORDS.title}</p>
-				{introLines.map((line) => (
-					<p>{line}</p>
-				))}
-				<div class="personal-letter__vows">
-					{vowLines.map((line) => (
-						<p>{line}</p>
 					))}
 				</div>
-				{closingLines.map((line) => (
-					<p class="is-closing">{line}</p>
-				))}
-			</div>
+			</aside>
 		</header>
 
-		<section class="sanctuary-interlude canvas-wide" aria-label="Selected exhibition plates" data-non-naked>
-			<div class="sanctuary-triptych">
-				<figure style="margin: 0;">
-					<div class="art-plate sanctuary-triptych__plate reveal-art">
-						<img
-							src="/featured/weiser-artnouveau.webp"
-							width="760"
-							height="1519"
-							alt="Weiser 装饰画风委托作品"
-							loading="eager"
-							decoding="sync"
-						/>
-					</div>
-					<figcaption class="art-caption">
-						<span>Weiser · Art Nouveau</span>
-						<span>Gallery</span>
-					</figcaption>
-				</figure>
+		<!-- 2. Balanced Updates Band: Latest Essay on Left + Curated Major Updates Queue on Right -->
+		<section class="prologue-section" aria-labelledby="prologue-essays-heading">
+			<div class="prologue-updates">
+				<div class="prologue-updates__featured">
+					<h2 id="prologue-essays-heading" class="section-label">Recent Essays</h2>
 
-				<figure style="margin: 0;">
-					<div class="art-plate sanctuary-triptych__plate reveal-art" style="animation-delay: 70ms;">
-						<img
-							src={telystaArt.image.src}
-							width={telystaArt.image.width}
-							height={telystaArt.image.height}
-							alt="Telysta 原创角色立绘"
-							loading="eager"
-							decoding="sync"
-						/>
-					</div>
-					<figcaption class="art-caption">
-						<span>Telysta</span>
-						<span>Character</span>
-					</figcaption>
-				</figure>
-
-				<figure style="margin: 0;">
-					<div class="art-plate art-plate--botanical art-plate--contain sanctuary-triptych__plate reveal-art" style="animation-delay: 140ms;">
-						<img
-							src={botanicalArt.image.src}
-							width={botanicalArt.image.width}
-							height={botanicalArt.image.height}
-							alt={botanicalArt.title}
-							loading="eager"
-							decoding="sync"
-						/>
-					</div>
-					<figcaption class="art-caption">
-						<span>{botanicalArt.title}</span>
-						<span>Botanical</span>
-					</figcaption>
-				</figure>
-			</div>
-		</section>
-
-		<section class="sanctuary-essays" aria-labelledby="sanctuary-essays-heading">
-			<h2 id="sanctuary-essays-heading" class="section-label">Recent Essays</h2>
-			<ul class="sanctuary-essay-list">
-				{RECENT_ESSAYS.map((essay) => (
-					<li>
-						<a href={essay.featuredInReader ? `/essay?post=${essay.slug}` : '/essay'}>
-							<div class="sanctuary-essay-list__head">
-								<h3 class="sanctuary-essay-list__title">{essay.title}</h3>
-								<time class="sanctuary-essay-list__date">{essay.date}</time>
-							</div>
-							<p class="sanctuary-essay-list__excerpt">{essay.excerpt}</p>
+					<article class="prologue-essay">
+						<a class="prologue-essay__link" href={`/essays/${latestEssay.slug}`}>
+							<h3 class="prologue-essay__title">{latestEssay.title}</h3>
+							<p class="prologue-essay__summary">{latestEssay.leadProse || latestEssay.excerpt}</p>
+							<time class="prologue-essay__date" datetime={latestEssay.publishedAt}>{latestEssay.displayDate}</time>
 						</a>
-					</li>
-				))}
-			</ul>
-		</section>
-
-		<section class="sanctuary-ledger" aria-labelledby="sanctuary-ledger-heading">
-			<h2 id="sanctuary-ledger-heading" class="section-label">Archive Index</h2>
-			<ul class="ledger-list">
-				{QUIET_SPACES.map((space) => (
-					<li>
-						<a
-							href={space.external ? space.href : '#'}
-							target={space.external ? '_blank' : undefined}
-							rel={space.external ? 'noopener noreferrer' : undefined}
-							onclick={space.external ? undefined : 'return false;'}
-						>
-							<strong>{space.name}</strong>
-							<span>{space.note}</span>
-						</a>
-					</li>
-				))}
-			</ul>
-		</section>
-
-		<footer class="site-colophon" style="max-width: 640px; margin-inline: auto;">
-			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
-			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
-		</footer>
-	</div>
-
-	<!-- ========================================================================
-	     COMPOSITION III — CURATED ARCHIVE & SALON GRID (策展网格与档案墙)
-	     12-col statement + archive map -> split lead essay/serif index + offset wall -> 《一些多余的话》 quiet epilogue
-	     ======================================================================== -->
-	<div class="comp-panel canvas-wide" data-comp="archive">
-		<header class="archive-top">
-			<div class="archive-top__statement">
-				<p class="folio-hero__byline">Weiser · 个人网站与数字档案馆</p>
-				<h1>{PERSONAL_IDENTITY.siteTitle}</h1>
-				<p>{PERSONAL_IDENTITY.bioPrimary} {PERSONAL_IDENTITY.bioSecondary}</p>
-			</div>
-
-			<nav class="archive-top__map" aria-label="Archive overview">
-				<ul class="archive-map-list">
-					{archiveMapItems.map((item) => (
-						<li>
-							<a
-								href={item.href}
-								data-section-btn={item.section}
-								target={item.external ? '_blank' : undefined}
-								rel={item.external ? 'noopener noreferrer' : undefined}
-								onclick={item.href.startsWith('#') ? 'return false;' : undefined}
-							>
-								<strong>{item.name}</strong>
-								<span>{item.note}</span>
-							</a>
-						</li>
-					))}
-				</ul>
-			</nav>
-		</header>
-
-		<section class="archive-salon" aria-label="Writing and selected exhibition wall">
-			<div class="archive-salon__writing">
-				<article class="archive-pull">
-					<div class="archive-pull__meta">{leadEssay.date} · {leadEssay.category}</div>
-					<h2><a href="/essay?post=byzantium">{leadEssay.title}</a></h2>
-					<p>{leadEssay.excerpt}</p>
-					<a class="archive-pull__link" href="/essay?post=byzantium">阅读全文 →</a>
-				</article>
-
-				<ul class="archive-compact-list">
-					{compactEssays.map((essay) => (
-						<li>
-							<a href={essay.featuredInReader ? `/essay?post=${essay.slug}` : '/essay'}>
-								<span>{essay.title}</span>
-								<time>{essay.date.replace(', 2026', '')}</time>
-							</a>
-						</li>
-					))}
-				</ul>
-			</div>
-
-			<div class="archive-salon__wall" data-non-naked>
-				<figure style="margin: 0;">
-					<div class="art-plate archive-wall__plate-a reveal-art">
-						<img
-							src="/featured/weiser-artnouveau.webp"
-							width="760"
-							height="1519"
-							alt="Weiser 装饰画风委托作品"
-							loading="eager"
-							decoding="sync"
-						/>
-					</div>
-					<figcaption class="art-caption">
-						<span>Weiser · Art Nouveau</span>
-						<span>Commission</span>
-					</figcaption>
-				</figure>
-
-				<figure class="archive-wall__offset" style="margin-inline: 0; margin-bottom: 0;">
-					<div class="art-plate art-plate--botanical art-plate--contain archive-wall__plate-b reveal-art" style="animation-delay: 90ms;">
-						<img
-							src={botanicalArt.image.src}
-							width={botanicalArt.image.width}
-							height={botanicalArt.image.height}
-							alt={botanicalArt.title}
-							loading="eager"
-							decoding="sync"
-						/>
-					</div>
-					<figcaption class="art-caption">
-						<span>{botanicalArt.title}</span>
-						<span>Botanical</span>
-					</figcaption>
-				</figure>
-			</div>
-		</section>
-
-		<section class="archive-epilogue" aria-labelledby="archive-epilogue-heading">
-			<div class="archive-epilogue__aside">
-				<h2 id="archive-epilogue-heading" class="section-label" style="margin-bottom: 10px;">{SUPERFLUOUS_WORDS.title}</h2>
-				<div class="folio-signature__links" aria-label="Personal links">
-					{PERSONAL_SOCIALS.map((link) => (
-						<a
-							href={link.href}
-							target={link.external ? '_blank' : undefined}
-							rel={link.external ? 'noopener noreferrer' : undefined}
-						>
-							{link.label}
-						</a>
-					))}
+					</article>
 				</div>
-			</div>
-			<div class="archive-epilogue__body">
-				<div class="personal-letter" style="margin-bottom: 0; max-width: 56ch;">
-					{introLines.map((line) => (
-						<p>{line}</p>
-					))}
-					<div class="personal-letter__vows">
-						{vowLines.map((line) => (
-							<p>{line}</p>
+
+				<div class="prologue-updates__feed">
+					<h2 id="prologue-bulletin-heading" class="section-label">Updates</h2>
+
+					<ol class="bulletin-queue" aria-labelledby="prologue-bulletin-heading" data-bulletin-queue>
+						{siteBulletins.map((item) => (
+							<li class="bulletin-queue__row" data-bulletin-item={item.id} data-bulletin-kind={item.kind}>
+								<a class="bulletin-queue__link" href={item.href}>
+									<span class="bulletin-queue__title">{item.title}</span>
+									<time class="bulletin-queue__date" datetime={item.date}>{item.shortDate}</time>
+								</a>
+							</li>
 						))}
-					</div>
-					{closingLines.map((line) => (
-						<p class="is-closing">{line}</p>
-					))}
+					</ol>
 				</div>
 			</div>
 		</section>
 
+		<!-- 3. Daily Books (Clean Cover + Title + Author) -->
+		<section class="prologue-section" aria-labelledby="prologue-books-heading">
+			<h2 id="prologue-books-heading" class="section-label">每日书籍</h2>
+
+			<div class="daily-books__grid">
+				{dailyBooks.books.map((book) => (
+					<a class="daily-book" href={`/library?book=${encodeURIComponent(book.id)}`}>
+						<div class="t-media t-media--book-cover daily-book__cover" data-non-naked>
+							{book.cover && (
+								<img
+									src={book.cover}
+									alt={book.title}
+									width={book.coverWidth}
+									height={book.coverHeight}
+									loading="eager"
+									decoding="async"
+								/>
+							)}
+						</div>
+						<div class="daily-book__info">
+							<h3 class="daily-book__title">{book.title}</h3>
+							{book.authors.length > 0 && <p class="daily-book__author">{book.authors.join(' / ')}</p>}
+						</div>
+					</a>
+				))}
+			</div>
+		</section>
+
+		<!-- 4. Quiet Personal Colophon -->
 		<footer class="site-colophon">
 			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
 			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
 		</footer>
 	</div>
 </LabShell>
+
+<style>
+	.prologue-hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.85fr);
+		gap: 36px clamp(36px, 5vw, 72px);
+		align-items: start;
+		margin-bottom: clamp(64px, 8.5vh, 96px);
+	}
+
+	.prologue-opening {
+		max-width: 620px;
+	}
+
+	.prologue-opening__title {
+		margin: 0 0 30px;
+		font-family: var(--font-display);
+		font-size: var(--text-display);
+		font-weight: var(--title-weight);
+		letter-spacing: var(--title-tracking);
+		line-height: 1.06;
+		color: var(--ink);
+	}
+
+	.prologue-letter p {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 16px;
+		line-height: 1.98;
+		text-wrap: pretty;
+		color: var(--ink);
+	}
+
+	.prologue-letter p + p {
+		margin-top: 11px;
+	}
+
+	.prologue-letter p.is-closing {
+		color: var(--ink-secondary);
+	}
+
+	/* Right-Side OC Stage: Sharp Subject + Softly Feathered Outer & Bottom Edges */
+	.prologue-oc {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-self: end;
+		width: 100%;
+		max-width: 390px;
+	}
+
+	.prologue-oc__halo {
+		position: absolute;
+		inset: 10% 8% 14%;
+		z-index: 0;
+		pointer-events: none;
+		background: radial-gradient(ellipse 56% 54% at 52% 44%, var(--oc-glow, transparent), transparent 76%);
+		transition: background 720ms ease;
+	}
+
+	.prologue-oc__viewport {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		aspect-ratio: 4 / 5.4;
+		overflow: hidden;
+		/* Keep character head/face/torso 100% sharp; feather only crop boundaries into warm canvas */
+		-webkit-mask-image:
+			linear-gradient(to bottom, transparent 0%, #000 5%, #000 72%, transparent 100%),
+			linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+		-webkit-mask-composite: source-in;
+		mask-image:
+			linear-gradient(to bottom, transparent 0%, #000 5%, #000 72%, transparent 100%),
+			linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+		mask-composite: intersect;
+	}
+
+	.prologue-oc__slide {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		display: flex;
+		align-items: flex-start;
+		justify-content: center;
+		opacity: 0;
+		transform: translateY(7px) scale(0.992);
+		pointer-events: none;
+		transition:
+			opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+			transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.prologue-oc__slide.is-active {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		pointer-events: auto;
+	}
+
+	.prologue-oc__slide img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center top;
+		display: block;
+		user-select: none;
+	}
+
+	.prologue-oc__switcher {
+		position: relative;
+		z-index: 2;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 6px 14px;
+		margin-top: 6px;
+	}
+
+	.prologue-oc__tab {
+		padding: 3px 0;
+		font-family: var(--font-display);
+		font-size: 12px;
+		letter-spacing: 0.04em;
+		color: var(--ink-muted);
+		border-bottom: 1px solid transparent;
+		transition:
+			color 200ms var(--ease-editorial),
+			border-color 200ms var(--ease-editorial);
+	}
+
+	.prologue-oc__tab:hover {
+		color: var(--ink);
+	}
+
+	.prologue-oc__tab[aria-selected='true'] {
+		color: var(--accent);
+		border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent);
+	}
+
+	/* Clean Section Rhythm (Minimal horizontal lines, generous vertical breathing space) */
+	.prologue-section {
+		padding-top: 44px;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+		margin-bottom: clamp(56px, 7.5vh, 84px);
+	}
+
+	.prologue-section .section-label {
+		margin-bottom: 24px;
+	}
+
+	/* Balanced Two-Column Updates Split: Left Latest Essay + Right Major Milestone Queue */
+	.prologue-updates {
+		display: grid;
+		grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+		gap: 36px clamp(44px, 5.5vw, 76px);
+		align-items: start;
+	}
+
+	.prologue-updates__featured,
+	.prologue-updates__feed {
+		min-width: 0;
+	}
+
+	.prologue-essay {
+		max-width: 580px;
+	}
+
+	.prologue-essay__link {
+		display: block;
+	}
+
+	.prologue-essay__date {
+		display: block;
+		margin-top: 16px;
+		font-size: 12.5px;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	.prologue-essay__title {
+		margin: 0 0 14px;
+		font-family: var(--font-editorial-title);
+		font-size: clamp(1.45rem, 2.35vw, 1.82rem);
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.34;
+		color: var(--ink);
+		transition: color 180ms var(--ease-editorial), transform 220ms var(--ease-editorial);
+	}
+
+	.prologue-essay__link:hover .prologue-essay__title {
+		color: var(--accent);
+		transform: translateX(3px);
+	}
+
+	.prologue-essay__summary {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 15.5px;
+		line-height: 1.92;
+		color: var(--ink-secondary);
+		text-wrap: pretty;
+	}
+
+	/* Right-Side Curated Milestone Queue (Restored Hairline Ledger Style) */
+	.bulletin-queue {
+		list-style: none;
+		margin: -6px 0 0;
+		padding: 0;
+	}
+
+	.bulletin-queue__row {
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 78%, transparent);
+	}
+
+	.bulletin-queue__link {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 18px;
+		padding: 13px 0;
+		color: var(--ink);
+		text-decoration: none;
+		transition: color 180ms ease;
+	}
+
+	.bulletin-queue__link:hover,
+	.bulletin-queue__link:focus-visible {
+		color: var(--accent);
+	}
+
+	.bulletin-queue__title {
+		min-width: 0;
+		font-family: var(--font-editorial-title);
+		font-size: 15.5px;
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.48;
+		letter-spacing: 0.01em;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.bulletin-queue__date {
+		flex-shrink: 0;
+		font-size: 12.5px;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	/* Daily Three Books: Uncropped Book Cover + Title + Author */
+	.daily-books__grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 24px 32px;
+	}
+
+	.daily-book {
+		display: grid;
+		grid-template-columns: 76px minmax(0, 1fr);
+		gap: 16px;
+		align-items: center;
+	}
+
+	.daily-book__cover {
+		width: 78px;
+		height: auto;
+		max-height: 112px;
+		justify-content: flex-start;
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.daily-book__cover img {
+		max-width: 78px;
+		max-height: 112px;
+	}
+
+	.daily-book:hover .daily-book__cover img {
+		transform: translateY(-2px);
+	}
+
+	.daily-book__info {
+		min-width: 0;
+	}
+
+	.daily-book__title {
+		margin: 0 0 6px;
+		font-family: var(--font-editorial-title);
+		font-size: 15.5px;
+		font-weight: 500;
+		line-height: 1.42;
+		color: var(--ink);
+		transition: color 180ms ease;
+	}
+
+	.daily-book:hover .daily-book__title {
+		color: var(--accent);
+	}
+
+	.daily-book__author {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 1080px) {
+		.prologue-hero {
+			grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
+		}
+		.daily-books__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 900px) {
+		.prologue-updates {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 36px;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.prologue-hero {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 28px;
+		}
+		.prologue-oc {
+			justify-self: center;
+			max-width: 300px;
+		}
+		.daily-books__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	// 1. Progressive Worker Milestone Queue Hydration (/api/site-bulletin.json -> console.telysta.com/api/bulletin)
+	const queueEl = document.querySelector<HTMLOListElement>('[data-bulletin-queue]');
+	if (queueEl) {
+		fetch('/api/site-bulletin.json', { headers: { Accept: 'application/json' } })
+			.then((res) => (res.ok ? res.json() : null))
+			.then((payload: { items?: Array<{ id: string; kind: string; title: string; href: string; date: string; shortDate: string }> } | null) => {
+				if (!payload || !Array.isArray(payload.items) || payload.items.length === 0) return;
+				const currentIds = Array.from(queueEl.querySelectorAll<HTMLElement>('[data-bulletin-item]'))
+					.map((el) => el.dataset.bulletinItem)
+					.join('|');
+				const nextIds = payload.items.map((it) => it.id).join('|');
+				if (currentIds === nextIds) return;
+
+				const frag = document.createDocumentFragment();
+				for (const item of payload.items) {
+					const li = document.createElement('li');
+					li.className = 'bulletin-queue__row';
+					li.dataset.bulletinItem = item.id;
+					li.dataset.bulletinKind = item.kind;
+
+					const a = document.createElement('a');
+					a.className = 'bulletin-queue__link';
+					a.href = item.href;
+
+					const span = document.createElement('span');
+					span.className = 'bulletin-queue__title';
+					span.textContent = item.title;
+
+					const time = document.createElement('time');
+					time.className = 'bulletin-queue__date';
+					time.dateTime = item.date;
+					time.textContent = item.shortDate;
+
+					a.append(span, time);
+					li.append(a);
+					frag.append(li);
+				}
+				queueEl.replaceChildren(frag);
+			})
+			.catch(() => {});
+	}
+
+	// 2. Soft Feathered OC Character Switcher (720ms crossfade, 6.8s interval, pause on hover/focus/reduced-motion)
+	const stage = document.querySelector<HTMLElement>('[data-oc-stage]');
+	if (stage) {
+		const slides = Array.from(stage.querySelectorAll<HTMLElement>('[data-oc-slide]'));
+		const tabs = Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-oc-tab]'));
+		const halo = stage.querySelector<HTMLElement>('[data-oc-halo]');
+		const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let currentIdx = 0;
+		let paused = false;
+		let timer: number | undefined;
+
+		function isStaticMode() {
+			return reducedQuery.matches || document.documentElement.dataset.static === '1';
+		}
+
+		function showCharacter(nextIdx: number) {
+			currentIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
+			slides.forEach((slide, idx) => {
+				const active = idx === currentIdx;
+				slide.classList.toggle('is-active', active);
+				slide.setAttribute('aria-hidden', String(!active));
+				if (active && halo && slide.dataset.ocGlow) {
+					halo.style.setProperty('--oc-glow', slide.dataset.ocGlow);
+				}
+			});
+			tabs.forEach((tab, idx) => {
+				tab.setAttribute('aria-selected', String(idx === currentIdx));
+			});
+		}
+
+		function stopAuto() {
+			if (timer !== undefined) {
+				window.clearInterval(timer);
+				timer = undefined;
+			}
+		}
+
+		function startAuto() {
+			stopAuto();
+			if (paused || isStaticMode() || slides.length <= 1) return;
+			timer = window.setInterval(() => {
+				if (!document.hidden && !paused && !isStaticMode()) {
+					showCharacter(currentIdx + 1);
+				}
+			}, 6800);
+		}
+
+		tabs.forEach((tab, idx) => {
+			tab.addEventListener('click', () => {
+				showCharacter(idx);
+				startAuto();
+			});
+		});
+
+		stage.addEventListener('mouseenter', () => {
+			paused = true;
+			stopAuto();
+		});
+		stage.addEventListener('mouseleave', () => {
+			paused = false;
+			startAuto();
+		});
+		stage.addEventListener('focusin', () => {
+			paused = true;
+			stopAuto();
+		});
+		stage.addEventListener('focusout', (e) => {
+			if (!stage.contains(e.relatedTarget as Node | null)) {
+				paused = false;
+				startAuto();
+			}
+		});
+
+		reducedQuery.addEventListener('change', startAuto);
+		window.addEventListener('lab:update', startAuto);
+		startAuto();
+	}
+</script>

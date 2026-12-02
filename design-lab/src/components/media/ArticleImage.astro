@@ -1,0 +1,76 @@
+---
+interface Props {
+	id?: string;
+	src: string;
+	alt?: string;
+	caption?: string;
+	width?: number;
+	height?: number;
+	variant?: 'article' | 'screenshot';
+	zoomable?: boolean;
+	eager?: boolean;
+	class?: string;
+}
+
+const {
+	id,
+	src,
+	alt = '',
+	caption,
+	width,
+	height,
+	variant = 'article',
+	zoomable = true,
+	eager = false,
+	class: className,
+} = Astro.props;
+
+const visibleCaption = caption ?? alt;
+const hasIntrinsic = Boolean(width && height && width > 0 && height > 0);
+const intrinsicStyle = hasIntrinsic ? `--img-w: ${width}; --img-h: ${height};` : undefined;
+---
+
+<figure
+	id={id}
+	class:list={[
+		't-media',
+		variant === 'screenshot' ? 't-media--screenshot' : 't-media--article',
+		className,
+	]}
+	data-non-naked
+>
+	{zoomable ? (
+		<button
+			type="button"
+			class="t-media__zoom"
+			data-zoom-image
+			data-zoom-src={src}
+			data-zoom-alt={alt}
+			data-zoom-caption={visibleCaption}
+			aria-label={alt ? `放大查看《${alt}》` : '放大查看图片'}
+		>
+			<img
+				src={src}
+				width={width}
+				height={height}
+				data-intrinsic={hasIntrinsic ? '' : undefined}
+				style={intrinsicStyle}
+				alt={alt}
+				loading={eager ? 'eager' : 'lazy'}
+				decoding="async"
+			/>
+		</button>
+	) : (
+		<img
+			src={src}
+			width={width}
+			height={height}
+			data-intrinsic={hasIntrinsic ? '' : undefined}
+			style={intrinsicStyle}
+			alt={alt}
+			loading={eager ? 'eager' : 'lazy'}
+			decoding="async"
+		/>
+	)}
+	{visibleCaption && <figcaption class="t-media__caption">{visibleCaption}</figcaption>}
+</figure>

@@ -1,0 +1,405 @@
+---
+import LabShell from '../../layouts/LabShell.astro';
+import { BLOG_CATEGORIES, getAllLabSeries } from '../../data/loaders/posts';
+
+const seriesList = getAllLabSeries().filter((s) => s.posts.length > 0);
+const activeCategories = [...new Set(seriesList.map((s) => s.category))];
+const catMetaMap = new Map(BLOG_CATEGORIES.map((c) => [c.id, c]));
+const initialRange =
+	seriesList.length > 1 ? `01 — ${String(seriesList.length).padStart(2, '0')}` : String(seriesList.length).padStart(2, '0');
+---
+
+<LabShell title="Series" labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
+	<div class="lab-stage series-page">
+		<header class="series-head">
+			<h1 class="lab-page-title">Series</h1>
+
+			<div class="series-ledger">
+				<nav class="series-filter" aria-label="按类别筛选系列">
+					<button type="button" class="cat-tab" data-s-cat="all" aria-pressed="true">全部</button>
+					{activeCategories.map((catId) => {
+						const meta = catMetaMap.get(catId);
+						return (
+							<button type="button" class="cat-tab" data-s-cat={catId} aria-pressed="false">
+								{meta?.subtitle || catId}
+							</button>
+						);
+					})}
+				</nav>
+
+				<span class="series-range" data-series-range aria-live="polite">{initialRange}</span>
+			</div>
+		</header>
+
+		<ol class="series-catalogue stagger-list" data-series-grid>
+			{seriesList.map((series, idx) => {
+				const numLabel = String(idx + 1).padStart(2, '0');
+				return (
+					<li
+						class="series-row"
+						data-series-row
+						data-category={series.category}
+					>
+						<a class="series-card" href={`/series/${series.id}`}>
+							<div class="series-card__content">
+								<div class="series-card__meta">
+									<span class="series-card__num" data-series-num>{numLabel}</span>
+									<span class="series-card__sep" aria-hidden="true">·</span>
+									<span class="series-card__cat">{series.categorySubtitle}</span>
+								</div>
+
+								<h2 class="series-card__title">{series.title}</h2>
+								<p class="series-card__desc">{series.description}</p>
+								<span class="series-card__count">{series.posts.length} 篇</span>
+							</div>
+
+							{series.cover && (
+								<div class="t-media series-card__cover" data-non-naked>
+									<img
+										src={series.cover.src}
+										width={series.cover.width}
+										height={series.cover.height}
+										alt=""
+										loading={idx < 4 ? 'eager' : 'lazy'}
+										decoding="async"
+									/>
+								</div>
+							)}
+						</a>
+					</li>
+				);
+			})}
+		</ol>
+	</div>
+</LabShell>
+
+<style>
+	.series-page {
+		width: 100%;
+		max-width: 1040px;
+		margin-inline: auto;
+	}
+
+	/* Unified Masthead + Full-Width Double-Hairline Taxonomy Ledger */
+	.series-head {
+		margin-bottom: 0;
+	}
+
+	.series-head h1 {
+		margin: 0 0 32px;
+	}
+
+	.series-ledger {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px 24px;
+		padding: 14px 0;
+		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 86%, transparent);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.series-filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 24px;
+	}
+
+	.cat-tab {
+		position: relative;
+		padding: 2px 0;
+		font-family: var(--font-prose);
+		font-size: 14px;
+		line-height: 1.5;
+		color: var(--ink-muted);
+		border-bottom: 1.5px solid transparent;
+		transition: color 180ms var(--ease-editorial), border-color 180ms var(--ease-editorial);
+	}
+
+	.cat-tab:hover {
+		color: var(--ink);
+	}
+
+	.cat-tab[aria-pressed='true'] {
+		color: var(--accent);
+		font-weight: 500;
+		border-bottom-color: var(--accent);
+	}
+
+	.series-range {
+		font-family: var(--font-display);
+		font-size: 13px;
+		letter-spacing: 0.08em;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	/* True Two-Column Editorial Periodical Catalogue:
+	   Consistent column rhythm; odd final entry stays naturally aligned to Column 1 */
+	.series-catalogue {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 56px;
+		row-gap: 0;
+	}
+
+	.series-row {
+		min-width: 0;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.series-row[hidden] {
+		display: none !important;
+	}
+
+	/* Self-contained two-zone entry: cohesive literary block + adjacent natural-aspect artwork */
+	.series-card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 124px;
+		column-gap: 24px;
+		align-items: start;
+		height: 100%;
+		padding: 28px 0 32px;
+		background: transparent;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.series-card:focus-visible {
+		outline: 1.5px solid var(--accent);
+		outline-offset: 6px;
+	}
+
+	.series-card__content {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.series-card__meta {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 7px;
+		margin-bottom: 7px;
+		font-size: 12.5px;
+		line-height: 1.45;
+		color: var(--ink-muted);
+	}
+
+	.series-card__num {
+		font-family: var(--font-display);
+		font-size: 13px;
+		letter-spacing: 0.06em;
+		font-variant-numeric: tabular-nums;
+		color: var(--accent);
+	}
+
+	.series-card__sep {
+		opacity: 0.55;
+	}
+
+	.series-card__cat {
+		letter-spacing: 0.03em;
+		color: var(--ink-secondary);
+	}
+
+	.series-card__title {
+		margin: 0 0 8px;
+		font-family: var(--font-editorial-title);
+		font-size: 20px;
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.34;
+		letter-spacing: 0.01em;
+		color: var(--ink);
+		text-wrap: balance;
+		transition: color 200ms var(--ease-editorial);
+	}
+
+	.series-card:hover .series-card__title {
+		color: var(--accent);
+	}
+
+	.series-card__desc {
+		margin: 0 0 12px;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.74;
+		color: var(--ink-secondary);
+		text-wrap: pretty;
+	}
+
+	.series-card__count {
+		font-size: 12.5px;
+		line-height: 1.4;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	/* Frameless Natural-Aspect Visual Recognition Slot (Zero border, zero mat, zero crop) */
+	.series-card__cover {
+		width: 124px;
+		display: flex;
+		justify-content: center;
+		align-items: flex-start;
+		margin: 0;
+		padding: 2px 0 0;
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		flex-shrink: 0;
+	}
+
+	.series-card__cover img {
+		display: block;
+		width: auto;
+		height: auto;
+		max-width: 124px;
+		max-height: 148px;
+		object-fit: contain;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		background: transparent;
+		transition: transform 260ms var(--ease-editorial);
+	}
+
+	.series-card:hover .series-card__cover img {
+		transform: translateY(-2px);
+	}
+
+	/* Dormant bounded Lead Spread hook — ONLY active if real content explicitly declares data-featured="true" */
+	.series-row[data-featured='true'] {
+		grid-column: 1 / -1;
+	}
+
+	.series-row[data-featured='true'] .series-card {
+		max-width: 760px;
+		margin-inline: auto;
+		grid-template-columns: minmax(0, 1fr) 176px;
+		column-gap: 40px;
+		padding: 36px 0 40px;
+	}
+
+	.series-row[data-featured='true'] .series-card__cover {
+		width: 176px;
+	}
+
+	.series-row[data-featured='true'] .series-card__cover img {
+		max-width: 176px;
+		max-height: 216px;
+	}
+
+	/* Tablet (e.g. 1024x768 -> 723px stage, 341px per column) */
+	@media (max-width: 1120px) {
+		.series-catalogue {
+			column-gap: 40px;
+		}
+
+		.series-card {
+			grid-template-columns: minmax(0, 1fr) 100px;
+			column-gap: 18px;
+			padding: 24px 0 28px;
+		}
+
+		.series-card__cover {
+			width: 100px;
+		}
+
+		.series-card__cover img {
+			max-width: 100px;
+			max-height: 128px;
+		}
+	}
+
+	/* Mobile (e.g. 390x844): True Single-Column Entry Stack — artwork never squeezes title or copy */
+	@media (max-width: 720px) {
+		.series-head h1 {
+			margin-bottom: 24px;
+		}
+
+		.series-catalogue {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.series-card,
+		.series-row[data-featured='true'] .series-card {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 16px;
+			max-width: none;
+			padding: 24px 0 28px;
+		}
+
+		.series-card__content {
+			width: 100%;
+		}
+
+		.series-card__cover,
+		.series-row[data-featured='true'] .series-card__cover {
+			width: auto;
+			justify-content: flex-start;
+			padding-top: 0;
+		}
+
+		.series-card__cover img,
+		.series-row[data-featured='true'] .series-card__cover img {
+			max-width: min(44vw, 136px);
+			max-height: 160px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cat-tab,
+		.series-card__title,
+		.series-card__cover img {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-s-cat]'));
+	const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-series-row]'));
+	const grid = document.querySelector<HTMLElement>('[data-series-grid]');
+	const rangeEl = document.querySelector<HTMLElement>('[data-series-range]');
+
+	function syncSeriesFilter(cat: string) {
+		const visible: HTMLElement[] = [];
+		rows.forEach((r) => {
+			const match = cat === 'all' || r.dataset.category === cat;
+			r.hidden = !match;
+			if (match) visible.push(r);
+		});
+
+		visible.forEach((r, idx) => {
+			const numEl = r.querySelector<HTMLElement>('[data-series-num]');
+			if (numEl) numEl.textContent = String(idx + 1).padStart(2, '0');
+		});
+
+		if (rangeEl) {
+			rangeEl.textContent =
+				visible.length > 1
+					? `01 — ${String(visible.length).padStart(2, '0')}`
+					: String(visible.length).padStart(2, '0');
+		}
+	}
+
+	btns.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const cat = btn.dataset.sCat || 'all';
+			btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+			syncSeriesFilter(cat);
+			if (grid && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.static !== '1') {
+				grid.animate([{ opacity: 0.76 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+			}
+		});
+	});
+</script>

@@ -1,0 +1,1494 @@
+---
+import LabShell from '../../layouts/LabShell.astro';
+import { getLibraryCatalogData } from '../../data/loaders/library';
+
+const catalog = getLibraryCatalogData();
+const PAGE_SIZE = 24;
+const initialBooks = catalog.books.slice(0, PAGE_SIZE);
+const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE));
+---
+
+<LabShell title="Library" labRoute="/library" initialPalette="warm" initialSection="library" initialPattern="auto">
+	<div class="lab-stage lib-wrap">
+		<header class="lib-head">
+			<div class="lib-head__top">
+				<h1 class="lab-page-title">Library</h1>
+
+				<div class="lib-search" data-lib-search-box>
+					<svg class="lib-search__icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+						<circle cx="8.75" cy="8.75" r="5.5" />
+						<path d="m13 13 4 4" stroke-linecap="round" />
+					</svg>
+					<label class="sr-only" for="lib-search-input">搜索书名、作者或出版社</label>
+					<input
+						id="lib-search-input"
+						type="search"
+						placeholder="搜索"
+						autocomplete="off"
+						data-lib-search
+					/>
+					<kbd class="lib-search__kbd" data-lib-kbd aria-hidden="true">⌘ K</kbd>
+				</div>
+			</div>
+
+			<div class="lib-controls">
+				<!-- Collapsible CLC Quick Switcher -->
+				<details class="clc-drawer" data-clc-drawer>
+					<summary class="clc-drawer__summary">
+						<span>中图分类</span>
+						<strong data-clc-current>全部藏书</strong>
+						<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+							<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</summary>
+
+					<nav class="clc-drawer__panel surface-damask" aria-label="中国图书馆分类法">
+						<button type="button" class="clc-option" data-clc="ALL" data-clc-label="全部藏书" aria-pressed="true">
+							全部藏书
+						</button>
+						{catalog.classes.map((cls) => (
+							<button
+								type="button"
+								class="clc-option"
+								data-clc={cls.letter}
+								data-clc-label={`${cls.letter} · ${cls.name}`}
+								aria-pressed="false"
+							>
+								<span>{cls.letter}</span> {cls.name}
+							</button>
+						))}
+					</nav>
+				</details>
+
+				<!-- Format Filter -->
+				<div class="lib-formats" role="group" aria-label="文件格式筛选">
+					<button type="button" class="fmt-tab" data-fmt="ALL" aria-pressed="true">全部格式</button>
+					<button type="button" class="fmt-tab" data-fmt="EPUB" aria-pressed="false">EPUB</button>
+					<button type="button" class="fmt-tab" data-fmt="PDF" aria-pressed="false">PDF</button>
+					<button type="button" class="fmt-tab" data-fmt="AZW3" aria-pressed="false">AZW3</button>
+					<button type="button" class="fmt-tab" data-fmt="MOBI" aria-pressed="false">MOBI</button>
+				</div>
+			</div>
+		</header>
+
+		<!-- Folder Path Breadcrumb (Visible when inside a Major Category or Subcategory Folder) -->
+		<nav class="lib-breadcrumb" aria-label="书单分类路径" data-lib-breadcrumb hidden></nav>
+
+		<!-- Hierarchical Archival Folder Classification (大类文件夹 -> 细分类书单文件夹, Homage to telysta.com/ebooks) -->
+		<details class="lib-folders-section" data-folders-section open>
+			<summary class="lib-folders-section__summary">
+				<span data-folders-heading>分类书单</span>
+				<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+					<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+			</summary>
+
+			<nav class="lib-folders" aria-label="分类文件夹" data-folders-grid>
+				{catalog.classes.map((cls, clsIdx) => (
+					<button
+						type="button"
+						class="lib-folder"
+						data-folder-cat={cls.letter}
+						aria-label={`进入分类：${cls.letter} · ${cls.name}（${cls.count} 册）`}
+					>
+						<span class="lib-folder__pocket" aria-hidden="true" data-non-naked>
+							{cls.coverAssets.map((cov) => (
+								<img src={cov.src} width={cov.width} height={cov.height} alt="" loading={clsIdx < 16 ? 'eager' : 'lazy'} decoding="async" />
+							))}
+							<span class="lib-folder__code">{cls.letter}</span>
+						</span>
+						<span class="lib-folder__info">
+							<strong class="lib-folder__name">{cls.name}</strong>
+							<small class="lib-folder__meta">{cls.letter} · {cls.count} 册</small>
+						</span>
+					</button>
+				))}
+			</nav>
+		</details>
+
+		<!-- Clean Two-Column Bibliographic Grid -->
+		<ul class="lib-grid stagger-list" data-lib-list>
+			{initialBooks.map((book, idx) => (
+				<li>
+					<button type="button" class="book-card" data-open-book={book.id}>
+						<div class="t-media t-media--book-cover book-card__cover" data-non-naked>
+							{book.cover ? (
+								<img
+									src={book.cover}
+									alt={book.title}
+									width={book.coverWidth}
+									height={book.coverHeight}
+									loading={idx < 8 ? 'eager' : 'lazy'}
+									decoding="async"
+								/>
+							) : (
+								<span class="book-card__nocover">{book.clcLetter}</span>
+							)}
+						</div>
+
+						<div class="book-card__body">
+							<h2 class="book-card__title">{book.title}</h2>
+							<p class="book-card__author">
+								{book.authors.join('、') || '未署作者'}{book.publisher ? ` · ${book.publisher}` : ''}
+							</p>
+							<span class="book-card__meta">
+								{book.clcCode} · {book.clcName} · {book.formats.join(' / ')}
+							</span>
+						</div>
+					</button>
+				</li>
+			))}
+		</ul>
+
+		<p class="lib-empty" data-lib-empty hidden>未找到匹配的藏书。</p>
+
+		<!-- Centered Adjacent Pagination -->
+		<nav class="lib-pager" aria-label="书目分页" data-lib-pager>
+			<button type="button" class="pager-btn" data-page-prev disabled>← 上一页</button>
+			<span class="pager-info" data-page-info>1 / {initialPageCount}</span>
+			<button type="button" class="pager-btn" data-page-next>下一页 →</button>
+		</nav>
+	</div>
+
+	<!-- Embedded lightweight class & folder tree metadata so folder drill-down is 0ms instant -->
+	<script id="lib-classes-payload" type="application/json" set:html={JSON.stringify(catalog.classes)} />
+
+	<!-- Concise Book Detail Panel: Inherits Library's rococo-acanthus Damask, Real Read & Real Download Only -->
+	<dialog class="book-drawer surface-damask" aria-labelledby="drawer-book-title" data-book-drawer>
+		<div class="book-drawer__inner">
+			<div class="book-drawer__top">
+				<span class="book-drawer__clc" data-d-clc></span>
+				<button type="button" class="book-drawer__close" data-d-close aria-label="关闭书籍详情">
+					<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+						<path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
+					</svg>
+				</button>
+			</div>
+
+			<div class="book-drawer__hero">
+				<div class="t-media t-media--book-cover book-drawer__cover" data-d-cover data-non-naked></div>
+				<div class="book-drawer__bib">
+					<h2 id="drawer-book-title" data-d-title></h2>
+					<p class="book-drawer__author" data-d-author></p>
+					<p class="book-drawer__pub" data-d-pub></p>
+				</div>
+			</div>
+
+			<p class="book-drawer__desc" data-d-desc></p>
+
+			<div class="book-drawer__actions" data-d-actions></div>
+		</div>
+	</dialog>
+</LabShell>
+
+<style>
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		border: 0;
+	}
+
+	.lib-wrap {
+		width: 100%;
+		max-width: 1040px;
+		margin-inline: auto;
+	}
+
+	.lib-head {
+		display: flex;
+		flex-direction: column;
+		gap: 28px;
+		margin-bottom: 32px;
+	}
+
+	.lib-head__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 16px 28px;
+	}
+
+	/* Compact OS-shortcut search bar */
+	.lib-search {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: min(216px, 100%);
+		padding-bottom: 5px;
+		border-bottom: 1px solid var(--rule-strong);
+		transition: border-color 180ms ease;
+	}
+
+	.lib-search:focus-within {
+		border-bottom-color: var(--accent);
+	}
+
+	.lib-search__icon {
+		flex-shrink: 0;
+		color: var(--ink-muted);
+		pointer-events: none;
+		transition: color 180ms ease;
+	}
+
+	.lib-search:focus-within .lib-search__icon {
+		color: var(--accent);
+	}
+
+	.lib-search input {
+		flex: 1;
+		min-width: 0;
+		padding: 2px 0;
+		border: 0;
+		background: transparent;
+		font-family: var(--font-prose);
+		font-size: 14px;
+		color: var(--ink);
+		outline: none;
+	}
+
+	.lib-search input::placeholder {
+		color: var(--ink-muted);
+	}
+
+	.lib-search__kbd {
+		flex-shrink: 0;
+		padding: 1px 6px;
+		border-radius: 4px;
+		border: 1px solid color-mix(in srgb, var(--rule-strong) 85%, transparent);
+		background: color-mix(in srgb, var(--mat-bg) 65%, transparent);
+		color: var(--ink-muted);
+		font-family: var(--font-ui);
+		font-size: 11px;
+		font-weight: 500;
+		letter-spacing: 0.02em;
+		line-height: 1.45;
+		pointer-events: none;
+		transition: opacity 150ms ease;
+	}
+
+	.lib-search:focus-within .lib-search__kbd,
+	.lib-search[data-has-value='1'] .lib-search__kbd {
+		opacity: 0;
+	}
+
+	.lib-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 14px 28px;
+		position: relative;
+		padding: 13px 0;
+		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 86%, transparent);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	/* Collapsible CLC Classification Drawer */
+	.clc-drawer {
+		position: relative;
+	}
+
+	.clc-drawer__summary {
+		list-style: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 2px 0;
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+		border-bottom: 1px solid transparent;
+		cursor: pointer;
+		user-select: none;
+	}
+
+	.clc-drawer__summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.clc-drawer__summary strong {
+		font-weight: 500;
+		color: var(--ink);
+	}
+
+	.clc-drawer__summary svg {
+		transition: transform 200ms var(--ease-editorial);
+	}
+
+	.clc-drawer[open] .clc-drawer__summary svg {
+		transform: rotate(180deg);
+	}
+
+	.clc-drawer__panel {
+		position: absolute;
+		left: 0;
+		top: calc(100% + 10px);
+		z-index: 40;
+		width: min(680px, calc(100vw - 44px));
+		padding: 18px 20px;
+		border: 1px solid var(--rule-strong);
+		box-shadow: 0 14px 36px oklch(16% 0.01 60 / 0.08);
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px 16px;
+	}
+
+	.clc-option {
+		text-align: left;
+		padding: 5px 4px;
+		font-size: 13px;
+		color: var(--ink-secondary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		transition: color 160ms ease;
+	}
+
+	.clc-option span {
+		font-family: var(--font-display);
+		color: var(--ink-muted);
+		margin-right: 4px;
+	}
+
+	.clc-option:hover,
+	.clc-option[aria-pressed='true'] {
+		color: var(--accent);
+		font-weight: 500;
+	}
+
+	.lib-formats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 18px;
+	}
+
+	.fmt-tab {
+		padding: 3px 0;
+		font-size: 13px;
+		color: var(--ink-muted);
+		border-bottom: 1px solid transparent;
+		transition: color 180ms ease, border-color 180ms ease;
+	}
+
+	.fmt-tab:hover {
+		color: var(--ink);
+	}
+
+	.fmt-tab[aria-pressed='true'] {
+		color: var(--accent);
+		font-weight: 500;
+		border-bottom-color: var(--accent);
+	}
+
+	/* Folder Breadcrumb Path */
+	.lib-breadcrumb {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin: -6px 0 24px;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.lib-breadcrumb[hidden] {
+		display: none !important;
+	}
+
+	.lib-breadcrumb :global(button) {
+		padding: 0;
+		color: var(--ink-secondary);
+		transition: color 160ms ease;
+	}
+
+	.lib-breadcrumb :global(button:hover) {
+		color: var(--accent);
+	}
+
+	.lib-breadcrumb :global(.is-current) {
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	/* Tactile Archival Folder Classification Section (Homage to telysta.com/ebooks) */
+	.lib-folders-section {
+		margin: 0 0 42px;
+		padding-bottom: 32px;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+	}
+
+	.lib-folders-section[hidden] {
+		display: none !important;
+	}
+
+	.lib-folders-section__summary {
+		list-style: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 20px;
+		font-family: var(--font-editorial-title);
+		font-size: 14px;
+		font-weight: 500;
+		font-synthesis: none;
+		color: var(--ink-muted);
+		cursor: pointer;
+		user-select: none;
+	}
+
+	.lib-folders-section__summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.lib-folders-section__summary:hover {
+		color: var(--ink);
+	}
+
+	.lib-folders-section__summary svg {
+		transition: transform 200ms var(--ease-editorial);
+	}
+
+	.lib-folders-section:not([open]) {
+		padding-bottom: 12px;
+		margin-bottom: 32px;
+	}
+
+	.lib-folders-section:not([open]) .lib-folders-section__summary {
+		margin-bottom: 0;
+	}
+
+	.lib-folders-section:not([open]) .lib-folders-section__summary svg {
+		transform: rotate(-90deg);
+	}
+
+	.lib-folders {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+		gap: 20px 28px;
+	}
+
+	.lib-folders :global(.lib-folder) {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
+		padding: 4px 0;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.lib-folders :global(.lib-folder__pocket) {
+		position: relative;
+		display: block;
+		flex: 0 0 74px;
+		width: 74px;
+		height: 90px;
+		isolation: isolate;
+	}
+
+	/* Warm Cream-Silk Archival Folder Front Lip */
+	.lib-folders :global(.lib-folder__pocket::before) {
+		content: '';
+		position: absolute;
+		z-index: 0;
+		inset: 14px 2px 0;
+		background: color-mix(in srgb, var(--mat-bg) 72%, var(--bg));
+		border: 1px solid color-mix(in srgb, var(--mat-border) 78%, transparent);
+		border-radius: 3px;
+	}
+
+	.lib-folders :global(.lib-folder__pocket::after) {
+		content: '';
+		position: absolute;
+		z-index: 2;
+		inset: 44px 0 0;
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--bg-elevated) 94%, var(--mat-bg)),
+			color-mix(in srgb, var(--mat-bg) 88%, var(--bg))
+		);
+		border: 1px solid color-mix(in srgb, var(--rule-strong) 72%, transparent);
+		border-top-color: color-mix(in srgb, var(--accent) 34%, var(--rule-strong));
+		border-radius: 3px;
+		box-shadow: 0 -2px 8px oklch(20% 0.01 60 / 0.05);
+		transition: border-color 200ms ease;
+	}
+
+	.lib-folders :global(.lib-folder:hover .lib-folder__pocket::after) {
+		border-top-color: color-mix(in srgb, var(--accent) 68%, var(--rule-strong));
+	}
+
+	.lib-folders :global(.lib-folder__pocket img) {
+		position: absolute;
+		z-index: 1;
+		top: 2px;
+		left: 6px;
+		width: 48px;
+		height: 68px;
+		object-fit: cover;
+		border: 1px solid color-mix(in srgb, var(--mat-border) 80%, transparent);
+		box-shadow: 0 2px 6px oklch(18% 0.01 60 / 0.08);
+		transition: transform 240ms var(--ease-editorial);
+	}
+
+	.lib-folders :global(.lib-folder__pocket img:nth-of-type(2)) {
+		top: 9px;
+		left: 20px;
+	}
+
+	.lib-folders :global(.lib-folder:hover .lib-folder__pocket img:first-of-type) {
+		transform: translateY(-3px) rotate(-1.5deg);
+	}
+
+	.lib-folders :global(.lib-folder:hover .lib-folder__pocket img:nth-of-type(2)) {
+		transform: translateY(-2px) rotate(1.5deg);
+	}
+
+	.lib-folders :global(.lib-folder__code) {
+		position: absolute;
+		bottom: 9px;
+		left: 8px;
+		right: 8px;
+		z-index: 3;
+		font-family: var(--font-display);
+		font-size: 11.5px;
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		color: var(--accent);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.lib-folders :global(.lib-folder__info) {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.lib-folders :global(.lib-folder__name) {
+		font-family: var(--font-editorial-title);
+		font-size: 14.5px;
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.38;
+		color: var(--ink);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		transition: color 180ms ease;
+	}
+
+	.lib-folders :global(.lib-folder:hover .lib-folder__name) {
+		color: var(--accent);
+	}
+
+	.lib-folders :global(.lib-folder__meta) {
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	/* Clean Two-Column Book Catalog */
+	.lib-grid {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 26px 40px;
+	}
+
+	.lib-grid :global(.book-card) {
+		display: grid;
+		grid-template-columns: 68px minmax(0, 1fr);
+		gap: 16px;
+		align-items: center;
+		width: 100%;
+		text-align: left;
+	}
+
+	.lib-grid :global(.book-card__cover) {
+		width: 68px;
+		height: 96px;
+		justify-items: start;
+	}
+
+	.lib-grid :global(.book-card:hover .book-card__cover img) {
+		transform: scale(1.025);
+	}
+
+	.lib-grid :global(.book-card__nocover) {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: transparent;
+		border: 1px solid color-mix(in srgb, var(--rule-strong) 58%, transparent);
+		font-family: var(--font-display);
+		font-size: 15px;
+		color: var(--ink-muted);
+	}
+
+	.lib-grid :global(.book-card__body) {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.lib-grid :global(.book-card__title) {
+		margin: 0;
+		font-family: var(--font-editorial-title);
+		font-size: 16px;
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.4;
+		color: var(--ink);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		transition: color 180ms ease;
+	}
+
+	.lib-grid :global(.book-card:hover .book-card__title) {
+		color: var(--accent);
+	}
+
+	.lib-grid :global(.book-card__author) {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.lib-grid :global(.book-card__meta) {
+		font-size: 12px;
+		color: var(--ink-muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.lib-empty {
+		padding: 36px 0;
+		font-family: var(--font-prose);
+		font-size: 15px;
+		color: var(--ink-muted);
+	}
+
+	.lib-pager {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 24px;
+		margin-top: 48px;
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+	}
+
+	.lib-pager[hidden] {
+		display: none !important;
+	}
+
+	.pager-btn {
+		min-height: 36px;
+		padding: 4px 6px;
+		color: var(--ink);
+		transition: color 160ms ease;
+	}
+
+	.pager-btn:hover:not(:disabled) {
+		color: var(--accent);
+	}
+
+	.pager-btn:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.pager-info {
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	/* Book Detail Panel with Library Damask Watermark & Smooth Motion */
+	.book-drawer {
+		margin: 0 0 0 auto;
+		padding: 0;
+		width: min(440px, 92vw);
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		border: 0;
+		border-left: 1px solid var(--rule-strong);
+		color: var(--ink);
+	}
+
+	.book-drawer::backdrop {
+		background: oklch(14% 0.01 255 / 0.42);
+	}
+
+	.book-drawer__inner {
+		padding: 28px 30px 40px;
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+	}
+
+	.book-drawer__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.book-drawer__clc {
+		font-size: 12.5px;
+		color: var(--ink-muted);
+	}
+
+	.book-drawer__close {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		color: var(--ink-muted);
+		transition: color 160ms ease;
+	}
+
+	.book-drawer__close:hover {
+		color: var(--ink);
+	}
+
+	.book-drawer__hero {
+		display: grid;
+		grid-template-columns: 108px minmax(0, 1fr);
+		gap: 20px;
+		align-items: start;
+	}
+
+	.book-drawer__cover {
+		width: 108px;
+		height: 154px;
+		align-items: start;
+		justify-items: start;
+	}
+
+	.book-drawer__cover :global(.book-drawer__nocover) {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: color-mix(in srgb, var(--bg-elevated) 72%, var(--bg));
+		border: 1px solid color-mix(in srgb, var(--rule) 78%, transparent);
+		font-family: var(--font-display);
+		font-size: 20px;
+		color: var(--ink-muted);
+	}
+
+	.book-drawer__bib h2 {
+		margin: 0 0 8px;
+		font-family: var(--font-editorial-title);
+		font-size: 20px;
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.35;
+	}
+
+	.book-drawer__author {
+		margin: 0 0 4px;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		color: var(--ink-secondary);
+	}
+
+	.book-drawer__pub {
+		margin: 0;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.book-drawer__desc {
+		margin: 0;
+		padding-top: 18px;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.85;
+		color: var(--ink-secondary);
+	}
+
+	.book-drawer__desc[hidden] {
+		display: none !important;
+	}
+
+	.book-drawer__actions {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding-top: 6px;
+	}
+
+	.book-drawer__actions :global(.action-group) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	.book-drawer__actions :global(.btn-read) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 40px;
+		padding: 8px 18px;
+		background: var(--ink);
+		color: var(--bg);
+		font-size: 13.5px;
+		transition: background-color 180ms ease;
+	}
+
+	.book-drawer__actions :global(.btn-read:hover) {
+		background: var(--accent);
+	}
+
+	.book-drawer__actions :global(.btn-download) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 40px;
+		padding: 8px 18px;
+		border: 1px solid var(--rule-strong);
+		background: color-mix(in srgb, var(--bg) 80%, transparent);
+		color: var(--ink);
+		font-size: 13.5px;
+		transition: border-color 180ms ease, color 180ms ease;
+	}
+
+	.book-drawer__actions :global(.btn-download:hover) {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+
+	.book-drawer__actions :global(.protected-note) {
+		margin: 0;
+		font-family: var(--font-prose);
+		font-size: 14px;
+		color: var(--ink-muted);
+	}
+
+	@media (hover: none) and (pointer: coarse) {
+		.lib-search__kbd {
+			display: none;
+		}
+	}
+
+	@media (max-width: 820px) {
+		.clc-drawer__panel {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.lib-grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 20px;
+		}
+		.lib-folders {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 16px 20px;
+		}
+	}
+
+	@media (max-width: 540px) {
+		.lib-head__top {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+		.lib-search {
+			width: 100%;
+		}
+		.clc-drawer__panel {
+			grid-template-columns: minmax(0, 1fr);
+			max-height: 60vh;
+			overflow-y: auto;
+		}
+		.lib-folders {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	interface BookFile {
+		format: string;
+		href: string;
+		bytes: number;
+	}
+
+	interface CoverAsset {
+		src: string;
+		width?: number;
+		height?: number;
+	}
+
+	interface CompactBook {
+		id: string;
+		t: string;
+		a: string[];
+		d: string;
+		p: string;
+		cl: string;
+		cn: string;
+		cc: string;
+		cs: string;
+		ac: 'public' | 'protected';
+		cv: string;
+		cw?: number;
+		ch?: number;
+		fm: string[];
+		fl: BookFile[];
+	}
+
+	interface BooklistSummary {
+		code: string;
+		name: string;
+		letter: string;
+		count: number;
+		covers: string[];
+		coverAssets?: CoverAsset[];
+	}
+
+	interface ClassSummary {
+		letter: string;
+		name: string;
+		count: number;
+		covers: string[];
+		coverAssets?: CoverAsset[];
+		booklists: BooklistSummary[];
+	}
+
+	const PAGE_SIZE = 24;
+	const BOOK_LINK_REL = 'noopener noreferrer nofollow';
+
+	const classesData: ClassSummary[] = JSON.parse(
+		document.getElementById('lib-classes-payload')?.textContent || '[]',
+	);
+	const classByLetter = new Map(classesData.map((c) => [c.letter, c]));
+
+	const listEl = document.querySelector<HTMLElement>('[data-lib-list]')!;
+	const emptyEl = document.querySelector<HTMLElement>('[data-lib-empty]')!;
+	const searchBox = document.querySelector<HTMLElement>('[data-lib-search-box]');
+	const searchInput = document.querySelector<HTMLInputElement>('[data-lib-search]')!;
+	const searchKbd = document.querySelector<HTMLElement>('[data-lib-kbd]');
+	const clcDrawer = document.querySelector<HTMLDetailsElement>('[data-clc-drawer]')!;
+	const clcCurrent = document.querySelector<HTMLElement>('[data-clc-current]')!;
+	const clcBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-clc]'));
+	const fmtBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fmt]'));
+	const breadcrumbEl = document.querySelector<HTMLElement>('[data-lib-breadcrumb]')!;
+	const foldersSection = document.querySelector<HTMLDetailsElement>('[data-folders-section]')!;
+	const foldersHeading = document.querySelector<HTMLElement>('[data-folders-heading]')!;
+	const foldersGrid = document.querySelector<HTMLElement>('[data-folders-grid]')!;
+	const pagerEl = document.querySelector<HTMLElement>('[data-lib-pager]')!;
+	const prevBtn = document.querySelector<HTMLButtonElement>('[data-page-prev]')!;
+	const nextBtn = document.querySelector<HTMLButtonElement>('[data-page-next]')!;
+	const pageInfo = document.querySelector<HTMLElement>('[data-page-info]')!;
+
+	const drawer = document.querySelector<HTMLDialogElement>('[data-book-drawer]')!;
+	const dClc = document.querySelector<HTMLElement>('[data-d-clc]')!;
+	const dCover = document.querySelector<HTMLElement>('[data-d-cover]')!;
+	const dTitle = document.querySelector<HTMLElement>('[data-d-title]')!;
+	const dAuthor = document.querySelector<HTMLElement>('[data-d-author]')!;
+	const dPub = document.querySelector<HTMLElement>('[data-d-pub]')!;
+	const dDesc = document.querySelector<HTMLElement>('[data-d-desc]')!;
+	const dActions = document.querySelector<HTMLElement>('[data-d-actions]')!;
+
+	// OS-aware search shortcut badge
+	const uaPlatform =
+		(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+		navigator.platform ||
+		navigator.userAgent ||
+		'';
+	if (searchKbd) {
+		searchKbd.textContent = /Mac|iPhone|iPod|iPad/i.test(uaPlatform) ? '⌘ K' : 'Ctrl K';
+	}
+
+	document.addEventListener('keydown', (ev) => {
+		if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'k') {
+			if (drawer.open) return;
+			ev.preventDefault();
+			searchInput.focus();
+			searchInput.select();
+		}
+	});
+
+	searchInput.addEventListener('keydown', (ev) => {
+		if (ev.key === 'Escape') {
+			ev.preventDefault();
+			if (searchInput.value) {
+				searchInput.value = '';
+				currentPage = 1;
+				void renderCatalog('replace');
+			}
+			searchInput.blur();
+		}
+	});
+
+	let catalogBooks: CompactBook[] | null = null;
+	let activeClc = 'ALL';
+	let activeBooklist = '';
+	let activeFmt = 'ALL';
+	let currentPage = 1;
+	let lastTrigger: HTMLElement | null = null;
+
+	function escapeHtml(s: string): string {
+		return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	}
+
+	function formatSize(bytes: number): string {
+		if (!bytes) return '';
+		const mb = bytes / (1024 * 1024);
+		return mb >= 1 ? ` · ${mb.toFixed(1)} MB` : ` · ${Math.max(1, Math.round(bytes / 1024))} KB`;
+	}
+
+	function toDownloadHref(href: string): string {
+		try {
+			const u = new URL(href);
+			u.searchParams.set('download', '1');
+			return u.href;
+		} catch {
+			return href;
+		}
+	}
+
+	function toPdfPreviewHref(href: string): string {
+		try {
+			const u = new URL(href);
+			u.searchParams.delete('download');
+			return u.href;
+		} catch {
+			return href;
+		}
+	}
+
+	async function ensureCatalog(): Promise<CompactBook[]> {
+		if (catalogBooks) return catalogBooks;
+		const res = await fetch('/api/library-catalog.json');
+		const data = await res.json();
+		catalogBooks = data.books as CompactBook[];
+		return catalogBooks;
+	}
+
+	function renderFolderView() {
+		const q = searchInput.value.trim();
+		if (searchBox) searchBox.dataset.hasValue = q.length > 0 ? '1' : '0';
+
+		// Sync CLC dropdown label & aria-pressed
+		const clsMeta = activeClc !== 'ALL' ? classByLetter.get(activeClc) : undefined;
+		const blMeta = clsMeta?.booklists.find((bl) => bl.code === activeBooklist);
+
+		if (blMeta) {
+			clcCurrent.textContent = `${blMeta.code} · ${blMeta.name}`;
+		} else if (clsMeta) {
+			clcCurrent.textContent = `${clsMeta.letter} · ${clsMeta.name}`;
+		} else {
+			clcCurrent.textContent = '全部藏书';
+		}
+
+		clcBtns.forEach((b) => {
+			b.setAttribute('aria-pressed', String(b.dataset.clc === activeClc && !activeBooklist));
+		});
+
+		// Render Breadcrumb Path when inside a folder
+		if (activeClc === 'ALL' && !activeBooklist) {
+			breadcrumbEl.hidden = true;
+			breadcrumbEl.innerHTML = '';
+		} else {
+			breadcrumbEl.hidden = false;
+			const parts: string[] = [
+				`<button type="button" data-crumb-cat="ALL">全部藏书</button>`,
+			];
+			if (clsMeta) {
+				if (activeBooklist && blMeta) {
+					parts.push(
+						`<span aria-hidden="true">/</span>`,
+						`<button type="button" data-crumb-cat="${escapeHtml(clsMeta.letter)}">${escapeHtml(clsMeta.letter)} · ${escapeHtml(clsMeta.name)}</button>`,
+						`<span aria-hidden="true">/</span>`,
+						`<span class="is-current">${escapeHtml(blMeta.code)} · ${escapeHtml(blMeta.name)}</span>`,
+					);
+				} else {
+					parts.push(
+						`<span aria-hidden="true">/</span>`,
+						`<span class="is-current">${escapeHtml(clsMeta.letter)} · ${escapeHtml(clsMeta.name)}</span>`,
+					);
+				}
+			}
+			breadcrumbEl.innerHTML = parts.join('');
+		}
+
+		// Hide folders when actively searching text, on page > 1, or inside a leaf booklist folder
+		if (q || currentPage > 1 || activeBooklist) {
+			foldersSection.hidden = true;
+			return;
+		}
+
+		if (activeClc === 'ALL') {
+			foldersSection.hidden = false;
+			foldersHeading.textContent = '分类书单';
+			foldersGrid.innerHTML = classesData
+				.map((cls) => {
+					const items = cls.coverAssets ?? cls.covers.map((src) => ({ src }));
+					const imgs = items
+						.map((cov) => {
+							const wh = cov.width && cov.height ? ` width="${cov.width}" height="${cov.height}"` : '';
+							return `<img src="${escapeHtml(cov.src)}"${wh} alt="" loading="lazy" decoding="async" />`;
+						})
+						.join('');
+					return (
+						`<button type="button" class="lib-folder" data-folder-cat="${escapeHtml(cls.letter)}" aria-label="进入分类：${escapeHtml(cls.letter)} · ${escapeHtml(cls.name)}（${cls.count} 册）">` +
+						`<span class="lib-folder__pocket" aria-hidden="true">${imgs}<span class="lib-folder__code">${escapeHtml(cls.letter)}</span></span>` +
+						`<span class="lib-folder__info"><strong class="lib-folder__name">${escapeHtml(cls.name)}</strong><small class="lib-folder__meta">${escapeHtml(cls.letter)} · ${cls.count} 册</small></span>` +
+						`</button>`
+					);
+				})
+				.join('');
+		} else if (clsMeta && clsMeta.booklists.length > 0) {
+			foldersSection.hidden = false;
+			foldersSection.open = true;
+			foldersHeading.textContent = `${clsMeta.letter} · ${clsMeta.name} 细分类书单`;
+			foldersGrid.innerHTML = clsMeta.booklists
+				.map((bl) => {
+					const items = bl.coverAssets ?? bl.covers.map((src) => ({ src }));
+					const imgs = items
+						.map((cov) => {
+							const wh = cov.width && cov.height ? ` width="${cov.width}" height="${cov.height}"` : '';
+							return `<img src="${escapeHtml(cov.src)}"${wh} alt="" loading="lazy" decoding="async" />`;
+						})
+						.join('');
+					return (
+						`<button type="button" class="lib-folder" data-folder-booklist="${escapeHtml(bl.code)}" data-folder-parent="${escapeHtml(clsMeta.letter)}" aria-label="进入书单：${escapeHtml(bl.code)} · ${escapeHtml(bl.name)}（${bl.count} 册）">` +
+						`<span class="lib-folder__pocket" aria-hidden="true">${imgs}<span class="lib-folder__code">${escapeHtml(bl.code)}</span></span>` +
+						`<span class="lib-folder__info"><strong class="lib-folder__name">${escapeHtml(bl.name)}</strong><small class="lib-folder__meta">${escapeHtml(bl.code)} · ${bl.count} 册</small></span>` +
+						`</button>`
+					);
+				})
+				.join('');
+		} else {
+			foldersSection.hidden = true;
+		}
+	}
+
+	function syncUrl(mode: 'push' | 'replace' | 'none') {
+		if (mode === 'none') return;
+		const url = new URL(window.location.href);
+		if (activeClc !== 'ALL') url.searchParams.set('category', activeClc);
+		else url.searchParams.delete('category');
+
+		if (activeBooklist) url.searchParams.set('booklist', activeBooklist);
+		else url.searchParams.delete('booklist');
+
+		const q = searchInput.value.trim();
+		if (q) url.searchParams.set('q', q);
+		else url.searchParams.delete('q');
+
+		if (activeFmt !== 'ALL') url.searchParams.set('format', activeFmt);
+		else url.searchParams.delete('format');
+
+		if (currentPage > 1) url.searchParams.set('page', String(currentPage));
+		else url.searchParams.delete('page');
+
+		window.history[mode === 'push' ? 'pushState' : 'replaceState']({}, '', url);
+	}
+
+	async function renderCatalog(historyMode: 'push' | 'replace' | 'none' = 'replace') {
+		renderFolderView();
+		syncUrl(historyMode);
+
+		const books = await ensureCatalog();
+		const q = searchInput.value.trim().toLowerCase();
+
+		const filtered = books.filter((b) => {
+			if (activeBooklist) {
+				if (b.cc !== activeBooklist) return false;
+			} else if (activeClc !== 'ALL') {
+				if (b.cl !== activeClc) return false;
+			}
+			if (activeFmt !== 'ALL' && !b.fm.includes(activeFmt)) return false;
+			if (q) {
+				const hay = `${b.t} ${b.a.join(' ')} ${b.p} ${b.cc} ${b.cs}`.toLowerCase();
+				if (!hay.includes(q)) return false;
+			}
+			return true;
+		});
+
+		const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+		if (currentPage > totalPages) currentPage = totalPages;
+		const slice = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+		emptyEl.hidden = filtered.length > 0;
+		pagerEl.hidden = filtered.length <= PAGE_SIZE;
+		pageInfo.textContent = `${currentPage} / ${totalPages}`;
+		prevBtn.disabled = currentPage <= 1;
+		nextBtn.disabled = currentPage >= totalPages;
+
+		listEl.innerHTML = slice
+			.map((b) => {
+				const authorLine = `${b.a.join('、') || '未署作者'}${b.p ? ` · ${b.p}` : ''}`;
+				const wh = b.cw && b.ch ? ` width="${b.cw}" height="${b.ch}"` : '';
+				const coverHtml = b.cv
+					? `<img src="${escapeHtml(b.cv)}" alt="${escapeHtml(b.t)}"${wh} loading="lazy" decoding="async" />`
+					: `<span class="book-card__nocover">${escapeHtml(b.cl)}</span>`;
+				return (
+					`<li>` +
+					`<button type="button" class="book-card" data-open-book="${escapeHtml(b.id)}">` +
+					`<div class="t-media t-media--book-cover book-card__cover" data-non-naked>${coverHtml}</div>` +
+					`<div class="book-card__body">` +
+					`<h2 class="book-card__title">${escapeHtml(b.t)}</h2>` +
+					`<p class="book-card__author">${escapeHtml(authorLine)}</p>` +
+					`<span class="book-card__meta">${escapeHtml(b.cc)} · ${escapeHtml(b.cs)} · ${escapeHtml(b.fm.join(' / '))}</span>` +
+					`</div>` +
+					`</button>` +
+					`</li>`
+				);
+			})
+			.join('');
+	}
+
+	async function openBookDrawer(bookId: string, trigger?: HTMLElement | null) {
+		const books = await ensureCatalog();
+		const book = books.find((b) => b.id === bookId);
+		if (!book) return;
+		lastTrigger = trigger || null;
+
+		dClc.textContent = `${book.cc} · ${book.cs}`;
+		dTitle.textContent = book.t;
+		dAuthor.textContent = book.a.join('、') || '未署作者';
+		dPub.textContent = book.p || '';
+		const drawerWh = book.cw && book.ch ? ` width="${book.cw}" height="${book.ch}"` : '';
+		dCover.innerHTML = book.cv
+			? `<img src="${escapeHtml(book.cv)}" alt="${escapeHtml(book.t)}"${drawerWh} />`
+			: `<span class="book-drawer__nocover">${escapeHtml(book.cl)}</span>`;
+
+		const isAutoDesc = /^《.+》；.+格式。$/.test(book.d.trim());
+		if (book.d && !isAutoDesc) {
+			dDesc.hidden = false;
+			dDesc.textContent = book.d;
+		} else {
+			dDesc.hidden = true;
+			dDesc.textContent = '';
+		}
+
+		dActions.replaceChildren();
+		if (book.ac === 'protected' || book.fl.length === 0) {
+			const note = document.createElement('p');
+			note.className = 'protected-note';
+			note.textContent = '该书目仅对站主与受邀账户开放阅览与下载。';
+			dActions.append(note);
+		} else {
+			const readRow = document.createElement('div');
+			readRow.className = 'action-group';
+			const dlRow = document.createElement('div');
+			dlRow.className = 'action-group';
+
+			for (const file of book.fl) {
+				const readLink = document.createElement('a');
+				readLink.className = 'btn-read';
+				if (file.format === 'PDF') {
+					readLink.href = toPdfPreviewHref(file.href);
+					readLink.target = '_blank';
+					readLink.rel = BOOK_LINK_REL;
+					readLink.textContent = '阅读 PDF';
+				} else {
+					readLink.href = `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`;
+					readLink.textContent = `在线阅读 ${file.format}`;
+				}
+				readRow.append(readLink);
+
+				const dlLink = document.createElement('a');
+				dlLink.className = 'btn-download';
+				dlLink.href = toDownloadHref(file.href);
+				dlLink.target = '_blank';
+				dlLink.rel = BOOK_LINK_REL;
+				dlLink.setAttribute('download', '');
+				dlLink.setAttribute('data-download-link', file.format);
+				dlLink.textContent = `下载 ${file.format}${formatSize(file.bytes)}`;
+				dlRow.append(dlLink);
+			}
+
+			dActions.append(readRow, dlRow);
+		}
+
+		if (!drawer.open) {
+			drawer.showModal();
+			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.static === '1';
+			if (!reduced) {
+				drawer.animate(
+					[
+						{ opacity: 0, transform: 'translateX(14px)' },
+						{ opacity: 1, transform: 'translateX(0)' },
+					],
+					{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+				);
+			}
+		}
+	}
+
+	function closeBookDrawer() {
+		if (!drawer.open) return;
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.static === '1';
+		if (reduced) {
+			drawer.close();
+			return;
+		}
+		const anim = drawer.animate(
+			[
+				{ opacity: 1, transform: 'translateX(0)' },
+				{ opacity: 0, transform: 'translateX(10px)' },
+			],
+			{ duration: 160, easing: 'ease-in' },
+		);
+		anim.onfinish = () => drawer.close();
+	}
+
+	// CLC Quick Dropdown Selection
+	clcBtns.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			activeClc = btn.dataset.clc || 'ALL';
+			activeBooklist = '';
+			clcDrawer.open = false;
+			currentPage = 1;
+			void renderCatalog('push');
+		});
+	});
+
+	// Folder Grid Drill-Down (Major Class Folder -> Subcategory Booklist Folder)
+	foldersGrid.addEventListener('click', (e) => {
+		const catBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-folder-cat]');
+		if (catBtn) {
+			activeClc = catBtn.dataset.folderCat || 'ALL';
+			activeBooklist = '';
+			currentPage = 1;
+			void renderCatalog('push');
+			return;
+		}
+		const blBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-folder-booklist]');
+		if (blBtn) {
+			activeClc = blBtn.dataset.folderParent || activeClc;
+			activeBooklist = blBtn.dataset.folderBooklist || '';
+			currentPage = 1;
+			void renderCatalog('push');
+		}
+	});
+
+	// Breadcrumb Navigation
+	breadcrumbEl.addEventListener('click', (e) => {
+		const crumbBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-crumb-cat]');
+		if (!crumbBtn) return;
+		activeClc = crumbBtn.dataset.crumbCat || 'ALL';
+		activeBooklist = '';
+		currentPage = 1;
+		void renderCatalog('push');
+	});
+
+	fmtBtns.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			activeFmt = btn.dataset.fmt || 'ALL';
+			fmtBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+			currentPage = 1;
+			void renderCatalog('replace');
+		});
+	});
+
+	searchInput.addEventListener('input', () => {
+		currentPage = 1;
+		void renderCatalog('replace');
+	});
+
+	prevBtn.addEventListener('click', () => {
+		if (currentPage > 1) {
+			currentPage--;
+			void renderCatalog('push');
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+	});
+
+	nextBtn.addEventListener('click', () => {
+		currentPage++;
+		void renderCatalog('push');
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	});
+
+	listEl.addEventListener('click', (e) => {
+		const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-open-book]');
+		if (!btn) return;
+		void openBookDrawer(btn.dataset.openBook || '', btn);
+	});
+
+	document.querySelector('[data-d-close]')?.addEventListener('click', closeBookDrawer);
+	drawer.addEventListener('click', (e) => {
+		if (e.target === drawer) closeBookDrawer();
+	});
+	drawer.addEventListener('cancel', (e) => {
+		e.preventDefault();
+		closeBookDrawer();
+	});
+	drawer.addEventListener('close', () => {
+		lastTrigger?.focus({ preventScroll: true });
+	});
+
+	document.addEventListener('click', (e) => {
+		if (clcDrawer.open && !clcDrawer.contains(e.target as Node)) {
+			clcDrawer.open = false;
+		}
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && clcDrawer.open && !drawer.open) {
+			clcDrawer.open = false;
+		}
+	});
+
+	function restoreFromUrl() {
+		const params = new URLSearchParams(location.search);
+		const urlCat = params.get('category') || 'ALL';
+		const urlBl = params.get('booklist') || '';
+		const urlFmt = params.get('format') || 'ALL';
+		const urlQ = params.get('q') || '';
+		const urlPage = Math.max(1, Number(params.get('page')) || 1);
+
+		activeClc = classByLetter.has(urlCat) ? urlCat : 'ALL';
+		activeBooklist = urlBl;
+		if (activeBooklist && activeClc === 'ALL') {
+			const inferred = activeBooklist.match(/^[A-Z]/)?.[0] || 'ALL';
+			if (classByLetter.has(inferred)) activeClc = inferred;
+		}
+		activeFmt = ['ALL', 'EPUB', 'PDF', 'AZW3', 'MOBI'].includes(urlFmt) ? urlFmt : 'ALL';
+		fmtBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fmt === activeFmt)));
+		searchInput.value = urlQ;
+		currentPage = urlPage;
+
+		if (activeClc !== 'ALL' || activeBooklist || activeFmt !== 'ALL' || urlQ || urlPage > 1) {
+			void renderCatalog('none');
+		} else {
+			renderFolderView();
+		}
+	}
+
+	window.addEventListener('popstate', restoreFromUrl);
+	restoreFromUrl();
+
+	const initialBookId = new URLSearchParams(location.search).get('book');
+	if (initialBookId) {
+		void openBookDrawer(initialBookId);
+	}
+</script>
