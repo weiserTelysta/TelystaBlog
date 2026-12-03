@@ -32,14 +32,6 @@ export const SUPERFLUOUS_WORDS = {
 	],
 };
 
-export const PERSONAL_SOCIALS = [
-	{ label: 'GitHub', href: 'https://github.com/weiserTelysta', external: true },
-	{ label: 'Bilibili', href: 'https://space.bilibili.com/238283469', external: true },
-	{ label: 'X', href: 'https://x.com/WeriserTelysta', external: true },
-	{ label: 'Steam', href: 'https://steamcommunity.com/profiles/76561199184928833/', external: true },
-	{ label: 'Email', href: 'mailto:weiser@telysta.com', external: false },
-];
-
 // Real published essays from src/content/weiser-posts/ (zero invented titles, dates, or stats)
 export interface RealEssayItem {
 	slug: string;
