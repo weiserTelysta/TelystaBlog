@@ -747,6 +747,18 @@ try {
 				report.screenshots.push(f);
 			}
 			const rootFoldersHidden = await page.locator('[data-folders-section]').isHidden();
+			const coverGridCheck = await page.locator('[data-lib-list]').evaluate((list) => {
+				const cover = list.querySelector('.book-card__cover');
+				const fields = Array.from(list.querySelectorAll('.book-card__body > *'));
+				return {
+					columns: getComputedStyle(list).gridTemplateColumns.split(' ').length,
+					coverWidth: cover?.getBoundingClientRect().width,
+					singleLine: fields.length > 0 && fields.every((field) => {
+						const style = getComputedStyle(field);
+						return style.whiteSpace === 'nowrap' && style.textOverflow === 'ellipsis';
+					}),
+				};
+			});
 			const formatFilterRemoved = await page.getByRole('group', { name: '文件格式筛选' }).count() === 0;
 			const clcStartsClosed = await page.locator('[data-clc-drawer]').evaluate((d) => !d.open);
 			await page.locator('.clc-drawer__summary').click();
@@ -829,6 +841,7 @@ try {
 
 			engineRes.checks.library = {
 				rootFoldersHidden,
+				coverGridCheck,
 				formatFilterRemoved,
 				kFoldersStartClosed,
 				drawerEntranceDuration,
@@ -846,6 +859,9 @@ try {
 			};
 			if (
 				!rootFoldersHidden ||
+				coverGridCheck.columns !== 5 ||
+				!(coverGridCheck.coverWidth >= 120) ||
+				!coverGridCheck.singleLine ||
 				!formatFilterRemoved ||
 				!kFoldersStartClosed ||
 				drawerEntranceDuration !== 260 ||
