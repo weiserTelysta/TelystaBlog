@@ -12,7 +12,10 @@
     "design-lab"
   ],
   "compilerOptions": {
-    "paths": { "@site/*": ["./src/*"] },
+    "paths": {
+      "@site/*": ["./src/*"],
+      "@editorial-preview/*": ["./src/editorial/preview/*"]
+    },
     "jsx": "react-jsx",
     "jsxImportSource": "react"
   }

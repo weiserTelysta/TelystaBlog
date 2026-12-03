@@ -1,0 +1,220 @@
+---
+import '../styles/controls.css';
+import { LOGO_CANDIDATES, PALETTES, PATTERNS, type LogoVariantId, type PaletteId } from '@site/editorial/data/directions';
+
+interface Props {
+	labRoute: string;
+	initialPalette: PaletteId;
+	initialLogo: LogoVariantId;
+}
+
+const { labRoute, initialPalette, initialLogo } = Astro.props;
+---
+<aside class="lab-dock" aria-label="Design Lab Controls" data-lab-dock hidden>
+	<div class="lab-dock__group">
+		<span class="lab-dock__label">P2</span>
+		<a class="lab-dock__link" href="/" aria-current={labRoute === '/' ? 'page' : undefined}>Prologue</a>
+		<a class="lab-dock__link" href="/essays" aria-current={labRoute === '/essays' ? 'page' : undefined}>Essays</a>
+		<a class="lab-dock__link" href="/series" aria-current={labRoute === '/series' ? 'page' : undefined}>Series</a>
+		<a class="lab-dock__link" href="/gallery" aria-current={labRoute === '/gallery' ? 'page' : undefined}>Gallery</a>
+		<a class="lab-dock__link" href="/library" aria-current={labRoute === '/library' ? 'page' : undefined}>Library</a>
+		<a class="lab-dock__link" href="/resources" aria-current={labRoute === '/resources' ? 'page' : undefined}>Resources</a>
+		<a class="lab-dock__link" href="/about" aria-current={labRoute === '/about' ? 'page' : undefined}>About</a>
+		<a class="lab-dock__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>Patterns</a>
+		<a class="lab-dock__link" href="/system" aria-current={labRoute === '/system' ? 'page' : undefined}>System</a>
+		</div>
+
+	<div class="lab-dock__group" role="group" aria-label="Temperature-Locked Palette">
+		<span class="lab-dock__label">Color</span>
+		{PALETTES.map((pal) => (
+			<button
+				type="button"
+				class="lab-dock__btn"
+				data-palette-btn={pal.id}
+				aria-pressed={pal.id === initialPalette ? 'true' : 'false'}
+				title={`${pal.code} · ${pal.chineseName}`}
+			>
+				{pal.id === 'warm' ? 'Warm' : pal.id === 'cool' ? 'Cool' : 'Dark'}
+			</button>
+		))}
+	</div>
+
+	<div class="lab-dock__group" role="group" aria-label="Background Pattern">
+		<span class="lab-dock__label">Pat</span>
+		<button type="button" class="lab-dock__btn" data-pat-btn="auto" aria-pressed="true" title="按导航栏目自动切换专属洛可可暗纹">
+			Auto
+		</button>
+		<button type="button" class="lab-dock__btn" data-pat-btn="none" aria-pressed="false" title="仅纯净氛围渐变">
+			Clean
+		</button>
+		{PATTERNS.slice(0, 3).map((pat) => (
+			<button
+				type="button"
+				class="lab-dock__btn"
+				data-pat-btn={pat.id}
+				aria-pressed="false"
+				title={`${pat.sectionLabel} · ${pat.chineseName}`}
+			>
+				{pat.code}
+			</button>
+		))}
+	</div>
+
+	<div class="lab-dock__group" role="group" aria-label="Logo Candidate">
+		<span class="lab-dock__label">Logo</span>
+		{LOGO_CANDIDATES.map((logo) => (
+			<button
+				type="button"
+				class="lab-dock__btn"
+				data-logo-btn={logo.id}
+				aria-pressed={logo.id === initialLogo ? 'true' : 'false'}
+				title={logo.name}
+			>
+				{logo.code.replace('Logo ', '')}
+			</button>
+		))}
+	</div>
+
+	<button type="button" class="lab-dock__btn" data-static-toggle aria-pressed="false" title="关闭全部动效验证静态优雅度">
+		Static
+	</button>
+	<button type="button" class="lab-dock__btn" data-naked-toggle aria-pressed="false" title="隐藏全部图片、渐变与纹样检验纯版式">
+		Naked
+	</button>
+	<button type="button" class="lab-dock__btn" data-dock-hide>Hide</button>
+</aside>
+<button type="button" class="lab-dock-reopen" data-dock-show>Lab</button>
+
+<script>
+	const root = document.documentElement;
+	function replayPanelMotion(compId: string) {
+		if (root.dataset.static === '1' || root.dataset.naked === '1') return;
+		const panel = document.querySelector<HTMLElement>(`.comp-panel[data-comp="${compId}"]`);
+		if (!panel) return;
+		panel.querySelectorAll<HTMLElement>('.reveal-art, .reveal-rule').forEach((el) => {
+			el.style.animation = 'none';
+			void el.offsetWidth;
+			el.style.animation = '';
+		});
+	}
+
+	function syncButtons() {
+		const comp = root.dataset.composition || 'folio';
+		const pal = root.dataset.palette || 'warm';
+		const logo = root.dataset.logo || 'silhouette';
+		const pat = root.dataset.pattern || 'auto';
+		const sec = root.dataset.section || 'prologue';
+		const isStatic = root.dataset.static === '1';
+		const naked = root.dataset.naked === '1';
+
+		document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
+			b.setAttribute('aria-pressed', String(b.dataset.compBtn === comp));
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
+			b.setAttribute('aria-pressed', String(b.dataset.paletteBtn === pal));
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-logo-btn]').forEach((b) => {
+			b.setAttribute('aria-pressed', String(b.dataset.logoBtn === logo));
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-pat-btn]').forEach((b) => {
+			b.setAttribute('aria-pressed', String(b.dataset.patBtn === pat));
+		});
+		document.querySelectorAll<HTMLElement>('[data-nav-section]').forEach((el) => {
+			if (el.dataset.navSection === sec) {
+				el.setAttribute('aria-current', el.tagName === 'A' ? 'page' : 'true');
+			} else {
+				el.removeAttribute('aria-current');
+			}
+		});
+		const staticBtn = document.querySelector<HTMLButtonElement>('[data-static-toggle]');
+		if (staticBtn) staticBtn.setAttribute('aria-pressed', String(isStatic));
+		const nakedBtn = document.querySelector<HTMLButtonElement>('[data-naked-toggle]');
+		if (nakedBtn) nakedBtn.setAttribute('aria-pressed', String(naked));
+		window.dispatchEvent(new CustomEvent('lab:update'));
+	}
+
+	function setComposition(id: string) {
+		try { localStorage.setItem('vt.v3.comp', id); } catch {}
+		if (!document.querySelector('.comp-panel')) {
+			location.href = `/?comp=${encodeURIComponent(id)}`;
+			return;
+		}
+		root.dataset.composition = id;
+		replayPanelMotion(id);
+		syncButtons();
+	}
+
+	function setPalette(id: string) {
+		root.dataset.palette = id;
+		try { localStorage.setItem('vt.v3.palette', id); } catch {}
+		syncButtons();
+	}
+
+	function setLogo(id: string) {
+		root.dataset.logo = id;
+		try { localStorage.setItem('vt.v3.logo', id); } catch {}
+		syncButtons();
+	}
+
+	function setPattern(id: string) {
+		root.dataset.pattern = id;
+		syncButtons();
+	}
+
+	function setSection(id: string) {
+		root.dataset.section = id;
+		syncButtons();
+	}
+
+	document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
+		b.addEventListener('click', () => setComposition(b.dataset.compBtn || 'folio'));
+	});
+	document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
+		b.addEventListener('click', () => setPalette(b.dataset.paletteBtn || 'warm'));
+	});
+	document.querySelectorAll<HTMLButtonElement>('[data-logo-btn]').forEach((b) => {
+		b.addEventListener('click', () => setLogo(b.dataset.logoBtn || 'silhouette'));
+	});
+	document.querySelectorAll<HTMLButtonElement>('[data-pat-btn]').forEach((b) => {
+		b.addEventListener('click', () => setPattern(b.dataset.patBtn || 'auto'));
+	});
+	document.querySelectorAll<HTMLButtonElement>('[data-section-btn]').forEach((b) => {
+		b.addEventListener('click', () => {
+			setSection(b.dataset.sectionBtn || 'prologue');
+			const drawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
+			if (drawer?.open) drawer.close();
+		});
+	});
+
+	document.querySelector<HTMLButtonElement>('[data-static-toggle]')?.addEventListener('click', () => {
+		if (root.dataset.static === '1') delete root.dataset.static;
+		else root.dataset.static = '1';
+		syncButtons();
+	});
+
+	document.querySelector<HTMLButtonElement>('[data-naked-toggle]')?.addEventListener('click', () => {
+		if (root.dataset.naked === '1') delete root.dataset.naked;
+		else root.dataset.naked = '1';
+		syncButtons();
+	});
+
+	// Lab dock hide/reopen (collapsed by default so pages stay visually clean; persisted per session)
+	const dock = document.querySelector<HTMLElement>('[data-lab-dock]');
+	const dockHide = document.querySelector<HTMLButtonElement>('[data-dock-hide]');
+	const dockShow = document.querySelector<HTMLButtonElement>('[data-dock-show]');
+	function setDockOpen(open: boolean) {
+		if (dock) dock.hidden = !open;
+		if (dockShow) dockShow.hidden = open;
+		try {
+			if (open) sessionStorage.setItem('vt.lab.dockOpen', '1');
+			else sessionStorage.removeItem('vt.lab.dockOpen');
+		} catch {}
+	}
+	try {
+		if (sessionStorage.getItem('vt.lab.dockOpen') === '1') setDockOpen(true);
+	} catch {}
+	dockHide?.addEventListener('click', () => setDockOpen(false));
+	dockShow?.addEventListener('click', () => setDockOpen(true));
+
+	syncButtons();
+</script>
