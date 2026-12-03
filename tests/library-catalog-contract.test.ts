@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { serializeLibraryCatalog, type LibraryBook } from '../shared/contracts/libraryCatalog';
+
+test('公开书目投影在跨过数据源边界时拒绝写出受限书目地址', () => {
+	const book: LibraryBook = {
+		id: 'public-book', title: '公开书目', authors: [], description: '', clcLetter: 'K',
+		clcClassName: '历史、地理', clcCode: 'K0', clcName: '史学理论', access: 'public',
+		files: [{ format: 'EPUB', href: 'https://example.invalid/public.epub', bytes: 64 }], formats: ['EPUB'],
+	};
+	const response = serializeLibraryCatalog({
+		totalBooks: 2, publicBooks: 1, protectedBooks: 1, formatCounts: { EPUB: 1 }, classes: [],
+		books: [book, {
+			...book, id: 'invite-only', access: 'protected',
+			files: [{ format: 'EPUB', href: 'https://example.invalid/private.epub', bytes: 32 }],
+		}],
+	});
+	assert.deepEqual(response.books.map(({ id, ac }) => [id, ac]), [['public-book', 'public']]);
+	assert(!JSON.stringify(response).includes('private.epub'));
+	assert.equal(response.protectedBooks, 1);
+});

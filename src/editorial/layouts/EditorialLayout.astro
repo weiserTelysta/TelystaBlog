@@ -5,6 +5,7 @@ import PreviewControls from '@editorial-preview/PreviewControls.astro';
 import '../styles/fonts.css';
 import '../styles/themes.css';
 import '../styles/editorial-shell.css';
+import '../styles/article.css';
 import '../styles/controls.css';
 import '../styles/section-index.css';
 import '../styles/motion.css';
@@ -22,7 +23,6 @@ import {
 	PRIMARY_NAV,
 	SECONDARY_NAV,
 	SECTION_PATTERN_MAP,
-	type CompositionId,
 	type LogoVariantId,
 	type PaletteId,
 	type PatternMode,
@@ -37,7 +37,6 @@ interface Props {
 	article?: ArticleMetadata;
 	noIndex?: boolean;
 	labRoute: '/' | '/essays' | '/series' | '/gallery' | '/library' | '/resources' | '/about' | '/system' | '/patterns';
-	initialComposition?: CompositionId;
 	initialPalette?: PaletteId;
 	initialSection?: SectionId;
 	initialLogo?: LogoVariantId;
@@ -53,7 +52,6 @@ const {
 	article,
 	noIndex = false,
 	labRoute,
-	initialComposition = 'folio',
 	initialPalette = 'warm',
 	initialSection = 'prologue',
 	initialLogo = 'silhouette',
@@ -82,7 +80,6 @@ const pageTitle = publicFrontend
 <!doctype html>
 <html
 	lang="zh-CN"
-	data-composition={initialComposition}
 	data-palette={initialPalette}
 	data-section={initialSection}
 	data-logo={initialLogo}

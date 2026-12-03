@@ -1,0 +1,150 @@
+原用例文件	起点行号	原断言	原生产对照	处置	理由及替代覆盖
+account-credentials.spec.ts	11	注册、密码登录、重置与账户设置的完整流程：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+account-credentials.spec.ts	11	注册、密码登录、重置与账户设置的完整流程：390px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+account-credentials.spec.ts	41	认证语言切换保留输入、浏览器返回恢复流程，用户名错误可在同一验证码下修正	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+account-credentials.spec.ts	57	旧账户找回密码可补用户名，保留同一验证码完成恢复	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+archive-reading.spec.ts	4	资源索引、卷目和同页目录在 1440px 可用	failed	部分替换，保留迁移	正式测试覆盖档案入口、卷目、首卷和当页目录。旧 390/1440 两条保留，窄屏卷内布局仍待等价补测。
+archive-reading.spec.ts	4	资源索引、卷目和同页目录在 390px 可用	failed	部分替换，保留迁移	正式测试覆盖档案入口、卷目、首卷和当页目录。旧 390/1440 两条保留，窄屏卷内布局仍待等价补测。
+archive-reading.spec.ts	43	匿名赞允许取消且失败后先读取当前状态	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+article-images.spec.ts	16	文章图片放大、缩放与滚动恢复：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	16	文章图片放大、缩放与滚动恢复：390px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	47	键盘焦点、减少动态效果、重复打开与页面切换清理	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	68	手机触摸打开与双指缩放	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	88	已有链接、picture、重复初始化与坏图不会产生嵌套控件或空弹层	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	103	看图器模块失败时保留直接查看图片的回退路径	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	111	图片仍在加载时点击也留在正文，加载完成后原位放大	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	140	Skeb 参考图和正文中的直接图片链接使用原位查看器	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	170	打开动画期间立即关闭，不残留弹层或滚动锁	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-images.spec.ts	193	无 JavaScript 时正文与图片仍可阅读	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+article-series.spec.ts	15	所有公开系列的首章、中间章、末章与单篇系列链接对应目录顺序	failed	部分替换，保留迁移	系列目录单测和正式系列浏览用例负责章节集合与真实文章链接。旧三等分导航与 2px 箭头是上一版样式，键盘逐章与全系列首末章仍有覆盖缺口。
+article-series.spec.ts	46	无系列文章保留三个禁用入口，点击不会导航	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+article-series.spec.ts	60	章节导航三等分、无边框且字号小于正文：1440px	failed	部分替换，保留迁移	系列目录单测和正式系列浏览用例负责章节集合与真实文章链接。旧三等分导航与 2px 箭头是上一版样式，键盘逐章与全系列首末章仍有覆盖缺口。
+article-series.spec.ts	60	章节导航三等分、无边框且字号小于正文：320px	failed	部分替换，保留迁移	系列目录单测和正式系列浏览用例负责章节集合与真实文章链接。旧三等分导航与 2px 箭头是上一版样式，键盘逐章与全系列首末章仍有覆盖缺口。
+article-series.spec.ts	60	章节导航三等分、无边框且字号小于正文：390px	failed	部分替换，保留迁移	系列目录单测和正式系列浏览用例负责章节集合与真实文章链接。旧三等分导航与 2px 箭头是上一版样式，键盘逐章与全系列首末章仍有覆盖缺口。
+article-series.spec.ts	60	章节导航三等分、无边框且字号小于正文：768px	failed	部分替换，保留迁移	系列目录单测和正式系列浏览用例负责章节集合与真实文章链接。旧三等分导航与 2px 箭头是上一版样式，键盘逐章与全系列首末章仍有覆盖缺口。
+article-series.spec.ts	87	原生链接支持键盘、跳过禁用项，无 JavaScript 仍能前后翻章与进入目录	failed	部分替换，保留迁移	系列目录单测和正式系列浏览用例负责章节集合与真实文章链接。旧三等分导航与 2px 箭头是上一版样式，键盘逐章与全系列首末章仍有覆盖缺口。
+article-series.spec.ts	109	箭头只移动 2px，按下变淡，快速反向与减少动态效果不会残留位移	failed	部分替换，保留迁移	系列目录单测和正式系列浏览用例负责章节集合与真实文章链接。旧三等分导航与 2px 箭头是上一版样式，键盘逐章与全系列首末章仍有覆盖缺口。
+article-toc.spec.ts	31	1440px 目录点击后原位淡入淡出，连续切换不残留滚动锁	passed	替换覆盖	正式 Chromium/WebKit 目录用例断言稳定位置、无滚动锁、焦点及真实无脚本锚点。原动画类与定时断言保留记录。
+article-toc.spec.ts	31	390px 目录点击后原位淡入淡出，连续切换不残留滚动锁	passed	替换覆盖	正式 Chromium/WebKit 目录用例断言稳定位置、无滚动锁、焦点及真实无脚本锚点。原动画类与定时断言保留记录。
+article-toc.spec.ts	91	点击底部条目时目录平滑上移并露出后续条目，选中状态保持到正文抵达	failed	部分替换，保留迁移	正式目录用例验证跨引擎键盘开合、锚点、焦点和滚动锁。旧断言读取动画类与过渡帧。触摸局部滚动和长目录自动跟随仍应迁移。
+article-toc.spec.ts	141	阅读时目录平滑跟随，鼠标查看目录时不抢走滚动位置	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+article-toc.spec.ts	172	连续点击与键盘导航以最后一次为准，正文滚轮可打断跳转	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+article-toc.spec.ts	190	手机目录键盘焦点、Escape、局部滚动与选章后的页面滚动正常	failed	部分替换，保留迁移	正式目录用例验证跨引擎键盘开合、锚点、焦点和滚动锁。旧断言读取动画类与过渡帧。触摸局部滚动和长目录自动跟随仍应迁移。
+article-toc.spec.ts	214	1440px 减少动态时目录与正文即时定位	failed	部分替换，保留迁移	正式目录用例验证跨引擎键盘开合、锚点、焦点和滚动锁。旧断言读取动画类与过渡帧。触摸局部滚动和长目录自动跟随仍应迁移。
+article-toc.spec.ts	214	390px 减少动态时目录与正文即时定位	failed	部分替换，保留迁移	正式目录用例验证跨引擎键盘开合、锚点、焦点和滚动锁。旧断言读取动画类与过渡帧。触摸局部滚动和长目录自动跟随仍应迁移。
+article-toc.spec.ts	229	触屏滑动只滚动目录，选章后恢复正文导航	failed	部分替换，保留迁移	正式目录用例验证跨引擎键盘开合、锚点、焦点和滚动锁。旧断言读取动画类与过渡帧。触摸局部滚动和长目录自动跟随仍应迁移。
+article-toc.spec.ts	252	无 JavaScript 时目录仍可展开并通过原生锚点定位	passed	替换覆盖	正式 Chromium/WebKit 目录用例断言稳定位置、无滚动锁、焦点及真实无脚本锚点。原动画类与定时断言保留记录。
+category-series-scores.spec.ts	3	碎花瓣沿标题右上角错落，并遵循减少动态设置	failed	部分替换，保留迁移	正式 Series 筛选及详情用例和简谱生成检查覆盖产品行为。旧碎花位置与旧目录 class 属于历史设计。
+category-series-scores.spec.ts	29	Series displays artwork, compact entries and borderless article lists at 1440px	failed	部分替换，保留迁移	正式 Series 筛选及详情用例和简谱生成检查覆盖产品行为。旧碎花位置与旧目录 class 属于历史设计。
+category-series-scores.spec.ts	29	Series displays artwork, compact entries and borderless article lists at 390px	failed	部分替换，保留迁移	正式 Series 筛选及详情用例和简谱生成检查覆盖产品行为。旧碎花位置与旧目录 class 属于历史设计。
+category-series-scores.spec.ts	67	Cards use responsive artwork and layered foil without rings at 1440px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+category-series-scores.spec.ts	67	Cards use responsive artwork and layered foil without rings at 390px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+category-series-scores.spec.ts	95	Both observation hymns render SVG and keyboard-accessible fallback at 1440px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+category-series-scores.spec.ts	95	Both observation hymns render SVG and keyboard-accessible fallback at 390px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+cloud-comments.spec.ts	10	公开讨论在匿名接口返回 401 或不可用时仍可登录 /blog/WEISER1cb3c69c6556/	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+cloud-comments.spec.ts	10	公开讨论在匿名接口返回 401 或不可用时仍可登录 /ebooks/WEISER82d055db40bc/	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+cloud-comments.spec.ts	44	关闭脚本时，文章的登录回跳链接仍在页面上	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+cloud-comments.spec.ts	59	匿名读者加载较早的主评论后，回复会归入原讨论	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+cloud-comments.spec.ts	77	未获授权时，受限书页不显示讨论入口或内容	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+cloud-comments.spec.ts	85	云端讨论匿名登录入口、键盘焦点、文本安全及双语管理：1440	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+cloud-comments.spec.ts	85	云端讨论匿名登录入口、键盘焦点、文本安全及双语管理：390	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+console-background.spec.ts	4	登录状态接口缓慢时星空先出现，表单凭据不进入查询字符串	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+console-background.spec.ts	23	登录星空遵守减少动态、隐藏暂停与页面生命周期，表单始终可操作	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+console-background.spec.ts	70	画廊直接进入筛选与作品，页面名称保留语义：1440px	failed	替换覆盖	正式栏目测试核对标题语义与对齐，正式 Gallery 用例核对直接筛选并进入作品。
+console-background.spec.ts	70	画廊直接进入筛选与作品，页面名称保留语义：390px	failed	替换覆盖	正式栏目测试核对标题语义与对齐，正式 Gallery 用例核对直接筛选并进入作品。
+console.spec.ts	6	站主新建系列、上传裁好的封面并把文章排入系列	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+console.spec.ts	52	站主首次设置和全屏分栏编辑工作流：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+console.spec.ts	52	站主首次设置和全屏分栏编辑工作流：390px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+console.spec.ts	80	具名站点设置表单保留未知代码并可切换语言，默认不暴露源码	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+console.spec.ts	91	手机后台导航点击外部和Escape关闭，焦点回到按钮	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+gallery-ebooks.spec.ts	2	旧资源地址保留筛选参数与片段，正式画廊静态可访问	failed	替换覆盖	正式旧 URL 用例核对 query 与片段。移动端原生导航和独立书目用例核对现行入口。旧分类书架 DOM 保留历史证据。
+gallery-ebooks.spec.ts	11	无脚本访问画廊和真实书架，书目模板不公开	failed	替换覆盖	正式旧 URL 用例核对 query 与片段。移动端原生导航和独立书目用例核对现行入口。旧分类书架 DOM 保留历史证据。
+home-contacts.spec.ts	3	首页共用社交图标，源码图片地址正确解析，二维码关闭后恢复焦点	failed	历史外壳，部分替换	原社交图标在 About 维护，旧首页不再承载该容器。二维码的焦点验证仍需对应现行 About。
+home-navigation.spec.ts	3	首页在旧的背景会话中也只渲染星空	failed	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	20	首页侧影落款与单行站龄叠放，并在北京时间零点更新	timedOut	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	59	Blog、Gallery 与 Ebooks 直接访问目录地址，无脚本也能跳转	failed	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	79	Home navigation wraps after two items at 1440px	timedOut	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	79	Home navigation wraps after two items at 320px	timedOut	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	79	Home navigation wraps after two items at 390px	timedOut	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	79	Home navigation wraps after two items at 720px	timedOut	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	79	Home navigation wraps after two items at 721px	timedOut	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+home-navigation.spec.ts	151	首页路标悬停与键盘聚焦时花瓣依次舒展，入口位置保持稳定	timedOut	历史外壳，部分替换	旧星空路标、双列入口和花瓣交互不属于现行首页。正式桌面与移动导航、无脚本入口和首页布局有替代。站龄跨零点行为需单测。
+library-access-reader.spec.ts	8	书库会话只在相关页面加载，旧响应无法覆盖跨标签页的权限变化	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-access-reader.spec.ts	38	账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会停止阅览	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	7	真实书室按中图法分页，原生链接与详情可用：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	7	真实书室按中图法分页，原生链接与详情可用：390px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	45	格式菜单保持站内样式、键盘关闭与边缘定位：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	45	格式菜单保持站内样式、键盘关闭与边缘定位：320px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	78	搜索按全库和书单范围筛选、格式可组合、编号页可直达	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	121	封面放大且书名作者格式对齐，详情不重复信息：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	121	封面放大且书名作者格式对齐，详情不重复信息：390px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	154	分页操作紧邻居中，可直接点数字切页：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	154	分页操作紧邻居中，可直接点数字切页：320px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+library-shelf.spec.ts	167	认证目录乱序不会重排既有书卡，页码在原页面切换并支持后退	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+loading-stability.spec.ts	6	筛选少量资源时筛选入口和作品区起点保持不变	timedOut	保留迁移	正式尺寸及受控性能采样保留不溢出与 CLS。Gallery 筛选前后首作品位置仍需独立断言。
+loading-stability.spec.ts	20	评论加载及高度更新不移动上方正在阅读的正文	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+loading-stability.spec.ts	44	文章图片未下载时已经预留高度，评论有初始占位	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+loading-stability.spec.ts	68	文章滚轮不经过第二层插值，图片和评论区域仍可正常阅读	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+mirelle-routes.spec.ts	10	Mirelle routes replace old names in navigation, search and sitemap	failed	部分替换，保留迁移	sitemap 与原 URL 重定向按全部路径比较。旧首页头像与随机 favicon 一致性的规范不同，新头像展示和搜索入口还可补测。
+mirelle-routes.spec.ts	33	Mirelle identity loads the matching avatar and local favicon	failed	部分替换，保留迁移	sitemap 与原 URL 重定向按全部路径比较。旧首页头像与随机 favicon 一致性的规范不同，新头像展示和搜索入口还可补测。
+native-scroll.spec.ts	3	星空恢复首帧延续暂停位置，不追赶暂停期间的时间	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+native-scroll.spec.ts	48	滚轮由浏览器处理，不取消输入或增加距离：/blog/	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+native-scroll.spec.ts	48	滚轮由浏览器处理，不取消输入或增加距离：/gallery/	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+native-scroll.spec.ts	63	背景滚动期间暂停、停止后恢复，减少动态可即时切换	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+native-scroll.spec.ts	91	手机原生触摸滚动	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+native-scroll.spec.ts	104	桌面进度条拖动直接跟随指针，键盘可定位首尾	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	4	角色英文题签与 letters 跳转：1440px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	4	角色英文题签与 letters 跳转：1920px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	4	角色英文题签与 letters 跳转：320px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	4	角色英文题签与 letters 跳转：390px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	4	角色英文题签与 letters 跳转：768px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	94	全部分类页及返回总览的入口使用英文题签	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	110	Category / Series 对齐且无横向溢出：1440px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	110	Category / Series 对齐且无横向溢出：320px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	110	Category / Series 对齐且无横向溢出：390px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	110	Category / Series 对齐且无横向溢出：768px	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+navigation.spec.ts	125	资源看图器接收真实键盘切换与 Escape	timedOut	部分替换，保留迁移	新版 Gallery 的键盘开关、焦点循环和恢复覆盖现行看图器。旧资源浮层键盘左右切图需迁移到组图样本。
+page-experience.spec.ts	6	首页四个入口使用作者确认的中英文名称与文案	failed	历史外壳，部分替换	旧首页文案及入场动画 DOM 已退役。正式栏目跨尺寸和减弱动画性能采样覆盖现行壳层，站内过渡的中断状态仍可补测。
+page-experience.spec.ts	24	公开页面采用对应的标题层级，1440px 下没有横向溢出	failed	历史外壳，部分替换	旧首页文案及入场动画 DOM 已退役。正式栏目跨尺寸和减弱动画性能采样覆盖现行壳层，站内过渡的中断状态仍可补测。
+page-experience.spec.ts	24	公开页面采用对应的标题层级，390px 下没有横向溢出	failed	历史外壳，部分替换	旧首页文案及入场动画 DOM 已退役。正式栏目跨尺寸和减弱动画性能采样覆盖现行壳层，站内过渡的中断状态仍可补测。
+page-experience.spec.ts	47	站内导航后正文原位淡入，初始、中间与结束位置稳定	timedOut	历史外壳，部分替换	旧首页文案及入场动画 DOM 已退役。正式栏目跨尺寸和减弱动画性能采样覆盖现行壳层，站内过渡的中断状态仍可补测。
+page-experience.spec.ts	84	减少动态效果时所有站内页面立即显示	timedOut	历史外壳，部分替换	旧首页文案及入场动画 DOM 已退役。正式栏目跨尺寸和减弱动画性能采样覆盖现行壳层，站内过渡的中断状态仍可补测。
+post-permalinks.spec.ts	13	所有公开文章、搜索与 sitemap 使用短编号，全部旧文件名地址直接跳转且保留评论键	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+post-permalinks.spec.ts	43	拜占庭文明史系列与长篇阅读保留现有版式：1440px	failed	部分替换，保留迁移	静态对比保留历史文章路径与 Giscus 标识，正式目录用例保留拜占庭文章锚点。旧字距和背景 CSS 已退役。
+post-permalinks.spec.ts	43	拜占庭文明史系列与长篇阅读保留现有版式：390px	failed	部分替换，保留迁移	静态对比保留历史文章路径与 Giscus 标识，正式目录用例保留拜占庭文章锚点。旧字距和背景 CSS 已退役。
+quote-selection.spec.ts	3	同段多句可评论，拒绝单字和跨段，引用可以回到原位置	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	20	达到文件传输额度时在阅读器内显示恢复时间	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	46	EPUB side contents keeps its close control visible: 1440	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	46	EPUB side contents keeps its close control visible: 390	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	72	EPUB pages respond to text taps, wheel and keyboard: 1440	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	72	EPUB pages respond to text taps, wheel and keyboard: 390	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	96	EPUB Calibre cover preserves aspect ratio	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	101	legacy PDF reader opens the file directly without an embedded duplicate toolbar	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+reader-navigation.spec.ts	105	original Kindle sample uses paginated sandbox: AZW3	passed	保留并纳入 CI	专用 Kindle 任务用原始文件运行 Chromium 与 WebKit，验证页侧操作、键盘和沙箱。Chromium 继续检查正文点击。
+reader-navigation.spec.ts	105	original Kindle sample uses paginated sandbox: MOBI	passed	保留并纳入 CI	专用 Kindle 任务用原始文件运行 Chromium 与 WebKit，验证页侧操作、键盘和沙箱。Chromium 继续检查正文点击。
+resources-september-update.spec.ts	11	九月新增三组资源的封面、图库和原图下载：1440px	failed	部分替换，保留迁移	图像资源现由 Gallery 管理。正式 Gallery 核对可打开及下载，具体旧资源的原始文件类型需做内容契约核对。
+resources-september-update.spec.ts	11	九月新增三组资源的封面、图库和原图下载：390px	failed	部分替换，保留迁移	图像资源现由 Gallery 管理。正式 Gallery 核对可打开及下载，具体旧资源的原始文件类型需做内容契约核对。
+resources.spec.ts	5	看图器正反向 Tab 始终留在可用操作中：1440px	timedOut	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	5	看图器正反向 Tab 始终留在可用操作中：390px	timedOut	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	25	中亚服饰资源显示小封面、高清图与 JPEG 原图下载：1440px	failed	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	25	中亚服饰资源显示小封面、高清图与 JPEG 原图下载：390px	failed	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	47	列表使用独立 cover，高清图仅在看图器打开后请求	failed	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	67	图片内聚操作、移出/闲置隐藏、下载分层关闭与焦点恢复	timedOut	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	110	触屏窄屏与减少动态：按钮不溢出，像素皮肤保留 PNG	timedOut	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	131	列表轻微放大不触发布局位移，遮罩暂停星空，关闭后恢复	failed	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+resources.spec.ts	160	生产 HTML 包含指定资源，没有 Character / 头像 / 文章配图或 PSD	failed	部分替换，保留迁移	旧纵向图片资源页退役，正式 Gallery 看图器与档案路径分别验证。新旧图片尺寸、滚轮及下载弹层其余逐项断言保留为迁移记录。
+seo-about.spec.ts	4	robots 与 sitemap 指向可抓取的正式页面，元信息与 JSON-LD 一致	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+seo-about.spec.ts	51	已撤下的 sitemap 与不存在的页面返回 404	failed	部分替换，保留迁移	正式站点比对 canonical 和 sitemap，桌面无脚本浏览测试实际进入 About。旧 404 文案与旧导航平级假设需按现行设计迁移。
+seo-about.spec.ts	63	About 与作者首页文案不依赖 JavaScript，入口与资源同级	failed	部分替换，保留迁移	正式站点比对 canonical 和 sitemap，桌面无脚本浏览测试实际进入 About。旧 404 文案与旧导航平级假设需按现行设计迁移。
+share-metadata.spec.ts	4	无 JavaScript 也能获取首页与文章的静态分享信息	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+tab-search-wheel.spec.ts	6	搜索按需加载全文索引、焦点与关闭恢复	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+tab-search-wheel.spec.ts	41	原生关闭事件延迟到重新打开后，不解除新弹窗锁或遗留旧锁	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+tab-search-wheel.spec.ts	65	窄屏搜索保持边界与键盘可达，减少动态	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+tab-search-wheel.spec.ts	84	随机 favicon 在同一标签页保持一致，首页角色同步，隐藏祝福与恢复	failed	部分替换，保留迁移	正式 Gallery 测试覆盖焦点、下载链接和 Escape，新壳层有固定标签图标，历史随机 favicon 假设已退役。连续滚轮和下载弹层仍需单独覆盖。
+tab-search-wheel.spec.ts	107	组图两侧箭头与滚轮切换，连续惯性不跳片，下载弹窗隔离	timedOut	部分替换，保留迁移	正式 Gallery 测试覆盖焦点、下载链接和 Escape，新壳层有固定标签图标，历史随机 favicon 假设已退役。连续滚轮和下载弹层仍需单独覆盖。
+tab-search-wheel.spec.ts	142	搜索失败可以重试，存储被禁用时图标仍可显示	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+tab-search-wheel.spec.ts	157	搜索组词暂不刷新结果，快速开关不残留动画或滚动锁	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+web-fonts.spec.ts	3	首页只下载构建生成的 WOFF2 子集，保留原有文楷字体	failed	保留迁移	生成字体保留字形，新增实验隔离测试与实际页面测量。旧 100 KiB 首页预算在起点已不满足，优化文楷首屏传输后应再建立专项预算。
+wiki-links.spec.ts	6	WikiLink 自动查找目标，键盘导航与原有评论保持一致：1440px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+wiki-links.spec.ts	6	WikiLink 自动查找目标，键盘导航与原有评论保持一致：390px	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
+wiki-links.spec.ts	27	WikiLink 在无 JavaScript 时仍是可跳转的原生链接	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。

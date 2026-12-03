@@ -87,19 +87,7 @@ const { labRoute, initialPalette, initialLogo } = Astro.props;
 
 <script>
 	const root = document.documentElement;
-	function replayPanelMotion(compId: string) {
-		if (root.dataset.static === '1' || root.dataset.naked === '1') return;
-		const panel = document.querySelector<HTMLElement>(`.comp-panel[data-comp="${compId}"]`);
-		if (!panel) return;
-		panel.querySelectorAll<HTMLElement>('.reveal-art, .reveal-rule').forEach((el) => {
-			el.style.animation = 'none';
-			void el.offsetWidth;
-			el.style.animation = '';
-		});
-	}
-
 	function syncButtons() {
-		const comp = root.dataset.composition || 'folio';
 		const pal = root.dataset.palette || 'warm';
 		const logo = root.dataset.logo || 'silhouette';
 		const pat = root.dataset.pattern || 'auto';
@@ -107,9 +95,6 @@ const { labRoute, initialPalette, initialLogo } = Astro.props;
 		const isStatic = root.dataset.static === '1';
 		const naked = root.dataset.naked === '1';
 
-		document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
-			b.setAttribute('aria-pressed', String(b.dataset.compBtn === comp));
-		});
 		document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
 			b.setAttribute('aria-pressed', String(b.dataset.paletteBtn === pal));
 		});
@@ -131,17 +116,6 @@ const { labRoute, initialPalette, initialLogo } = Astro.props;
 		const nakedBtn = document.querySelector<HTMLButtonElement>('[data-naked-toggle]');
 		if (nakedBtn) nakedBtn.setAttribute('aria-pressed', String(naked));
 		window.dispatchEvent(new CustomEvent('lab:update'));
-	}
-
-	function setComposition(id: string) {
-		try { localStorage.setItem('vt.v3.comp', id); } catch {}
-		if (!document.querySelector('.comp-panel')) {
-			location.href = `/?comp=${encodeURIComponent(id)}`;
-			return;
-		}
-		root.dataset.composition = id;
-		replayPanelMotion(id);
-		syncButtons();
 	}
 
 	function setPalette(id: string) {
@@ -166,9 +140,6 @@ const { labRoute, initialPalette, initialLogo } = Astro.props;
 		syncButtons();
 	}
 
-	document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
-		b.addEventListener('click', () => setComposition(b.dataset.compBtn || 'folio'));
-	});
 	document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
 		b.addEventListener('click', () => setPalette(b.dataset.paletteBtn || 'warm'));
 	});

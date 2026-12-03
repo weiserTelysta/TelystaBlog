@@ -1,4 +1,3 @@
-export type CompositionId = 'folio' | 'sanctuary' | 'archive';
 export type PaletteId = 'warm' | 'cool' | 'nocturne';
 export type LogoVariantId = 'wordmark' | 'silhouette' | 'emblem';
 export type SectionId = 'prologue' | 'essays' | 'series' | 'gallery' | 'library' | 'resources' | 'salon' | 'links' | 'about';
@@ -11,16 +10,6 @@ export type PatternKey =
 	| 'rococo-porcelain'
 	| 'rococo-trellis';
 export type PatternMode = 'auto' | 'none' | PatternKey;
-
-export interface CompositionSpec {
-	id: CompositionId;
-	code: string;
-	name: string;
-	chineseName: string;
-	spatialConcept: string;
-	focalPoint: string;
-	rhythmSummary: string;
-}
 
 export interface PaletteSpec {
 	id: PaletteId;
@@ -67,36 +56,6 @@ export interface PatternSpec {
 	medium: string;
 	designNote: string;
 }
-
-export const COMPOSITIONS: CompositionSpec[] = [
-	{
-		id: 'folio',
-		code: 'Comp I',
-		name: 'Editorial Asymmetric Folio',
-		chineseName: '不对称出版扉页（01 演进）',
-		spatialConcept: '7:5 不对称黄金开篇构图，左右共享下沿水平基准线；写作区保留「左大右小」主推阅读 + 右侧编年目录双栏节奏。',
-		focalPoint: '左侧大尺度标题、个人自述与静谧个人铭文/链接（去重近期文章列表），与右侧温润衬底的精选艺术竖画形成从容平衡。',
-		rhythmSummary: '7:5 个人扉页 → 左大右小全宋体/文楷文章区 → 「一主二辅」统一衬底画廊组 → 开放三栏无框典藏索引。',
-	},
-	{
-		id: 'sanctuary',
-		code: 'Comp II',
-		name: 'Monographic Vertical Sanctuary',
-		chineseName: '纵轴诗意书斋',
-		spatialConcept: '以日本平面「間」留白与独立文学季刊为灵感：首屏先给极大呼吸留白与纯文字序言，下方以破栏全宽三联画带制造尺度张力。',
-		focalPoint: '上方纯粹个人文字宣言（零视觉干扰）→ 中部突破正文栏宽的全宽三联艺术展带。',
-		rhythmSummary: '大留白个人序言 → 破栏宽三联画带 → 640px 居中静谧宋体文章流 → 双列书册清帐典藏目录。',
-	},
-	{
-		id: 'archive',
-		code: 'Comp III',
-		name: 'Curated Archive & Salon Grid',
-		chineseName: '策展网格与档案墙',
-		spatialConcept: '12 列隐性建筑网格与美术馆数字档案馆思维：首屏直给个人宣言与全站档案地图，中段以错位展墙呈现写作与视觉创作。',
-		focalPoint: '左侧大字个人宣言（cols 1–7）+ 右侧安静的站内板块导览（cols 9–12），一眼理解整个数字档案馆全貌。',
-		rhythmSummary: '顶部宣言 + 档案地图 → 左栏主推长文与目录 / 右栏人物+植物水彩错位展墙 → 底部简洁版记。',
-	},
-];
 
 export const PALETTES: PaletteSpec[] = [
 	{
