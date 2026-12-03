@@ -167,9 +167,17 @@ test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) =
 	const dialog = page.locator('.pswp--open');
 	await expect(dialog).toBeVisible();
 	await expect(dialog.locator('a[download]').first()).toBeVisible();
+	await page.keyboard.press('Shift+Tab');
+	await expect(dialog.locator(':focus')).toHaveCount(1);
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveCount(0);
 	await expect(image).toBeFocused();
+	await image.press('Enter');
+	await expect(dialog).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(image).toBeFocused();
+	expect(await page.locator('body').evaluate((body) => body.style.overflow)).not.toBe('hidden');
 });
 
 test.describe('无 JavaScript 的正式阅读与导航', () => {

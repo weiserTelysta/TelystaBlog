@@ -1,6 +1,7 @@
 import PhotoSwipe from 'photoswipe';
 import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
 import { unlockPageScroll, lockPageScroll } from '../../lib/scrollRuntime';
+import { acquireModalEnvironment, bindModalFocus } from '../../../shared/browser/modalEnvironment';
 
 export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorElement, onDestroy: () => void) {
 	const copy = ARTICLE_PAGE_CONFIG.imageViewer;
@@ -17,7 +18,7 @@ export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorEle
 		clickToCloseNonZoomable: false, returnFocus: false, escKey: false,
 	});
 	const abort = new AbortController();
-	let originalOverflow = '';
+	let releaseModal: (() => void) | undefined;
 	let hadModalClass = false;
 	let locked = false;
 	let pendingClose = false;
@@ -29,13 +30,13 @@ export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorEle
 		const root = viewer.element!;
 		root.setAttribute('aria-label', `${copy.dialogLabel}${image.alt ? `：${image.alt}` : ''}`);
 		root.setAttribute('data-scroll-native', '');
-		originalOverflow = document.body.style.overflow;
+		releaseModal = acquireModalEnvironment(root);
 		hadModalClass = document.documentElement.classList.contains('has-modal-open');
-		document.body.style.overflow = 'hidden';
 		document.documentElement.classList.add('has-modal-open');
 		lockPageScroll();
 		locked = true;
 		root.focus({ preventScroll: true });
+		bindModalFocus(root, 'button:not([disabled])', abort.signal);
 		root.addEventListener('click', event => {
 			if (!(event.target instanceof Element) || !event.target.closest('.pswp__button--close')) return;
 			event.stopImmediatePropagation();
@@ -43,19 +44,6 @@ export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorEle
 		}, { capture: true, signal: abort.signal });
 		// PhotoSwipe binds its keys after opening; accept Escape even during fade-in.
 		document.addEventListener('keydown', event => {
-			if (event.key === 'Tab') {
-				// Keep Tab inside the dialog even when the last control is also
-				// the last focusable element in the document (browser chrome boundary).
-				const controls = [...root.querySelectorAll<HTMLButtonElement>('button:not([disabled])')]
-					.filter(button => button.getClientRects().length > 0);
-				if (!controls.length) return;
-				const current = controls.indexOf(document.activeElement as HTMLButtonElement);
-				const next = current < 0 ? (event.shiftKey ? controls.length - 1 : 0)
-					: (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
-				event.preventDefault();
-				controls[next].focus();
-				return;
-			}
 			if (event.key !== 'Escape') return;
 			event.preventDefault();
 			event.stopImmediatePropagation();
@@ -68,7 +56,7 @@ export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorEle
 	viewer.on('destroy', () => {
 		abort.abort();
 		if (locked) {
-			document.body.style.overflow = originalOverflow;
+			releaseModal?.();
 			if (!hadModalClass) document.documentElement.classList.remove('has-modal-open');
 			unlockPageScroll();
 		}
