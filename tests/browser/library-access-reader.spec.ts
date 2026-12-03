@@ -61,6 +61,13 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await expect(page.locator('h1')).toHaveText('受保护书籍');
   await expect(page.getByRole('button', { name: '登录账户', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: '返回首页', exact: true }).click();
+  const collapsedSidebar = page.locator('html[data-sidebar="collapsed"] .sidebar');
+  if (await collapsedSidebar.isVisible()) {
+   const toggle = collapsedSidebar.getByRole('button', { name: /navigation sidebar/ });
+   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+   await toggle.click();
+   await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'expanded');
+  }
   const accountEntry = page.getByRole('link', { name: '打开个人空间', exact: true });
   await accountEntry.or(page.getByRole('link', { name: 'Console', exact: true })).click();
   await expect(page).toHaveURL(/\/console\//);
