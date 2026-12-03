@@ -1,5 +1,5 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
 import ResourceHero from '../components/media/ResourceHero.astro';
 import ReactionButton from '@site/components/ReactionButton.astro';
 import { getResourceMetadata, type ResourceCatalogItem } from '../data/loaders/resources';
@@ -14,7 +14,7 @@ const detail = resource.detailContent;
 const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resource.cover.height * 1.15);
 ---
 
-<LabShell title={`${resource.title} · Resources`} description={resource.description} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+<EditorialLayout title={`${resource.title} · Resources`} description={resource.description} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
 	<div class="lab-stage">
 		<div class="resource-detail" data-resource-detail>
 			<nav class="res-crumb" aria-label="当前位置">
@@ -166,7 +166,7 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 			)}
 		</div>
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.res-reaction {

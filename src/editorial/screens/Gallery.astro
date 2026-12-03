@@ -1,5 +1,5 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
 import GalleryImage from '../components/media/GalleryImage.astro';
 import { getAllGalleryItems, type LabGalleryItem } from '../data/loaders/gallery';
 import { serializeStructuredData } from '@site/lib/structuredData';
@@ -26,7 +26,7 @@ items.forEach((item, order) => {
 });
 ---
 
-<LabShell title="Gallery" description="Telysta 的公开插画、角色作品与图片档案。" labRoute="/gallery" initialPalette="warm" initialSection="gallery" initialPattern="auto">
+<EditorialLayout title="Gallery" description="Telysta 的公开插画、角色作品与图片档案。" labRoute="/gallery" initialPalette="warm" initialSection="gallery" initialPattern="auto">
 	<div class="lab-stage section-index gallery-wrap">
 		<header class="gallery-head">
 			<h1 class="lab-visually-hidden">Gallery</h1>
@@ -74,7 +74,7 @@ items.forEach((item, order) => {
 	</div>
 
 	<script is:inline id="gallery-payload" type="application/json" set:html={serializeStructuredData(items)} />
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.gallery-wrap {

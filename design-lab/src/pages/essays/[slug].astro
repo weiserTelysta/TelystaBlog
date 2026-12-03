@@ -1,5 +1,5 @@
 ---
-import LabShell from '@site/editorial/layouts/LabShell.astro';
+import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 import { getAllLabEssays, getAllLabSeries, type LabEssay } from '@site/editorial/data/loaders/posts';
 
 export function getStaticPaths() {
@@ -26,7 +26,7 @@ const nextInSeries =
 const hasToc = essay.headings.length >= 2;
 ---
 
-<LabShell title={essay.title} labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
+<EditorialLayout title={essay.title} labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
 	<div class:list={['essay-detail-layout', !hasToc && 'is-no-toc']} data-essay-layout data-essay-slug={essay.slug}>
 		<article class="essay-article" data-article-body>
 			<header class="article-head">
@@ -168,7 +168,7 @@ const hasToc = essay.headings.length >= 2;
 			</>
 		)}
 	</Fragment>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	/* Rock-solid centered reading measure: opening/closing the right TOC NEVER shifts or reflows prose (0px jitter) */

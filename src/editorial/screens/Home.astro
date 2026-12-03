@@ -1,7 +1,7 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
 import { essayHref } from '../data/publication';
-import { PERSONAL_IDENTITY, SUPERFLUOUS_WORDS } from '../data/realContent';
+import { PERSONAL_IDENTITY, SUPERFLUOUS_WORDS } from '../data/siteContent';
 import { getLatestUpdatedEssay } from '../data/loaders/posts';
 import { getMajorSiteBulletins } from '../data/loaders/bulletin';
 import { getDailyRecommendedBooks } from '../data/loaders/library';
@@ -30,7 +30,7 @@ const siteBulletins = getMajorSiteBulletins(5);
 const dailyBooks = getDailyRecommendedBooks();
 ---
 
-<LabShell title="Prologue" labRoute="/" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+<EditorialLayout title="Prologue" labRoute="/" initialPalette="warm" initialSection="prologue" initialPattern="auto">
 	<div class="lab-stage prologue-page">
 		<!-- 1. Balanced 7:5 Opening: Personal Preface on Left + Feathered OC Character Stage on Right -->
 		<header class="prologue-hero">
@@ -147,7 +147,7 @@ const dailyBooks = getDailyRecommendedBooks();
 			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
 		</footer>
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.prologue-hero {

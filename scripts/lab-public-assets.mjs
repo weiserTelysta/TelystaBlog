@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const publicDirectory = new URL('../public/', import.meta.url);
-const sets = ['brand', 'patterns'];
+const sets = ['brand', 'patterns', 'featured'];
 const mediaType = { png: 'image/png', webp: 'image/webp' };
 
 /** @returns {import('astro').AstroIntegration} */
@@ -18,7 +18,7 @@ export function labPublicAssets() {
 			},
 			'astro:server:setup': ({ server }) => {
 				server.middlewares.use((request, response, next) => {
-					const match = /^\/(brand|patterns)\/([a-z0-9-]+\.(png|webp))(?:\?.*)?$/.exec(request.url ?? '');
+					const match = /^\/(brand|patterns|featured)\/([a-z0-9-]+\.(png|webp))(?:\?.*)?$/.exec(request.url ?? '');
 					if (!match || (request.method !== 'GET' && request.method !== 'HEAD')) return next();
 					const file = new URL(match[1] + '/' + match[2], publicDirectory);
 					const stream = createReadStream(fileURLToPath(file));

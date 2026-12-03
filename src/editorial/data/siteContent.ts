@@ -3,7 +3,7 @@ import weiserPortrait from '@site/assets/images/accordion/accordion_weiser.webp'
 import weiserArtNouveau from '@site/assets/images/accordion/accordion_weiser_artnouveau.webp';
 import lilyBotanical from '@site/assets/images/decorations/lily-and-ribbon.webp';
 
-// 100% real personal copy directly from src/pages/about.md, src/config/site.ts, and src/config/pages/home.ts
+// Public Prologue and About copy, maintained separately from the page layouts.
 export const PERSONAL_IDENTITY = {
 	siteTitle: 'Vademecum Telystae',
 	author: 'Weiser',

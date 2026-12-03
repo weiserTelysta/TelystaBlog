@@ -1,11 +1,11 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
 import SocialIcon from '@site/components/home/SocialIcon.astro';
 import { HOME_SOCIAL_LINKS } from '@site/config/pages/home';
-import { PERSONAL_IDENTITY } from '../data/realContent';
+import { PERSONAL_IDENTITY } from '../data/siteContent';
 ---
 
-<LabShell title="About · 见我" labRoute="/about" initialPalette="warm" initialSection="about" initialPattern="auto">
+<EditorialLayout title="About · 见我" labRoute="/about" initialPalette="warm" initialSection="about" initialPattern="auto">
 	<div class="lab-stage about-page">
 		<header class="about-intro">
 			<h1 class="lab-visually-hidden">About</h1>
@@ -31,7 +31,7 @@ import { PERSONAL_IDENTITY } from '../data/realContent';
 			</ul>
 		</nav>
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	:global(body):has(.about-page) {

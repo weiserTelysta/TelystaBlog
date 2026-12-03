@@ -1,7 +1,6 @@
 ---
 import SiteFooter from '../components/site/SiteFooter.astro';
 import SiteHeader from '../components/site/SiteHeader.astro';
-import TabIdentity from '../components/site/TabIdentity.astro';
 import ShareMetadata from '../components/site/ShareMetadata.astro';
 import BackToTop from '../components/site/BackToTop.astro';
 import PageScrollIndicator from '../components/site/PageScrollIndicator.astro';
@@ -23,8 +22,6 @@ type Props = {
 	readingSurface?: boolean;
 };
 
-const redesignedSite = process.env.TELYSTA_PUBLIC_FRONTEND === '1';
-
 const {
 	title = SITE_CONFIG.defaultTitle,
 	description = SITE_CONFIG.defaultDescription,
@@ -45,22 +42,14 @@ const {
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="preconnect" href="https://assets.telysta.com" crossorigin />
-		{redesignedSite ? <>
-			<link rel="icon" type="image/png" sizes="192x192" href="/brand/telysta-icon.png" />
-			<link rel="apple-touch-icon" href="/brand/telysta-touch-icon.png" />
-		</> : <>
-			<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-			<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
-			<link rel="icon" href="/favicon.ico" />
-			<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		</>}
+		<link rel="icon" type="image/png" sizes="192x192" href="/brand/telysta-icon.png" />
+		<link rel="apple-touch-icon" href="/brand/telysta-touch-icon.png" />
 		<meta name="description" content={description} />
 		{noIndex && <meta name="robots" content="noindex, nofollow" />}
 		<link rel="sitemap" href="/sitemap.xml" />
 		<link rel="alternate" type="application/rss+xml" title="Weiser’s Melancholy" href="/rss.xml" />
 		<title>{title}</title>
 		<ShareMetadata title={title} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
-		{!redesignedSite && <TabIdentity />}
 	</head>
 	<body class:list={{ 'is-reading': readingMode, 'has-reading-surface': readingSurface }}>
 		{starfield && <StarfieldBackground variant={starfieldVariant} />}
