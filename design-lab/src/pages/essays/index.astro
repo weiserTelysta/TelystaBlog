@@ -1,5 +1,6 @@
 ---
 import LabShell from '../../layouts/LabShell.astro';
+import SectionSearch from '../../components/SectionSearch.astro';
 import { essayHref } from '../../data/publication';
 import { BLOG_CATEGORIES, getAllLabEssays } from '../../data/loaders/posts';
 
@@ -34,43 +35,29 @@ for (const essay of essays) {
 ---
 
 <LabShell title="Essays" description="Weiser 的随笔、技术笔记、专题文章与创作记录。" labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
-	<div class="lab-stage essays-page">
+	<div class="lab-stage section-index essays-page">
 		<header class="essays-head">
 			<h1 class="lab-visually-hidden">Essays</h1>
 
-			<div class="essays-ledger">
-				<nav class="essays-cats" aria-label="文章分类筛选">
-					<button type="button" class="filter-link ui-filter" data-cat-btn="all" aria-pressed="true">全部</button>
+			<div class="section-toolbar">
+				<nav class="section-toolbar__filters" aria-label="文章分类筛选">
+					<button type="button" class="section-filter" data-cat-btn="all" aria-pressed="true">全部</button>
 					{BLOG_CATEGORIES.map((cat) => (
-						<button type="button" class="filter-link ui-filter" data-cat-btn={cat.id} aria-pressed="false">
+						<button type="button" class="section-filter" data-cat-btn={cat.id} aria-pressed="false">
 							{cat.subtitle}
 						</button>
 					))}
 				</nav>
 
 				{yearGroups.length > 1 && (
-					<nav class="essays-years" aria-label="年份跳转">
+					<nav class="essays-years section-toolbar__aside" aria-label="年份跳转">
 						{yearGroups.map((yg) => (
 							<a href={`#year-${yg.year}`} data-year-jump={yg.year}>{yg.year}</a>
 						))}
 					</nav>
 				)}
 
-				<div class="essays-search" data-search-box>
-					<svg class="essays-search__icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-						<circle cx="8.75" cy="8.75" r="5.5" />
-						<path d="m13 13 4 4" stroke-linecap="round" />
-					</svg>
-					<label class="lab-visually-hidden" for="essays-search-input">搜索文章</label>
-					<input
-						id="essays-search-input"
-						type="search"
-						placeholder="搜索"
-						autocomplete="off"
-						data-essay-search
-					/>
-					<kbd class="essays-search__kbd" data-search-kbd aria-hidden="true">⌘ K</kbd>
-				</div>
+				<SectionSearch id="essays-search-input" label="搜索文章" placeholder="搜索文章" />
 			</div>
 		</header>
 
@@ -110,10 +97,10 @@ for (const essay of essays) {
 				);
 			})}
 
-			<p class="essays-empty" data-essay-empty hidden>
-				未找到匹配的文章。
-				<button type="button" class="essays-reset ui-control ui-control--surface" data-essay-reset>重置筛选</button>
-			</p>
+			<div class="section-empty" data-essay-empty hidden>
+				<p role="status">未寻到相关手记。</p>
+				<button type="button" class="section-action" data-essay-reset>恢复全部</button>
+			</div>
 		</div>
 	</div>
 </LabShell>
@@ -124,100 +111,13 @@ for (const essay of essays) {
 	}
 
 	.essays-head {
-		margin-bottom: 48px;
-	}
-
-	/* Compact search bar with OS-detected shortcut hint (⌘ K on Mac, Ctrl K on Win/Linux) */
-	.essays-search {
-		position: relative;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		width: min(216px, 100%);
-		margin-inline-start: auto;
-		padding-bottom: 5px;
-		border-bottom: 1px solid var(--rule-strong);
-		transition: border-color 180ms ease;
-	}
-
-	.essays-search:focus-within {
-		border-bottom-color: var(--accent);
-	}
-
-	.essays-search__icon {
-		flex-shrink: 0;
-		color: var(--ink-muted);
-		pointer-events: none;
-		transition: color 180ms ease;
-	}
-
-	.essays-search:focus-within .essays-search__icon {
-		color: var(--accent);
-	}
-
-	.essays-search input {
-		flex: 1;
-		min-width: 0;
-		padding: 2px 0;
-		border: 0;
-		background: transparent;
-		font-family: var(--font-prose);
-		font-size: 14px;
-		color: var(--ink);
-		outline: none;
-	}
-
-	.essays-search input::placeholder {
-		color: var(--ink-muted);
-	}
-
-	.essays-search__kbd {
-		flex-shrink: 0;
-		padding: 1px 6px;
-		border-radius: 4px;
-		border: 1px solid color-mix(in srgb, var(--rule-strong) 85%, transparent);
-		background: transparent;
-		color: var(--ink-muted);
-		font-family: var(--font-ui);
-		font-size: 11px;
-		font-weight: 500;
-		letter-spacing: 0.02em;
-		line-height: 1.45;
-		pointer-events: none;
-		transition: opacity 150ms ease;
-	}
-
-	.essays-search:focus-within .essays-search__kbd,
-	.essays-search[data-has-value='1'] .essays-search__kbd {
-		opacity: 0;
-	}
-
-	.essays-ledger {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px 24px;
-		padding: 14px 0;
-		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 86%, transparent);
-		border-bottom: 1px solid var(--rule);
-	}
-
-	.essays-cats {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px;
+		margin-bottom: 30px;
 	}
 
 	.essays-years {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 16px;
-		font-family: var(--font-display);
-		font-size: 13.5px;
-		letter-spacing: 0.04em;
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
 	}
 
 	.essays-years a:hover {
@@ -343,22 +243,6 @@ for (const essay of essays) {
 		color: var(--ink-muted);
 	}
 
-	.essays-empty {
-		margin: 32px 0;
-		font-size: 15px;
-		color: var(--ink-muted);
-	}
-
-	.essays-reset {
-		margin-left: 10px;
-	}
-
-	@media (hover: none) and (pointer: coarse) {
-		.essays-search__kbd {
-			display: none;
-		}
-	}
-
 	@media (max-width: 860px) {
 		.year-section {
 			grid-template-columns: minmax(0, 1fr);
@@ -373,10 +257,7 @@ for (const essay of essays) {
 
 	@media (max-width: 640px) {
 		.essays-head {
-			margin-bottom: 36px;
-		}
-		.essays-search {
-			width: 100%;
+			margin-bottom: 24px;
 		}
 		.year-section__list {
 			gap: 32px;
@@ -388,47 +269,13 @@ for (const essay of essays) {
 	import { reveal } from '../../scripts/motion';
 
 	const stream = document.querySelector<HTMLElement>('[data-essay-stream]');
-	const searchBox = document.querySelector<HTMLElement>('[data-search-box]');
-	const searchInput = document.querySelector<HTMLInputElement>('[data-essay-search]');
-	const searchKbd = document.querySelector<HTMLElement>('[data-search-kbd]');
+	const searchInput = document.querySelector<HTMLInputElement>('#essays-search-input');
 	const catBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
 	const items = Array.from(document.querySelectorAll<HTMLElement>('[data-essay-item]'));
 	const yearSections = Array.from(document.querySelectorAll<HTMLElement>('[data-year-group]'));
 	const yearJumps = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-year-jump]'));
 	const emptyEl = document.querySelector<HTMLElement>('[data-essay-empty]');
 	const resetBtn = document.querySelector<HTMLButtonElement>('[data-essay-reset]');
-
-	// 1. OS-aware search shortcut label: macOS / iPadOS -> ⌘ K, Windows / Linux -> Ctrl K
-	const uaPlatform =
-		(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
-		navigator.platform ||
-		navigator.userAgent ||
-		'';
-	const isApplePlatform = /Mac|iPhone|iPod|iPad/i.test(uaPlatform);
-	if (searchKbd) {
-		searchKbd.textContent = isApplePlatform ? '⌘ K' : 'Ctrl K';
-	}
-
-	// Global ⌘+K / Ctrl+K focuses search; Escape inside search clears & blurs
-	document.addEventListener('keydown', (ev) => {
-		if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'k') {
-			if (!searchInput) return;
-			ev.preventDefault();
-			searchInput.focus({ preventScroll: false });
-			searchInput.select();
-		}
-	});
-
-	searchInput?.addEventListener('keydown', (ev) => {
-		if (ev.key === 'Escape') {
-			ev.preventDefault();
-			if (searchInput.value) {
-				searchInput.value = '';
-				syncFilters();
-			}
-			searchInput.blur();
-		}
-	});
 
 	let activeCat = 'all';
 
@@ -439,10 +286,9 @@ for (const essay of essays) {
 	if (urlCat && catBtns.some((b) => b.dataset.catBtn === urlCat)) activeCat = urlCat;
 	if (urlQ && searchInput) searchInput.value = urlQ;
 
-	function syncFilters() {
-		const rawVal = searchInput?.value || '';
-		const query = rawVal.trim().toLowerCase();
-		if (searchBox) searchBox.dataset.hasValue = rawVal.length > 0 ? '1' : '0';
+	function syncFilters(updateUrl = false) {
+		const search = searchInput?.value.trim() || '';
+		const query = search.toLowerCase();
 
 		catBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.catBtn === activeCat)));
 
@@ -464,23 +310,32 @@ for (const essay of essays) {
 		});
 
 		if (emptyEl) emptyEl.hidden = visibleTotal > 0;
+
+		if (updateUrl) {
+			const url = new URL(location.href);
+			if (activeCat === 'all') url.searchParams.delete('category');
+			else url.searchParams.set('category', activeCat);
+			if (search) url.searchParams.set('q', search);
+			else url.searchParams.delete('q');
+			history.replaceState(history.state, '', url);
+		}
 	}
 
 	catBtns.forEach((btn) => {
 		btn.addEventListener('click', () => {
 			if (btn.getAttribute('aria-pressed') === 'true') return;
 			activeCat = btn.dataset.catBtn || 'all';
-			syncFilters();
+			syncFilters(true);
 			reveal(stream);
 		});
 	});
 
-	searchInput?.addEventListener('input', syncFilters);
+	searchInput?.addEventListener('input', () => syncFilters(true));
 
 	resetBtn?.addEventListener('click', () => {
 		activeCat = 'all';
 		if (searchInput) searchInput.value = '';
-		syncFilters();
+		syncFilters(true);
 		searchInput?.focus({ preventScroll: true });
 		reveal(stream);
 	});

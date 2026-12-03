@@ -271,17 +271,20 @@ try {
 			// Test Ctrl+K / Cmd+K shortcut focuses search input
 			await page.keyboard.press('Control+k');
 			const shortcutFocusedSearch = await page.evaluate(
-				() => document.activeElement?.getAttribute('data-essay-search') !== null,
+				() => document.activeElement?.id === 'essays-search-input',
 			);
 			await page.keyboard.press('Escape');
 
 			await page.locator('[data-cat-btn="reading"]').click();
 			const catFiltered = await page.locator('[data-essay-item]:not([hidden])').count();
 			await page.locator('[data-cat-btn="all"]').click();
-			await page.locator('[data-essay-search]').fill('低价螺旋');
+			const essaySearch = page.locator('#essays-search-input');
+			await essaySearch.fill('低价螺旋');
 			const queryFiltered = await page.locator('[data-essay-item]:not([hidden])').count();
-			await page.locator('[data-essay-search]').fill('');
-			await page.locator('[data-essay-search]').dispatchEvent('input');
+			await page.getByRole('button', { name: '清除搜索词' }).click();
+			if (await essaySearch.inputValue() || new URL(page.url()).searchParams.has('q')) {
+				engineRes.errors.push('Clearing essay search did not restore the list and remove the query.');
+			}
 
 			// Scroll down to test Beautified Vertical Back-to-Top
 			await page.evaluate(() => window.scrollTo(0, 620));
@@ -292,7 +295,7 @@ try {
 			const scrolledTop = await page.evaluate(() => window.scrollY < 20);
 
 			// Filter to《低价螺旋》and click the real (x, y) coordinates of its EXCERPT paragraph (NOT the title!) to prove whole-card click works!
-			await page.locator('[data-essay-search]').fill('低价螺旋');
+			await essaySearch.fill('低价螺旋');
 			await page.waitForTimeout(120);
 			const targetExcerpt = page.locator('[data-essay-item]:not([hidden]) .essay-card__excerpt').first();
 			const excerptBox = await targetExcerpt.boundingBox();
@@ -734,8 +737,8 @@ try {
 			}
 
 			// 6. Library (/library & /library/read): Archival Folder Classification (Root -> Subcategory -> Leaf), Collapsible CLC, Damask Drawer, Real Download & Read
-			await page.goto(`${BASE_URL}/library?clean=1`, { waitUntil: 'domcontentloaded' });
-			await waitImages(page, '.lib-folder__pocket img');
+			await page.goto(`${BASE_URL}/library?clean=1&format=PDF`, { waitUntil: 'domcontentloaded' });
+			await page.waitForFunction(() => !new URLSearchParams(location.search).has('format'));
 			await waitImages(page, '.book-card__cover img');
 			await waitFonts(page, 260);
 			if (engineName === 'chromium') {
@@ -744,6 +747,7 @@ try {
 				report.screenshots.push(f);
 			}
 			const rootFoldersHidden = await page.locator('[data-folders-section]').isHidden();
+			const formatFilterRemoved = await page.getByRole('group', { name: '文件格式筛选' }).count() === 0;
 			const clcStartsClosed = await page.locator('[data-clc-drawer]').evaluate((d) => !d.open);
 			await page.locator('.clc-drawer__summary').click();
 			await page.waitForTimeout(160);
@@ -825,6 +829,7 @@ try {
 
 			engineRes.checks.library = {
 				rootFoldersHidden,
+				formatFilterRemoved,
 				kFoldersStartClosed,
 				drawerEntranceDuration,
 				kSubfolderCount,
@@ -841,6 +846,7 @@ try {
 			};
 			if (
 				!rootFoldersHidden ||
+				!formatFilterRemoved ||
 				!kFoldersStartClosed ||
 				drawerEntranceDuration !== 260 ||
 				kSubfolderCount < 5 ||
