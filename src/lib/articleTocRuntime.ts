@@ -323,7 +323,11 @@ const initTocList = (tocList: HTMLElement) => {
 		state.isRevealing = false;
 	};
 	const disclosure = tocList.closest<HTMLDetailsElement>('details');
+	const editorialDisclosure = document.documentElement.hasAttribute('data-editorial-article') ? disclosure : null;
+	if (editorialDisclosure) editorialDisclosure.dataset.tocPosition = 'pending';
+
 	const handleDisclosureToggle = () => {
+		if (editorialDisclosure) editorialDisclosure.dataset.tocPosition = 'pending';
 		if (disclosure?.open) {
 			state.manualTargetSlug = null;
 			state.isInspectingToc = false;
@@ -340,6 +344,7 @@ const initTocList = (tocList: HTMLElement) => {
 			state.frame = window.requestAnimationFrame(() => {
 				syncTocScrollState(tocList);
 				updateActiveLink(state, 'initial');
+				if (editorialDisclosure?.open) editorialDisclosure.dataset.tocPosition = 'ready';
 			});
 		}
 	};
@@ -417,6 +422,7 @@ const initTocList = (tocList: HTMLElement) => {
 		tocList.removeEventListener('mouseenter', handleMouseEnter);
 		tocList.removeEventListener('mouseleave', handleMouseLeave);
 		disclosure?.removeEventListener('toggle', handleDisclosureToggle);
+		if (editorialDisclosure) delete editorialDisclosure.dataset.tocPosition;
 		window.removeEventListener('scroll', requestUpdate);
 		window.removeEventListener('resize', requestUpdate);
 		window.removeEventListener('wheel', interruptNavigation);
