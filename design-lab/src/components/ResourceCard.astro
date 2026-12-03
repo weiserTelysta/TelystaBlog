@@ -1,245 +1,96 @@
 ---
-import type { ResourceCatalogItem } from '../data/loaders/resources';
+import { getResourceMetadata, type ResourceCatalogItem } from '../data/loaders/resources';
 import ResourceCover from './media/ResourceCover.astro';
 
 interface Props {
 	resource: ResourceCatalogItem;
-	eager?: boolean;
 }
 
-const { resource, eager = false } = Astro.props;
+const { resource } = Astro.props;
+const headingId = `resource-title-${resource.slug}`;
+const metadataId = `resource-meta-${resource.slug}`;
 ---
 
-<article
-	class:list={['res-entry', !resource.cover && 'res-entry--coverless']}
-	data-resource-card={resource.slug}
->
-	<a class="res-entry__link" href={`/resources/${resource.slug}/`}>
-		<div class="res-entry__taxonomy">
-			<span class="res-entry__category">{resource.category}</span>
-		</div>
-
-		<div class="res-entry__main">
-			<h2 class="res-entry__title">{resource.title}</h2>
-			<p class="res-entry__meta">{resource.archiveMeta}</p>
-			{resource.description && <p class="res-entry__desc">{resource.description}</p>}
-			<div class="res-entry__foot">
-				<span class="res-entry__action">进入档案</span>
-			</div>
-		</div>
-
-		<div class="res-entry__visual">
-			<ResourceCover
-				cover={resource.cover}
-				title={resource.title}
-				eager={eager}
-			/>
-		</div>
+<article data-resource-card={resource.slug}>
+	<a class="compact-card" href={`/resources/${resource.slug}/`} aria-labelledby={headingId} aria-describedby={metadataId}>
+		{resource.cover && <ResourceCover cover={resource.cover} />}
+		<h2 class="compact-title" id={headingId}>
+			<span>{resource.title}</span>
+			<span class="compact-arrow" aria-hidden="true">→</span>
+		</h2>
+		<p class="compact-meta" id={metadataId}>{getResourceMetadata(resource)}</p>
 	</a>
 </article>
 
 <style>
-	.res-entry {
-		width: 100%;
-		border-bottom: 1px solid color-mix(in srgb, var(--rule-strong) 76%, transparent);
+	.compact-card {
+		display: block;
+		padding-block-start: 10px;
+		border-block-start: 1px solid var(--compact-line);
+		transition: border-color 180ms ease;
 	}
 
-	/* Compact Editorial Archive: cohesive 3-zone unit (Category · Prose Group · Frameless Cover)
-	   Aligned to the 1040px stage axis without pinning the cover orphaned to the far-right wall */
-	.res-entry__link {
-		display: grid;
-		grid-template-columns: 104px minmax(0, 520px) 198px;
-		column-gap: 32px;
-		justify-content: start;
-		align-items: start;
-		padding-block: 28px;
-		background: transparent;
-		text-decoration: none;
-		color: inherit;
+	.compact-card:focus-visible {
+		outline: 1px solid var(--compact-gold);
+		outline-offset: 4px;
 	}
 
-	.res-entry--coverless .res-entry__link {
-		grid-template-columns: 104px minmax(0, 600px) auto;
-	}
-
-	.res-entry__link:focus-visible {
-		outline: 1.5px solid var(--accent);
-		outline-offset: 6px;
-	}
-
-	.res-entry__taxonomy {
-		padding-top: 8px;
-	}
-
-	.res-entry__category {
-		display: inline-block;
-		font-family: var(--font-editorial-title);
-		font-size: 13.5px;
-		line-height: 1.5;
-		letter-spacing: 0.08em;
-		color: var(--ink-secondary);
-	}
-
-	.res-entry__main {
-		min-width: 0;
+	.compact-title {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		justify-content: flex-start;
-	}
-
-	.res-entry__title {
-		margin: 0 0 8px;
-		font-family: var(--font-editorial-title);
-		font-size: clamp(1.65rem, 2.5vw, 2.05rem);
-		font-weight: 500;
-		font-synthesis: none;
-		line-height: 1.26;
-		letter-spacing: 0.01em;
-		color: var(--ink);
-		text-wrap: balance;
-		transition: color 200ms var(--ease-editorial);
-	}
-
-	.res-entry__meta {
-		margin: 0 0 14px;
-		font-family: var(--font-prose);
-		font-size: 14px;
-		line-height: 1.55;
-		letter-spacing: 0.02em;
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
-	}
-
-	.res-entry__desc {
+		justify-content: space-between;
+		gap: 8px;
 		margin: 0;
-		font-family: var(--font-prose);
-		font-size: 15px;
-		line-height: 1.82;
-		color: var(--ink-secondary);
-		max-width: 35em;
-		text-wrap: pretty;
+		color: var(--compact-ink);
+		font: 500 17px/1.35 var(--font-editorial-title);
 	}
 
-	.res-entry--coverless .res-entry__desc {
-		max-width: 40em;
+	.compact-title span:first-child {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		min-inline-size: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
 	}
 
-	.res-entry__foot {
-		margin-top: 20px;
+	.compact-card :global(.compact-cover) + .compact-title {
+		margin-block-start: 9px;
 	}
 
-	.res-entry__action {
-		display: inline-block;
-		padding-bottom: 3px;
-		font-family: var(--font-prose);
-		font-size: 13.5px;
-		line-height: 1.4;
-		letter-spacing: 0.05em;
-		color: var(--ink);
-		border-bottom: 1px solid color-mix(in srgb, var(--ink) 38%, transparent);
-		transition:
-			color 200ms var(--ease-editorial),
-			border-color 200ms var(--ease-editorial);
+	.compact-arrow {
+		color: var(--compact-muted);
+		flex-shrink: 0;
+		transition: transform 180ms ease;
 	}
 
-	.res-entry__visual {
-		display: flex;
-		justify-content: flex-start;
-		align-items: flex-start;
-	}
-
-	.res-entry__link:is(:hover, :focus-visible, :active) .res-entry__title {
-		color: var(--accent);
-	}
-
-	.res-entry__link:is(:hover, :focus-visible, :active) .res-entry__action {
-		color: var(--accent);
-		border-bottom-color: var(--accent);
+	.compact-meta {
+		margin: 4px 0 0;
+		overflow: hidden;
+		color: var(--compact-muted);
+		font: 400 13px/1.5 var(--font-editorial-title);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.res-entry__link:hover :global(.res-archive-plate img) { transform: translateY(-2px); }
-	}
-
-	.res-entry__link:hover :global(.res-folio-imprint) {
-		border-color: color-mix(in srgb, var(--accent) 45%, var(--rule-strong));
-	}
-
-	/* Tablet (e.g. 1024x768 -> 723px stage width) */
-	@media (max-width: 1120px) {
-		.res-entry__link {
-			grid-template-columns: 92px minmax(0, 1fr) 168px;
-			column-gap: 24px;
-			padding-block: 32px;
+		.compact-card:hover {
+			border-color: var(--compact-gold);
 		}
 
-		.res-entry--coverless .res-entry__link {
-			grid-template-columns: 92px minmax(0, 1fr) auto;
-		}
-
-		.res-entry__taxonomy {
-			padding-top: 6px;
+		.compact-card:hover :global(.compact-cover img) {
+			filter: saturate(1);
 		}
 	}
 
-	/* Mobile (e.g. 390x844): True Single-Column Editorial Reading Flow */
-	@media (max-width: 720px) {
-		.res-entry__link,
-		.res-entry--coverless .res-entry__link {
-			display: flex;
-			flex-direction: column;
-			align-items: flex-start;
-			row-gap: 0;
-			padding-block: 28px;
-		}
-
-		.res-entry__taxonomy {
-			order: 1;
-			padding-top: 0;
-			margin-bottom: 6px;
-		}
-
-		.res-entry__main {
-			display: contents;
-		}
-
-		.res-entry__title {
-			order: 2;
-			font-size: 1.6rem;
-			margin-bottom: 6px;
-		}
-
-		.res-entry__meta {
-			order: 3;
-			margin-bottom: 12px;
-		}
-
-		.res-entry__desc {
-			order: 4;
-			font-size: 14.5px;
-			line-height: 1.78;
-			margin-bottom: 18px;
-		}
-
-		.res-entry__visual {
-			order: 5;
-			margin-bottom: 20px;
-		}
-
-		.res-entry--coverless .res-entry__visual {
-			display: none;
-		}
-
-		.res-entry__foot {
-			order: 6;
-			margin-top: 0;
+	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+		.compact-card:hover .compact-arrow {
+			transform: translateX(3px);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.res-entry__title,
-		.res-entry__action {
+		.compact-card,
+		.compact-arrow {
 			transition: none;
 		}
 	}

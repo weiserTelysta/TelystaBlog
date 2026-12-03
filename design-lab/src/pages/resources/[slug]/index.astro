@@ -2,7 +2,7 @@
 import LabShell from '../../../layouts/LabShell.astro';
 import ResourceHero from '../../../components/media/ResourceHero.astro';
 import ReactionButton from '@site/components/ReactionButton.astro';
-import { getAllResources, type ResourceCatalogItem } from '../../../data/loaders/resources';
+import { getAllResources, getResourceMetadata, type ResourceCatalogItem } from '../../../data/loaders/resources';
 import { publicFrontend } from '../../../data/publication';
 
 export function getStaticPaths() {
@@ -36,7 +36,7 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 				<div class="res-hero__copy">
 					<h1>{resource.title}</h1>
 					{resource.subtitle && <p class="res-hero__sub" lang="en">{resource.subtitle}</p>}
-					<p class="res-hero__meta">{resource.category} · {resource.archiveMeta}</p>
+					<p class="res-hero__meta">{getResourceMetadata(resource)}</p>
 					<p class="res-hero__desc">{resource.description}</p>
 					{publicFrontend && detail.kind === 'codex' && (
 						<div class="res-reaction"><ReactionButton kind="resource" id={resource.slug} /></div>
