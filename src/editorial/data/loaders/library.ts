@@ -183,9 +183,3 @@ export function getDailyRecommendedBooks(beijingDate = getBeijingDateString()): 
 
 	return { beijingDate, books: picked };
 }
-
-export function formatBytes(bytes: number): string {
-	if (!bytes || bytes <= 0) return '—';
-	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}

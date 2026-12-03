@@ -1,10 +1,10 @@
 import { preview } from 'astro';
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
-const [outputDirectory, reportPath] = process.argv.slice(2);
-if (!outputDirectory || !reportPath) throw new Error('Usage: node scripts/measure-site.mjs <dist> <report.json>');
+const [outputDirectory, reportPath, verify] = process.argv.slice(2);
+if (!outputDirectory || !reportPath) throw new Error('Usage: node scripts/measure-site.mjs <dist> <report.json> [--verify-budgets]');
 const port = Number(process.env.TELYSTA_MEASUREMENT_PORT ?? 4462);
 const origin = 'http://127.0.0.1:' + port;
 const server = await preview({
@@ -74,6 +74,15 @@ try {
 		conditions: 'Cold Chromium contexts, local origin, external requests blocked, reduced motion.',
 		measurements,
 	}, null, 2) + '\n');
+	if (verify === '--verify-budgets') {
+		const budgets = JSON.parse(await readFile(new URL('../docs/engineering/performance-budgets.json', import.meta.url), 'utf8'));
+		const breaches = measurements.flatMap(({ route, width, cls, sizes }) =>
+			Object.entries({ ...sizes, cls }).filter(([metric, value]) => value > budgets[metric])
+				.map(([metric, value]) => `${route} at ${width}px · ${metric} ${value} > ${budgets[metric]}`),
+		);
+		if (breaches.length) throw new Error(breaches.join('\n'));
+		console.log('Local resource and layout budgets passed for ' + measurements.length + ' visits.');
+	}
 } finally {
 	await browser?.close();
 	await server.stop();

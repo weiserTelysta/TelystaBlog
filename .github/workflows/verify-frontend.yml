@@ -23,6 +23,7 @@ jobs:
       - run: node scripts/verify-frontend-isolation.mjs
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:production
+      - run: node scripts/measure-site.mjs dist performance-report.json --verify-budgets
       - run: npm run lab:check
       - run: node design-lab/verify/verify-resources-scenario-b.mjs
 
@@ -45,7 +46,7 @@ jobs:
       - run: npm run check --prefix workers/library-gateway && npm test --prefix workers/library-gateway
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:compat
+      - run: npm run test:compat -- --workers=3
       - run: npm run test:admin
       - run: npx playwright test --config playwright.ebooks.config.ts
       - run: node scripts/prepare-kindle-fixtures.mjs

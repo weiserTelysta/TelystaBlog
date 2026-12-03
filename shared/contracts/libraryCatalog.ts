@@ -90,7 +90,7 @@ export function serializeLibraryCatalog(data: LibraryCatalogData): LibraryCatalo
 		protectedBooks: data.protectedBooks,
 		formatCounts: data.formatCounts,
 		classes: data.classes,
-		books: data.books.map((book) => ({
+		books: data.books.filter((book) => book.access === 'public').map((book) => ({
 			id: book.id,
 			t: book.title,
 			a: book.authors,

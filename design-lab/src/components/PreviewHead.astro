@@ -5,12 +5,8 @@
 		const saved = (key) => {
 			try { return localStorage.getItem(key); } catch { return null; }
 		};
-		const validComps = ['folio', 'sanctuary', 'archive'];
 		const validPalettes = ['warm', 'cool', 'nocturne'];
 		const validLogos = ['wordmark', 'silhouette', 'emblem'];
-
-		const comp = params.get('comp') || saved('vt.v3.comp') || root.dataset.composition || 'folio';
-		if (validComps.includes(comp)) root.dataset.composition = comp;
 
 		const pal = params.get('palette') || saved('vt.v3.palette') || root.dataset.palette || 'warm';
 		if (validPalettes.includes(pal)) root.dataset.palette = pal;
