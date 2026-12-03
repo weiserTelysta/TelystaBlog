@@ -804,12 +804,22 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	margin-inline: auto;
 }
 
-/* Unified Section Stage: Guarantees identical H1 (x, y) origin across all primary nav routes */
+/* Shared content width for primary routes */
 .lab-stage,
 .canvas-wide {
 	width: 100%;
 	max-width: 1040px;
 	margin-inline: auto;
+}
+
+.lab-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .lab-page-title {

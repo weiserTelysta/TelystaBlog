@@ -9,7 +9,7 @@ const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 <LabShell title="About · 见我" labRoute="/about" initialPalette="warm" initialSection="about" initialPattern="auto">
 	<div class="lab-stage about-page">
 		<header class="about-head">
-			<h1 class="lab-page-title">About</h1>
+			<h1 class="lab-visually-hidden">About</h1>
 			<div class="about-intro">
 				<p class="about-lead">{PERSONAL_IDENTITY.bioPrimary}</p>
 				<p class="about-sub">{PERSONAL_IDENTITY.bioSecondary}</p>
@@ -56,10 +56,6 @@ const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 <style>
 	.about-head {
 		margin-bottom: 52px;
-	}
-
-	.about-head h1 {
-		margin: 0 0 30px;
 	}
 
 	.about-intro {
@@ -135,6 +131,7 @@ const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 	.about-social-list span {
 		font-size: 13px;
 		color: var(--ink-muted);
+		overflow-wrap: anywhere;
 	}
 
 	.about-companion {
