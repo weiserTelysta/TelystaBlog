@@ -143,6 +143,18 @@ test('Library 搜索进入书籍抽屉，关闭后还原焦点', async ({ page }
 	await expect(book).toBeFocused();
 });
 
+test('Library 书目请求失败后可恢复全部，保留封面网格和原有操作', async ({ page }) => {
+	await page.goto('/library/');
+	await page.route('**/api/library-catalog.json', (route) => route.fulfill({ status: 503 }), { times: 1 });
+	await page.getByRole('searchbox', { name: '搜索书名、作者或出版社' }).fill('西方哲学史');
+	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
+	await page.getByRole('button', { name: '恢复全部' }).click();
+	await expect(page.locator('[data-lib-list] button')).toHaveCount(24);
+	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toHaveCount(0);
+	await page.locator('[data-lib-list] button').first().click();
+	await expect(page.locator('[data-book-drawer]')).toBeVisible();
+});
+
 test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) => {
 	await page.goto('/gallery/');
 	const filter = page.getByRole('button', { name: '图片', exact: true });

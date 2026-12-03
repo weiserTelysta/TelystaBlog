@@ -3,72 +3,20 @@ import { readEbookCatalogFiles } from '@site/lib/ebooks/catalogFiles';
 import { ebookSchema } from '@site/lib/ebooks/ebookSchema';
 import { getMediaDimensions } from '../mediaDimensions';
 
-export interface LabBookFile {
-	format: string;
-	href: string;
-	bytes: number;
-}
-
-export interface LabBookCoverAsset {
-	src: string;
-	width?: number;
-	height?: number;
-}
-
-export interface LabBook {
-	id: string;
-	title: string;
-	authors: string[];
-	description: string;
-	publisher?: string;
-	language?: string;
-	clcLetter: string;
-	clcClassName: string;
-	clcCode: string;
-	clcName: string;
-	access: 'public' | 'protected';
-	cover?: string;
-	coverWidth?: number;
-	coverHeight?: number;
-	files: LabBookFile[];
-	formats: string[];
-}
-
-export interface ClcBooklistSummary {
-	code: string;
-	name: string;
-	letter: string;
-	count: number;
-	covers: string[];
-	coverAssets: LabBookCoverAsset[];
-}
-
-export interface ClcClassSummary {
-	letter: string;
-	name: string;
-	count: number;
-	publicCount: number;
-	protectedCount: number;
-	covers: string[];
-	coverAssets: LabBookCoverAsset[];
-	booklists: ClcBooklistSummary[];
-}
-
-export interface LibraryCatalogData {
-	totalBooks: number;
-	publicBooks: number;
-	protectedBooks: number;
-	formatCounts: Record<string, number>;
-	classes: ClcClassSummary[];
-	books: LabBook[];
-}
+import type {
+	LibraryBook,
+	LibraryBookCoverAsset,
+	ClcBooklistSummary,
+	ClcClassSummary,
+	LibraryCatalogData,
+} from '../../../../shared/contracts/libraryCatalog';
 
 let cachedCatalog: LibraryCatalogData | null = null;
 
 export function getLibraryCatalogData(): LibraryCatalogData {
 	if (cachedCatalog) return cachedCatalog;
 
-	const books: LabBook[] = [];
+	const books: LibraryBook[] = [];
 	const classes: ClcClassSummary[] = [];
 	const formatCounts: Record<string, number> = {};
 	let publicBooks = 0;
@@ -79,7 +27,7 @@ export function getLibraryCatalogData(): LibraryCatalogData {
 		let clsPub = 0;
 		let clsProt = 0;
 		const clsCovers: string[] = [];
-		const clsCoverAssets: LabBookCoverAsset[] = [];
+		const clsCoverAssets: LibraryBookCoverAsset[] = [];
 		const booklistMap = new Map<string, ClcBooklistSummary>();
 
 		for (const record of catalog.books) {
@@ -209,14 +157,14 @@ function mulberry32(seed: number): () => number {
 
 export function getDailyRecommendedBooks(beijingDate = getBeijingDateString()): {
 	beijingDate: string;
-	books: LabBook[];
+	books: LibraryBook[];
 } {
 	const catalog = getLibraryCatalogData();
 	// Prefer public books with real covers and clear authors for a curated daily shelf
 	const pool = catalog.books.filter((b) => b.access === 'public' && b.cover && b.title.length >= 2);
 	const rand = mulberry32(hashSeed(`telysta-daily-books:${beijingDate}`));
 
-	const picked: LabBook[] = [];
+	const picked: LibraryBook[] = [];
 	const usedIndices = new Set<number>();
 	const usedClasses = new Set<string>();
 

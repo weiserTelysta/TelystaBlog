@@ -1,0 +1,25 @@
+---
+import type { LibraryBook } from '../../../../shared/contracts/libraryCatalog';
+
+interface Props {
+	book?: LibraryBook;
+	eager?: boolean;
+}
+
+const { book, eager = false } = Astro.props;
+---
+<li>
+	<button type="button" class="book-card" data-open-book={book?.id}>
+		<div class="t-media t-media--book-cover book-card__cover" data-non-naked aria-hidden="true">
+			{book?.cover ? (
+				<img src={book.cover} alt="" width={book.coverWidth} height={book.coverHeight}
+					loading={eager ? 'eager' : 'lazy'} decoding="async" />
+			) : book && <span class="book-card__nocover">{book.clcLetter}</span>}
+		</div>
+		<div class="book-card__body">
+			<h2 class="book-card__title" title={book?.title}>{book?.title}</h2>
+			<p class="book-card__author">{book ? book.authors.join('、') || '未署作者' : ''}</p>
+			<span class="book-card__formats">{book?.formats.join(' / ')}</span>
+		</div>
+	</button>
+</li>
