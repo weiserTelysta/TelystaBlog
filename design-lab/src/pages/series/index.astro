@@ -11,8 +11,8 @@ const initialRange =
 
 <LabShell title="Series" labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
 	<div class="lab-stage series-page">
-		<header class="series-head">
-			<h1 class="lab-page-title">Series</h1>
+		<header>
+			<h1 class="lab-visually-hidden">Series</h1>
 
 			<div class="series-ledger">
 				<nav class="series-filter" aria-label="按类别筛选系列">
@@ -79,15 +79,6 @@ const initialRange =
 		width: 100%;
 		max-width: 1040px;
 		margin-inline: auto;
-	}
-
-	/* Unified Masthead + Full-Width Double-Hairline Taxonomy Ledger */
-	.series-head {
-		margin-bottom: 0;
-	}
-
-	.series-head h1 {
-		margin: 0 0 32px;
 	}
 
 	.series-ledger {
@@ -300,9 +291,6 @@ const initialRange =
 
 	/* Mobile (e.g. 390x844): True Single-Column Entry Stack — artwork never squeezes title or copy */
 	@media (max-width: 720px) {
-		.series-head h1 {
-			margin-bottom: 24px;
-		}
 
 		.series-catalogue {
 			grid-template-columns: minmax(0, 1fr);

@@ -14,9 +14,7 @@ const resources = getAllResources();
 		}
 	</script>
 	<div class="lab-stage resources-archive">
-		<header class="resources-head">
-			<h1 class="lab-page-title">Resources</h1>
-		</header>
+		<h1 class="lab-visually-hidden">Resources</h1>
 
 		<ul class="resources-catalogue" data-resources-grid data-reveal>
 			{resources.map((resource, idx) => (
@@ -35,15 +33,6 @@ const resources = getAllResources();
 		margin-inline: auto;
 	}
 
-	/* Carbon $spacing-09 (48px) editorial breathing room below unadorned masthead */
-	.resources-head {
-		margin-bottom: 48px;
-	}
-
-	.resources-head h1 {
-		margin: 0;
-	}
-
 	.resources-catalogue {
 		list-style: none;
 		margin: 0;
@@ -51,11 +40,5 @@ const resources = getAllResources();
 		display: flex;
 		flex-direction: column;
 		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 86%, transparent);
-	}
-
-	@media (max-width: 720px) {
-		.resources-head {
-			margin-bottom: 32px;
-		}
 	}
 </style>
