@@ -105,11 +105,11 @@ html[data-editorial-article] .article-page__inner {
 }
 
 [data-editorial-article] .article-aside__trigger-label {
-	display: none;
+	visibility: hidden;
 }
 
 [data-editorial-article] .article-aside__drawer[open] .article-aside__trigger-label {
-	display: inline;
+	visibility: visible;
 }
 
 [data-editorial-article] .article-control-symbol {
@@ -181,6 +181,18 @@ html[data-editorial-article] .article-page__inner {
 
 [data-editorial-article] .article-aside__backdrop {
 	display: none;
+}
+
+[data-editorial-article] .article-aside__drawer::details-content {
+	// Keep the positioned panel attached to the same containing block during fades.
+	content-visibility: visible;
+	transition: none;
+}
+
+[data-editorial-article] .article-aside__drawer[open][data-toc-position='pending'] .article-aside__panel {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
 }
 
 [data-editorial-article] .article-aside__panel {

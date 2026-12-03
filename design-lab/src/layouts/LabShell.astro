@@ -179,18 +179,16 @@ const pageTitle = publicFrontend
 
 		<!-- Mobile Header (< 900px) -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
-			<a href="/" class="mobile-header__home ui-control" aria-label="Telysta 首页"><BrandIdentity /></a>
-			<div class="mobile-header__actions">
-				<slot name="reading-navigation" />
-				<button
-					type="button"
-					class="ui-control ui-control--text"
-					data-mobile-open
-					aria-haspopup="dialog"
-					aria-controls="lab-mobile-drawer"
-					aria-expanded="false"
-				>Menu</button>
-			</div>
+			<button
+				type="button"
+				class="ui-control ui-control--text"
+				data-mobile-open
+				aria-label="打开站点导航"
+				aria-haspopup="dialog"
+				aria-controls="lab-mobile-drawer"
+				aria-expanded="false"
+			><BrandIdentity /></button>
+			<slot name="reading-navigation" />
 		</header>
 
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->

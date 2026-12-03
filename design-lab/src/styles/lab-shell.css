@@ -733,23 +733,21 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	border-bottom: 1px solid color-mix(in srgb, var(--rule) 64%, transparent);
 }
 
-.mobile-header .mobile-header__home {
+.mobile-header [data-mobile-open] {
 	padding: 0;
 }
 
-.mobile-header__actions {
-	display: flex;
-	align-items: center;
-	gap: 6px;
+.mobile-header [data-mobile-open]:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: 1px;
 }
 
 @media (width > 900px) {
-	.mobile-header--reading,
-	.mobile-header--reading .mobile-header__actions {
+	.mobile-header--reading {
 		display: contents;
 	}
 
-	.mobile-header--reading :is(.mobile-header__home, [data-mobile-open]) {
+	.mobile-header--reading [data-mobile-open] {
 		display: none;
 	}
 }
