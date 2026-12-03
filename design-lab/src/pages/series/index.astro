@@ -10,24 +10,24 @@ const initialRange =
 ---
 
 <LabShell title="Series" labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
-	<div class="lab-stage series-page">
+	<div class="lab-stage section-index series-page">
 		<header>
 			<h1 class="lab-visually-hidden">Series</h1>
 
-			<div class="series-ledger">
-				<nav class="series-filter" aria-label="按类别筛选系列">
-					<button type="button" class="cat-tab ui-filter" data-s-cat="all" aria-pressed="true">全部</button>
+			<div class="section-toolbar">
+				<nav class="section-toolbar__filters" aria-label="按类别筛选系列">
+					<button type="button" class="section-filter" data-s-cat="all" aria-pressed="true">全部</button>
 					{activeCategories.map((catId) => {
 						const meta = catMetaMap.get(catId);
 						return (
-							<button type="button" class="cat-tab ui-filter" data-s-cat={catId} aria-pressed="false">
+							<button type="button" class="section-filter" data-s-cat={catId} aria-pressed="false">
 								{meta?.subtitle || catId}
 							</button>
 						);
 					})}
 				</nav>
 
-				<span class="series-range" data-series-range aria-live="polite">{initialRange}</span>
+				<span class="section-toolbar__aside" data-series-range aria-live="polite">{initialRange}</span>
 			</div>
 		</header>
 
@@ -79,31 +79,6 @@ const initialRange =
 		width: 100%;
 		max-width: 1040px;
 		margin-inline: auto;
-	}
-
-	.series-ledger {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px 24px;
-		padding: 14px 0;
-		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 86%, transparent);
-		border-bottom: 1px solid var(--rule);
-	}
-
-	.series-filter {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px 24px;
-	}
-
-	.series-range {
-		font-family: var(--font-display);
-		font-size: 13px;
-		letter-spacing: 0.08em;
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
 	}
 
 	/* True Two-Column Editorial Periodical Catalogue:

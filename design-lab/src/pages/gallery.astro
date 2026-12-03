@@ -27,17 +27,17 @@ items.forEach((item, order) => {
 ---
 
 <LabShell title="Gallery" description="Telysta 的公开插画、角色作品与图片档案。" labRoute="/gallery" initialPalette="warm" initialSection="gallery" initialPattern="auto">
-	<div class="lab-stage gallery-wrap">
+	<div class="lab-stage section-index gallery-wrap">
 		<header class="gallery-head">
 			<h1 class="lab-visually-hidden">Gallery</h1>
 
-			<div class="gallery-ledger">
-				<nav class="gallery-filters" aria-label="作品类型筛选">
-					<button type="button" class="cat-tab ui-filter" data-g-type="all" aria-pressed="true">全部</button>
-					<button type="button" class="cat-tab ui-filter" data-g-type="illustration" aria-pressed="false">插画</button>
-					<button type="button" class="cat-tab ui-filter" data-g-type="image" aria-pressed="false">图片</button>
+			<div class="section-toolbar">
+				<nav class="section-toolbar__filters" aria-label="作品类型筛选">
+					<button type="button" class="section-filter" data-g-type="all" aria-pressed="true">全部</button>
+					<button type="button" class="section-filter" data-g-type="illustration" aria-pressed="false">插画</button>
+					<button type="button" class="section-filter" data-g-type="image" aria-pressed="false">图片</button>
 				</nav>
-				<span class="gallery-count" data-gallery-count aria-live="polite">{items.length} 幅</span>
+				<span class="section-toolbar__aside" data-gallery-count aria-live="polite">{items.length} 幅</span>
 			</div>
 		</header>
 
@@ -84,30 +84,7 @@ items.forEach((item, order) => {
 	}
 
 	.gallery-head {
-		margin-bottom: 36px;
-	}
-
-	.gallery-ledger {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px 24px;
-		padding: 14px 0;
-		border-top: 1px solid color-mix(in srgb, var(--rule-strong) 86%, transparent);
-		border-bottom: 1px solid var(--rule);
-	}
-
-	.gallery-filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px;
-	}
-
-	.gallery-count {
-		font-size: 12.5px;
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
+		margin-bottom: 24px;
 	}
 
 	/* Balanced Multi-Column Masonry Waterfall */

@@ -1,0 +1,120 @@
+.main-canvas:has(> .section-index) {
+	padding-block-start: clamp(32px, 4.8vh, 44px);
+}
+
+.section-index {
+	--index-font: var(--font-editorial-title);
+	--index-ink: color-mix(in srgb, var(--ink-secondary) 86%, var(--ink-muted));
+}
+
+.section-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 24px;
+	padding-block-end: 4px;
+	border-block-end: 1px solid var(--rule);
+	color: var(--index-ink);
+	font: 400 14px/1.55 var(--index-font);
+	letter-spacing: 0.08em;
+}
+
+.section-toolbar__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 20px;
+}
+
+.section-toolbar__aside {
+	margin-inline-start: auto;
+	color: var(--ink-muted);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.section-filter,
+.section-action {
+	font: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+}
+
+.section-filter {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 36px;
+}
+
+.section-filter:is(:hover, :focus-visible, [aria-pressed='true']),
+.section-action:is(:hover, :focus-visible) {
+	color: var(--accent);
+}
+
+.section-filter[aria-pressed='true'],
+.section-action {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.45em;
+}
+
+.section-action {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 36px;
+}
+
+.section-action[hidden] {
+	display: none;
+}
+
+.section-action:disabled {
+	color: var(--ink-muted);
+	opacity: 0.55;
+	text-decoration: none;
+	cursor: default;
+}
+
+.section-empty:not([hidden]) {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: clamp(24px, 5vh, 44px) 0 16px;
+	text-align: center;
+	color: var(--index-ink);
+	font: 400 14px/1.65 var(--index-font);
+	letter-spacing: 0.1em;
+}
+
+.section-empty p {
+	margin: 0;
+}
+
+@media (max-width: 900px) {
+	.main-canvas:has(> .section-index) {
+		padding-block-start: 20px;
+	}
+}
+
+@media (max-width: 640px) {
+	.section-toolbar {
+		font-size: 13px;
+	}
+
+	.section-toolbar__filters {
+		column-gap: 10px;
+	}
+
+	.section-toolbar:has(.section-search) {
+		padding-block-end: 0;
+		border-block-end: 0;
+	}
+}
+
+@media (any-pointer: coarse) {
+	.section-filter,
+	.section-action {
+		min-block-size: 44px;
+	}
+}

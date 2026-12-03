@@ -1,0 +1,164 @@
+---
+interface Props {
+	id: string;
+	label: string;
+	placeholder: string;
+}
+
+const { id, label, placeholder } = Astro.props;
+---
+
+<div class="section-search" data-section-search>
+	<svg class="section-search__icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+		<circle cx="8.5" cy="8.5" r="5.25" />
+		<path d="m12.5 12.5 4 4" stroke-linecap="round" />
+	</svg>
+	<label class="lab-visually-hidden" for={id}>{label}</label>
+	<input {id} type="search" {placeholder} autocomplete="off" />
+	<kbd aria-hidden="true">⌘ K</kbd>
+	<button class="section-search__clear" type="button" aria-label="清除搜索词" aria-controls={id}>
+		<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
+			<path d="m4 4 8 8m0-8-8 8" stroke-linecap="round" />
+		</svg>
+	</button>
+</div>
+
+<style>
+	.section-search {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 7px;
+		width: min(216px, 100%);
+		margin-inline-start: auto;
+		border-block-end: 1px solid var(--rule);
+		color: var(--index-ink);
+	}
+
+	.section-search:focus-within {
+		border-color: color-mix(in srgb, var(--accent) 42%, var(--rule));
+	}
+
+	.section-search__icon,
+	.section-search__clear {
+		color: var(--ink-muted);
+	}
+
+	.section-search input {
+		appearance: none;
+		min-width: 0;
+		min-block-size: 34px;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--ink-secondary);
+		font: inherit;
+		letter-spacing: inherit;
+		outline: none;
+	}
+
+	.section-search input::-webkit-search-cancel-button {
+		display: none;
+	}
+
+	.section-search input::placeholder {
+		color: var(--ink-muted);
+		opacity: 1;
+	}
+
+	.section-search kbd,
+	.section-search__clear {
+		grid-area: 1 / 3;
+		justify-self: end;
+	}
+
+	.section-search kbd {
+		padding-inline: 3px;
+		color: var(--ink-muted);
+		font: 400 12px/1.3 var(--index-font);
+		letter-spacing: 0.04em;
+		pointer-events: none;
+	}
+
+	.section-search__clear {
+		display: grid;
+		place-items: center;
+		min-inline-size: 34px;
+		min-block-size: 34px;
+	}
+
+	.section-search__clear:hover {
+		color: var(--accent);
+	}
+
+	.section-search input:placeholder-shown ~ .section-search__clear,
+	.section-search input:not(:placeholder-shown) ~ kbd,
+	.section-search:focus-within kbd {
+		visibility: hidden;
+	}
+
+	@media (max-width: 640px) {
+		.section-search {
+			width: 100%;
+		}
+	}
+
+	@media (any-pointer: coarse) {
+		.section-search kbd {
+			display: none;
+		}
+
+		.section-search input,
+		.section-search__clear {
+			min-block-size: 44px;
+		}
+
+		.section-search input {
+			font-size: 16px;
+		}
+
+		.section-search__clear {
+			min-inline-size: 44px;
+		}
+	}
+</style>
+
+<script>
+	const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+		navigator.platform || navigator.userAgent;
+
+	for (const search of document.querySelectorAll('[data-section-search]')) {
+		const input = search.querySelector('input')!;
+		const clearButton = search.querySelector('button')!;
+		const shortcut = search.querySelector('kbd')!;
+		shortcut.textContent = /Mac|iPhone|iPod|iPad/i.test(platform) ? '⌘ K' : 'Ctrl K';
+
+		function clearSearch() {
+			if (!input.value) return;
+			input.value = '';
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		}
+
+		clearButton.addEventListener('click', () => {
+			input.focus();
+			clearSearch();
+		});
+
+		input.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape' || event.isComposing) return;
+			event.preventDefault();
+			event.stopPropagation();
+			clearSearch();
+			input.blur();
+		});
+
+		document.addEventListener('keydown', (event) => {
+			if ((!event.metaKey && !event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing ||
+				event.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;
+			event.preventDefault();
+			input.focus();
+			input.select();
+		});
+	}
+</script>
