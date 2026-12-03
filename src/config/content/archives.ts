@@ -21,9 +21,12 @@ export type Archive = {
 	title: string;
 	subtitle: string;
 	year: number;
+	series?: string;
+	format?: string;
 	credit: string;
 	description: string;
 	cover: ImageMetadata;
+	coverPosition?: string;
 	overview: ArchiveSection[];
 	sources: Array<{ title: string; href: string }>;
 	volumes: ArchiveVolume[];
@@ -55,9 +58,11 @@ export const archives: Archive[] = [
 		title: '元素法典',
 		subtitle: 'The Code of Quintessence',
 		year: 2022,
+		format: '四卷本',
 		credit: '元素法典制作委员会',
 		description: '2022 年，NovelAI 开放图像生成后不久，中文社区把试出的标签、样张和投稿编成一部「魔导书」。这四卷留下了玩家怎样交流经验、共同编书，以及这些做法怎样传到日语社区的痕迹。Telysta 收录它，是为了保存这段互联网记忆。',
 		cover: quintessenceCover,
+		coverPosition: '50% 12%',
 		overview: [
 			{
 				id: 'history',

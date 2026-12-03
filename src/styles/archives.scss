@@ -421,7 +421,16 @@
 }
 .archive-edition__table::-webkit-scrollbar { display: none; }
 .archive-edition .archive-edition__image { margin-block: clamp(1.7rem, 4vw, 2.6rem); }
-.archive-edition .archive-edition__image img { width: auto; margin: 0 auto; border-radius: var(--radius-control); filter: none; }
+.archive-reader__body.prose .archive-edition img {
+	width: auto;
+	height: auto;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	filter: none;
+}
+.archive-edition .archive-edition__image img { margin: 0 auto; }
 .archive-edition .archive-edition__image img + img { margin-top: 1.2rem; }
 .archive-edition .archive-edition__image:has(+ .archive-edition__credit) { margin-bottom: 0.55rem; }
 .archive-edition .archive-edition__credit { margin-block: 0 clamp(1.7rem, 4vw, 2.6rem); text-align: center; font-size: 0.84em; color: var(--color-text-muted); }

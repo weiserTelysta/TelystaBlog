@@ -1,9 +1,16 @@
 ---
 import LabShell from '../../layouts/LabShell.astro';
 import ResourceCard from '../../components/ResourceCard.astro';
-import { getAllResources } from '../../data/loaders/resources';
+import { getAllResources, getResourceMetadata } from '../../data/loaders/resources';
 
 const resources = getAllResources();
+const hasToolbar = resources.length > 3;
+const collator = new Intl.Collator('zh-Hans');
+const options = (values: (string | undefined)[]) =>
+	[...new Set(values.filter((value): value is string => Boolean(value)))].sort(collator.compare);
+const categories = options(resources.map((item) => item.category));
+const series = options(resources.map((item) => item.series));
+const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.some((item) => !item.series));
 ---
 
 <LabShell title="Resources" description="Telysta 收藏的互联网文献与公开资源。" labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
@@ -13,32 +20,310 @@ const resources = getAllResources();
 			location.replace('/gallery/' + location.search + location.hash);
 		}
 	</script>
-	<div class="lab-stage section-index resources-archive">
+	<div class="lab-stage section-index resources-compact" data-compact-directory>
 		<h1 class="lab-visually-hidden">Resources</h1>
 
-		<ul class="resources-catalogue" data-resources-grid data-reveal>
-			{resources.map((resource, idx) => (
-				<li data-res-item data-category={resource.category}>
-					<ResourceCard resource={resource} eager={idx < 2} />
+		{hasToolbar && (
+			<div class="compact-toolbar" data-compact-toolbar hidden>
+				<div class="compact-facets">
+					{categories.length > 1 && (
+						<label>
+							<span class="lab-visually-hidden">资源分类</span>
+							<select data-compact-category>
+								<option value="">全部分类</option>
+								{categories.map((category) => <option value={category}>{category}</option>)}
+							</select>
+						</label>
+					)}
+					{hasSeriesFilter && (
+						<label>
+							<span class="lab-visually-hidden">资源系列</span>
+							<select data-compact-series>
+								<option value="">全部系列</option>
+								{series.map((name) => <option value={name}>{name}</option>)}
+							</select>
+						</label>
+					)}
+					<span role="status" data-compact-count></span>
+				</div>
+				<input type="search" aria-label="搜索资源" placeholder="搜索资源" autocomplete="off" data-compact-search />
+			</div>
+		)}
+
+		<ul class="compact-grid" data-resources-grid role="list">
+			{resources.map((resource) => (
+				<li
+					data-compact-item={resource.slug}
+					data-category={resource.category}
+					data-series={resource.series}
+					data-search={[
+						resource.title, resource.subtitle, getResourceMetadata(resource),
+						resource.year, resource.series, resource.description, ...resource.tags,
+					].filter(Boolean).join(' ')}
+				>
+					<ResourceCard resource={resource} />
 				</li>
 			))}
 		</ul>
+
+		{resources.length === 0 && <p class="compact-empty">暂未收录资源。</p>}
+		{hasToolbar && (
+			<>
+				<p class="compact-empty" data-compact-empty hidden>
+					未寻到相关资源。 <button type="button" data-compact-reset>恢复全部</button>
+				</p>
+				<nav class="compact-paging" aria-label="资源目录分页" data-compact-paging hidden>
+					<button type="button" data-compact-prev>上一页</button>
+					<span data-compact-page></span>
+					<button type="button" data-compact-next>下一页 →</button>
+				</nav>
+			</>
+		)}
 	</div>
 </LabShell>
 
 <style>
-	.resources-archive {
-		width: 100%;
-		max-width: 1040px;
-		margin-inline: auto;
+	.resources-compact {
+		--compact-ink: #2B2520;
+		--compact-muted: #6B6258;
+		--compact-gold: #A28756;
+		--compact-line: color-mix(in srgb, var(--compact-gold) 34%, transparent);
+		--compact-column: 232px;
+		--compact-gap: 24px;
+		--compact-shelf: calc(3 * var(--compact-column) + 2 * var(--compact-gap));
+		container-type: inline-size;
+		color: var(--compact-ink);
 	}
 
-	.resources-catalogue {
-		list-style: none;
+	.compact-toolbar,
+	.compact-paging {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 8px 18px;
+		color: var(--compact-muted);
+		font: 400 13px/1.55 var(--font-editorial-title);
+	}
+
+	.compact-toolbar {
+		justify-content: space-between;
+		max-inline-size: var(--compact-shelf);
+		margin-block-end: 16px;
+	}
+
+	.compact-facets {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 6px 16px;
+	}
+
+	.compact-toolbar input,
+	.compact-toolbar select {
+		appearance: none;
+		min-block-size: 34px;
+		max-inline-size: 100%;
+		padding: 4px 0;
+		border: 0;
+		border-radius: 0;
+		border-block-end: 1px solid var(--compact-line);
+		background: transparent;
+		color: var(--compact-ink);
+		font: inherit;
+	}
+
+	.compact-toolbar input {
+		inline-size: min(184px, 100%);
+	}
+
+	.compact-toolbar input::placeholder {
+		color: var(--compact-muted);
+		opacity: 1;
+	}
+
+	.compact-toolbar input::-webkit-search-cancel-button {
+		display: none;
+	}
+
+	.compact-toolbar select {
+		cursor: pointer;
+	}
+
+	.compact-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, var(--compact-column)));
+		gap: var(--compact-gap);
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-direction: column;
-		border-top: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+		list-style: none;
+	}
+
+	.resources-compact [hidden] {
+		display: none;
+	}
+
+	.resources-compact :focus-visible {
+		outline: 1px solid var(--compact-gold);
+		outline-offset: 4px;
+	}
+
+	.compact-paging {
+		margin-block-start: 24px;
+	}
+
+	.compact-empty {
+		color: var(--compact-muted);
+		font: 400 14px/1.55 var(--font-editorial-title);
+	}
+
+	.resources-compact button {
+		min-block-size: 34px;
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-decoration-color: var(--compact-line);
+		text-underline-offset: 0.28em;
+	}
+
+	.resources-compact button:hover:not(:disabled) {
+		text-decoration-color: var(--compact-gold);
+	}
+
+	.resources-compact button:disabled {
+		opacity: 0.55;
+		cursor: default;
+	}
+
+	@container (width < 900px) {
+		.compact-grid {
+			grid-template-columns: repeat(2, minmax(0, var(--compact-column)));
+		}
+
+		.compact-toolbar {
+			max-inline-size: calc(2 * var(--compact-column) + var(--compact-gap));
+		}
+	}
+
+	@container (width < 488px) {
+		.compact-grid {
+			grid-template-columns: minmax(0, var(--compact-column));
+		}
+
+		.compact-toolbar {
+			max-inline-size: var(--compact-column);
+		}
+	}
+
+	@media (any-pointer: coarse) {
+		.compact-toolbar input,
+		.compact-toolbar select {
+			font-size: 16px;
+			min-block-size: 44px;
+		}
 	}
 </style>
+
+<script>
+	const toolbar = document.querySelector<HTMLElement>('[data-compact-toolbar]');
+
+	if (toolbar) {
+		const search = toolbar.querySelector<HTMLInputElement>('[data-compact-search]')!;
+		const category = toolbar.querySelector<HTMLSelectElement>('[data-compact-category]');
+		const series = toolbar.querySelector<HTMLSelectElement>('[data-compact-series]');
+		const count = toolbar.querySelector<HTMLElement>('[data-compact-count]')!;
+		const empty = document.querySelector<HTMLElement>('[data-compact-empty]')!;
+		const paging = document.querySelector<HTMLElement>('[data-compact-paging]')!;
+		const prev = paging.querySelector<HTMLButtonElement>('[data-compact-prev]')!;
+		const next = paging.querySelector<HTMLButtonElement>('[data-compact-next]')!;
+		const pageLabel = paging.querySelector<HTMLElement>('[data-compact-page]')!;
+		const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim();
+		const items = Array.from(document.querySelectorAll<HTMLElement>('[data-compact-item]'), (element) => ({
+			element,
+			text: normalize(element.dataset.search ?? ''),
+		}));
+		const pageSize = 12;
+		let page = 1;
+
+		function update(mode: 'replaceState' | 'pushState') {
+			const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+			const matches = items.filter(({ element, text }) =>
+				(!category?.value || category.value === element.dataset.category) &&
+				(!series?.value || series.value === element.dataset.series) &&
+				terms.every((term) => text.includes(term)),
+			);
+			const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+			page = Math.min(page, pages);
+			const visible = new Set(matches.slice((page - 1) * pageSize, page * pageSize));
+			for (const item of items) item.element.hidden = !visible.has(item);
+			count.textContent = matches.length === items.length ? `${items.length} 项资源` : `${matches.length} / ${items.length} 项资源`;
+			empty.hidden = matches.length !== 0;
+			paging.hidden = pages === 1;
+			prev.disabled = page === 1;
+			next.disabled = page === pages;
+			pageLabel.textContent = `${page} / ${pages}`;
+
+			const url = new URL(location.href);
+			for (const [key, value] of Object.entries({
+				q: search.value.trim(), category: category?.value, series: series?.value, page: page > 1 ? String(page) : '',
+			})) {
+				if (value) url.searchParams.set(key, value);
+				else url.searchParams.delete(key);
+			}
+			if (url.href !== location.href) history[mode](history.state, '', url);
+			return matches[(page - 1) * pageSize]?.element;
+		}
+
+		function restore() {
+			const params = new URLSearchParams(location.search);
+			search.value = params.get('q') ?? '';
+			for (const [key, select] of [['category', category], ['series', series]] as const) {
+				if (!select) continue;
+				select.value = params.get(key) ?? '';
+				if (select.selectedIndex < 0) select.selectedIndex = 0;
+			}
+			page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
+			update('replaceState');
+		}
+
+		search.addEventListener('input', () => {
+			page = 1;
+			update('replaceState');
+		});
+		for (const select of [category, series]) {
+			select?.addEventListener('change', () => {
+				page = 1;
+				update('pushState');
+			});
+		}
+		empty.querySelector('button')?.addEventListener('click', () => {
+			search.value = '';
+			if (category) category.value = '';
+			if (series) series.value = '';
+			page = 1;
+			update('pushState');
+			search.focus();
+		});
+		for (const [button, step] of [[prev, -1], [next, 1]] as const) {
+			button.addEventListener('click', () => {
+				page += step;
+				update('pushState')?.querySelector('a')?.focus();
+			});
+		}
+		document.addEventListener('keydown', (event) => {
+			if (event.isComposing) return;
+			if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' &&
+				!document.querySelector('dialog[open]')) {
+				event.preventDefault();
+				search.focus();
+				search.select();
+			}
+			if (event.target === search && event.key === 'Escape') {
+				search.value = '';
+				page = 1;
+				update('replaceState');
+			}
+		});
+		window.addEventListener('popstate', restore);
+		restore();
+		toolbar.hidden = false;
+	}
+</script>

@@ -879,7 +879,7 @@ try {
 
 			// 7. Resources Scenario A (/resources -> /resources/quintessence/ -> /resources/quintessence/1/)
 			await page.goto(`${BASE_URL}/resources?clean=1`, { waitUntil: 'domcontentloaded' });
-			await waitImages(page, '.res-archive-plate img');
+			await waitImages(page, '[data-resource-cover] img');
 			await waitFonts(page, 220);
 			if (engineName === 'chromium') {
 				const f = path.join(shotsDir, 'after-resources-directory-1440x900.png');
@@ -892,43 +892,22 @@ try {
 			}
 			const resIndexCheck = await page.evaluate(() => {
 				const card = document.querySelector('[data-resource-card="quintessence"]');
-				const link = card?.querySelector('.res-entry__link');
-				const desc = card?.querySelector('.res-entry__desc');
-				const action = card?.querySelector('.res-entry__action');
-				const img = card?.querySelector('.res-archive-plate img');
+				const link = card?.querySelector('.compact-card');
+				const image = card?.querySelector('[data-resource-cover] img');
 				const grid = document.querySelector('[data-resources-grid]');
-				const cardWidth = card ? card.getBoundingClientRect().width : 0;
-				const gridWidth = grid ? grid.getBoundingClientRect().width : 1;
-				const gridRight = grid ? grid.getBoundingClientRect().right : 0;
-				const imgRect = img ? img.getBoundingClientRect() : { width: 0, height: 0, left: 0, right: 0 };
-				const descRect = desc ? desc.getBoundingClientRect() : { bottom: 0, right: 0 };
-				const actionRect = action ? action.getBoundingClientRect() : { top: 9999 };
-				const linkBg = link ? getComputedStyle(link).backgroundColor : '';
-				const imgBorder = img ? getComputedStyle(img).borderTopWidth : '99px';
-				const mainText = document.querySelector('main')?.innerText || '';
+				const box = image?.getBoundingClientRect();
+				const imageStyle = image && getComputedStyle(image);
 				return {
 					cards: document.querySelectorAll('[data-resource-card]').length,
-					isFullWidthSingleColumn: Math.abs(cardWidth - gridWidth) < 2,
-					zeroCardBg: linkBg === 'rgba(0, 0, 0, 0)' || linkBg === 'transparent',
-					framelessCover: imgBorder === '0px',
-					hasExplanatorySubtitle: mainText.includes('收录与归档值得留存的'),
-					hasCohesiveTextGroup:
-						mainText.includes('互联网档案') &&
-						mainText.includes('元素法典') &&
-						mainText.includes('2022 年 · 四卷本') &&
-						Boolean(desc?.textContent?.includes('魔导书')) &&
-						mainText.includes('进入档案') &&
-						actionRect.top - descRect.bottom <= 36,
-					coverAdjacentNotPinnedRight:
-						imgRect.width >= 186 &&
-						imgRect.width <= 206 &&
-						imgRect.height > imgRect.width * 1.4 &&
-						imgRect.left - descRect.right <= 80 &&
-						gridRight - imgRect.right >= 100,
-					hasTagSoup: mainText.includes('#NovelAI') || mainText.includes('#社区文献'),
-					hasVolumesLeakedOnIndex: mainText.includes('第一卷') || mainText.includes('第二卷'),
-					hasSearchOrFilterBar:
-						Boolean(document.querySelector('input[type="search"]')) || Boolean(document.querySelector('[data-res-cat]')),
+					compactLeftAligned: Boolean(box && box.width === 232 && box.height === 145
+						&& box.left === grid?.getBoundingClientRect().left),
+					transparentCard: link && getComputedStyle(link).backgroundColor === 'rgba(0, 0, 0, 0)',
+					squareLazyCover: imageStyle?.borderRadius === '0px' && image.getAttribute('loading') === 'lazy',
+					coverFocus: imageStyle?.objectFit === 'cover' && imageStyle.objectPosition === '50% 12%',
+					title: card?.querySelector('.compact-title span')?.textContent?.trim(),
+					metadata: card?.querySelector('.compact-meta')?.textContent?.trim(),
+					paragraphs: card?.querySelectorAll('p').length,
+					hasSearchOrFilterBar: Boolean(document.querySelector('[data-compact-toolbar]')),
 					vocaloidLeakedInProd: Boolean(document.querySelector('[data-resource-card="vocaloid"]')),
 				};
 			});
@@ -971,14 +950,13 @@ try {
 			};
 			if (
 				resIndexCheck.cards !== 1 ||
-				!resIndexCheck.isFullWidthSingleColumn ||
-				!resIndexCheck.zeroCardBg ||
-				!resIndexCheck.framelessCover ||
-				resIndexCheck.hasExplanatorySubtitle ||
-				!resIndexCheck.hasCohesiveTextGroup ||
-				!resIndexCheck.coverAdjacentNotPinnedRight ||
-				resIndexCheck.hasTagSoup ||
-				resIndexCheck.hasVolumesLeakedOnIndex ||
+				!resIndexCheck.compactLeftAligned ||
+				!resIndexCheck.transparentCard ||
+				!resIndexCheck.squareLazyCover ||
+				!resIndexCheck.coverFocus ||
+				resIndexCheck.title !== '元素法典' ||
+				resIndexCheck.metadata !== '互联网档案 · 2022 年 · 四卷本' ||
+				resIndexCheck.paragraphs !== 1 ||
 				resIndexCheck.hasSearchOrFilterBar ||
 				resIndexCheck.vocaloidLeakedInProd ||
 				resDetailVols !== 4 ||
@@ -1026,7 +1004,31 @@ try {
 							engineRes.errors.push('Mobile /series still squeezing title/copy horizontally next to thumbnail');
 						}
 					}
-					if (route === '/resources') await waitImages(rPage, '.res-archive-plate img');
+					if (route === '/resources') {
+						await waitImages(rPage, '[data-resource-cover] img');
+						if (vp.width === 390) {
+							const brand = rPage.getByRole('button', { name: '打开站点导航' });
+							const drawer = rPage.locator('[data-mobile-drawer]');
+							const textMenu = await rPage.getByRole('button', { name: 'Menu', exact: true }).isVisible();
+							await brand.click();
+							await drawer.waitFor({ state: 'visible' });
+							const canGoHome = await drawer.getByRole('link', { name: 'Prologue' }).isVisible();
+							await rPage.keyboard.press('Escape');
+							await drawer.waitFor({ state: 'hidden' });
+							await rPage.locator('[data-mobile-open][aria-expanded="false"]:focus').waitFor();
+							if (textMenu || !canGoHome) {
+								engineRes.errors.push('The mobile brand must be the sole site menu button and regain focus on close.');
+							}
+							await brand.click();
+							await drawer.getByRole('link', { name: 'Prologue' }).click();
+							await rPage.waitForURL(`${BASE_URL}/`);
+							await rPage.goBack({ waitUntil: 'domcontentloaded' });
+							await drawer.waitFor({ state: 'hidden' });
+							if (await brand.getAttribute('aria-expanded') !== 'false') {
+								engineRes.errors.push('Browser Back restored an open mobile menu.');
+							}
+						}
+					}
 					const overflow = await rPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 					if (overflow) engineRes.errors.push(`Horizontal overflow at ${vpLabel} on ${route}`);
 					if (engineName === 'chromium' && ['/', '/series', '/gallery', '/library', '/resources'].includes(route)) {

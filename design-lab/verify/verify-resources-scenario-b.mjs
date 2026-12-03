@@ -1,202 +1,128 @@
-import { execSync } from 'node:child_process';
-import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { preview } from 'astro';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
-const repoRoot = process.cwd();
-const shotsDir = path.join(repoRoot, '.tmp/design-lab-scenario-b');
+const root = path.resolve('design-lab');
+const url = 'http://127.0.0.1:4336/resources/?clean=1';
+const visible = '[data-compact-item]:not([hidden])';
+const scenarios = [
+	{ flags: { LAB_SCENARIO_B_VOCALOID: '1' }, count: 2 },
+	{ flags: { LAB_SCENARIO_C_MANY: '1' }, count: 24 },
+];
 
-fs.rmSync(shotsDir, { recursive: true, force: true });
-fs.mkdirSync(shotsDir, { recursive: true });
-
-function buildWithEnv(extraEnv = {}) {
-	execSync('npx astro build --root design-lab', {
-		cwd: repoRoot,
-		env: { ...process.env, ...extraEnv },
+function build(flags = {}) {
+	execFileSync('npm', ['run', '--silent', 'astro', '--', 'build', '--root', root], {
+		env: { ...process.env, LAB_SCENARIO_B_VOCALOID: '', LAB_SCENARIO_C_MANY: '', ...flags },
 		stdio: 'pipe',
 	});
 }
 
-const errors = [];
+async function checkLayout(page, scenario, width, columns) {
+	await page.setViewportSize({ width, height: 900 });
+	await page.goto(url, { waitUntil: 'domcontentloaded' });
+	if (scenario.count > 3) await page.locator('[data-compact-toolbar]').waitFor();
+	else assert.equal(await page.locator('[data-compact-toolbar]').count(), 0);
 
-// ============================================================================
-// PART 1 — SCENARIO B: 2 Heterogeneous Resources (Quintessence + Coverless Vocaloid)
-// ============================================================================
-buildWithEnv({ LAB_SCENARIO_B_VOCALOID: '1', LAB_SCENARIO_C_MANY: '' });
+	const count = await page.locator('[data-resource-card]').count();
+	assert.equal(count, scenario.count);
+	assert.equal(await page.locator(visible).count(), Math.min(count, 12));
 
-const serverB = await preview({
-	root: path.join(repoRoot, 'design-lab'),
-	server: { host: '127.0.0.1', port: 4336 },
-});
-
-try {
-	const browser = await chromium.launch();
-	try {
-		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-		const page = await ctx.newPage();
-
-		await page.goto('http://127.0.0.1:4336/resources?clean=1', { waitUntil: 'networkidle' });
-		await page.evaluate(() => document.fonts?.ready);
-		await page.waitForTimeout(240);
-
-		const indexStateB = await page.evaluate(() => {
-			const cards = Array.from(document.querySelectorAll('[data-resource-card]'));
-			const grid = document.querySelector('[data-resources-grid]');
-			const gridW = grid ? grid.getBoundingClientRect().width : 1;
-			const rects = cards.map((c) => c.getBoundingClientRect());
-			const imprint = document.querySelector('[data-resource-card="vocaloid"] .res-folio-imprint');
-			const imprintRect = imprint ? imprint.getBoundingClientRect() : { width: 0, height: 999 };
-			return {
-				slugs: cards.map((c) => c.getAttribute('data-resource-card')),
-				verticalStack: rects.length === 2 ? rects[1].top > rects[0].bottom - 2 : false,
-				bothFullWidth: rects.every((r) => Math.abs(r.width - gridW) < 2),
-				compactFolioImprint: Boolean(imprint && imprintRect.width <= 96 && imprintRect.height <= 40),
-				dockHidden: getComputedStyle(document.querySelector('.lab-dock') || document.body).display === 'none',
-				overflow: document.documentElement.scrollWidth > window.innerWidth,
-			};
-		});
-		if (
-			indexStateB.slugs.length !== 2 ||
-			indexStateB.slugs[0] !== 'quintessence' ||
-			indexStateB.slugs[1] !== 'vocaloid' ||
-			!indexStateB.verticalStack ||
-			!indexStateB.bothFullWidth ||
-			!indexStateB.compactFolioImprint ||
-			!indexStateB.dockHidden ||
-			indexStateB.overflow
-		) {
-			errors.push(`Scenario B /resources vertical archive failed: ${JSON.stringify(indexStateB)}`);
-		}
-		await page.screenshot({ path: path.join(shotsDir, 'scenario-b-resources-2items-1440x900.png'), fullPage: false });
-		await page.screenshot({ path: path.join(shotsDir, 'scenario-b-resources-2items-full-1440.png'), fullPage: true });
-
-		// Click Quintessence -> verify 4 volumes & DOCX links untouched
-		await page.locator('[data-resource-card="quintessence"] a').click();
-		await page.waitForLoadState('networkidle');
-		const qVols = await page.locator('[data-volume-card]').count();
-		if (qVols !== 4) errors.push(`Expected 4 volumes on quintessence detail, got ${qVols}`);
-
-		// Go back to /resources, click Vocaloid -> verify independent Vocaloid detail with ZERO Quintessence content mixed in!
-		await page.goto('http://127.0.0.1:4336/resources?clean=1', { waitUntil: 'networkidle' });
-		await page.locator('[data-resource-card="vocaloid"] a').click();
-		await page.waitForLoadState('networkidle');
-		await page.waitForTimeout(200);
-		const vocaloidCheck = await page.evaluate(() => {
-			const txt = document.body.innerText;
-			return {
-				hasVocaloidTitle: txt.includes('Vocaloid 调校与工程资料集'),
-				hasSections: txt.includes('发音辞典与音素对照') && txt.includes('基础工程模板'),
-				mixedQuintessence: txt.includes('元素法典') || txt.includes('第一点五卷') || txt.includes('NovelAI'),
-			};
-		});
-		if (!vocaloidCheck.hasVocaloidTitle || !vocaloidCheck.hasSections || vocaloidCheck.mixedQuintessence) {
-			errors.push(`Scenario B Vocaloid isolation check failed: ${JSON.stringify(vocaloidCheck)}`);
-		}
-		await page.screenshot({ path: path.join(shotsDir, 'scenario-b-vocaloid-detail-1440x900.png') });
-		await ctx.close();
-
-		// Mobile 390x844 check for Scenario B
-		const mCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-		const mPage = await mCtx.newPage();
-		await mPage.goto('http://127.0.0.1:4336/resources?clean=1', { waitUntil: 'networkidle' });
-		await mPage.waitForTimeout(220);
-		const mCheck = await mPage.evaluate(() => {
-			const cards = Array.from(document.querySelectorAll('[data-resource-card]'));
-			const rects = cards.map((c) => c.getBoundingClientRect());
-			return {
-				stackedSingleCol: rects.length === 2 ? rects[1].top > rects[0].bottom - 2 : false,
-				overflow: document.documentElement.scrollWidth > window.innerWidth,
-			};
-		});
-		if (!mCheck.stackedSingleCol || mCheck.overflow) {
-			errors.push(`Scenario B mobile single-column stack failed: ${JSON.stringify(mCheck)}`);
-		}
-		await mPage.screenshot({ path: path.join(shotsDir, 'scenario-b-resources-2items-390x844.png'), fullPage: true });
-		await mCtx.close();
-	} finally {
-		await browser.close();
-	}
-} finally {
-	await serverB.stop();
+	const firstRow = await page.locator(visible).evaluateAll((items) => {
+		const firstTop = items[0].getBoundingClientRect().top;
+		return items.filter((item) => Math.abs(item.getBoundingClientRect().top - firstTop) < 2).length;
+	});
+	assert.equal(firstRow, Math.min(columns, count), `${width}px columns`);
+	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px overflow`);
 }
 
-// ============================================================================
-// PART 2 — SCENARIO C: 8 Heterogeneous Archive Records (Order & Rhythm Without Premature Search/Filter)
-// ============================================================================
-buildWithEnv({ LAB_SCENARIO_C_MANY: '1', LAB_SCENARIO_B_VOCALOID: '' });
+async function checkBrowse(page) {
+	await page.getByRole('button', { name: '下一页 →' }).click();
+	assert.equal(new URL(page.url()).searchParams.get('page'), '2');
+	assert.equal(await page.locator(visible).count(), 12);
+	assert.equal(await page.locator('[data-compact-page]').innerText(), '2 / 2');
 
-const serverC = await preview({
-	root: path.join(repoRoot, 'design-lab'),
-	server: { host: '127.0.0.1', port: 4337 },
-});
+	await page.goBack();
+	assert.equal(await page.locator('[data-compact-page]').innerText(), '1 / 2');
+	await page.goForward();
+	assert.equal(await page.locator('[data-compact-page]').innerText(), '2 / 2');
+
+	const category = page.getByRole('combobox', { name: '资源分类' });
+	const series = page.getByRole('combobox', { name: '资源系列' });
+	const search = page.getByRole('searchbox', { name: '搜索资源' });
+	await category.selectOption('出版与排版');
+	await series.selectOption('出版史图录');
+	await search.fill('中西文 附录');
+	assert.equal(await page.locator(visible).count(), 1);
+	assert.equal(await page.locator(visible).getByRole('heading').locator('span:first-child').innerText(), '中西文混排与古典标点排版规范汇编 · 附录');
+	const selectedUrl = page.url();
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await page.locator('[data-compact-toolbar]').waitFor();
+	assert.equal(page.url(), selectedUrl);
+	assert.equal(await category.inputValue(), '出版与排版');
+	assert.equal(await series.inputValue(), '出版史图录');
+
+	await search.fill('这里不存在的资源');
+	await page.locator('[data-compact-empty]').waitFor();
+	await page.getByRole('button', { name: '恢复全部' }).click();
+	assert.equal(await page.locator(visible).count(), 12);
+	assert.equal(await category.inputValue(), '');
+	assert.equal(await series.inputValue(), '');
+	assert.equal(await search.inputValue(), '');
+
+	await search.fill('ＮｏｖｅｌＡＩ 2022');
+	assert.equal(await page.locator(visible).count(), 1);
+	assert.equal(await page.locator(visible).getByRole('heading').locator('span:first-child').innerText(), '元素法典');
+	await search.press('Escape');
+	assert.equal(await page.locator(visible).count(), 12);
+}
 
 try {
-	const browser = await chromium.launch();
-	try {
-		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-		const page = await ctx.newPage();
-		await page.goto('http://127.0.0.1:4337/resources?clean=1', { waitUntil: 'networkidle' });
-		await page.evaluate(() => {
-			document.querySelectorAll('.res-archive-plate img').forEach((img) => {
-				img.loading = 'eager';
-			});
-		});
-		await page.waitForTimeout(380);
-		const checkC = await page.evaluate(() => {
-			const cards = Array.from(document.querySelectorAll('[data-resource-card]'));
-			const rects = cards.map((c) => c.getBoundingClientRect());
-			let monotonic = true;
-			for (let i = 1; i < rects.length; i++) {
-				if (rects[i].top < rects[i - 1].bottom - 2) monotonic = false;
+	for (const scenario of scenarios) {
+		build(scenario.flags);
+		const server = await preview({ root, server: { host: '127.0.0.1', port: 4336 } });
+		try {
+			for (const engine of [chromium, webkit]) {
+				const browser = await engine.launch();
+				try {
+					const page = await browser.newPage({ reducedMotion: 'reduce' });
+					for (const [width, columns] of [[1440, 3], [900, 2], [390, 1], [320, 1]]) {
+						await checkLayout(page, scenario, width, columns);
+					}
+					if (scenario.count === 24) {
+						await checkBrowse(page);
+						const cover = page.locator('[data-resource-card="quintessence"] img');
+						assert.deepEqual(await cover.evaluate((image) => {
+							const box = image.getBoundingClientRect();
+							const style = getComputedStyle(image);
+							return [box.width, box.height, style.objectFit, style.objectPosition, image.loading];
+						}), [232, 145, 'cover', '50% 12%', 'lazy']);
+					} else {
+						const coverless = page.locator('[data-resource-card="vocaloid"]');
+						assert.equal(await coverless.locator('img').count(), 0);
+						await coverless.getByRole('link').click();
+						await page.getByRole('heading', { name: '发音辞典与音素对照' }).waitFor();
+						assert.equal(await page.locator('[data-volume-card]').count(), 0);
+					}
+					console.log(`${engine.name()}: ${scenario.count} resources passed`);
+				} finally {
+					await browser.close();
+				}
 			}
-			return {
-				count: cards.length,
-				monotonic,
-				imprints: document.querySelectorAll('.res-folio-imprint').length,
-				covers: document.querySelectorAll('.res-archive-plate img').length,
-				hasPrematureFilterOrSearch:
-					Boolean(document.querySelector('input[type="search"]')) || Boolean(document.querySelector('[data-res-cat]')),
-				overflow: document.documentElement.scrollWidth > window.innerWidth,
-			};
-		});
-		if (
-			checkC.count !== 8 ||
-			!checkC.monotonic ||
-			checkC.imprints !== 3 ||
-			checkC.covers !== 5 ||
-			checkC.hasPrematureFilterOrSearch ||
-			checkC.overflow
-		) {
-			errors.push(`Scenario C 8-resource scalability check failed: ${JSON.stringify(checkC)}`);
+			const browser = await chromium.launch();
+			try {
+				const page = await browser.newPage({ javaScriptEnabled: false });
+				await page.goto(url, { waitUntil: 'domcontentloaded' });
+				assert.equal(await page.locator(visible).count(), scenario.count);
+				assert.equal(await page.locator('[data-compact-toolbar]').isVisible(), false);
+			} finally {
+				await browser.close();
+			}
+		} finally {
+			await server.stop();
 		}
-		await page.screenshot({ path: path.join(shotsDir, 'scenario-c-resources-8items-1440x900.png'), fullPage: false });
-		await page.evaluate(() => window.scrollTo(0, 860));
-		await page.waitForTimeout(180);
-		await page.screenshot({ path: path.join(shotsDir, 'scenario-c-resources-scrolled-1440x900.png'), fullPage: false });
-		await page.evaluate(() => window.scrollTo(0, 0));
-		await page.screenshot({ path: path.join(shotsDir, 'scenario-c-resources-8items-full-1440.png'), fullPage: true });
-		await ctx.close();
-
-		const mCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-		const mPage = await mCtx.newPage();
-		await mPage.goto('http://127.0.0.1:4337/resources?clean=1', { waitUntil: 'networkidle' });
-		await mPage.waitForTimeout(260);
-		const mOverflow = await mPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-		if (mOverflow) errors.push('Scenario C mobile horizontal overflow');
-		await mPage.screenshot({ path: path.join(shotsDir, 'scenario-c-resources-8items-390x844.png'), fullPage: false });
-		await mCtx.close();
-	} finally {
-		await browser.close();
 	}
 } finally {
-	await serverC.stop();
+	build();
 }
-
-// ============================================================================
-// PART 3 — RESTORE CLEAN SCENARIO A BUILD (Zero Test Fixtures Persisted!)
-// ============================================================================
-buildWithEnv({ LAB_SCENARIO_B_VOCALOID: '', LAB_SCENARIO_C_MANY: '' });
-
-console.log(JSON.stringify({ scenarioBC_Passed: errors.length === 0, errors }, null, 2));
-if (errors.length > 0) process.exit(1);

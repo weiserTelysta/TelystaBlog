@@ -615,6 +615,12 @@ const pageTitle = publicFrontend
 				mobileOpen?.setAttribute('aria-expanded', 'false');
 				mobileOpen?.focus({ preventScroll: true });
 			});
+			window.addEventListener('pagehide', () => {
+				// Return from the browser's page cache with the drawer closed.
+				if (!mobileDrawer?.open) return;
+				mobileDrawer.close();
+				mobileOpen?.setAttribute('aria-expanded', 'false');
+			});
 
 			observeReveals();
 
