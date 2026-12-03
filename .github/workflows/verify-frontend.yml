@@ -3,7 +3,7 @@ name: Verify production frontend
 on:
   pull_request:
   push:
-    branches: [review/unified-frontend-acceptance]
+    branches: [review/unified-frontend-acceptance, review/engineering-excellence]
   workflow_dispatch:
 
 permissions:
@@ -13,18 +13,42 @@ jobs:
   production:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Set up Node
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-      - name: Install locked dependencies
-        run: npm ci
-      - name: Check the production build
-        run: npm run check
-      - name: Install test browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: Verify the built site
-        run: npm run test:production
+      - run: npm ci
+      - run: npm run check
+      - run: node scripts/verify-frontend-isolation.mjs
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:production
+      - run: npm run lab:check
+      - run: node design-lab/verify/verify-resources-scenario-b.mjs
+
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            workers/console/package-lock.json
+            workers/library-gateway/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix workers/console
+      - run: npm ci --prefix workers/library-gateway
+      - run: npm run check --prefix workers/console && npm test --prefix workers/console
+      - run: npm run check --prefix workers/library-gateway && npm test --prefix workers/library-gateway
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:compat
+      - run: npm run test:admin
+      - run: npx playwright test --config playwright.ebooks.config.ts
+      - run: node scripts/prepare-kindle-fixtures.mjs
+      - run: npx playwright test --config playwright.kindle.config.ts
+        env:
+          TELYSTA_KINDLE_FIXTURES: .tmp/kindle-fixtures
