@@ -764,13 +764,16 @@ try {
 				report.screenshots.push(f);
 			}
 			const kSubfolderCount = await page.locator('[data-folder-booklist]').count();
-			const kCrumbText = await page.locator('[data-lib-breadcrumb]').innerText();
+			const majorLabel = await page.locator('[data-clc-current]').innerText();
+			const subfolderHeading = await page.locator('.lib-folders-section__summary').innerText();
 
 			// Drill into first K Subcategory Booklist Folder (e.g. K0 · 史学理论)
 			await page.locator('[data-folder-booklist]').first().click();
 			await page.waitForTimeout(220);
 			await waitImages(page, '.book-card__cover img');
-			const leafCrumbText = await page.locator('[data-lib-breadcrumb]').innerText();
+			const leafLabel = await page.locator('[data-clc-current]').innerText();
+			const upButton = page.getByRole('button', { name: '返回上级' });
+			const canReturnToParent = await upButton.isVisible();
 			const clcClosedOnSelect = await page.locator('[data-clc-drawer]').evaluate((d) => !d.open);
 
 			// Open Book Detail Drawer
@@ -814,13 +817,22 @@ try {
 			await page.waitForTimeout(240);
 			const drawerClosedByEsc = await page.locator('[data-book-drawer]').evaluate((d) => !d.open);
 
+			await upButton.click();
+			const returnedToParent =
+				(await page.locator('[data-clc-current]').innerText()) === majorLabel &&
+				!(await upButton.isVisible()) &&
+				new URL(page.url()).searchParams.get('booklist') === null;
+
 			engineRes.checks.library = {
 				rootFoldersHidden,
 				kFoldersStartClosed,
 				drawerEntranceDuration,
 				kSubfolderCount,
-				kCrumbText,
-				leafCrumbText,
+				majorLabel,
+				subfolderHeading,
+				leafLabel,
+				canReturnToParent,
+				returnedToParent,
 				clcStartsClosed,
 				clcOpened,
 				clcClosedOnSelect,
@@ -832,8 +844,11 @@ try {
 				!kFoldersStartClosed ||
 				drawerEntranceDuration !== 260 ||
 				kSubfolderCount < 5 ||
-				!kCrumbText.includes('K · 历史、地理') ||
-				!leafCrumbText.includes('K0') ||
+				majorLabel !== 'K · 历史、地理' ||
+				subfolderHeading.trim() !== '细分类书单' ||
+				!leafLabel.startsWith('K0 · ') ||
+				!canReturnToParent ||
+				!returnedToParent ||
 				!clcStartsClosed ||
 				!clcOpened ||
 				!clcClosedOnSelect ||
