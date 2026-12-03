@@ -31,8 +31,10 @@ test('详情使用稳定 ID，格式独立链接可聚焦，草稿不生成页�
 	await expect(page).toHaveURL(/\/ebooks\/test-ebook-1\/$/);
 	await expect(page.locator('h1')).toHaveText('一本拥有很长中文标题的电子书：跨越文明与时间的阅读');
 	await expect(page.locator('.ebook-body h2')).toHaveText('书籍介绍');
-	await expect(page.getByRole('link', { name: /下载.*（EPUB）/ })).toHaveAttribute('href', 'https://assets.telysta.com/ebooks/test-ebook-1/v1/book.epub');
+	await expect(page.getByRole('link', { name: /下载.*（EPUB）/ })).toHaveAttribute('href', 'https://assets.telysta.com/ebooks/test-ebook-1/v1/book.epub?download=1');
 	expect((await request.get('/ebooks/test-ebook-9/')).status()).toBe(404);
-	const sitemap = await (await request.get('/sitemap-0.xml')).text();
+	const sitemapResponse = await request.get('/sitemap.xml');
+	expect(sitemapResponse.ok()).toBe(true);
+	const sitemap = await sitemapResponse.text();
 	expect(sitemap).toContain('/ebooks/test-ebook-1/'); expect(sitemap).not.toContain('/ebooks/test-ebook-9/');
 });
