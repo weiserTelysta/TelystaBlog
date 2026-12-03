@@ -1,9 +1,9 @@
 ---
-import LabShell from '@site/editorial/layouts/LabShell.astro';
+import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 import { PALETTES, PATTERNS } from '@site/editorial/data/directions';
 ---
 
-<LabShell title="Patterns · 7 Bespoke Rococo Damasks" labRoute="/patterns" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+<EditorialLayout title="Patterns · 7 Bespoke Rococo Damasks" labRoute="/patterns" initialPalette="warm" initialSection="prologue" initialPattern="auto">
 	<div class="lab-stage">
 		<header class="pat-head">
 			<h1 class="lab-page-title">Patterns</h1>
@@ -91,7 +91,7 @@ import { PALETTES, PATTERNS } from '@site/editorial/data/directions';
 			))}
 		</div>
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.pat-head {

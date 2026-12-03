@@ -1,5 +1,5 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
 import SectionSearch from '../components/SectionSearch.astro';
 import { publicFrontend } from '../data/publication';
 import { getLibraryCatalogData } from '../data/loaders/library';
@@ -11,7 +11,7 @@ const initialBooks = catalog.books.slice(0, PAGE_SIZE);
 const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE));
 ---
 
-<LabShell title="Library" description="Telysta 的公开藏书，按中图分类检索、阅读与下载。" labRoute="/library" initialPalette="warm" initialSection="library" initialPattern="auto">
+<EditorialLayout title="Library" description="Telysta 的公开藏书，按中图分类检索、阅读与下载。" labRoute="/library" initialPalette="warm" initialSection="library" initialPattern="auto">
 	<div class="lab-stage section-index lib-wrap" data-public-library={publicFrontend ? '' : undefined}>
 		<header class="lib-head">
 			<h1 class="lab-visually-hidden">Library</h1>
@@ -139,7 +139,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			<div class="book-drawer__actions" data-d-actions></div>
 		</div>
 	</dialog>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.lib-pager,

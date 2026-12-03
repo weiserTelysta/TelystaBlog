@@ -1,7 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
-const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/ebooks/', '/gallery/', '/resources/', '/series/']);
-const REDESIGNED_DIRECTORIES = ['/essays/', '/library/'];
+const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/essays/', '/library/', '/ebooks/', '/gallery/', '/resources/', '/series/']);
 const ARTICLE_PATH = /^\/blog\/WEISER[0-9a-f]{12}\/$/;
 const BOOK_PATH = /^\/ebooks\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/$/;
 
@@ -51,12 +50,10 @@ export default function singleSitemap(include) {
   'astro:build:done': async ({ dir, pages }) => {
    if (!site) throw new Error('A canonical site URL is required for sitemap.');
    const paths = pages.map(page => '/' + page.pathname.replace(/^\/+/, ''));
-   const addedPaths = process.env.TELYSTA_PUBLIC_FRONTEND === '1' ? REDESIGNED_DIRECTORIES : [];
-   paths.push(...addedPaths);
    const robots = await readFile(new URL('robots.txt', dir), 'utf8');
    // The crawler allowlist and sitemap must agree on which library routes are public.
    const publicLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]*)\$$/gm)].map(match => match[1]));
-   const discoverable = path => addedPaths.includes(path) || include(path, publicLibraryPaths);
+   const discoverable = path => include(path, publicLibraryPaths);
    const dates = await contentDates(dir, paths.filter(discoverable));
    await writeFile(new URL('sitemap.xml', dir), sitemapXml(site, paths, discoverable, dates));
   },

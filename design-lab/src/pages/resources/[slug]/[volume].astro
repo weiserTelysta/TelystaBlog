@@ -1,5 +1,5 @@
 ---
-import LabShell from '@site/editorial/layouts/LabShell.astro';
+import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 import CodexPlate from '@site/editorial/components/media/CodexPlate.astro';
 import { getResourceVolumes } from '../../../data/quintessence';
 import { getAllResources } from '../../../data/resource-fixtures';
@@ -53,7 +53,7 @@ const majorChapters = volume.outline.filter((n) => n.level === 1);
 const entryTags = volume.outline.filter((n) => n.level > 1);
 ---
 
-<LabShell title={`${volume.title} · ${resourceTitle}`} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+<EditorialLayout title={`${volume.title} · ${resourceTitle}`} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
 	<div class="codex-tri-layout">
 		<!-- 1. Left Directory Rail: Volumes & Major Chapters -->
 		<aside class="codex-left" aria-label="卷册与章节目录">
@@ -197,7 +197,7 @@ const entryTags = volume.outline.filter((n) => n.level > 1);
 			</aside>
 		)}
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.codex-tri-layout {

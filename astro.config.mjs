@@ -35,7 +35,10 @@ export default defineConfig({
   devToolbar: {
     enabled: false,
   },
-  vite: { resolve: { alias: { '@site': fileURLToPath(new URL('./src', import.meta.url)) } } },
+  vite: {
+    define: { 'import.meta.env.PUBLIC_TELYSTA_DESIGN_LAB': 'false' },
+    resolve: { alias: { '@site': fileURLToPath(new URL('./src', import.meta.url)) } },
+  },
   markdown: {
 		syntaxHighlight: 'shiki',
 		shikiConfig: {

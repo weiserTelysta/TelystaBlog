@@ -18,6 +18,7 @@ export default defineConfig({
 	devToolbar: { enabled: false },
 	integrations: [webFonts({ designLab: true }), labPublicAssets()],
 	vite: {
+		define: { 'import.meta.env.PUBLIC_TELYSTA_DESIGN_LAB': 'true' },
 		server: {
 			fs: {
 				allow: [repoRoot],

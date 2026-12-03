@@ -1,5 +1,5 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
 import { BLOG_CATEGORIES, getPublishedSeries } from '../data/loaders/posts';
 
 const seriesList = getPublishedSeries();
@@ -9,7 +9,7 @@ const initialRange =
 	seriesList.length > 1 ? `01 — ${String(seriesList.length).padStart(2, '0')}` : String(seriesList.length).padStart(2, '0');
 ---
 
-<LabShell title="Series" labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
+<EditorialLayout title="Series" labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
 	<div class="lab-stage section-index series-page">
 		<header>
 			<h1 class="lab-visually-hidden">Series</h1>
@@ -72,7 +72,7 @@ const initialRange =
 			})}
 		</ol>
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.series-page {

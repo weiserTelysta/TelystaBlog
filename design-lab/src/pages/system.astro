@@ -1,5 +1,5 @@
 ---
-import LabShell from '@site/editorial/layouts/LabShell.astro';
+import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 import BrandLogo from '@site/editorial/components/BrandLogo.astro';
 import ArticleImage from '@site/editorial/components/media/ArticleImage.astro';
 import { LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } from '@site/editorial/data/directions';
@@ -50,7 +50,7 @@ const SECTION_ARCHETYPES = [
 ];
 ---
 
-<LabShell title="System · Design Architecture" labRoute="/system" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+<EditorialLayout title="System · Design Architecture" labRoute="/system" initialPalette="warm" initialSection="prologue" initialPattern="auto">
 	<div class="lab-stage">
 		<header class="sys-head">
 			<h1 class="lab-page-title">System</h1>
@@ -236,7 +236,7 @@ const SECTION_ARCHETYPES = [
 			</div>
 		</section>
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.sys-head {

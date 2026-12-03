@@ -1,5 +1,5 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
+import EditorialLayout from '../layouts/EditorialLayout.astro';
 import SectionSearch from '../components/SectionSearch.astro';
 import { essayHref } from '../data/publication';
 import { BLOG_CATEGORIES, getAllLabEssays } from '../data/loaders/posts';
@@ -34,7 +34,7 @@ for (const essay of essays) {
 }
 ---
 
-<LabShell title="Essays" description="Weiser 的随笔、技术笔记、专题文章与创作记录。" labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
+<EditorialLayout title="Essays" description="Weiser 的随笔、技术笔记、专题文章与创作记录。" labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
 	<div class="lab-stage section-index essays-page">
 		<header class="essays-head">
 			<h1 class="lab-visually-hidden">Essays</h1>
@@ -103,7 +103,7 @@ for (const essay of essays) {
 			</div>
 		</div>
 	</div>
-</LabShell>
+</EditorialLayout>
 
 <style>
 	.essays-page {

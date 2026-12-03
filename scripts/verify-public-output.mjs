@@ -87,7 +87,7 @@ if (baseline) {
 	assert.deepEqual(actual.metadata, reference.metadata, 'Public HTML route inventory or metadata differs');
 	assert.deepEqual(actual.sitemapUrls, reference.sitemapUrls, 'Sitemap routes differ');
 	const stable = [...reference.fileNames].filter((file) =>
-		/^(?:api\/|.*search-index\.json$|rss\.xml$|robots\.txt$|sitemap\.xml$|brand\/|patterns\/|favicons\/|fonts\/|CNAME$)/.test(file),
+		/^(?:api\/|.*search-index\.json$|rss\.xml$|robots\.txt$|sitemap\.xml$|brand\/|patterns\/|featured\/|favicons\/|fonts\/|CNAME$)/.test(file),
 	);
 	for (const file of stable) {
 		const target = path.join(output, file);
