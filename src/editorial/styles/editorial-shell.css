@@ -1701,91 +1701,6 @@ html[data-naked='1'] .archive-salon__writing {
 }
 
 /* ============================================================================
-   QUIET LAB CONTROL DOCK (Hidden in ?clean=1 captures)
-   ============================================================================ */
-.lab-dock {
-	position: fixed;
-	right: 16px;
-	bottom: 16px;
-	z-index: 120;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 14px;
-	max-width: calc(100vw - var(--rail-w) - 32px);
-	padding: 8px 12px;
-	background: oklch(18% 0.01 255 / 0.94);
-	color: oklch(90% 0.008 80);
-	border: 1px solid oklch(34% 0.01 255);
-	font-family: var(--font-mono);
-	font-size: 11px;
-	line-height: 1.25;
-}
-
-html[data-clean='1'] .lab-dock,
-html[data-clean='1'] .lab-dock-reopen,
-.lab-dock[hidden] {
-	display: none !important;
-}
-
-.lab-dock__group {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	flex-wrap: wrap;
-}
-
-.lab-dock__label {
-	color: oklch(66% 0.01 255);
-	margin-right: 3px;
-}
-
-.lab-dock__btn,
-.lab-dock__link {
-	padding: 3px 7px;
-	border: 1px solid oklch(36% 0.01 255);
-	color: oklch(82% 0.008 80);
-	font-size: 11px;
-}
-
-.lab-dock__btn:hover,
-.lab-dock__link:hover {
-	color: #fff;
-	border-color: oklch(60% 0.01 255);
-}
-
-.lab-dock__btn[aria-pressed='true'],
-.lab-dock__link[aria-current='page'] {
-	background: oklch(92% 0.006 80);
-	color: oklch(16% 0.01 255);
-	border-color: oklch(92% 0.006 80);
-	font-weight: 600;
-}
-
-.lab-dock-reopen {
-	position: fixed;
-	right: 16px;
-	bottom: 16px;
-	z-index: 120;
-	padding: 5px 10px;
-	border-radius: 4px;
-	background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	color: var(--ink-muted);
-	border: 1px solid color-mix(in srgb, var(--rule-strong) 78%, transparent);
-	font-family: var(--font-mono);
-	font-size: 11px;
-	letter-spacing: 0.03em;
-	transition: color 160ms ease, border-color 160ms ease;
-}
-
-.lab-dock-reopen:hover {
-	color: var(--accent);
-	border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
-}
-
-/* ============================================================================
    SECTION DAMASK SURFACES (Drawers & Panels inherit section Rococo watermark),
    MOTION SYSTEM (Page entrance + gentle stagger) & GLOBAL BACK-TO-TOP
    ============================================================================ */
@@ -1960,9 +1875,6 @@ html[data-clean='1']:not([data-editorial-article]) .back-to-top {
 @media (max-width: 900px) {
 	.sidebar {
 		display: none;
-	}
-	.lab-dock {
-		max-width: calc(100vw - 32px);
 	}
 	.mobile-header {
 		display: flex;

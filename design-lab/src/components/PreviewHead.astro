@@ -1,0 +1,42 @@
+<script is:inline>
+	(() => {
+		const root = document.documentElement;
+		const params = new URLSearchParams(location.search);
+		const saved = (key) => {
+			try { return localStorage.getItem(key); } catch { return null; }
+		};
+		const validComps = ['folio', 'sanctuary', 'archive'];
+		const validPalettes = ['warm', 'cool', 'nocturne'];
+		const validLogos = ['wordmark', 'silhouette', 'emblem'];
+
+		const comp = params.get('comp') || saved('vt.v3.comp') || root.dataset.composition || 'folio';
+		if (validComps.includes(comp)) root.dataset.composition = comp;
+
+		const pal = params.get('palette') || saved('vt.v3.palette') || root.dataset.palette || 'warm';
+		if (validPalettes.includes(pal)) root.dataset.palette = pal;
+
+		const sec = params.get('section') || root.dataset.section || 'prologue';
+		root.dataset.section = sec;
+
+		const logo = params.get('logo') || saved('vt.v3.logo') || root.dataset.logo || 'silhouette';
+		if (validLogos.includes(logo)) root.dataset.logo = logo;
+
+		// Never let a previous manual pattern click in localStorage override section-specific damasks across routes!
+		try { localStorage.removeItem('vt.v3.pattern'); } catch {}
+		const pat = params.get('pattern') || root.dataset.pattern || 'auto';
+		root.dataset.pattern = pat;
+
+		if (params.get('static') === '1') root.dataset.static = '1';
+		if (params.get('naked') === '1') root.dataset.naked = '1';
+		if (params.get('clean') === '1') {
+			root.dataset.clean = '1';
+			try { sessionStorage.setItem('vt.lab.clean', '1'); } catch {}
+		} else if (params.get('clean') === '0') {
+			try { sessionStorage.removeItem('vt.lab.clean'); } catch {}
+		} else {
+			try {
+				if (sessionStorage.getItem('vt.lab.clean') === '1') root.dataset.clean = '1';
+			} catch {}
+		}
+	})();
+</script>

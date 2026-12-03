@@ -3,7 +3,8 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@site/*": ["../src/*"]
+      "@site/*": ["../src/*"],
+      "@editorial-preview/*": ["./src/components/*"]
     }
   },
   "include": ["src/**/*", "astro.config.mjs"]

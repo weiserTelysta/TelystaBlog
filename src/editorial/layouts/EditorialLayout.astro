@@ -1,5 +1,7 @@
 ---
 import '@editorial-fonts.scss';
+import PreviewHead from '@editorial-preview/PreviewHead.astro';
+import PreviewControls from '@editorial-preview/PreviewControls.astro';
 import '../styles/fonts.css';
 import '../styles/themes.css';
 import '../styles/editorial-shell.css';
@@ -16,8 +18,6 @@ import { SITE_CONFIG } from '@site/config/site';
 import type { ArticleMetadata } from '@site/lib/structuredData';
 import { publicFrontend } from '../data/publication';
 import {
-	LOGO_CANDIDATES,
-	PALETTES,
 	PATTERNS,
 	PRIMARY_NAV,
 	SECONDARY_NAV,
@@ -125,43 +125,9 @@ const pageTitle = publicFrontend
 				};
 				applySidebarPreference();
 				wideSidebar.addEventListener('change', applySidebarPreference);
-				if (!showLab) return;
-
-				const validComps = ['folio', 'sanctuary', 'archive'];
-				const validPalettes = ['warm', 'cool', 'nocturne'];
-				const validLogos = ['wordmark', 'silhouette', 'emblem'];
-
-				const comp = params.get('comp') || saved('vt.v3.comp') || root.dataset.composition || 'folio';
-				if (validComps.includes(comp)) root.dataset.composition = comp;
-
-				const pal = params.get('palette') || saved('vt.v3.palette') || root.dataset.palette || 'warm';
-				if (validPalettes.includes(pal)) root.dataset.palette = pal;
-
-				const sec = params.get('section') || root.dataset.section || 'prologue';
-				root.dataset.section = sec;
-
-				const logo = params.get('logo') || saved('vt.v3.logo') || root.dataset.logo || 'silhouette';
-				if (validLogos.includes(logo)) root.dataset.logo = logo;
-
-				// Never let a previous manual pattern click in localStorage override section-specific damasks across routes!
-				try { localStorage.removeItem('vt.v3.pattern'); } catch {}
-				const pat = params.get('pattern') || root.dataset.pattern || 'auto';
-				root.dataset.pattern = pat;
-
-				if (params.get('static') === '1') root.dataset.static = '1';
-				if (params.get('naked') === '1') root.dataset.naked = '1';
-				if (params.get('clean') === '1') {
-					root.dataset.clean = '1';
-					try { sessionStorage.setItem('vt.lab.clean', '1'); } catch {}
-				} else if (params.get('clean') === '0') {
-					try { sessionStorage.removeItem('vt.lab.clean'); } catch {}
-				} else {
-					try {
-						if (sessionStorage.getItem('vt.lab.clean') === '1') root.dataset.clean = '1';
-					} catch {}
-				}
 			})();
 		</script>
+		{showLab && <PreviewHead />}
 	</head>
 	<body>
 		<a class="skip-link" href="#lab-main">Skip to content</a>
@@ -295,363 +261,19 @@ const pageTitle = publicFrontend
 			</button>
 		)}
 
-		<!-- Quiet Floating Lab Control Dock (Collapsed by default into subtle Lab pill; hidden in ?clean=1 captures) -->
-		{showLab && <>
-		<aside class="lab-dock" aria-label="Design Lab Controls" data-lab-dock hidden>
-			<div class="lab-dock__group">
-				<span class="lab-dock__label">P2</span>
-				<a class="lab-dock__link" href="/" aria-current={labRoute === '/' ? 'page' : undefined}>Prologue</a>
-				<a class="lab-dock__link" href="/essays" aria-current={labRoute === '/essays' ? 'page' : undefined}>Essays</a>
-				<a class="lab-dock__link" href="/series" aria-current={labRoute === '/series' ? 'page' : undefined}>Series</a>
-				<a class="lab-dock__link" href="/gallery" aria-current={labRoute === '/gallery' ? 'page' : undefined}>Gallery</a>
-				<a class="lab-dock__link" href="/library" aria-current={labRoute === '/library' ? 'page' : undefined}>Library</a>
-				<a class="lab-dock__link" href="/resources" aria-current={labRoute === '/resources' ? 'page' : undefined}>Resources</a>
-				<a class="lab-dock__link" href="/about" aria-current={labRoute === '/about' ? 'page' : undefined}>About</a>
-				<a class="lab-dock__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>Patterns</a>
-				<a class="lab-dock__link" href="/system" aria-current={labRoute === '/system' ? 'page' : undefined}>System</a>
-				</div>
-
-			<div class="lab-dock__group" role="group" aria-label="Temperature-Locked Palette">
-				<span class="lab-dock__label">Color</span>
-				{PALETTES.map((pal) => (
-					<button
-						type="button"
-						class="lab-dock__btn"
-						data-palette-btn={pal.id}
-						aria-pressed={pal.id === initialPalette ? 'true' : 'false'}
-						title={`${pal.code} · ${pal.chineseName}`}
-					>
-						{pal.id === 'warm' ? 'Warm' : pal.id === 'cool' ? 'Cool' : 'Dark'}
-					</button>
-				))}
-			</div>
-
-			<div class="lab-dock__group" role="group" aria-label="Background Pattern">
-				<span class="lab-dock__label">Pat</span>
-				<button type="button" class="lab-dock__btn" data-pat-btn="auto" aria-pressed="true" title="按导航栏目自动切换专属洛可可暗纹">
-					Auto
-				</button>
-				<button type="button" class="lab-dock__btn" data-pat-btn="none" aria-pressed="false" title="仅纯净氛围渐变">
-					Clean
-				</button>
-				{PATTERNS.slice(0, 3).map((pat) => (
-					<button
-						type="button"
-						class="lab-dock__btn"
-						data-pat-btn={pat.id}
-						aria-pressed="false"
-						title={`${pat.sectionLabel} · ${pat.chineseName}`}
-					>
-						{pat.code}
-					</button>
-				))}
-			</div>
-
-			<div class="lab-dock__group" role="group" aria-label="Logo Candidate">
-				<span class="lab-dock__label">Logo</span>
-				{LOGO_CANDIDATES.map((logo) => (
-					<button
-						type="button"
-						class="lab-dock__btn"
-						data-logo-btn={logo.id}
-						aria-pressed={logo.id === initialLogo ? 'true' : 'false'}
-						title={logo.name}
-					>
-						{logo.code.replace('Logo ', '')}
-					</button>
-				))}
-			</div>
-
-			<button type="button" class="lab-dock__btn" data-static-toggle aria-pressed="false" title="关闭全部动效验证静态优雅度">
-				Static
-			</button>
-			<button type="button" class="lab-dock__btn" data-naked-toggle aria-pressed="false" title="隐藏全部图片、渐变与纹样检验纯版式">
-				Naked
-			</button>
-			<button type="button" class="lab-dock__btn" data-dock-hide>Hide</button>
-		</aside>
-		<button type="button" class="lab-dock-reopen" data-dock-show>Lab</button>
-		</>}
+		{showLab && <PreviewControls {labRoute} {initialPalette} {initialLogo} />}
 
 		<script>
-			import { bindDrawer, motionAllowed, observeReveals } from '../scripts/motion';
-
-			const SECTION_PATTERN: Record<string, string> = {
-				prologue: 'rococo-filigree',
-				essays: 'rococo-camellia',
-				series: 'rococo-trellis',
-				gallery: 'rococo-lily',
-				library: 'rococo-acanthus',
-				resources: 'rococo-celestial',
-				salon: 'rococo-porcelain',
-				links: 'rococo-filigree',
-				about: 'rococo-porcelain',
-			};
-
-			const PATTERN_META: Record<string, { file: string; size: string }> = {
-				'rococo-filigree': { file: '/patterns/rococo-filigree.webp', size: '400px' },
-				'rococo-camellia': { file: '/patterns/rococo-camellia.webp', size: '420px' },
-				'rococo-lily': { file: '/patterns/rococo-lily.webp', size: '410px' },
-				'rococo-acanthus': { file: '/patterns/rococo-acanthus.webp', size: '400px' },
-				'rococo-celestial': { file: '/patterns/rococo-celestial.webp', size: '420px' },
-				'rococo-porcelain': { file: '/patterns/rococo-porcelain.webp', size: '400px' },
-				'rococo-trellis': { file: '/patterns/rococo-trellis.webp', size: '420px' },
-			};
+			import { mountBackToTop } from '../scripts/backToTop';
+			import { mountEditorialBackground } from '../scripts/background';
+			import { observeReveals } from '../scripts/motion';
+			import { mountNavigation } from '../scripts/navigation';
 
 			const root = document.documentElement;
-			const layerA = document.querySelector<HTMLElement>('[data-pat-layer="a"]');
-			const layerB = document.querySelector<HTMLElement>('[data-pat-layer="b"]');
-			let activeLayer: 'a' | 'b' = 'a';
-			let currentResolvedPattern = '';
-
-			function applyPatternLayer(immediate = false) {
-				const mode = root.dataset.pattern || 'auto';
-				const sec = root.dataset.section || 'prologue';
-				const resolvedKey = mode === 'none' ? 'none' : mode === 'auto' ? SECTION_PATTERN[sec] || 'rococo-filigree' : mode;
-				root.dataset.activePattern = resolvedKey;
-
-				if (!layerA || !layerB) return;
-				if (resolvedKey === 'none' || !PATTERN_META[resolvedKey]) {
-					layerA.dataset.active = '0';
-					layerB.dataset.active = '0';
-					root.style.setProperty('--current-pattern-url', 'none');
-					currentResolvedPattern = 'none';
-					return;
-				}
-				const meta = PATTERN_META[resolvedKey];
-				root.style.setProperty('--current-pattern-url', `url('${meta.file}')`);
-				root.style.setProperty('--current-pattern-size', meta.size);
-				if (resolvedKey === currentResolvedPattern) return;
-				const nextLayerName: 'a' | 'b' = immediate ? 'a' : activeLayer === 'a' ? 'b' : 'a';
-				const incoming = nextLayerName === 'a' ? layerA : layerB;
-				const outgoing = nextLayerName === 'a' ? layerB : layerA;
-
-				incoming.style.setProperty('--layer-url', `url('${meta.file}')`);
-				incoming.style.setProperty('--layer-size', meta.size);
-
-				if (immediate) {
-					incoming.dataset.active = '1';
-					outgoing.dataset.active = '0';
-				} else {
-					// Next frame crossfade between outgoing & incoming Rococo watermark
-					requestAnimationFrame(() => {
-						incoming.dataset.active = '1';
-						outgoing.dataset.active = '0';
-					});
-				}
-				activeLayer = nextLayerName;
-				currentResolvedPattern = resolvedKey;
-			}
-
-			function replayPanelMotion(compId: string) {
-				if (root.dataset.static === '1' || root.dataset.naked === '1') return;
-				const panel = document.querySelector<HTMLElement>(`.comp-panel[data-comp="${compId}"]`);
-				if (!panel) return;
-				panel.querySelectorAll<HTMLElement>('.reveal-art, .reveal-rule').forEach((el) => {
-					el.style.animation = 'none';
-					void el.offsetWidth;
-					el.style.animation = '';
-				});
-			}
-
-			function syncButtons() {
-				const comp = root.dataset.composition || 'folio';
-				const pal = root.dataset.palette || 'warm';
-				const logo = root.dataset.logo || 'silhouette';
-				const pat = root.dataset.pattern || 'auto';
-				const sec = root.dataset.section || 'prologue';
-				const isStatic = root.dataset.static === '1';
-				const naked = root.dataset.naked === '1';
-
-				document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
-					b.setAttribute('aria-pressed', String(b.dataset.compBtn === comp));
-				});
-				document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
-					b.setAttribute('aria-pressed', String(b.dataset.paletteBtn === pal));
-				});
-				document.querySelectorAll<HTMLButtonElement>('[data-logo-btn]').forEach((b) => {
-					b.setAttribute('aria-pressed', String(b.dataset.logoBtn === logo));
-				});
-				document.querySelectorAll<HTMLButtonElement>('[data-pat-btn]').forEach((b) => {
-					b.setAttribute('aria-pressed', String(b.dataset.patBtn === pat));
-				});
-				document.querySelectorAll<HTMLElement>('[data-nav-section]').forEach((el) => {
-					if (el.dataset.navSection === sec) {
-						el.setAttribute('aria-current', el.tagName === 'A' ? 'page' : 'true');
-					} else {
-						el.removeAttribute('aria-current');
-					}
-				});
-				const staticBtn = document.querySelector<HTMLButtonElement>('[data-static-toggle]');
-				if (staticBtn) staticBtn.setAttribute('aria-pressed', String(isStatic));
-				const nakedBtn = document.querySelector<HTMLButtonElement>('[data-naked-toggle]');
-				if (nakedBtn) nakedBtn.setAttribute('aria-pressed', String(naked));
-				window.dispatchEvent(new CustomEvent('lab:update'));
-			}
-
-			function setComposition(id: string) {
-				try { localStorage.setItem('vt.v3.comp', id); } catch {}
-				if (!document.querySelector('.comp-panel')) {
-					location.href = `/?comp=${encodeURIComponent(id)}`;
-					return;
-				}
-				root.dataset.composition = id;
-				replayPanelMotion(id);
-				syncButtons();
-			}
-
-			function setPalette(id: string) {
-				root.dataset.palette = id;
-				try { localStorage.setItem('vt.v3.palette', id); } catch {}
-				syncButtons();
-			}
-
-			function setLogo(id: string) {
-				root.dataset.logo = id;
-				try { localStorage.setItem('vt.v3.logo', id); } catch {}
-				syncButtons();
-			}
-
-			function setPattern(id: string) {
-				root.dataset.pattern = id;
-				applyPatternLayer(false);
-				syncButtons();
-			}
-
-			function setSection(id: string) {
-				root.dataset.section = id;
-				applyPatternLayer(false);
-				syncButtons();
-			}
-
-			const desktopUtility = document.querySelector<HTMLElement>('.sidebar .sidebar__secondary');
-			const sidebarToggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
-			function syncSidebarControls() {
-				const collapsed = root.dataset.sidebar === 'collapsed';
-				if (desktopUtility) desktopUtility.inert = collapsed;
-				sidebarToggle?.setAttribute('aria-expanded', String(!collapsed));
-			}
-			new MutationObserver(syncSidebarControls).observe(root, { attributeFilter: ['data-sidebar'] });
-
-			function setSidebar(collapsed: boolean) {
-				root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
-				const key = root.dataset.sidebarPreferenceKey;
-				if (key) {
-					try { localStorage.setItem(key, root.dataset.sidebar); } catch {}
-				}
-			}
-
-			document.querySelectorAll<HTMLButtonElement>('[data-comp-btn]').forEach((b) => {
-				b.addEventListener('click', () => setComposition(b.dataset.compBtn || 'folio'));
-			});
-			document.querySelectorAll<HTMLButtonElement>('[data-palette-btn]').forEach((b) => {
-				b.addEventListener('click', () => setPalette(b.dataset.paletteBtn || 'warm'));
-			});
-			document.querySelectorAll<HTMLButtonElement>('[data-logo-btn]').forEach((b) => {
-				b.addEventListener('click', () => setLogo(b.dataset.logoBtn || 'silhouette'));
-			});
-			document.querySelectorAll<HTMLButtonElement>('[data-pat-btn]').forEach((b) => {
-				b.addEventListener('click', () => setPattern(b.dataset.patBtn || 'auto'));
-			});
-			document.querySelectorAll<HTMLButtonElement>('[data-section-btn]').forEach((b) => {
-				b.addEventListener('click', () => {
-					setSection(b.dataset.sectionBtn || 'prologue');
-					const drawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
-					if (drawer?.open) drawer.close();
-				});
-			});
-
-			document.querySelector<HTMLButtonElement>('[data-static-toggle]')?.addEventListener('click', () => {
-				if (root.dataset.static === '1') delete root.dataset.static;
-				else root.dataset.static = '1';
-				syncButtons();
-			});
-
-			document.querySelector<HTMLButtonElement>('[data-naked-toggle]')?.addEventListener('click', () => {
-				if (root.dataset.naked === '1') delete root.dataset.naked;
-				else root.dataset.naked = '1';
-				syncButtons();
-			});
-
-			sidebarToggle?.addEventListener('click', () => {
-				setSidebar(root.dataset.sidebar !== 'collapsed');
-			});
-			document.addEventListener('keydown', (event) => {
-				if (event.key !== '[' || event.metaKey || event.ctrlKey || event.altKey) return;
-				const target = event.target as HTMLElement | null;
-				if (target?.closest('input, textarea, select, [contenteditable]')) return;
-				setSidebar(root.dataset.sidebar !== 'collapsed');
-			});
-
-			const mobileOpen = document.querySelector<HTMLButtonElement>('[data-mobile-open]');
-			const mobileDrawer = document.querySelector<HTMLDialogElement>('[data-mobile-drawer]');
-			const readingContents = document.querySelector<HTMLDetailsElement>('.mobile-header [data-article-toc-disclosure]');
-			const mobileMotion = bindDrawer(mobileDrawer, document.querySelector('[data-mobile-close]'));
-			mobileOpen?.addEventListener('click', () => {
-				if (readingContents) readingContents.open = false;
-				mobileMotion.open();
-				mobileOpen.setAttribute('aria-expanded', 'true');
-			});
-			mobileDrawer?.addEventListener('close', () => {
-				mobileOpen?.setAttribute('aria-expanded', 'false');
-				mobileOpen?.focus({ preventScroll: true });
-			});
-			window.addEventListener('pagehide', () => {
-				// Return from the browser's page cache with the drawer closed.
-				if (!mobileDrawer?.open) return;
-				mobileDrawer.close();
-				mobileOpen?.setAttribute('aria-expanded', 'false');
-			});
-
-			if (mobileDrawer && typeof mobileDrawer.showModal === 'function') {
-				mobileOpen?.closest('.mobile-header')?.setAttribute('data-mobile-navigation-ready', '');
-			}
-
+			mountNavigation(root);
+			mountEditorialBackground(root);
+			mountBackToTop();
 			observeReveals();
-
-			// Lab dock hide/reopen (collapsed by default so pages stay visually clean; persisted per session)
-			const dock = document.querySelector<HTMLElement>('[data-lab-dock]');
-			const dockHide = document.querySelector<HTMLButtonElement>('[data-dock-hide]');
-			const dockShow = document.querySelector<HTMLButtonElement>('[data-dock-show]');
-			function setDockOpen(open: boolean) {
-				if (dock) dock.hidden = !open;
-				if (dockShow) dockShow.hidden = open;
-				try {
-					if (open) sessionStorage.setItem('vt.lab.dockOpen', '1');
-					else sessionStorage.removeItem('vt.lab.dockOpen');
-				} catch {}
-			}
-			try {
-				if (sessionStorage.getItem('vt.lab.dockOpen') === '1') setDockOpen(true);
-			} catch {}
-			dockHide?.addEventListener('click', () => setDockOpen(false));
-			dockShow?.addEventListener('click', () => setDockOpen(true));
-
-			applyPatternLayer(true);
-			syncButtons();
-			syncSidebarControls();
-
-			// Global Back-to-Top button (appears smoothly after scrolling past 320px)
-			const backToTopBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
-			if (backToTopBtn) {
-				let isTopVisible = false;
-				const syncBackToTop = () => {
-					const hasOpenModal = Boolean(
-						document.querySelector('dialog[open], .pswp--open, [data-toc-drawer-open="1"]'),
-					);
-					const next = window.scrollY > 320 && !hasOpenModal;
-					if (next === isTopVisible) return;
-					isTopVisible = next;
-					backToTopBtn.classList.toggle('is-visible', next);
-					backToTopBtn.setAttribute('aria-hidden', String(!next));
-					backToTopBtn.tabIndex = next ? 0 : -1;
-				};
-				window.addEventListener('scroll', syncBackToTop, { passive: true });
-				backToTopBtn.addEventListener('click', () => {
-					window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
-				});
-				syncBackToTop();
-			}
 		</script>
 	</body>
 </html>
