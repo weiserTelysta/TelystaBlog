@@ -1,0 +1,9 @@
+---
+import Screen from '@site/editorial/screens/ResourceDetail.astro';
+import { getAllResources } from '@site/editorial/data/loaders/resources';
+
+export function getStaticPaths() {
+	return getAllResources().map((resource) => ({ params: { archive: resource.slug }, props: { resource } }));
+}
+---
+<Screen {...Astro.props} />

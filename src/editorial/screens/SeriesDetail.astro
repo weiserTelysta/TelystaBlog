@@ -1,0 +1,265 @@
+---
+import LabShell from '../layouts/LabShell.astro';
+import { essayHref } from '../data/publication';
+import { type LabSeriesItem } from '../data/loaders/posts';
+
+interface Props {
+	series: LabSeriesItem;
+	relatedSeries: LabSeriesItem[];
+	otherSeries: LabSeriesItem[];
+}
+
+const { series, relatedSeries, otherSeries } = Astro.props;
+const cover = series.cover;
+const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
+---
+
+<LabShell title={`${series.title} · Series`} description={series.description} labRoute="/series" initialPalette="warm" initialSection="series" initialPattern="auto">
+	<div class="lab-stage">
+		<div class="series-detail">
+			<nav class="series-crumb" aria-label="当前位置">
+				<a href="/series">Series</a>
+				<span aria-hidden="true">/</span>
+				<span aria-current="page">{series.title}</span>
+			</nav>
+
+			<header class="monograph-head">
+				{cover && (
+					<div class="t-media monograph-head__cover" data-non-naked>
+						<img src={cover.src} width={cover.width} height={cover.height} alt={series.title} loading="eager" decoding="sync" />
+					</div>
+				)}
+
+				<div class="monograph-head__copy">
+					<h1>{series.title}</h1>
+					<p class="monograph-head__desc">{series.description}</p>
+					<p class="monograph-head__meta">{series.categorySubtitle} · {series.posts.length} 篇</p>
+				</div>
+			</header>
+
+		<section class="monograph-chapters" aria-labelledby="chapters-heading">
+			<h2 id="chapters-heading" class="sr-only">系列文章</h2>
+			<ol class="chapter-list" data-reveal>
+				{series.posts.map((post, idx) => (
+					<li>
+						<a href={essayHref(post.slug)}>
+							<span class="chapter-list__num">{String(idx + 1).padStart(2, '0')}</span>
+							<div class="chapter-list__body">
+								<div class="chapter-list__head">
+									<h3>{post.title}</h3>
+									<time datetime={post.publishedAt}>{post.displayDate}</time>
+								</div>
+								{post.excerpt && <p>{post.excerpt}</p>}
+							</div>
+						</a>
+					</li>
+				))}
+			</ol>
+		</section>
+
+		{crossNav.length > 0 && (
+			<nav class="monograph-related" aria-label="其他系列">
+				<h2 class="section-label">其他系列</h2>
+				<div class="related-grid">
+					{crossNav.map((item) => (
+						<a class="related-item" href={`/series/${item.id}`}>
+							<strong>{item.title}</strong>
+							<span>{item.description}</span>
+						</a>
+					))}
+				</div>
+			</nav>
+		)}
+		</div>
+	</div>
+</LabShell>
+
+<style>
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		border: 0;
+	}
+
+	.series-detail {
+		width: 100%;
+		max-width: 780px;
+	}
+
+	.series-crumb {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: 28px;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.series-crumb a:hover {
+		color: var(--accent);
+	}
+
+	.monograph-head {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 24px 36px;
+		align-items: center;
+		padding-bottom: 36px;
+		margin-bottom: 0;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule-strong) 78%, transparent);
+	}
+
+	.monograph-head__cover img {
+		display: block;
+		width: auto;
+		height: auto;
+		max-width: 148px;
+		max-height: 196px;
+		object-fit: contain;
+		border: 0;
+	}
+
+	.monograph-head__copy h1 {
+		margin: 0 0 12px;
+		font-family: var(--font-editorial-title);
+		font-size: clamp(1.75rem, 3vw, 2.35rem);
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.22;
+	}
+
+	.monograph-head__desc {
+		margin: 0 0 10px;
+		font-family: var(--font-prose);
+		font-size: 15.5px;
+		line-height: 1.88;
+		color: var(--ink-secondary);
+	}
+
+	.monograph-head__meta {
+		margin: 0;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.chapter-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.chapter-list li {
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	}
+
+	.chapter-list a {
+		display: grid;
+		grid-template-columns: 32px minmax(0, 1fr);
+		gap: 14px;
+		align-items: baseline;
+		padding: 24px 0;
+	}
+
+	.chapter-list__num {
+		font-family: var(--font-display);
+		font-size: 13.5px;
+		color: var(--ink-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.chapter-list__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 6px 16px;
+	}
+
+	.chapter-list__head h3 {
+		margin: 0;
+		font-family: var(--font-editorial-title);
+		font-size: 18px;
+		font-weight: 500;
+		color: var(--ink);
+		transition: color 180ms ease, transform 200ms var(--ease-editorial);
+	}
+
+	.chapter-list a:hover .chapter-list__head h3 {
+		color: var(--accent);
+		transform: translateX(3px);
+	}
+
+	.chapter-list__head time {
+		font-size: 12.5px;
+		color: var(--ink-muted);
+	}
+
+	.chapter-list__body p {
+		margin: 7px 0 0;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.82;
+		color: var(--ink-secondary);
+	}
+
+	.monograph-related {
+		margin-top: 64px;
+		padding-top: 36px;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+	}
+
+	.related-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 18px 28px;
+	}
+
+	.related-item {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.related-item strong {
+		font-family: var(--font-editorial-title);
+		font-size: 15.5px;
+		font-weight: 500;
+		color: var(--ink);
+		transition: color 180ms ease;
+	}
+
+	.related-item:hover strong {
+		color: var(--accent);
+	}
+
+	.related-item span {
+		font-family: var(--font-prose);
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	@media (max-width: 640px) {
+		.monograph-head {
+			grid-template-columns: 92px minmax(0, 1fr);
+			gap: 18px;
+		}
+		.monograph-head__cover {
+			width: 92px;
+		}
+		.related-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

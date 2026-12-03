@@ -24,10 +24,10 @@ test('Giscus 使用固定的文章评论配置并保持外部脚本不经 Astro 
 test('评论组件只由博客文章路由引入，并位于正文和系列导航之后', async () => {
 	const articlePage = await readProjectFile('src/pages/blog/[...slug].astro');
 	const nonArticlePages = await Promise.all([
-		readProjectFile('src/pages/index.astro'),
+		readProjectFile('src/editorial/screens/Home.astro'),
 		readProjectFile('src/pages/blog.astro'),
-		readProjectFile('src/pages/resources/index.astro'),
-		readProjectFile('src/pages/series/[series].astro'),
+		readProjectFile('src/editorial/screens/Resources.astro'),
+		readProjectFile('src/editorial/screens/SeriesDetail.astro'),
 	]);
 
 	const contentIndex = articlePage.indexOf('<Content />');

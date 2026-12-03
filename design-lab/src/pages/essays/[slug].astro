@@ -1,6 +1,6 @@
 ---
-import LabShell from '../../layouts/LabShell.astro';
-import { getAllLabEssays, getAllLabSeries, type LabEssay } from '../../data/loaders/posts';
+import LabShell from '@site/editorial/layouts/LabShell.astro';
+import { getAllLabEssays, getAllLabSeries, type LabEssay } from '@site/editorial/data/loaders/posts';
 
 export function getStaticPaths() {
 	const essays = getAllLabEssays();
@@ -675,8 +675,8 @@ const hasToc = essay.headings.length >= 2;
 </style>
 
 <script>
-	import { bindZoomLightbox } from '../../scripts/lightbox';
-	import { bindDrawer } from '../../scripts/motion';
+	import { bindZoomLightbox } from '@site/editorial/scripts/lightbox';
+	import { bindDrawer } from '@site/editorial/scripts/motion';
 
 	// 1. Editorial reading progress thread
 	const bar = document.querySelector<HTMLElement>('[data-reading-bar]');
