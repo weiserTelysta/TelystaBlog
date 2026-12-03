@@ -151,7 +151,7 @@ git status
 
 ## 依赖更新
 
-定期执行 `npm audit`，更新后运行 `npm run check`，涉及前端交互或后台再运行对应浏览器测试；不使用 `--force` 跳过兼容性评估。当前 `package.json` 的 `overrides.katex` 引用根依赖，统一数学渲染插件与页面 CSS 所用版本，避免插件带回旧版 KaTeX。移除 override 前确认上游依赖已支持安全版本，并检查公式渲染。2026-10-11 的审计与更新记录见 [排查报告](project-audit-2026-10-11.md)。
+定期执行 `npm audit`，更新后运行 `npm run check`，涉及前端交互或后台再运行对应浏览器测试；不使用 `--force` 跳过兼容性评估。当前 `package.json` 的 `overrides.katex` 引用根依赖，统一数学渲染插件与页面 CSS 所用版本，避免插件带回旧版 KaTeX。移除 override 前确认上游依赖已支持安全版本，并检查公式渲染。2026-10-11 的审计与更新记录见 [排查报告](archive/2026-10/project-audit-2026-10-11.md)。
 
 Astro 7.4.7 将构建环境的最低 Node 版本提高到 22.23.4。主站和两个 Worker 分别维护锁文件，复核时分别运行依赖审计和测试。[Astro 发布记录](https://github.com/withastro/astro/releases/tag/astro%407.4.7)
 

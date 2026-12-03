@@ -1,6 +1,6 @@
 import { SITE_CONFIG } from '../config/site';
 import { resolveCanonicalUrl } from './shareMetadata';
-import type { PublishedPostAuthor } from './postPublicationSource';
+import type { PublishedPostAuthor } from '../../shared/contracts/postPublicationSource';
 
 export type ArticleMetadata = { title: string; publishedAt: Date; updatedAt: Date; tags: string[]; author?: PublishedPostAuthor };
 

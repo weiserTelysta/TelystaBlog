@@ -1,5 +1,5 @@
 import { slug as githubSlug } from 'github-slugger';
-import { postCategoryForDirectory } from './postPaths.mjs';
+import { postCategoryForDirectory } from '../../shared/contracts/postPaths.mjs';
 
 export const normalizeLinkName = value => value.normalize('NFKC').trim().toLowerCase();
 export const POST_UUID_PATTERN = /^[0-9a-f]{12}$/;

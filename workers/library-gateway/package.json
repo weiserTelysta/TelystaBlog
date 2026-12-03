@@ -9,6 +9,11 @@
     "test": "node scripts/build-tests.mjs && node --test tests/*.test.mjs",
     "deploy": "wrangler deploy"
   },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    }
+  },
   "devDependencies": {
     "wrangler": "4.162.0",
     "typescript": "6.0.3",

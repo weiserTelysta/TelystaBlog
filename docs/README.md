@@ -1,6 +1,6 @@
 # 文档导航
 
-日常操作从下面直接进入具体指南，不必先翻计划或阶段日志。更新：2026-11-15。[回到项目首页](../README.md)
+日常操作从下面直接进入具体指南，不必先翻计划或阶段日志。更新于 2026-12-03。[回到项目首页](../README.md)
 
 ## 常用入口
 
@@ -12,7 +12,7 @@
 | 文章编号、改名与旧网址 | [WEISER 永久链接](post-permalinks-2026-11-03.md) |
 | 引用另一篇文章 | [WikiLink](wikilinks-2026-09-21.md) |
 | 修改首页、问候语和配置 | [配置文件地图](../src/config/README.md) |
-| 编辑 About | [Markdown 源文档](../src/pages/about.md) |
+| 编辑 About | [About 文案](../src/editorial/data/siteContent.ts) |
 | 收藏与维护网络文献 | [Resources 档案与换机交接](resource-archives.md) |
 | 新增画廊作品 | [Gallery 维护](resources.md) · [完整字段](resource-content-guide.md) |
 | 添加电子书与 R2 文件 | [书室维护](ebooks.md) · [原始书库、作者补全与校验](library.md) |
@@ -25,26 +25,26 @@
 | 线上账户、Session、角色与备份 | [线上管理](console.md) |
 | Cloudflare构建与搜索收录 | [原生构建](cloudflare-builds.md) · [搜索发现](search-discovery.md) |
 | 基础设施、缓存及访问统计 | [2026-11-30 审计](infrastructure-audit-2026-11-30.md) · [持续观测](infrastructure-observability.md) |
-| 查功能和工程结构 | [功能与配置](feature-map.md) · [架构](architecture.md) |
+| 查功能和工程结构 | [运行架构](architecture.md) · [ADR-001](decisions/001-unified-frontend.md) · [迁移和验收](unified-frontend-refactor.md) |
 
 ## 当前状态与待办
 
 - [当前状态](current-status.md)：近期完成与尚未实现的能力。
-- [Gallery／Ebooks 改造说明](gallery-ebooks-proposal-2026-11-13.md)：分区、四列图文书目、R2 方案与迁移记录。
+- [Gallery／Ebooks 改造说明](archive/2026-11/gallery-ebooks-proposal-2026-11-13.md)：分区、四列图文书目、R2 方案与迁移记录。
 - [2026-11-08 标题与跳转排查](title-navigation-audit-2026-11-08.md)：标题优先级修复、导航重定向与线上加载分阶段测量。
-- [2026-10-11 项目排查](project-audit-2026-10-11.md)：架构评估、已修复问题、验证范围与后续建议。
-- 后台现有功能、保存和图片处理统一以 [本地后台](local-admin.md) 为准；[后台阶段计划](admin-ux-plan-2026-09-15.md) 保留执行过程与剩余计划，不作为启动指南。
-- [云端后台研判](local-admin-assessment-2026-09-13.md)：历史方案；现行认证、上传与发布边界以[线上管理](console.md)为准。
-- [多语言 Markdown 研判](multilingual-markdown-assessment-2026-09-21.md)：方案研究，尚未实施正文语言切换。
+- [2026-10-11 项目排查](archive/2026-10/project-audit-2026-10-11.md)：架构评估、已修复问题、验证范围与后续建议。
+- 后台现有功能、保存和图片处理统一以 [本地后台](local-admin.md) 为准；[后台阶段计划](archive/2026-09/admin-ux-plan-2026-09-15.md) 保留执行过程与剩余计划，不作为启动指南。
+- [云端后台研判](archive/2026-09/local-admin-assessment-2026-09-13.md)：历史方案；现行认证、上传与发布边界以[线上管理](console.md)为准。
+- [多语言 Markdown 研判](archive/2026-09/multilingual-markdown-assessment-2026-09-21.md)：方案研究，尚未实施正文语言切换。
 
 ## 变更记录
 
-这些文档解释当时的决策与验证；日常使用不需要逐份阅读。
+现行规范与阶段记录各有入口。[Design Lab 实验、方案与验收档案](archive/2026-12/design-lab/README.md) 保留全部原有阶段资料。
 
 - [阶段日志](stage-log.md)：按日期检索全部变更。
 - [Mirelle 全量迁移](mirelle-rename-2026-10-04.md)：名称、网址、ID 与 R2。
-- [导航两列与系列中文标题](home-series-language-2026-10-03.md)。
-- [SEO、Markdown About 与星空恢复](seo-about-2026-10-02.md)。
+- [导航两列与系列中文标题](archive/2026-10/home-series-language-2026-10-03.md)。
+- [SEO、Markdown About 与星空恢复](archive/2026-10/seo-about-2026-10-02.md)。
 - [原生滚动与目录整理](scroll-performance-2026-10-02.md)。
 - [九月档案](archive/2026-09/README.md)：旧阶段方案和验收，保留历史，不当作当前规范。
 

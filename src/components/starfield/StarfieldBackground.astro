@@ -1,6 +1,6 @@
 ---
-import type { StarfieldVariant } from './starfieldRuntime';
-import './StarfieldBackground.css';
+import type { StarfieldVariant } from '../../../shared/browser/starfield/starfieldRuntime';
+import '../../../shared/browser/starfield/StarfieldBackground.css';
 
 interface Props { variant?: StarfieldVariant }
 const { variant = 'immersive' } = Astro.props;
@@ -11,7 +11,7 @@ const { variant = 'immersive' } = Astro.props;
 </div>
 
 <script>
-	import { startStarfield } from './starfieldRuntime';
+	import { startStarfield } from '../../../shared/browser/starfield/starfieldRuntime';
 
 	const canvas = document.querySelector<HTMLCanvasElement>('[data-starfield-variant]');
 	if (canvas) {

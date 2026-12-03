@@ -88,3 +88,52 @@ test('旧画廊查询链接和正式静态 API 继续可用', async ({ page, req
 	expect(bulletin.ok()).toBeTruthy();
 	expect((await bulletin.json()).items).not.toHaveLength(0);
 });
+
+test('Series 筛选、详情及文章链接使用同一目录', async ({ page }) => {
+	await page.goto('/series/');
+	const rows = page.locator('[data-series-row]');
+	const all = await rows.count();
+	expect(all).toBeGreaterThan(1);
+	const category = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
+	await category.click();
+	await expect(category).toHaveAttribute('aria-pressed', 'true');
+	const visible = rows.filter({ visible: true });
+	expect(await visible.count()).toBeLessThan(all);
+	expect(await visible.count()).toBeGreaterThan(0);
+	await visible.first().getByRole('link').click();
+	await expect(page).toHaveURL(/\/series\/[^/]+\/?$/);
+	await expect(page.locator('.series-detail a[href^="/blog/WEISER"]').first()).toBeVisible();
+});
+
+test('Library 搜索进入书籍抽屉，关闭后还原焦点', async ({ page }) => {
+	await page.goto('/library/');
+	const search = page.getByRole('searchbox', { name: '搜索书名、作者或出版社' });
+	await search.fill('西方哲学史');
+	const book = page.locator('[data-lib-list] button').filter({ hasText: '西方哲学史' }).first();
+	await expect(book).toBeVisible();
+	await book.click();
+	const dialog = page.locator('[data-book-drawer]');
+	await expect(dialog).toBeVisible();
+	await expect(dialog.locator('[data-d-title]')).toContainText('西方哲学史');
+	await expect(dialog.locator('[data-d-actions] a[href^="/ebooks/read/"]').first()).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).not.toBeVisible();
+	await expect(book).toBeFocused();
+});
+
+test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) => {
+	await page.goto('/gallery/');
+	const filter = page.getByRole('button', { name: '图片', exact: true });
+	await filter.click();
+	await expect(filter).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-gallery-item][data-type="illustration"]:visible')).toHaveCount(0);
+	const image = page.locator('[data-gallery-item][data-type="image"]:visible [data-open-lightbox]').first();
+	await image.focus();
+	await image.press('Enter');
+	const dialog = page.locator('.pswp--open');
+	await expect(dialog).toBeVisible();
+	await expect(dialog.locator('a[download]').first()).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(image).toBeFocused();
+});

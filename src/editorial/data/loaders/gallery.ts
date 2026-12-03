@@ -1,21 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repositoryRoot } from '../repository';
 import yaml from 'yaml';
 import { isPublicIllustration } from '@site/lib/resources/resourceDisplayPolicy';
 
-function findRepoRoot(): string {
-	let dir = process.cwd();
-	for (let k = 0; k < 6; k++) {
-		if (fs.existsSync(path.join(dir, 'src/generated/cdn-assets.json'))) return dir;
-		dir = path.dirname(dir);
-	}
-	return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-}
-
-const repoRoot = findRepoRoot();
-const resourcesRoot = path.join(repoRoot, 'src/content/resources');
-const cdnManifestPath = path.join(repoRoot, 'src/generated/cdn-assets.json');
+const resourcesRoot = path.join(repositoryRoot, 'src/content/resources');
+const cdnManifestPath = path.join(repositoryRoot, 'src/generated/cdn-assets.json');
 
 export interface GalleryPlate {
 	src: string;

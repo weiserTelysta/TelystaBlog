@@ -38,7 +38,8 @@
     "console:prepare": "tsx scripts/prepare-console-content.ts",
     "seo:submit": "tsx scripts/submit-indexnow.ts",
     "test:production": "playwright test --config playwright.production.config.ts",
-    "verify:output": "node scripts/verify-public-output.mjs"
+    "verify:output": "node scripts/verify-public-output.mjs",
+    "test:compat": "playwright test --config playwright.compat.config.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.2.2",

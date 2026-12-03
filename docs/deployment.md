@@ -69,3 +69,13 @@ Windows 环境若出现 Satteri 原生模块被 Application Control 阻止的错
 本地管理入口仍是 `npm run admin` → `http://127.0.0.1:4323/`。`scripts/admin/` 不在 Pages 产物中，没有线上写入接口或 GitHub 登录入口。保存内容只改变本地文件；提交和推送由作者执行。
 
 2026-11-03 核对：本轮 WEISER 短链接迁移已通过部署同款 `npm run check`，41 页静态产物和 25 个文章跳转入口均可访问，`dist/CNAME` 为 `telysta.com`。提交 `4cb68c5` 已推送，匹配该 SHA 的 [Pages 运行](https://github.com/weiserTelysta/TelystaBlog/actions/runs/41567770273) 中 build、deploy 均成功。线上已确认博客列表出现[《拜占庭的赠礼》](https://telysta.com/blog/WEISER1cb3c69c6556/)，[拜占庭文明史系列](https://telysta.com/series/byzantine-civilization/)、搜索索引及《低价螺旋》旧地址跳转正常，文章 canonical 使用新永久链接。发布前未推送时，线上仍显示旧版本；本地构建成功不会自动更新 GitHub Pages。
+
+## 本地生产验收
+
+根 Astro 独立构建 `dist`。`npm run check` 执行类型、内容、单测、构建与静态链接校验。安装浏览器后运行 `npm run test:browser` 对同一产物执行 Chromium 和 WebKit；`npm run test:production` 重用现有产物。
+
+兼容浏览器用例读取本地 Worker 模拟数据。首次依次运行 `npm ci --prefix workers/console`、`npm ci --prefix workers/library-gateway`，再在两目录分别运行 `npm test` 生成 fixture 所需的本地产物。根项目构建完成后执行 `npm run test:compat`。MOBI 和 AZW3 原文件用例只从获授权的本地样本目录读取。
+
+原双构建和旧版 DOM 回归保留在 `9afb279`。在该提交的隔离检出按原方式运行 `npm run check` 生成参考产物。使用当前版本的 `npm run verify:output -- dist <参考产物路径>` 检查公开路由、元数据、稳定资源和静态接口。实验预览使用 `npm run lab`，其静态构建仅供验收。
+
+`verify-frontend.yml` 为只读 PR 检查，运行根生产构建及双浏览器验收。它不发布。部署仍由原有流程负责。

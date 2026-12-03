@@ -1,5 +1,5 @@
 import { quoteFromRange } from './anchor';
-import type { QuoteSelector } from './selector';
+import type { QuoteSelector } from '../../../shared/contracts/quoteSelector';
 
 export function bindQuoteSelection(root: HTMLElement, revision: string, onQuote: (quote: QuoteSelector) => void) {
 	const button = document.createElement('button');

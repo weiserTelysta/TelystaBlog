@@ -1,4 +1,4 @@
-import { readQuote } from '../../../src/lib/annotations/selector';
+import { readQuote } from '../../../shared/contracts/quoteSelector';
 import { nowSeconds } from './auth';
 import { body, HttpError, json } from './http';
 import { can, publicDisplayName, type User } from './permissions';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAnimationClock } from '../src/components/starfield/animationClock';
+import { createAnimationClock } from '../shared/browser/starfield/animationClock';
 
 test('背景恢复时沿用暂停位置，后续帧继续推进而不追赶墙钟', () => {
 	const clock = createAnimationClock();

@@ -3,7 +3,7 @@ import { validatedSource } from './validation';
 import { body, HttpError, json } from './http';
 import { nowSeconds, sessionToken, tokenHash } from './auth';
 import type { User } from './permissions';
-import { isPublishedPostAuthor, normalizePublicationSource } from '../../../src/lib/postPublicationSource';
+import { isPublishedPostAuthor, normalizePublicationSource } from '../../../shared/contracts/postPublicationSource';
 
 type PostSnapshot = {
 	document_id: string;

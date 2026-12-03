@@ -1,14 +1,7 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repositoryRoot } from '../repository';
 import { readEbookCatalogFiles } from '@site/lib/ebooks/catalogFiles';
 import { ebookSchema } from '@site/lib/ebooks/ebookSchema';
 import { getMediaDimensions } from '../mediaDimensions';
-
-const repoRoot = [process.cwd(), path.dirname(process.cwd()), fileURLToPath(new URL('../../../../', import.meta.url))]
-	.find((root) => existsSync(path.join(root, 'src/content/ebooks/catalog')));
-if (!repoRoot) throw new Error('Cannot locate the public ebook catalog.');
-const catalogRoot = repoRoot;
 
 export interface LabBookFile {
 	format: string;
@@ -81,7 +74,7 @@ export function getLibraryCatalogData(): LibraryCatalogData {
 	let publicBooks = 0;
 	let protectedBooks = 0;
 
-	for (const catalog of readEbookCatalogFiles(catalogRoot)) {
+	for (const catalog of readEbookCatalogFiles(repositoryRoot)) {
 		const { category: letter, name: clsName } = catalog;
 		let clsPub = 0;
 		let clsProt = 0;

@@ -31,3 +31,15 @@
 - 正式文章显式使用 `EditorialLayout`，书籍和兼容入口继续保持既有视觉外壳。之前发布的 `/featured/` 素材按旧公共 URL 保留，并标记为兼容资产。两套构建不再互相拷贝或覆盖。
 - `npm run check` 通过。与原双构建比对，1,612 个 HTML 路由和元数据、1,421 个 sitemap 地址、39 个稳定文件完全一致。Chromium／WebKit 12 项通过。局部截图对照保留了暖色栏目和正式文章的显示效果。
 - 回退至 `refactor/unified-frontend-baseline` 可在隔离检出重建旧双构建。该分支也保留原 Legacy 浏览器套件和全部断言。
+
+## 批次 4 共享边界、归档和回归
+
+- `shared/contracts` 接管文章路径、发布署名与段落引用契约。`shared/browser` 接管两个浏览器客户端共用的星空与基础变量。现有 Console 内容编辑和 D1 文档的登记路径保持兼容。新增模块边界测试，检查生产不引用 Lab，Worker 运行时不引用视图或浏览器实现。
+- 四个编辑式内容加载器共用同一仓库根查找。正式首页、About、Gallery 完成验证后退役不可达的旧页面组件。旧 Gallery 的独立实现级单测仍留作历史契约保护。审计曾将 Console 的 `public/app.js` 列为退役候选，实际入口通过动态导入使用它，已将其移动到 `client/workspace.js`，生成的 `app.js` SHA-256 前后一致。
+- 两份 Worker 锁文件只替换 Miniflare 的开发依赖 `ws`，更新至 `8.23.0`，不改 Wrangler、生产部署或数据。两份完整 npm 审计均为零条告警。 [上游安全公告](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
+- 归档 35 份旧方案和验收文档，更新相对链接，补充资产所有权和 Design Lab 启动说明。新增只读 PR 工作流，独立验证正式产物。现有发布工作流保留。
+- 干净 `npm ci` 与 `npm run check` 通过。主站 168 项、Console 43 项、书库网关 11 项、Python 书库 17 项通过。正式 Chromium／WebKit 18 项通过。现行兼容套件 37 项通过，2 项因无真实 MOBI／AZW3 私有样本跳过。Design Lab 的 2 条和 24 条资源场景通过两引擎。最终与双构建再次对齐 1,612 个 HTML 路由和元数据、1,421 条 sitemap 地址及 39 个稳定文件。
+- 仍待核验真实 MOBI／AZW3 样本及手机无 JavaScript 的菜单回退。旧版全量回归仍保留两个既有 TOC 失败记录。新 PR 工作流已做本地语法解析，尚无 GitHub Actions 运行记录。
+- 本批可按提交单独回退。若需要重建旧双前端发布，使用 `refactor/unified-frontend-baseline` 下原始 `9afb279`。未推送、部署或修改线上数据。下一步先审阅本批差异并运行只读 PR 验收，再由维护者单独决定发布。
+
+[各批文件清单](unified-frontend-files.md)

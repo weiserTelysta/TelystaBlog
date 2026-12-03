@@ -31,6 +31,7 @@ function readMeta(html) {
 			['canonical', /<link rel="canonical" href="([^"]+)"/i],
 			['robots', /<meta name="robots" content="([^"]+)"/i],
 			['refresh', /<meta http-equiv="refresh" content="([^"]+)"/i],
+			['giscusTerm', /<script\b[^>]*\bsrc="https:\/\/giscus\.app\/client\.js"[^>]*\bdata-term="([^"]+)"/i],
 			['post', /\bdata-telysta-post="([^"]+)"/],
 			['source', /\bdata-post-source="([^"]+)"/],
 			['revision', /\bdata-post-revision="([^"]+)"/],

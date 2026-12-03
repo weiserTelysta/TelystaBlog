@@ -1,6 +1,6 @@
 import { focusQuote, locateQuote } from './annotations/anchor';
 import { bindQuoteSelection } from './annotations/selection';
-import { readQuote, type QuoteSelector } from './annotations/selector';
+import { readQuote, type QuoteSelector } from '../../shared/contracts/quoteSelector';
 
 type Comment = {
 	id: string;

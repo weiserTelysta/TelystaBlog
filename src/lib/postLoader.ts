@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { postRouteId } from './postLinks.mjs';
 import { readPostLinkIndex } from '../../scripts/lib/post-link-index.mjs';
-import { normalizePublicationSource } from './postPublicationSource';
+import { normalizePublicationSource } from '../../shared/contracts/postPublicationSource';
 
 const POST_RENDER_VERSION = 9;
 
