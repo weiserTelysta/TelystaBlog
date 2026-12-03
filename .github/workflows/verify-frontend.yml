@@ -2,6 +2,8 @@ name: Verify production frontend
 
 on:
   pull_request:
+  push:
+    branches: [review/unified-frontend-acceptance]
   workflow_dispatch:
 
 permissions:

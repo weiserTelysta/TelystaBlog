@@ -742,6 +742,49 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	outline-offset: 1px;
 }
 
+.mobile-header [data-mobile-open],
+.mobile-navigation-fallback {
+	display: none;
+}
+
+@media (max-width: 900px) {
+	.mobile-header[data-mobile-navigation-ready] [data-mobile-open] {
+		display: flex;
+	}
+
+	.mobile-header:not([data-mobile-navigation-ready]) .mobile-navigation-fallback {
+		display: block;
+	}
+
+	.mobile-navigation-fallback > summary {
+		padding: 0;
+		list-style: none;
+		cursor: pointer;
+	}
+
+	.mobile-navigation-fallback > summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.mobile-navigation-fallback > summary:focus-visible {
+		outline: 1px solid var(--accent);
+		outline-offset: 1px;
+	}
+
+	.mobile-navigation-fallback__panel {
+		position: absolute;
+		inset: 100% auto auto 0;
+		z-index: 4;
+		inline-size: min(290px, 100%);
+		max-block-size: calc(100dvh - 66px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border: 1px solid var(--rule);
+		background-color: var(--bg);
+		color: var(--ink);
+	}
+}
+
 @media (width > 900px) {
 	.mobile-header--reading {
 		display: contents;

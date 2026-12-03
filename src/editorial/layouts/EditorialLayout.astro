@@ -10,6 +10,7 @@ import '../styles/damask-silk.css';
 import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
 import BrandIdentity from '../components/BrandIdentity.astro';
+import MobileNavigationLinks from '../components/MobileNavigationLinks.astro';
 import ShareMetadata from '@site/components/site/ShareMetadata.astro';
 import { SITE_CONFIG } from '@site/config/site';
 import type { ArticleMetadata } from '@site/lib/structuredData';
@@ -70,6 +71,7 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const showLab = !publicFrontend && process.env.CF_PAGES !== '1';
+const currentNavSection = labRoute === '/about' ? 'about' : initialSection;
 const useReadingControls = publicFrontend && Boolean(article);
 const sidebarWideQuery = '(min-width: 1440px)';
 const pageTitle = publicFrontend
@@ -188,44 +190,23 @@ const pageTitle = publicFrontend
 				aria-controls="lab-mobile-drawer"
 				aria-expanded="false"
 			><BrandIdentity /></button>
+			<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
+				<summary class="ui-control ui-control--text" aria-label="站点导航"><BrandIdentity /></summary>
+				<div class="mobile-navigation-fallback__panel surface-damask">
+					<MobileNavigationLinks items={implementedNav} utilities={utilityNav} current={currentNavSection} />
+				</div>
+			</details>
 			<slot name="reading-navigation" />
 		</header>
 
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
 		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
-			<div class="mobile-drawer__inner">
-				<div>
-					<div class="mobile-drawer__head">
-						<a href="/" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
-						<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
-					</div>
-
-					<nav aria-label="Primary navigation (mobile)">
-						{implementedNav.map((item) => (
-							<a
-								class="nav-link"
-								href={item.labHref}
-								data-nav-section={item.id}
-								aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
-							>
-								{item.label}
-							</a>
-						))}
-					</nav>
+			<MobileNavigationLinks items={implementedNav} utilities={utilityNav} current={currentNavSection}>
+				<div slot="heading" class="mobile-drawer__head">
+					<a href="/" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
+					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
-
-				<div class="sidebar__secondary">
-					{utilityNav.map((item) => (
-						<a
-							class="nav-link nav-link--secondary"
-							href={item.href}
-							aria-current={item.id === 'about' && labRoute === '/about' ? 'page' : undefined}
-						>
-							{item.label}
-						</a>
-					))}
-				</div>
-				</div>
+			</MobileNavigationLinks>
 		</dialog>
 
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
@@ -621,6 +602,10 @@ const pageTitle = publicFrontend
 				mobileDrawer.close();
 				mobileOpen?.setAttribute('aria-expanded', 'false');
 			});
+
+			if (mobileDrawer && typeof mobileDrawer.showModal === 'function') {
+				mobileOpen?.closest('.mobile-header')?.setAttribute('data-mobile-navigation-ready', '');
+			}
 
 			observeReveals();
 

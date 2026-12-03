@@ -1,0 +1,32 @@
+---
+import type { NavItemSpec, SecondaryNavItem, SectionId } from '../data/directions';
+
+interface Props {
+	items: NavItemSpec[];
+	utilities: (SecondaryNavItem & { href: string })[];
+	current: SectionId;
+}
+
+const { items, utilities, current } = Astro.props;
+---
+
+<div class="mobile-drawer__inner">
+	<div>
+		<slot name="heading" />
+		<nav aria-label="Primary navigation (mobile)">
+			{items.map((item) => (
+				<a class="nav-link" href={item.labHref} data-nav-section={item.id} aria-current={item.id === current ? 'page' : undefined}>
+					{item.label}
+				</a>
+			))}
+		</nav>
+	</div>
+
+	<div class="sidebar__secondary">
+		{utilities.map((item) => (
+			<a class="nav-link nav-link--secondary" href={item.href} aria-current={item.id === current ? 'page' : undefined}>
+				{item.label}
+			</a>
+		))}
+	</div>
+</div>
