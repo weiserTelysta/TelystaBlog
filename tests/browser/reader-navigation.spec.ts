@@ -102,15 +102,22 @@ test('legacy PDF reader opens the file directly without an embedded duplicate to
  await attach(page, Buffer.alloc(0), 'PDF'); await expect(page).toHaveURL(library + '/books/reader-fixture.pdf');
  await expect(page.locator('[data-library-reader]')).toHaveCount(0);
 });
-for(const format of ['MOBI','AZW3'])test('original Kindle sample uses paginated sandbox: '+format,async({page})=>{
+for(const format of ['MOBI','AZW3'])test('original Kindle sample uses paginated sandbox: '+format,async({page, browserName})=>{
  test.skip(!process.env.TELYSTA_KINDLE_FIXTURES,'Original samples are kept outside the public repository.');
  test.setTimeout(60_000);
  const fs=await import('node:fs/promises'),path=await import('node:path');const sample=await fs.readFile(path.join(process.env.TELYSTA_KINDLE_FIXTURES!,'sample.'+format.toLowerCase()));
  await attach(page,sample,format);await expect(page.locator('[data-reader-tools]')).toBeVisible({timeout:45_000});
  const body=pages(page).locator('body');expect(await body.evaluate(node=>node.children.length)).toBeGreaterThan(0);await expect(page.locator('[data-reader-surface] iframe')).toHaveAttribute('sandbox','allow-same-origin');
  const progress=page.locator('[data-reader-progress]'),before=await progress.textContent(),box=await page.locator('[data-reader-surface]').boundingBox();
- await page.mouse.click(box!.x+box!.width*.7,box!.y+200);await expect(progress).not.toHaveText(before!);
- const after=await progress.textContent();await body.press('ArrowLeft');await expect(progress).not.toHaveText(after!);
+ const nextEdge = page.getByRole('button', { name: '从书页右侧翻到下一页' });
+ await nextEdge.click(); await expect(progress).not.toHaveText(before!);
+ const after = await progress.textContent();
+ await page.getByRole('region', { name: '电子书正文' }).focus();
+ await page.keyboard.press('ArrowLeft'); await expect(progress).toHaveText(before!);
+ if (browserName === 'chromium') {
+  await page.mouse.click(box!.x+box!.width*.7,box!.y+200); await expect(progress).toHaveText(after!);
+  await body.press('ArrowLeft'); await expect(progress).toHaveText(before!);
+ }
  await page.getByRole('button',{name:'Contents · 书籍目录'}).click();await expect(page.locator('[data-reader-chapters] button').first()).toBeVisible();
  expect(await page.locator('[data-reader-surface] iframe').getAttribute('srcdoc')).not.toMatch(/<script[\s>]/i);
 });

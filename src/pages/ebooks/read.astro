@@ -26,7 +26,11 @@ import '../../styles/reader.scss';
 			<p role="status" aria-live="polite" data-reader-state>正在读取书目…</p>
 			<a class="library-inline-button" href="/" data-library-access-help hidden>Back to site</a>
 		</div>
-		<div class="reader-surface" data-reader-surface data-scroll-native hidden></div>
+		<div class="reader-surface" data-reader-surface data-scroll-native role="region" aria-label="电子书正文" hidden></div>
+		<div class="reader-page-edges" data-reader-page-edges hidden>
+			<button type="button" data-reader-edge="previous" aria-label="从书页左侧翻到上一页">‹</button>
+			<button type="button" data-reader-edge="next" aria-label="从书页右侧翻到下一页">›</button>
+		</div>
 		<dialog id="reader-contents" class="reader-contents" data-reader-dialog aria-labelledby="reader-contents-title" data-scroll-native>
 			<div class="reader-contents__head"><h2 id="reader-contents-title">Contents</h2><button type="button" data-reader-close aria-label="Close contents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
 			<label class="reader-contents__search"><span class="reader-sr-only">Search contents</span><input data-reader-toc-search type="search" placeholder="Search contents" autocomplete="off" /></label>

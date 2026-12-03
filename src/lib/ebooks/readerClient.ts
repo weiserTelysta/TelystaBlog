@@ -12,6 +12,9 @@ export function initLibraryReader() {
 	const previous = root.querySelector<HTMLButtonElement>('[data-reader-prev]')!, next = root.querySelector<HTMLButtonElement>('[data-reader-next]')!, contents = root.querySelector<HTMLButtonElement>('[data-reader-toc]')!;
 	const progress = root.querySelector<HTMLElement>('[data-reader-progress]')!, pageForm = root.querySelector<HTMLFormElement>('[data-reader-page-form]')!, pageInput = pageForm.elements.namedItem('page') as HTMLInputElement;
 	const total = root.querySelector<HTMLElement>('[data-reader-total]')!;
+	const pageEdges = root.querySelector<HTMLElement>('[data-reader-page-edges]')!;
+	const edgePrevious = pageEdges.querySelector<HTMLButtonElement>('[data-reader-edge="previous"]')!;
+	const edgeNext = pageEdges.querySelector<HTMLButtonElement>('[data-reader-edge="next"]')!;
 	const params = new URLSearchParams(location.search), id = params.get('book');
 	let view: ReaderView | undefined, abort: AbortController | undefined, revision = 0, busy = false, resizeFrame = 0, lastSize = '';
 	const outline = createReaderContents(root, run => { void action(run); });
@@ -26,6 +29,8 @@ export function initLibraryReader() {
 		cancelAnimationFrame(resizeFrame); lastSize = ''; busy = false;
 		surface.replaceChildren(); surface.hidden = true; tools.hidden = true; outline.clear(); title.removeAttribute('title'); message.hidden = false;
 		progress.textContent = ''; pageForm.hidden = true; previous.disabled = next.disabled = contents.disabled = true;
+		pageEdges.hidden = true;
+		surface.removeAttribute('tabindex');
 	}
 	async function action(run: () => Promise<void> | undefined) {
 		if (busy || !view) return;
@@ -60,7 +65,7 @@ export function initLibraryReader() {
 			const signal = abort.signal;
 			const callbacks: ReaderCallbacks = {
 				navigate: navigation, escape: () => outline.close(),
-				progress: value => { if (request !== revision) return; progress.textContent = value.label; outline.current(value.href); pageInput.value = String(value.current); pageInput.max = String(value.total); total.textContent = `/ ${value.total}`; previous.disabled = value.isFirst; next.disabled = value.isLast; },
+				progress: value => { if (request !== revision) return; progress.textContent = value.label; outline.current(value.href); pageInput.value = String(value.current); pageInput.max = String(value.total); total.textContent = `/ ${value.total}`; edgePrevious.disabled = previous.disabled = value.isFirst; edgeNext.disabled = next.disabled = value.isLast; },
 				outline: items => { if (request !== revision) return; outline.set(items); },
 			};
 			{
@@ -81,6 +86,11 @@ export function initLibraryReader() {
 			}
 			if (request !== revision) return;
 			bindReaderNavigation(surface, callbacks, signal);
+			if (file.format === 'MOBI' || file.format === 'AZW3') {
+				// WebKit suppresses script listeners inside script-disabled frames.
+				surface.tabIndex = 0;
+				pageEdges.hidden = false;
+			}
 			tools.hidden = false; state.hidden = true; message.hidden = true;
 		} catch (error) {
 			if (request !== revision || (error instanceof DOMException && error.name === 'AbortError')) return;
@@ -93,6 +103,8 @@ export function initLibraryReader() {
 	fullscreen.addEventListener('click', () => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { fullscreen.title = '浏览器暂不支持全屏；当前已使用完整窗口阅览。'; }); });
 	document.addEventListener('fullscreenchange', () => { fullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement)); fullscreen.querySelector('span')!.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
 	previous.addEventListener('click', () => navigation('previous')); next.addEventListener('click', () => navigation('next'));
+	edgePrevious.addEventListener('click', () => navigation('previous'));
+	edgeNext.addEventListener('click', () => navigation('next'));
 	root.querySelector('[data-reader-smaller]')!.addEventListener('click', () => { void action(() => view?.smaller()); });
 	root.querySelector('[data-reader-larger]')!.addEventListener('click', () => { void action(() => view?.larger()); });
 	pageForm.addEventListener('submit', event => { event.preventDefault(); const page = Number(pageInput.value); if (Number.isInteger(page) && page >= 1 && page <= Number(pageInput.max)) void action(() => view?.goToPage?.(page)); });
