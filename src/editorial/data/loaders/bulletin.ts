@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { repositoryRoot } from '../repository';
-import { getAllLabEssays, getLatestUpdatedEssay } from './posts';
+import { getPublishedEssays, getLatestUpdatedEssay } from './essays';
 import { getAllGalleryItems } from './gallery';
 import { getAllResources } from './resources';
 import { essayHref } from '../publication';
@@ -151,7 +151,7 @@ function loadResourceMilestones(): BulletinItem[] {
 export function getMajorSiteBulletins(limit = 5): BulletinItem[] {
 	const spotlightEssay = getLatestUpdatedEssay();
 
-	const essayMilestones: BulletinItem[] = getAllLabEssays()
+	const essayMilestones: BulletinItem[] = getPublishedEssays()
 		.filter((e) => e.slug !== spotlightEssay.slug)
 		.map((e) => ({
 			id: `post-${e.slug}`,

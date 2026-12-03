@@ -1,11 +1,12 @@
 ---
 import EditorialLayout from '../layouts/EditorialLayout.astro';
 import GalleryImage from '../components/media/GalleryImage.astro';
-import { getAllGalleryItems, type LabGalleryItem } from '../data/loaders/gallery';
+import type { LabGalleryItem } from '../data/loaders/gallery';
 import { serializeStructuredData } from '@site/lib/structuredData';
 import { publicFrontend } from '../data/publication';
 
-const items = getAllGalleryItems();
+interface Props { items: LabGalleryItem[]; }
+const { items } = Astro.props;
 
 interface IndexedItem {
 	item: LabGalleryItem;

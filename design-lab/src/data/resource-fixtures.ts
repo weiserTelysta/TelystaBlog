@@ -1,4 +1,5 @@
-import { getAllResources as getPublishedResources, type ResourceCatalogItem } from '@site/editorial/data/loaders/resources';
+import type { ResourceCatalogItem } from '@site/editorial/data/resourceCatalog';
+import { previewVolumes } from './quintessence';
 import weiserArtNouveau from '@site/assets/images/accordion/accordion_weiser_artnouveau.webp';
 import ranunculusPlate from '@site/assets/images/series/ranunculus.webp';
 import mirellePlate from '@site/assets/images/accordion/accordion_mirelle.webp';
@@ -144,7 +145,21 @@ const SCENARIO_C_EXTRA_FIXTURES: ResourceCatalogItem[] = [
 ];
 
 export function getAllResources(): ResourceCatalogItem[] {
-	const list = getPublishedResources();
+	const list: ResourceCatalogItem[] = [{
+		slug: 'quintessence', title: '元素法典', subtitle: '设计验证用档案',
+		description: '用于验证档案封面、分卷导航和长文排版的独立样本。',
+		format: '四卷本', year: '2022', updatedAt: '2026-01-12', category: '互联网档案',
+		tags: ['NovelAI', '预览'],
+		cover: {
+			src: weiserArtNouveau.src, width: weiserArtNouveau.width, height: weiserArtNouveau.height,
+			position: '50% 12%',
+		},
+		detailContent: {
+			kind: 'codex', volumes: previewVolumes.map(({ id, title, description }) => ({ id, title, description })),
+			notes: [{ id: 'preview', title: '实验馆校样', paragraphs: ['样章仅用于检验界面，正式档案页面提供原件。'] }],
+			sources: [],
+		},
+	}];
 	if (process.env.LAB_SCENARIO_B_VOCALOID === '1' || process.env.LAB_SCENARIO_C_MANY === '1') {
 		list.push(SCENARIO_B_VOCALOID_FIXTURE);
 	}

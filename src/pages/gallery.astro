@@ -1,4 +1,5 @@
 ---
 import Screen from '@site/editorial/screens/Gallery.astro';
+import { getAllGalleryItems } from '@site/editorial/data/loaders/gallery';
 ---
-<Screen />
+<Screen items={getAllGalleryItems()} />

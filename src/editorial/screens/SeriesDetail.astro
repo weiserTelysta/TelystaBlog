@@ -1,12 +1,12 @@
 ---
 import EditorialLayout from '../layouts/EditorialLayout.astro';
 import { essayHref } from '../data/publication';
-import { type LabSeriesItem } from '../data/loaders/posts';
+import { type EditorialSeries } from '../data/editorialContent';
 
 interface Props {
-	series: LabSeriesItem;
-	relatedSeries: LabSeriesItem[];
-	otherSeries: LabSeriesItem[];
+	series: EditorialSeries;
+	relatedSeries: EditorialSeries[];
+	otherSeries: EditorialSeries[];
 }
 
 const { series, relatedSeries, otherSeries } = Astro.props;

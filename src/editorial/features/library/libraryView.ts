@@ -233,7 +233,7 @@ export function mountLibrary(root: HTMLElement) {
 				const readLink = document.createElement('a');
 				readLink.className = 'btn-read ui-control ui-control--primary';
 				if (file.format === 'PDF') {
-					readLink.href = pdfPreviewHref(file.href);
+					readLink.href = pdfPreviewHref(file.href, location.href);
 					readLink.target = '_blank';
 					readLink.rel = BOOK_FILE_LINK_REL;
 					readLink.textContent = '阅读 PDF';
@@ -246,7 +246,7 @@ export function mountLibrary(root: HTMLElement) {
 
 				const dlLink = document.createElement('a');
 				dlLink.className = 'btn-download ui-control ui-control--surface';
-				dlLink.href = fileDownloadHref(file.href);
+				dlLink.href = fileDownloadHref(file.href, location.href);
 				dlLink.target = '_blank';
 				dlLink.rel = BOOK_FILE_LINK_REL;
 				dlLink.setAttribute('download', '');

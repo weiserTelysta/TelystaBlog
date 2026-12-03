@@ -5,7 +5,7 @@ import { getResourceVolumes } from '../../../data/quintessence';
 import { getAllResources } from '../../../data/resource-fixtures';
 import type { LabCodexVolume } from '../../../data/quintessence';
 
-export async function getStaticPaths() {
+export function getStaticPaths() {
 	const out: Array<{
 		params: { slug: string; volume: string };
 		props: {
@@ -19,7 +19,7 @@ export async function getStaticPaths() {
 	}> = [];
 
 	for (const res of getAllResources()) {
-		const vols = await getResourceVolumes(res.slug);
+		const vols = getResourceVolumes(res.slug);
 		vols.forEach((vol, idx) => {
 			out.push({
 				params: { slug: res.slug, volume: vol.id },

@@ -1,13 +1,13 @@
 ---
 import EditorialLayout from '../layouts/EditorialLayout.astro';
 import ResourceCard from '../components/ResourceCard.astro';
-import { getAllResources, getResourceMetadata, type ResourceCatalogItem } from '../data/loaders/resources';
+import { getResourceMetadata, type ResourceCatalogItem } from '../data/resourceCatalog';
 
 interface Props {
-	resources?: ResourceCatalogItem[];
+	resources: ResourceCatalogItem[];
 }
 
-const { resources = getAllResources() } = Astro.props;
+const { resources } = Astro.props;
 const hasToolbar = resources.length > 3;
 const collator = new Intl.Collator('zh-Hans');
 const options = (values: (string | undefined)[]) =>
