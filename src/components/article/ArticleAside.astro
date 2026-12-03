@@ -32,7 +32,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 
 		<div class="article-aside__backdrop" data-article-toc-backdrop aria-hidden="true"></div>
 
-		<div class:list={['article-aside__panel', editorial && 'surface-damask']} id={panelId} data-article-toc-panel>
+		<div class:list={['article-aside__panel', editorial && 'article-aside__panel--editorial']} id={panelId} data-article-toc-panel>
 			<div
 				class="article-aside__toc-list"
 				data-scroll-native
@@ -260,7 +260,7 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 		}
 
 		@media (prefers-reduced-motion: no-preference) {
-			.article-aside__drawer[open] .article-aside__panel:not(.surface-damask) {
+			.article-aside__drawer[open] .article-aside__panel:not(.article-aside__panel--editorial) {
 				animation: article-toc-drawer-enter var(--motion-medium) var(--motion-ease-out);
 			}
 		}
