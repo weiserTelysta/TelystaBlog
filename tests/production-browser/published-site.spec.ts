@@ -42,6 +42,28 @@ for (const width of [390, 900, 1440]) {
 	});
 }
 
+test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/resources/');
+	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
+	const toggle = sidebar.getByRole('button', { name: /navigation sidebar/ });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(sidebar.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(sidebar.getByRole('link', { name: 'About' })).toBeVisible();
+	await page.reload();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await toggle.click();
+	await page.reload();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('移动端 Logo 菜单可以由键盘使用并通过 Escape 关闭', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 900 });
 	await page.goto('/resources/');
@@ -140,6 +162,15 @@ test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) =
 
 test.describe('无 JavaScript 的正式阅读与导航', () => {
 	test.use({ javaScriptEnabled: false });
+
+	test('桌面关闭 JavaScript 后可直接访问侧栏的辅助链接', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/resources/');
+		const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
+		await sidebar.getByRole('link', { name: 'About' }).click();
+		await expect(page).toHaveURL('/about');
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://telysta.com/about/');
+	});
 
 	for (const width of [390, 900, 1440]) {
 		test('文章目录用原生键盘和锚点导航 · ' + width + 'px', async ({ page }) => {

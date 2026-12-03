@@ -120,8 +120,8 @@ const pageTitle = publicFrontend
 					const key = wideSidebar.matches ? 'vt.v4.sidebar.wide' : 'vt.v4.sidebar.compact';
 					root.dataset.sidebarPreferenceKey = key;
 					const choice = (showLab ? params.get('sidebar') : null) || saved(key);
-					const collapsed = choice === 'collapsed' || (choice !== 'expanded' && !wideSidebar.matches);
-					root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
+					const defaultSidebar = showLab && wideSidebar.matches ? 'expanded' : 'collapsed';
+					root.dataset.sidebar = choice === 'expanded' || choice === 'collapsed' ? choice : defaultSidebar;
 				};
 				applySidebarPreference();
 				wideSidebar.addEventListener('change', applySidebarPreference);
