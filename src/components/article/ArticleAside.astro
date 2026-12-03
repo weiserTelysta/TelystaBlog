@@ -25,9 +25,24 @@ const triggerLabel = editorial ? toc.ariaLabel : toc.title;
 			class:list={['article-aside__trigger', editorial && 'ui-control ui-control--text']}
 			aria-controls={panelId}
 			aria-label={triggerLabel}
-			title={editorial ? undefined : triggerLabel}
+			title={triggerLabel}
 		>
-			{editorial ? '目录' : <span class="article-aside__trigger-mark" aria-hidden="true"></span>}
+			{editorial ? (
+				<>
+					<svg class="article-control-symbol" viewBox="0 0 24 24" aria-hidden="true">
+						<defs>
+							<path id="article-aside-sakura-petal" d="M12 10.1c-1.9-1.5-3.3-4.3-1.9-6.7L12 4.7l1.9-1.3c1.4 2.4 0 5.2-1.9 6.7Z" />
+						</defs>
+						<use href="#article-aside-sakura-petal" />
+						<use href="#article-aside-sakura-petal" transform="rotate(72 12 12)" />
+						<use href="#article-aside-sakura-petal" transform="rotate(144 12 12)" />
+						<use href="#article-aside-sakura-petal" transform="rotate(216 12 12)" />
+						<use href="#article-aside-sakura-petal" transform="rotate(288 12 12)" />
+						<circle cx="12" cy="12" r=".65" fill="currentColor" stroke="none" />
+					</svg>
+					<span class="article-aside__trigger-label" aria-hidden="true">目录</span>
+				</>
+			) : <span class="article-aside__trigger-mark" aria-hidden="true"></span>}
 		</summary>
 
 		<div class="article-aside__backdrop" data-article-toc-backdrop aria-hidden="true"></div>

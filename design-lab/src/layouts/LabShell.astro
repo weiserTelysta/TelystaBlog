@@ -70,6 +70,7 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const showLab = !publicFrontend && process.env.CF_PAGES !== '1';
+const useReadingControls = publicFrontend && Boolean(article);
 const sidebarWideQuery = '(min-width: 1440px)';
 const pageTitle = publicFrontend
 	? Astro.url.pathname === '/' ? 'Vademecum Telystae' : `${title} · Telysta`
@@ -298,11 +299,20 @@ const pageTitle = publicFrontend
 				data-back-to-top
 				aria-label="返回顶部"
 				aria-hidden="true"
+				title={useReadingControls ? '返回顶部' : undefined}
 				tabindex="-1"
 			>
-				<span class="back-to-top__line" aria-hidden="true"></span>
-				<span class="back-to-top__label">TOP</span>
-				<span class="back-to-top__mark" aria-hidden="true"></span>
+				{useReadingControls ? (
+					<svg class="article-control-symbol" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M12 19V5.5m-5 5 5-5 5 5" />
+					</svg>
+				) : (
+					<>
+						<span class="back-to-top__line" aria-hidden="true"></span>
+						<span class="back-to-top__label">TOP</span>
+						<span class="back-to-top__mark" aria-hidden="true"></span>
+					</>
+				)}
 			</button>
 		)}
 

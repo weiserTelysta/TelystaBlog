@@ -91,8 +91,10 @@ html[data-editorial-article] .article-page__inner {
 	width: var(--article-toc-width);
 }
 
-[data-editorial-article] .article-aside__trigger {
+[data-editorial-article] .article-aside__trigger.ui-control--text {
 	position: static;
+	display: grid;
+	place-items: center;
 	width: max-content;
 	height: var(--control-size);
 	font: 500 var(--text-sm)/1.3 var(--font-sans);
@@ -103,66 +105,87 @@ html[data-editorial-article] .article-page__inner {
 	display: none;
 }
 
+[data-editorial-article] .article-aside__trigger > :is(.article-control-symbol, .article-aside__trigger-label) {
+	grid-area: 1 / 1;
+}
+
+[data-editorial-article] .article-aside__trigger-label,
+[data-editorial-article] .article-aside__drawer[open] .article-aside__trigger .article-control-symbol {
+	visibility: hidden;
+}
+
+[data-editorial-article] .article-aside__drawer[open] .article-aside__trigger-label {
+	visibility: visible;
+}
+
+[data-editorial-article] .article-control-symbol {
+	display: block;
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.18;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	opacity: 0.78;
+}
+
+[data-editorial-article] :is(.article-aside__trigger, .back-to-top):is(:hover, :focus-visible) .article-control-symbol {
+	opacity: 1;
+}
+
+[data-editorial-article] :is(.article-aside__trigger.ui-control--text, .back-to-top):focus-visible {
+	outline: 1px solid var(--color-focus);
+	outline-offset: -3px;
+}
+
+@keyframes article-control-breathe {
+	0%, 100% { opacity: 0.72; }
+	50% { opacity: 0.86; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html[data-editorial-article]:not([data-static='1'], [data-naked='1'])
+		:is(.article-aside__drawer:not([open]) > .article-aside__trigger, .back-to-top.is-visible):not(:hover, :focus-visible)
+		.article-control-symbol {
+		animation: article-control-breathe 8s ease-in-out infinite;
+	}
+
+	[data-editorial-article] .back-to-top .article-control-symbol {
+		animation-delay: -4s;
+	}
+}
+
 [data-editorial-article] .back-to-top {
 	right: var(--article-controls-right);
 	bottom: 16px;
 	left: auto;
-	width: 44px;
-	height: 44px;
-	gap: 5px;
+	width: max-content;
+	min-width: var(--control-size);
+	height: var(--control-size);
 	align-content: center;
 	color: var(--ink-muted);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	backdrop-filter: none;
 }
 
 [data-editorial-article] .back-to-top:is(:hover, :focus-visible) {
 	color: var(--accent);
 }
 
-[data-editorial-article] .back-to-top__line,
-[data-editorial-article] .article-aside__backdrop {
-	display: none;
-}
-
-[data-editorial-article] .back-to-top .back-to-top__label {
-	color: inherit;
-	text-shadow: none;
-	writing-mode: horizontal-tb;
-}
-
-[data-editorial-article] .back-to-top .back-to-top__mark {
-	border-color: currentColor;
-	box-shadow: none;
-}
-
 [data-editorial-article]:has(.article-aside) .back-to-top {
 	bottom: var(--article-top-bottom);
-	width: max-content;
-	min-width: var(--control-size);
-	height: var(--control-size);
-	padding: 0;
-	border: 0;
-	border-radius: 0;
-	background: transparent;
-	backdrop-filter: none;
-	text-underline-offset: 0.3em;
 }
 
-[data-editorial-article]:has(.article-aside) .back-to-top:not(.is-visible) {
+[data-editorial-article] .back-to-top:not(.is-visible) {
 	visibility: hidden;
 }
 
-[data-editorial-article]:has(.article-aside) .back-to-top:focus-visible {
-	outline: none;
-	text-decoration: underline 2px;
-}
-
-[data-editorial-article]:has(.article-aside) .back-to-top__mark {
+[data-editorial-article] .article-aside__backdrop {
 	display: none;
-}
-
-[data-editorial-article]:has(.article-aside) .back-to-top .back-to-top__label {
-	display: block;
-	text-shadow: 0 0 6px var(--bg);
 }
 
 [data-editorial-article] .article-aside__panel {
@@ -282,12 +305,6 @@ html[data-editorial-article] .article-page__inner {
 }
 
 @media (width < 1080px) {
-	[data-editorial-article] .back-to-top {
-		border: 1px solid var(--rule);
-		border-radius: 8px;
-		background: var(--bg-elevated);
-	}
-
 	[data-editorial-article] .article-aside__panel::before {
 		position: absolute;
 		inset: -12px -8px -12px -12px;
