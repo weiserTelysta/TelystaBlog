@@ -1,4 +1,4 @@
-import { readQuote, type QuoteSelector } from './selector';
+import { readQuote, type QuoteSelector } from '../../../shared/contracts/quoteSelector';
 
 function blocks(root: HTMLElement) {
 	return [...root.querySelectorAll<HTMLElement>('p, li')].filter(block =>

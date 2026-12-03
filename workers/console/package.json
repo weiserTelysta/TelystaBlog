@@ -10,6 +10,11 @@
     "deploy": "npm run assets && wrangler deploy",
     "assets": "node scripts/prepare-assets.mjs"
   },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    }
+  },
   "devDependencies": {
     "@types/node": "22.20.1",
     "esbuild": "0.28.2",

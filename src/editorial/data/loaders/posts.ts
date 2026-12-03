@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repositoryRoot } from '../repository';
 import { BLOG_CATEGORIES, type BlogCategoryId } from '@site/config/content/blogCategories';
 import { BLOG_SERIES, type BlogSeriesId } from '@site/config/content/blogSeries';
 import { buildPostExcerpt } from '@site/lib/blogExcerpt';
@@ -10,18 +10,8 @@ import { normalizeLinkName } from '@site/lib/postLinks.mjs';
 import { completePostMetadata } from '@site/lib/postMetadata';
 import { parseContentDate } from '@site/lib/contentDate';
 
-function findRepoRoot(): string {
-	let dir = process.cwd();
-	for (let k = 0; k < 6; k++) {
-		if (fs.existsSync(path.join(dir, 'src/content/weiser-posts'))) return dir;
-		dir = path.dirname(dir);
-	}
-	return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-}
-
-const repoRoot = findRepoRoot();
-const cdnManifestPath = path.join(repoRoot, 'src/generated/cdn-assets.json');
-const scoresRoot = path.join(repoRoot, 'src/generated/scores');
+const cdnManifestPath = path.join(repositoryRoot, 'src/generated/cdn-assets.json');
+const scoresRoot = path.join(repositoryRoot, 'src/generated/scores');
 
 export interface TocHeading {
 	id: string;
@@ -494,7 +484,7 @@ let cachedEssays: LabEssay[] | null = null;
 export function getAllLabEssays(): LabEssay[] {
 	if (cachedEssays) return cachedEssays;
 
-	const index = readPostLinkIndex(repoRoot);
+	const index = readPostLinkIndex(repositoryRoot);
 	const wikiMap = new Map<string, string>();
 	for (const [name, post] of index.names) {
 		if (post.data.draft !== true) wikiMap.set(name, `/essays/${post.id}`);

@@ -6,7 +6,7 @@ import { parseDocument } from 'yaml';
 import { readPostLinkIndex } from './lib/post-link-index.mjs';
 import { postLinkErrors } from '../src/lib/postLinks.mjs';
 import { splitMarkdownSource } from '../src/lib/markdownSource';
-import { isPublishedPostAuthor, normalizePublicationSource } from '../src/lib/postPublicationSource';
+import { isPublishedPostAuthor, normalizePublicationSource } from '../shared/contracts/postPublicationSource';
 
 const [file, ...flags] = process.argv.slice(2);
 if (!file || flags.some(flag => !['--apply', '--publish'].includes(flag))) {

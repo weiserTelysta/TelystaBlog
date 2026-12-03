@@ -1,10 +1,10 @@
 # 中文文章写作指南
 
-独立介绍页 About 直接编辑 `src/pages/about.md`，保留 frontmatter 的 `layout`、`title`、`description`，正文从段落或二级标题开始；页面标题由布局渲染，不必再写一个 H1。它不属于博客文章，也不出现在文章时间线中。
+About 文案在 `src/editorial/data/siteContent.ts` 维护，路由在 `src/pages/about.astro`。独立介绍页不进入文章集合、时间线或 RSS。
 
 目录约定：观察笔记放在 `src/content/weiser-posts/notes/`，分类目录使用小写；阅读笔记可继续放在 `reading/Commerce/`、`reading/History/` 等子目录。文章的正式网址统一为 `/blog/WEISER<12位短UUID>/`，由 frontmatter 中固定保存的 `uuid` 决定，改标题、文件名、目录或分类均不改变该网址。完整迁移规则见 [文章永久链接](post-permalinks-2026-11-03.md)。
 
-英文 `titleEn` / `descriptionEn` 仅用于标题和介绍，留空仍回退中文，不会自动翻译正文。既有文章保留双语元数据；单文件中／英／日展示仍在 [方案调研](multilingual-markdown-assessment-2026-09-21.md) 阶段，示例语言块尚不可用于生产文章。
+英文 `titleEn` / `descriptionEn` 仅用于标题和介绍，留空仍回退中文，不会自动翻译正文。既有文章保留双语元数据；单文件中／英／日展示仍在 [方案调研](archive/2026-09/multilingual-markdown-assessment-2026-09-21.md) 阶段，示例语言块尚不可用于生产文章。
 
 ## 文章互相引用
 

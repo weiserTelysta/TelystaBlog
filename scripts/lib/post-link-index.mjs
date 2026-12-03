@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { parse } from 'yaml';
 import { createPostLinkIndex, legacyPostId, postHref } from '../../src/lib/postLinks.mjs';
-import { postCategoryForDirectory } from '../../src/lib/postPaths.mjs';
+import { postCategoryForDirectory } from '../../shared/contracts/postPaths.mjs';
 
 export function readPostLinkIndex(root = process.cwd()) {
 	const base = path.join(root, 'src/content/weiser-posts');

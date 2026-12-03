@@ -11,7 +11,7 @@ import {
 	BLOG_SERIES_IDS,
 	type BlogSeriesId,
 } from '../../src/config/content/blogSeries';
-import { postDirectoryForCategory } from '../../src/lib/postPaths.mjs';
+import { postDirectoryForCategory } from '../../shared/contracts/postPaths.mjs';
 import { createPostUuid } from './post-identity';
 
 export type CreatePostOptions = {

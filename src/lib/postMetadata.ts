@@ -2,7 +2,7 @@ import { BLOG_CATEGORY_IDS } from '../config/content/blogCategories';
 import { buildPostExcerpt } from './blogExcerpt';
 import { extractMarkdownTitle } from './markdownTitle';
 import { parseContentDate } from './contentDate';
-import { postCategoryForDirectory } from './postPaths.mjs';
+import { postCategoryForDirectory } from '../../shared/contracts/postPaths.mjs';
 
 const isBlank = (value: unknown) => value == null || (typeof value === 'string' && !value.trim());
 const categoryIds: ReadonlySet<string> = new Set(BLOG_CATEGORY_IDS);

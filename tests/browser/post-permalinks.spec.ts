@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { readPostLinkIndex } from '../../scripts/lib/post-link-index.mjs';
 import { buildPostRedirects } from '../../src/lib/postLinks.mjs';
-import { normalizePublicationSource } from '../../src/lib/postPublicationSource';
+import { normalizePublicationSource } from '../../shared/contracts/postPublicationSource';
 import { permalinkFor } from '../helpers/post-routes';
 
 const index = readPostLinkIndex();

@@ -1,22 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repositoryRoot } from '../repository';
 import { getAllLabEssays, getLatestUpdatedEssay } from './posts';
 import { getAllGalleryItems } from './gallery';
 import { getAllResources } from './resources';
 import { essayHref } from '../publication';
 
-function findRepoRoot(): string {
-	let dir = process.cwd();
-	for (let k = 0; k < 6; k++) {
-		if (fs.existsSync(path.join(dir, 'data/library'))) return dir;
-		dir = path.dirname(dir);
-	}
-	return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-}
-
-const repoRoot = findRepoRoot();
-const libraryDataDir = path.join(repoRoot, 'data/library');
+const libraryDataDir = path.join(repositoryRoot, 'data/library');
 
 const MONTHS_AP = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 

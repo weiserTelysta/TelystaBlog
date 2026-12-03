@@ -2,7 +2,7 @@ import { HttpError, body, json } from './http';
 import { audit, nowSeconds, sessionToken, tokenHash } from './auth';
 import { can, type User } from './permissions';
 import { BLOG_CATEGORY_IDS } from '../../../src/config/content/blogCategories';
-import { postDirectoryForCategory } from '../../../src/lib/postPaths.mjs';
+import { postDirectoryForCategory } from '../../../shared/contracts/postPaths.mjs';
 import { validatedSource } from './validation';
 import { exportBackup } from './backup';
 import { describeDocument, editorOptions, patchDocument, type DocumentRecord } from './documentEditor';
