@@ -36,7 +36,9 @@
     "astro": "astro",
     "library:stats": "tsx scripts/library-stats.ts",
     "console:prepare": "tsx scripts/prepare-console-content.ts",
-    "seo:submit": "tsx scripts/submit-indexnow.ts"
+    "seo:submit": "tsx scripts/submit-indexnow.ts",
+    "test:production": "playwright test --config playwright.production.config.ts",
+    "verify:output": "node scripts/verify-public-output.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.2.2",
