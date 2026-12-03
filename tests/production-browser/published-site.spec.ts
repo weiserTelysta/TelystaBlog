@@ -137,3 +137,85 @@ test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) =
 	await expect(dialog).toHaveCount(0);
 	await expect(image).toBeFocused();
 });
+
+test.describe('无 JavaScript 的正式阅读与导航', () => {
+	test.use({ javaScriptEnabled: false });
+
+	for (const width of [390, 900, 1440]) {
+		test('文章目录用原生键盘和锚点导航 · ' + width + 'px', async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(article);
+			const drawer = page.locator('[data-article-toc-disclosure]:visible');
+			const toggle = drawer.locator('summary');
+			const target = drawer.locator('[data-toc-link="伊斯兰崛起"]');
+			await expect(toggle).toBeVisible();
+			await expect(drawer).toHaveJSProperty('open', false);
+			await toggle.focus();
+			await page.keyboard.press('Enter');
+			await expect(drawer).toHaveJSProperty('open', true);
+			await expect(target).toBeVisible();
+			await target.focus();
+			await page.keyboard.press('Enter');
+			await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe('#伊斯兰崛起');
+			await expect(page.locator('[id="伊斯兰崛起"]')).toBeInViewport();
+		});
+	}
+
+	for (const width of [320, 390, 900]) {
+		test('移动端 Logo 提供原生导航 · ' + width + 'px', async ({ page }) => {
+			await page.setViewportSize({ width, height: 740 });
+			await page.goto('/resources/');
+			await expect(page.getByRole('button', { name: '打开站点导航' })).toHaveCount(0);
+			const fallback = page.locator('[data-mobile-navigation-fallback]');
+			const logo = fallback.locator('summary');
+			const gallery = fallback.getByRole('link', { name: 'Gallery', exact: true });
+			await expect(logo).toBeVisible();
+			await expect(gallery).not.toBeVisible();
+			await logo.focus();
+			await page.keyboard.press('Enter');
+			await expect(fallback).toHaveJSProperty('open', true);
+			await expect(fallback.getByRole('link', { name: 'Resources', exact: true })).toHaveAttribute('aria-current', 'page');
+			await expect(fallback.getByRole('link', { name: 'About', exact: true })).toBeVisible();
+			await page.keyboard.press('Enter');
+			await expect(fallback).toHaveJSProperty('open', false);
+			await expect(logo).toBeFocused();
+			await page.keyboard.press('Space');
+			await gallery.focus();
+			await page.keyboard.press('Enter');
+			await expect(page).toHaveURL(/\/gallery\/?$/);
+		});
+	}
+});
+
+for (const width of [390, 1440]) {
+	test('正式文章目录开合稳定、无平移与残留滚动锁 · ' + width + 'px', async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await page.goto(article);
+		const drawer = page.locator('[data-article-toc-disclosure]:visible');
+		const toggle = drawer.locator('summary');
+		const panel = drawer.locator('[data-article-toc-panel]');
+		await toggle.focus();
+		await page.keyboard.press('Enter');
+		await expect(drawer).toHaveAttribute('data-toc-state', 'open');
+		await expect(panel).toHaveCSS('opacity', '1');
+		const position = await panel.boundingBox();
+		expect(position).not.toBeNull();
+		await page.keyboard.press('Escape');
+		await expect(drawer).toHaveAttribute('data-toc-state', 'closed');
+		await expect(panel).toHaveCSS('opacity', '0');
+		await expect(toggle).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(drawer).toHaveAttribute('data-toc-state', 'open');
+		await expect(panel).toHaveCSS('opacity', '1');
+		await expect(panel).toHaveCSS('transform', 'none');
+		const reopened = await panel.boundingBox();
+		expect(reopened!.x).toBeCloseTo(position!.x, 0);
+		expect(reopened!.y).toBeCloseTo(position!.y, 0);
+		await page.keyboard.press('Escape');
+		await expect(panel).toHaveJSProperty('inert', true);
+		await expect(page.locator('html')).not.toHaveClass(/is-page-scroll-locked|is-article-toc-overlay-open/);
+		await page.locator('h1').evaluate(() => window.scrollTo(0, 300));
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	});
+}
