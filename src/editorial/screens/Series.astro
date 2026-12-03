@@ -1,8 +1,10 @@
 ---
 import EditorialLayout from '../layouts/EditorialLayout.astro';
-import { BLOG_CATEGORIES, getPublishedSeries } from '../data/loaders/posts';
+import { BLOG_CATEGORIES } from '@site/config/content/blogCategories';
+import type { EditorialSeries } from '../data/editorialContent';
 
-const seriesList = getPublishedSeries();
+interface Props { seriesList: EditorialSeries[]; }
+const { seriesList } = Astro.props;
 const activeCategories = [...new Set(seriesList.map((s) => s.category))];
 const catMetaMap = new Map(BLOG_CATEGORIES.map((c) => [c.id, c]));
 const initialRange =

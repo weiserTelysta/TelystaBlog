@@ -1,9 +1,9 @@
 ---
 import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
-import { getAllLabEssays, getAllLabSeries, type LabEssay } from '@site/editorial/data/loaders/posts';
+import { previewEssays, previewSeries, type PreviewEssay } from '../../data/fixtures';
 
 export function getStaticPaths() {
-	const essays = getAllLabEssays();
+	const essays = previewEssays;
 	return essays.map((essay) => ({
 		params: { slug: essay.slug },
 		props: { essay },
@@ -11,11 +11,11 @@ export function getStaticPaths() {
 }
 
 interface Props {
-	essay: LabEssay;
+	essay: PreviewEssay;
 }
 
 const { essay } = Astro.props;
-const allSeries = getAllLabSeries();
+const allSeries = previewSeries;
 const currentSeries = essay.series ? allSeries.find((s) => s.id === essay.series) : undefined;
 const seriesIndex = currentSeries ? currentSeries.posts.findIndex((p) => p.slug === essay.slug) : -1;
 const prevInSeries = currentSeries && seriesIndex > 0 ? currentSeries.posts[seriesIndex - 1] : undefined;

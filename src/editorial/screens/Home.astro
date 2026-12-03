@@ -2,9 +2,9 @@
 import EditorialLayout from '../layouts/EditorialLayout.astro';
 import { essayHref } from '../data/publication';
 import { PERSONAL_IDENTITY, SUPERFLUOUS_WORDS } from '../data/siteContent';
-import { getLatestUpdatedEssay } from '../data/loaders/posts';
-import { getMajorSiteBulletins } from '../data/loaders/bulletin';
-import { getDailyRecommendedBooks } from '../data/loaders/library';
+import type { EditorialEssay } from '../data/editorialContent';
+import type { BulletinItem } from '../data/loaders/bulletin';
+import type { LibraryBook } from '../../../shared/contracts/libraryCatalog';
 
 import { BLOG_CATEGORY_VISUALS } from '@site/config/visuals/categoryVisuals';
 
@@ -25,9 +25,12 @@ const portraits = [
 	id, image, name: cardInscription.prefix, glow: ocGlow[cardInscription.prefix] ?? 'transparent',
 }));
 
-const latestEssay = getLatestUpdatedEssay();
-const siteBulletins = getMajorSiteBulletins(5);
-const dailyBooks = getDailyRecommendedBooks();
+interface Props {
+	latestEssay: EditorialEssay;
+	siteBulletins: BulletinItem[];
+	dailyBooks: { beijingDate: string; books: LibraryBook[] };
+}
+const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 ---
 
 <EditorialLayout title="Prologue" labRoute="/" initialPalette="warm" initialSection="prologue" initialPattern="auto">

@@ -1,4 +1,5 @@
 ---
 import Screen from '@site/editorial/screens/Resources.astro';
+import { getAllResources } from '@site/editorial/data/loaders/resources';
 ---
-<Screen />
+<Screen resources={getAllResources()} />

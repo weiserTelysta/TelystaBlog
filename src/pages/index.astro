@@ -1,4 +1,7 @@
 ---
 import Screen from '@site/editorial/screens/Home.astro';
+import { getLatestUpdatedEssay } from '@site/editorial/data/loaders/essays';
+import { getMajorSiteBulletins } from '@site/editorial/data/loaders/bulletin';
+import { getDailyRecommendedBooks } from '@site/editorial/data/loaders/library';
 ---
-<Screen />
+<Screen latestEssay={getLatestUpdatedEssay()} siteBulletins={getMajorSiteBulletins(5)} dailyBooks={getDailyRecommendedBooks()} />

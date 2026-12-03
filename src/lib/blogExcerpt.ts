@@ -134,3 +134,23 @@ function truncateExcerpt(value: string, maxLength: number): string {
 function countCharacters(value: string): number {
 	return Array.from(value).length;
 }
+
+/** The editorial index can use a few opening paragraphs without rendering article HTML. */
+export function buildEditorialProse(body: string, fallback: string) {
+	const paragraphs = getProseParagraphs(body).filter((text) => !PLACEHOLDER_PARAGRAPHS.has(text));
+
+	function opening(maxLength: number) {
+		let combined = '';
+		for (const paragraph of paragraphs) {
+			const needsSpace = combined && !/[。！？；：、，…）」』】》]$/.test(combined);
+			combined += (needsSpace ? ' ' : '') + paragraph;
+			if (Array.from(combined).length >= maxLength + 12) break;
+		}
+		const characters = Array.from(combined);
+		if (characters.length <= maxLength) return combined;
+		return characters.slice(0, maxLength).join('').trimEnd().replace(/[，。！？、,.;:!?]+$/u, '') + '…';
+	}
+
+	const excerpt = opening(128) || buildPostExcerpt(body, fallback, 128);
+	return { excerpt, leadProse: opening(168) || excerpt };
+}

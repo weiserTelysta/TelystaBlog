@@ -15,12 +15,12 @@ const fontDefinitions = [
   { id: 'pinyonscript', family: 'Pinyon Script', source: 'PinyonScript-Regular.ttf', weight: '400', editorialOnly: true },
 ];
 
-async function readSources(root, directory = 'src') {
+async function readSources(root, directory = 'src', preview = false) {
   const sources = [];
   for (const entry of await readdir(path.join(root, directory), { withFileTypes: true })) {
     const relative = `${directory}/${entry.name}`;
-    if (relative === 'src/generated' || relative.startsWith('src/assets/')) continue;
-    if (entry.isDirectory()) sources.push(...await readSources(root, relative));
+    if (relative === 'src/generated' || relative === 'src/assets' || (preview && relative === 'src/content')) continue;
+    if (entry.isDirectory()) sources.push(...await readSources(root, relative, preview));
     else if (sourceExtension.test(entry.name)) sources.push({ path: relative, text: await readFile(path.join(root, relative), 'utf8') });
   }
   return sources.sort((a, b) => a.path.localeCompare(b.path));
@@ -50,7 +50,7 @@ export async function prepareWebFonts(root, { profile = 'legacy' } = {}) {
   const outputDirectory = preview ? labFontDirectory : editorial ? editorialFontDirectory : generatedDirectory;
   const directory = path.join(root, outputDirectory);
   await mkdir(directory, { recursive: true });
-  const sources = await readSources(root);
+  const sources = await readSources(root, 'src', preview);
   if (preview) sources.push(...await readSources(root, 'design-lab/src'));
   const lock = await readFile(path.join(root, 'package-lock.json'));
   const manifest = [];

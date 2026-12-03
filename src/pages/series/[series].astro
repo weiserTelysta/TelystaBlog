@@ -1,6 +1,6 @@
 ---
 import Screen from '@site/editorial/screens/SeriesDetail.astro';
-import { getSeriesPages } from '@site/editorial/data/loaders/posts';
+import { getSeriesPages } from '@site/editorial/data/loaders/series';
 
 export function getStaticPaths() {
 	return getSeriesPages().map((props) => ({ params: { series: props.series.id }, props }));

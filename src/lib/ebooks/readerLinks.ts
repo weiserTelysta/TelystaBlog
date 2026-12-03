@@ -3,13 +3,13 @@ export const BOOK_FILE_LINK_REL = 'noopener noreferrer nofollow';
 export function readerHref(id: string, format: string) {
 	return `/ebooks/read/?book=${encodeURIComponent(id)}&format=${encodeURIComponent(format)}`;
 }
-export function pdfPreviewHref(href: string) {
-	const url = new URL(href);
+export function pdfPreviewHref(href: string, base?: string) {
+	const url = new URL(href, base);
 	url.searchParams.delete('download');
 	return url.href;
 }
-export function fileDownloadHref(href: string) {
-	const url = new URL(href);
+export function fileDownloadHref(href: string, base?: string) {
+	const url = new URL(href, base);
 	url.searchParams.set('download', '1');
 	return url.href;
 }
