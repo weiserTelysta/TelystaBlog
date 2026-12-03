@@ -470,7 +470,7 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 </style>
 
 <script>
-	import { bindZoomLightbox } from '../scripts/lightbox';
+	import { bindZoomLightbox } from '../features/lightbox/zoom';
 
 	bindZoomLightbox(document.querySelector<HTMLElement>('[data-resource-detail]'));
 </script>

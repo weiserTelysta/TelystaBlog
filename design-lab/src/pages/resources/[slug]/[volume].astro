@@ -484,7 +484,7 @@ const entryTags = volume.outline.filter((n) => n.level > 1);
 </style>
 
 <script>
-	import { bindZoomLightbox } from '@site/editorial/scripts/lightbox';
+	import { bindZoomLightbox } from '@site/editorial/features/lightbox/zoom';
 
 	const mobileNav = document.querySelector<HTMLDetailsElement>('[data-codex-mobile-nav]');
 	mobileNav?.addEventListener('click', (e) => {
