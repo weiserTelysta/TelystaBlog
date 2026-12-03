@@ -9,8 +9,8 @@ import { PERSONAL_IDENTITY } from '../data/realContent';
 	<div class="lab-stage about-page">
 		<header class="about-intro">
 			<h1 class="lab-visually-hidden">About</h1>
-			<p class="about-lead">{PERSONAL_IDENTITY.bioPrimary}</p>
-			<p class="about-sub">{PERSONAL_IDENTITY.bioSecondary}</p>
+			<p>{PERSONAL_IDENTITY.bioPrimary}</p>
+			<p>{PERSONAL_IDENTITY.bioSecondary}</p>
 		</header>
 
 		<nav aria-label="往来与联络">
@@ -61,24 +61,19 @@ import { PERSONAL_IDENTITY } from '../data/realContent';
 	.about-intro {
 		max-inline-size: 640px;
 		margin-inline: auto;
-	}
-
-	.about-lead {
-		margin: 0 0 14px;
 		font-family: var(--font-prose);
 		font-size: 16.5px;
 		line-height: 2;
 		color: var(--ink);
+	}
+
+	.about-intro p {
+		margin: 0;
 		text-wrap: pretty;
 	}
 
-	.about-sub {
-		margin: 0;
-		font-family: var(--font-prose);
-		font-size: 15.5px;
-		line-height: 1.98;
-		color: var(--ink-secondary);
-		text-wrap: pretty;
+	.about-intro p + p {
+		margin-block-start: 14px;
 	}
 
 	.about-social-list {
