@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import webFonts from '../scripts/web-fonts.mjs';
+import webFonts, { labFontDirectory } from '../scripts/web-fonts.mjs';
 import { labPublicAssets } from '../scripts/lab-public-assets.mjs';
 
 const labRoot = fileURLToPath(new URL('.', import.meta.url));
@@ -16,7 +16,7 @@ export default defineConfig({
 	outDir: path.join(repoRoot, '.tmp', 'design-lab-dist'),
 	cacheDir: path.join(repoRoot, '.tmp', 'design-lab-cache'),
 	devToolbar: { enabled: false },
-	integrations: [webFonts({ designLab: true }), labPublicAssets()],
+	integrations: [webFonts({ profile: 'lab', sourceRoot: repoRoot }), labPublicAssets()],
 	vite: {
 		define: { 'import.meta.env.PUBLIC_TELYSTA_DESIGN_LAB': 'true' },
 		server: {
@@ -27,6 +27,7 @@ export default defineConfig({
 		resolve: {
 			alias: {
 				'@site': path.join(repoRoot, 'src'),
+				'@editorial-fonts.scss': path.join(repoRoot, labFontDirectory, 'fonts.scss'),
 			},
 		},
 	},

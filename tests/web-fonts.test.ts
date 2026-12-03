@@ -13,6 +13,25 @@ test('字体收集识别直接文字、Unicode 转义与 HTML 数字实体', () 
 	assert.ok(characters.includes('0') && characters.includes('Z'));
 });
 
+test('实验源码只改变 Design Lab 字体，正式编辑字体可独立生成', async () => {
+	const root = await mkdtemp(path.join(tmpdir(), 'telysta-font-boundary-'));
+	try {
+		await mkdir(path.join(root, 'src/assets'), { recursive: true });
+		await cp('src/assets/fonts', path.join(root, 'src/assets/fonts'), { recursive: true });
+		await writeFile(path.join(root, 'package-lock.json'), '{}');
+		await writeFile(path.join(root, 'src/article.md'), '正式正文');
+		const production = await prepareWebFonts(root, { profile: 'editorial' });
+
+		await mkdir(path.join(root, 'design-lab/src'), { recursive: true });
+		await writeFile(path.join(root, 'design-lab/src/example.ts'), 'const preview = "龘";');
+		assert.deepEqual(await prepareWebFonts(root, { profile: 'editorial' }), production);
+		const lab = await prepareWebFonts(root, { profile: 'lab' });
+		assert.ok(lab[0].characters.includes('龘'));
+		assert.ok(!production[0].characters.includes('龘'));
+		assert.notEqual(lab[0].file, production[0].file);
+	} finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test('新字自动进入下一次字体构建，缓存可复用且完整原字体不变', async () => {
 	const root = await mkdtemp(path.join(tmpdir(), 'telysta-fonts-'));
 	try {
