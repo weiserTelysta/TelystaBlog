@@ -3,23 +3,17 @@ import LabShell from '../layouts/LabShell.astro';
 import SocialIcon from '@site/components/home/SocialIcon.astro';
 import { HOME_SOCIAL_LINKS } from '@site/config/pages/home';
 import { PERSONAL_IDENTITY } from '../data/realContent';
-
-const firstStarMs = Date.now() - Date.parse(`${PERSONAL_IDENTITY.firstStarDate}T00:00:00+08:00`);
-const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 ---
 
 <LabShell title="About · 见我" labRoute="/about" initialPalette="warm" initialSection="about" initialPattern="auto">
-	<div class="lab-stage section-index about-page">
-		<header class="about-head">
+	<div class="lab-stage about-page">
+		<header class="about-intro">
 			<h1 class="lab-visually-hidden">About</h1>
-			<div class="about-intro">
-				<p class="about-lead">{PERSONAL_IDENTITY.bioPrimary}</p>
-				<p class="about-sub">{PERSONAL_IDENTITY.bioSecondary}</p>
-			</div>
+			<p class="about-lead">{PERSONAL_IDENTITY.bioPrimary}</p>
+			<p class="about-sub">{PERSONAL_IDENTITY.bioSecondary}</p>
 		</header>
 
-		<section class="about-contact" aria-labelledby="about-links-heading">
-			<h2 id="about-links-heading" class="section-label">往来与联络</h2>
+		<nav aria-label="往来与联络">
 			<ul class="about-social-list" role="list">
 				{HOME_SOCIAL_LINKS.map((link) => (
 					<li>
@@ -35,22 +29,38 @@ const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 					</li>
 				))}
 			</ul>
-		</section>
-
-		<footer class="site-colophon">
-			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
-			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
-		</footer>
+		</nav>
 	</div>
 </LabShell>
 
 <style>
-	.about-head {
-		margin-bottom: 32px;
+	:global(body):has(.about-page) {
+		display: flex;
+		flex-direction: column;
+		min-block-size: 100svh;
+	}
+
+	:global(.app-shell):has(.about-page) {
+		display: grid;
+		flex: 1 0 auto;
+		min-block-size: 0;
+	}
+
+	:global(.main-canvas):has(> .about-page) {
+		display: grid;
+		place-items: center;
+		padding-block: clamp(32px, 7svh, 72px);
+	}
+
+	.about-page {
+		display: grid;
+		gap: clamp(48px, 8svh, 80px);
+		text-align: center;
 	}
 
 	.about-intro {
-		max-width: 640px;
+		max-inline-size: 640px;
+		margin-inline: auto;
 	}
 
 	.about-lead {
@@ -71,21 +81,13 @@ const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 		text-wrap: pretty;
 	}
 
-	.about-contact {
-		margin-bottom: clamp(36px, 5vw, 56px);
-	}
-
-	.about-contact .section-label {
-		margin-bottom: 6px;
-	}
-
 	.about-social-list {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: center;
 		gap: 4px 8px;
 		list-style: none;
 		margin: 0;
-		margin-inline-start: -12px;
 		padding: 0;
 	}
 
