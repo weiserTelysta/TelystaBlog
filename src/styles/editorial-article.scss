@@ -140,7 +140,6 @@ html[data-editorial-article] .article-page__inner {
 	width: min(320px, calc(100% - 32px));
 	padding: 6px 8px 8px 10px;
 	border: 0;
-	border-block-start: 1px solid var(--rule);
 	background: var(--bg-elevated);
 	backdrop-filter: none;
 }
@@ -150,8 +149,6 @@ html[data-editorial-article] .article-page__inner {
 	max-height: var(--article-toc-list-max-height);
 	padding-bottom: 6px;
 	scroll-padding-bottom: 12px;
-	scrollbar-width: thin;
-	scrollbar-color: color-mix(in srgb, var(--accent) 42%, transparent) transparent;
 }
 
 [data-editorial-article] .article-aside__toc-list .article-toc__branch:not(.article-toc__branch--level-1) {
@@ -244,17 +241,14 @@ html[data-editorial-article] .article-page__inner {
 
 	[data-editorial-article] .mobile-header:has([data-article-toc-disclosure][open]) {
 		background-color: var(--bg-elevated);
-		border-bottom-color: transparent;
 	}
 
 	[data-editorial-article] .mobile-header .article-aside__panel {
 		position: absolute;
 		top: 100%;
-		right: 0;
-		width: min(100%, 420px);
-		padding-inline: 20px;
-		border: 0;
-		border-block-end: 1px solid var(--rule);
+		right: var(--article-controls-right);
+		width: min(72%, 264px);
+		padding-inline: 12px;
 	}
 }
 
