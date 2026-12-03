@@ -617,3 +617,16 @@ export function getAllLabSeries(): LabSeriesItem[] {
 }
 
 export { BLOG_CATEGORIES, BLOG_SERIES };
+
+export function getPublishedSeries() {
+	return getAllLabSeries().filter((series) => series.posts.length > 0);
+}
+
+export function getSeriesPages() {
+	const all = getAllLabSeries();
+	return all.map((series) => ({
+		series,
+		relatedSeries: all.filter((other) => other.id !== series.id && other.category === series.category),
+		otherSeries: all.filter((other) => other.id !== series.id).slice(0, 4),
+	}));
+}

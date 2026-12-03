@@ -1,8 +1,8 @@
 ---
-import LabShell from '../layouts/LabShell.astro';
-import BrandLogo from '../components/BrandLogo.astro';
-import ArticleImage from '../components/media/ArticleImage.astro';
-import { LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } from '../data/directions';
+import LabShell from '@site/editorial/layouts/LabShell.astro';
+import BrandLogo from '@site/editorial/components/BrandLogo.astro';
+import ArticleImage from '@site/editorial/components/media/ArticleImage.astro';
+import { LOGO_CANDIDATES, MOTION_SPEC, PALETTES, PRIMARY_NAV } from '@site/editorial/data/directions';
 import blogBanner from '@site/assets/banner/blog-banner.png';
 const SECTION_ARCHETYPES = [
 	{
@@ -617,7 +617,7 @@ const SECTION_ARCHETYPES = [
 </style>
 
 <script>
-	import { bindZoomLightbox } from '../scripts/lightbox';
+	import { bindZoomLightbox } from '@site/editorial/scripts/lightbox';
 
 	bindZoomLightbox(document.querySelector<HTMLElement>('[data-media-specimen]'));
 	const probeCanvas = document.createElement('canvas');

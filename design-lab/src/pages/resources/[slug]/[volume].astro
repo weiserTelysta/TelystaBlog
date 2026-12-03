@@ -1,8 +1,9 @@
 ---
-import LabShell from '../../../layouts/LabShell.astro';
-import CodexPlate from '../../../components/media/CodexPlate.astro';
-import { getAllResources, getResourceVolumes } from '../../../data/loaders/resources';
-import type { LabCodexVolume } from '../../../data/loaders/quintessence';
+import LabShell from '@site/editorial/layouts/LabShell.astro';
+import CodexPlate from '@site/editorial/components/media/CodexPlate.astro';
+import { getResourceVolumes } from '../../../data/quintessence';
+import { getAllResources } from '../../../data/resource-fixtures';
+import type { LabCodexVolume } from '../../../data/quintessence';
 
 export async function getStaticPaths() {
 	const out: Array<{
@@ -483,7 +484,7 @@ const entryTags = volume.outline.filter((n) => n.level > 1);
 </style>
 
 <script>
-	import { bindZoomLightbox } from '../../../scripts/lightbox';
+	import { bindZoomLightbox } from '@site/editorial/scripts/lightbox';
 
 	const mobileNav = document.querySelector<HTMLDetailsElement>('[data-codex-mobile-nav]');
 	mobileNav?.addEventListener('click', (e) => {

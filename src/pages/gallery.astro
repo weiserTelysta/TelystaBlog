@@ -1,13 +1,4 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import '../styles/reactions.scss';
-import ResourcePage from '../components/resources/ResourcePage.astro';
-import { RESOURCE_PAGE_CONFIG } from '../config/pages/resources';
-import { getResourceItems } from '../lib/resources/resourceItems';
-
-const resources = await getResourceItems();
+import Screen from '@site/editorial/screens/Gallery.astro';
 ---
-
-<Layout title={RESOURCE_PAGE_CONFIG.meta.title} description={RESOURCE_PAGE_CONFIG.meta.description}>
-	<ResourcePage resources={resources} />
-</Layout>
+<Screen />

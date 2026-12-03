@@ -1,6 +1,6 @@
 import { loadArchiveEdition, type ArchiveEdition } from '@site/lib/archiveEdition';
 import { archives, type ArchiveVolume } from '@site/config/content/archives';
-import { getMediaDimensions } from '../mediaDimensions';
+import { getMediaDimensions } from '@site/editorial/data/mediaDimensions';
 
 type TextBlock = Exclude<ArchiveEdition['blocks'][number], { type: 'table' }>;
 
@@ -133,4 +133,8 @@ export function getAllCodexVolumes(): Promise<LabCodexVolume[]> {
 		if (!edition) throw new Error(`Quintessence volume ${volume.id} has no pinned release.`);
 		return parseVolume(volume, edition);
 	}));
+}
+
+export function getResourceVolumes(slug: string): Promise<LabCodexVolume[]> {
+	return slug === 'quintessence' ? getAllCodexVolumes() : Promise.resolve([]);
 }
