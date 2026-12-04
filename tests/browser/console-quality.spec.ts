@@ -1,17 +1,35 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
 
 const site = 'https://telysta.com';
 
-async function fixtureFor(page: Page) {
+async function fixtureFor(page: Page, beforeDispatch?: (request: Request) => Promise<void>) {
 	const fixture = await createPlatformFixture();
 	const context = page.context();
-	await fixture.attach(context);
+	await fixture.attach(context, { beforeDispatch });
 	fixture.useFixtureCookies(context);
 	return { ...fixture, async close() {
 		await context.unrouteAll({ behavior: 'wait' });
 		await fixture.mf.dispose();
 	} };
+}
+
+function pauseFirstSave() {
+	let start!: () => void;
+	let release!: () => void;
+	let paused = false;
+	const started = new Promise<void>(resolve => { start = resolve; });
+	const permission = new Promise<void>(resolve => { release = resolve; });
+	return {
+		started,
+		release,
+		async beforeDispatch(request: Request) {
+			if (paused || request.method() !== 'PATCH' || !request.url().endsWith('/editor')) return;
+			paused = true;
+			start();
+			await permission;
+		},
+	};
 }
 
 test('Console 登录保留慢网状态、失败重试、可见焦点和 200% 文字', async ({ page }, info) => {
@@ -133,6 +151,67 @@ test('Console 工作台空状态、未保存保护与延迟请求不覆盖当前
 		await page.screenshot({ path: info.outputPath('workspace.png') });
 	} finally {
 		release();
+		await fixture.close();
+	}
+});
+
+test('Console 草稿保存途中继续输入时保留后续修改和表单焦点', async ({ page }) => {
+	const pause = pauseFirstSave();
+	const fixture = await fixtureFor(page, pause.beforeDispatch);
+	try {
+		await fixture.startOwnerSession(page.context());
+		await page.goto(site + '/telysta-console/');
+		await page.getByRole('button', { name: '新建文章' }).click();
+		await page.getByLabel('文章标题', { exact: true }).fill('写作初稿');
+		await page.getByRole('button', { name: '创建草稿' }).click();
+		const title = page.getByLabel('标题', { exact: true });
+		await title.fill('已提交的标题');
+		const save = page.getByRole('button', { name: '保存草稿', exact: true });
+		await save.click();
+		await pause.started;
+		await title.fill('提交后继续写的标题');
+		pause.release();
+		await expect(page.locator('#notice')).toContainText('之后的修改仍未保存');
+		await expect(title).toHaveValue('提交后继续写的标题');
+		await expect(title).toBeFocused();
+		await page.getByRole('link', { name: '账户设置', exact: true }).click();
+		await page.getByRole('dialog', { name: '确认操作' }).getByRole('button', { name: '取消', exact: true }).click();
+		await save.click();
+		await expect(page.locator('#notice')).toContainText('草稿已保存');
+		const persisted = await fixture.db.prepare("SELECT source FROM documents WHERE kind='post'").first();
+		expect(persisted?.source).toContain('提交后继续写的标题');
+	} finally {
+		pause.release();
+		await fixture.close();
+	}
+});
+
+test('Console 设置保存完成后保留同一字段在请求期间的新值', async ({ page }) => {
+	const pause = pauseFirstSave();
+	const fixture = await fixtureFor(page, pause.beforeDispatch);
+	try {
+		await fixture.db.prepare("INSERT INTO documents(id,kind,title,source_path,source,updated_at,imported_at) VALUES('config_fixture','config','home.ts','src/config/pages/home.ts',?1,0,0)").bind(
+			'const untouched = () => 42;\nexport const HOME_SECTIONS = [{id:"about",title:"见我",description:"Intro",href:"/about/"}];\nexport const HOME_ARCHIVE_INTRO = "Intro text";\nexport const HOME_SOCIAL_LINKS = [];\nexport const HOME_QR_CONTACTS = [];',
+		).run();
+		await fixture.startOwnerSession(page.context());
+		await page.goto(site + '/telysta-console/');
+		await page.getByRole('link', { name: '站点设置', exact: true }).click();
+		await page.getByRole('button', { name: '首页内容与导航', exact: true }).click();
+		const title = page.getByLabel('标题', { exact: true });
+		await title.fill('提交的设置');
+		const save = page.getByRole('button', { name: '保存草稿', exact: true });
+		await save.click();
+		await pause.started;
+		await title.fill('稍后写入的设置');
+		pause.release();
+		await expect(page.locator('#notice')).toContainText('之后的修改仍未保存');
+		await expect(title).toHaveValue('稍后写入的设置');
+		await save.click();
+		await expect(page.locator('#notice')).toContainText('设置草稿已保存');
+		const persisted = await fixture.db.prepare("SELECT source FROM documents WHERE id='config_fixture'").first();
+		expect(persisted?.source).toContain('稍后写入的设置');
+	} finally {
+		pause.release();
 		await fixture.close();
 	}
 });

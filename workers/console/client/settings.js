@@ -202,7 +202,7 @@ const naming = (key) =>
 export function renderSettings(context) {
 	const { api, workspace, current, tell, dirty, back } = context;
 	let record = context.record,
-		sections = context.editor.sections,
+		sections = context.editor.sections || [],
 		sectionName = context.section || sections[0]?.name,
 		busy = false;
 	const pending = new Map();
@@ -255,6 +255,7 @@ export function renderSettings(context) {
 		form.append(fields);
 		const save = button(['保存草稿', 'Save draft'], () => {}, 'primary');
 		save.type = 'submit';
+		save.disabled = busy;
 		const note = el(
 			'p',
 			[
@@ -270,8 +271,9 @@ export function renderSettings(context) {
 			if (busy || !form.reportValidity()) return;
 			busy = true;
 			save.disabled = true;
+			const submitted = [...pending].map(([name, patches]) => [name, new Map(patches)]);
 			try {
-				for (const [name, patches] of pending) {
+				for (const [name, patches] of submitted) {
 					if (!patches.size) continue;
 					const result = await api(
 						'documents/' + encodeURIComponent(record.id) + '/editor',
@@ -287,7 +289,18 @@ export function renderSettings(context) {
 					if (!current()) return;
 					record = result.record;
 					sections = result.editor.sections;
-					pending.delete(name);
+					const latest = pending.get(name);
+					for (const [path, patch] of patches) {
+						if (latest?.get(path) === patch) latest.delete(path);
+					}
+					if (!latest?.size) pending.delete(name);
+				}
+				if (pending.size) {
+					tell([
+						'提交的设置已保存。之后的修改仍未保存。',
+						'The submitted settings were saved. Later edits are still unsaved.'
+					]);
+					return;
 				}
 				dirty(false);
 				render();
@@ -306,7 +319,8 @@ export function renderSettings(context) {
 				);
 			} finally {
 				busy = false;
-				if (current()) save.disabled = false;
+				const activeSave = body.querySelector('button[type=submit]');
+				if (current() && activeSave) activeSave.disabled = false;
 			}
 		});
 		body.append(form);
