@@ -18,14 +18,21 @@ const reveals = new WeakMap<HTMLElement, Animation>();
 export function reveal(element: HTMLElement | null, distance = 0) {
 	if (!element || !motionAllowed() || typeof element.animate !== 'function') return;
 	reveals.get(element)?.cancel();
-	reveals.set(element, element.animate(
+	const animation = element.animate(
 		[{ opacity: 0.72, transform: `translateY(${distance}px)` }, { opacity: 1, transform: 'none' }],
 		timing(element, '--dur-crossfade'),
-	));
+	);
+	reveals.set(element, animation);
+	animation.onfinish = () => {
+		if (reveals.get(element) === animation) reveals.delete(element);
+	};
 }
 
+const revealObservers = new WeakSet<Document>();
+
 export function observeReveals() {
-	if (!motionAllowed() || !('IntersectionObserver' in window)) return;
+	if (revealObservers.has(document) || !motionAllowed() || !('IntersectionObserver' in window)) return;
+	revealObservers.add(document);
 	const observer = new IntersectionObserver((entries) => {
 		for (const { target, isIntersecting } of entries) {
 			if (!isIntersecting || !(target instanceof HTMLElement)) continue;
@@ -34,15 +41,32 @@ export function observeReveals() {
 		}
 	}, { threshold: 0.08 });
 	document.querySelectorAll('[data-reveal]').forEach((element) => observer.observe(element));
+	window.addEventListener('pagehide', function stop(event) {
+		if (event.persisted) return;
+		observer.disconnect();
+		revealObservers.delete(document);
+		window.removeEventListener('pagehide', stop);
+	});
 }
 
-export function bindDrawer(dialog: HTMLDialogElement | null, closeButton: Element | null | undefined) {
+export function bindDrawer(dialog: HTMLDialogElement | null, closeButton: Element | null | undefined, signal?: AbortSignal) {
 	let motion: Animation | undefined;
+
+	function cancelMotion() {
+		motion?.cancel();
+		motion = undefined;
+		dialog?.removeAttribute('data-closing');
+	}
+
+	function dismiss() {
+		cancelMotion();
+		if (dialog?.open) dialog.close();
+	}
 
 	function close() {
 		if (!dialog?.open || dialog.hasAttribute('data-closing')) return;
 		if (!motionAllowed() || typeof dialog.animate !== 'function') {
-			dialog.close();
+			dismiss();
 			return;
 		}
 		const { opacity, transform } = getComputedStyle(dialog);
@@ -53,25 +77,25 @@ export function bindDrawer(dialog: HTMLDialogElement | null, closeButton: Elemen
 			[{ opacity, transform }, { opacity: 0, transform: `translateX(${distance})` }],
 			{ ...timing(dialog, '--dur-micro'), fill: 'forwards' },
 		);
-		motion.onfinish = () => dialog.close();
+		motion.onfinish = dismiss;
 	}
 
-	closeButton?.addEventListener('click', close);
+	closeButton?.addEventListener('click', close, { signal });
 	dialog?.addEventListener('click', (event) => {
 		if (event.target === dialog) close();
-	});
+	}, { signal });
 	dialog?.addEventListener('cancel', (event) => {
 		event.preventDefault();
 		close();
-	});
+	}, { signal });
 	dialog?.addEventListener('close', () => {
-		motion?.cancel();
-		dialog.removeAttribute('data-closing');
-	});
+		if (!dialog.open) cancelMotion();
+	}, { signal });
 
 	return {
 		open() {
 			if (!dialog || dialog.open) return;
+			cancelMotion();
 			dialog.showModal();
 			if (!motionAllowed() || typeof dialog.animate !== 'function') return;
 			const distance = dialog.dataset.motionDrawer === 'start' ? '-22px' : '22px';
@@ -81,5 +105,6 @@ export function bindDrawer(dialog: HTMLDialogElement | null, closeButton: Elemen
 			);
 		},
 		close,
+		dismiss,
 	};
 }
