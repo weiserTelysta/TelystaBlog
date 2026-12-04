@@ -83,6 +83,47 @@ export type LibraryCatalogResponse = Omit<LibraryCatalogData, 'books'> & {
 	books: CompactLibraryBook[];
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isWebAsset(value: unknown): value is string {
+	if (typeof value !== 'string' || !value || value.includes('\\')) return false;
+	if (value.startsWith('/')) return !value.startsWith('//');
+	try {
+		return new URL(value).protocol === 'https:';
+	} catch {
+		return false;
+	}
+}
+
+function isPositiveDimension(value: unknown) {
+	return value === undefined || (typeof value === 'number' && Number.isSafeInteger(value) && value > 0);
+}
+
+function isBookFile(value: unknown): value is LibraryBookFile {
+	return isRecord(value) && typeof value.format === 'string' && isWebAsset(value.href)
+		&& typeof value.bytes === 'number' && Number.isSafeInteger(value.bytes) && value.bytes >= 0;
+}
+
+const textFields = ['t', 'd', 'p', 'l', 'cl', 'cn', 'cc', 'cs', 'cv'] as const;
+function isCompactPublicBook(value: unknown): value is CompactLibraryBook {
+	return isRecord(value) && typeof value.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value.id)
+		&& value.ac === 'public' && textFields.every((field) => typeof value[field] === 'string')
+		&& (value.cv === '' || isWebAsset(value.cv))
+		&& isPositiveDimension(value.cw) && isPositiveDimension(value.ch)
+		&& Array.isArray(value.a) && value.a.every((author) => typeof author === 'string')
+		&& Array.isArray(value.fm) && value.fm.every((format) => typeof format === 'string')
+		&& Array.isArray(value.fl) && value.fl.every(isBookFile);
+}
+
+export function readPublicLibraryBooks(response: unknown): CompactLibraryBook[] {
+	if (!isRecord(response) || !Array.isArray(response.books) || !response.books.every(isCompactPublicBook)) {
+		throw new Error('Invalid public library catalogue');
+	}
+	return response.books;
+}
+
 export function serializeLibraryCatalog(data: LibraryCatalogData): LibraryCatalogResponse {
 	return {
 		totalBooks: data.totalBooks,

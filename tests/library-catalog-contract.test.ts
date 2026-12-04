@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { serializeLibraryCatalog, type LibraryBook } from '../shared/contracts/libraryCatalog';
+import { readPublicLibraryBooks, serializeLibraryCatalog, type LibraryBook } from '../shared/contracts/libraryCatalog';
 
 test('公开书目投影在跨过数据源边界时拒绝写出受限书目地址', () => {
 	const book: LibraryBook = {
@@ -18,4 +18,10 @@ test('公开书目投影在跨过数据源边界时拒绝写出受限书目地�
 	assert.deepEqual(response.books.map(({ id, ac }) => [id, ac]), [['public-book', 'public']]);
 	assert(!JSON.stringify(response).includes('private.epub'));
 	assert.equal(response.protectedBooks, 1);
+	assert.deepEqual(readPublicLibraryBooks(response), response.books);
+	assert.throws(() => readPublicLibraryBooks({ books: [{ ...response.books[0], a: null }] }));
+	assert.throws(() => readPublicLibraryBooks({ books: [{ ...response.books[0], ac: 'protected' }] }));
+	assert.deepEqual(readPublicLibraryBooks({ books: [{
+		...response.books[0], id: 'preview-book-1', fl: [{ format: 'EPUB', href: '/fixtures/preview-book.epub', bytes: 0 }],
+	}] }).map(({ id }) => id), ['preview-book-1']);
 });

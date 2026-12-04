@@ -187,6 +187,17 @@ test('Library 修正越界页码并允许按当前选择重试', async ({ page }
 	await expect(page.getByRole('searchbox')).toHaveValue('西方哲学史');
 });
 
+test('Library 书目结构错误显示可恢复的错误状态', async ({ page }) => {
+	await page.route('**/api/library-catalog.json', (route) => route.fulfill({
+		json: { books: [{ id: 'malformed-fixture', a: null }] },
+	}), { times: 1 });
+	await page.goto('/library/?q=西方哲学史');
+	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
+	await page.getByRole('button', { name: '重试', exact: true }).click();
+	await expect(page.locator('[data-lib-list] button').first()).toContainText('西方哲学史');
+	await expect(page.getByRole('button', { name: '重试', exact: true })).not.toBeVisible();
+});
+
 test('Library 快速翻页和连续选择采用最后状态', async ({ page }) => {
 	await page.goto('/library/');
 	const buttons = page.locator('[data-lib-list] button');
