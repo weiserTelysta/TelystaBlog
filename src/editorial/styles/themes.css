@@ -1,3 +1,5 @@
+@import '../../../shared/browser/editorial-tokens.css';
+
 /* ============================================================================
    VADEMECUM TELYSTAE — COHERENT DESIGN SYSTEM TOKENS (Step C)
    6 Pillars: Spacing · Typography · Temperature-Locked OKLCH Color · Depth/Mats
@@ -24,7 +26,7 @@
 	--measure: 660px;
 
 	/* 3. Typography Scale (Deliberate scale contrast, refined literary CJK serif titles) */
-	--font-serif: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, serif;
+	--font-serif: var(--telysta-serif);
 	--font-editorial-title: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', 'STSong', 'LXGW WenKai Lite', Georgia, serif;
 	--font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
 	--font-prose: 'LXGW WenKai Lite', 'Songti SC', 'PingFang SC', serif;
@@ -61,9 +63,9 @@
 [data-palette='warm'] {
 	--is-dark: 0;
 
-	--bg: oklch(97.1% 0.013 78);
-	--bg-elevated: oklch(98.3% 0.009 79);
-	--mat-bg: oklch(95.3% 0.013 76);
+	--bg: var(--telysta-paper);
+	--bg-elevated: var(--telysta-paper-raised);
+	--mat-bg: var(--telysta-paper-mat);
 	--mat-border: oklch(89.2% 0.012 75);
 
 	--bg-atmosphere:
@@ -71,15 +73,15 @@
 		radial-gradient(ellipse 68% 58% at 88% 18%, oklch(96.5% 0.016 58 / 0.54), transparent 62%),
 		radial-gradient(ellipse 72% 62% at 62% 88%, oklch(96.6% 0.016 82 / 0.58), transparent 66%);
 
-	--ink: oklch(21.0% 0.012 56);
+	--ink: var(--telysta-ink);
 	--ink-secondary: oklch(39.0% 0.012 60);
-	--ink-muted: oklch(48.0% 0.011 62);
+	--ink-muted: var(--telysta-ink-muted);
 
-	--rule: oklch(88.0% 0.011 75);
-	--rule-strong: oklch(79.5% 0.013 74);
+	--rule: var(--telysta-rule);
+	--rule-strong: var(--telysta-rule-strong);
 
-	--accent: oklch(41.8% 0.112 17);
-	--accent-wash: oklch(93.8% 0.017 20);
+	--accent: var(--telysta-accent);
+	--accent-wash: var(--telysta-accent-wash);
 
 	/* Warm Cream Silk Jacquard Relief (Champagne-almond weave + sunlit ivory silk catchlight, zero grey soot) */
 	--pattern-ink: oklch(72.5% 0.036 72);

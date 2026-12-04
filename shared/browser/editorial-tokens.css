@@ -1,0 +1,12 @@
+:root {
+	--telysta-paper: oklch(97.1% 0.013 78);
+	--telysta-paper-raised: oklch(98.3% 0.009 79);
+	--telysta-paper-mat: oklch(95.3% 0.013 76);
+	--telysta-ink: oklch(21.0% 0.012 56);
+	--telysta-ink-muted: oklch(48.0% 0.011 62);
+	--telysta-rule: oklch(88.0% 0.011 75);
+	--telysta-rule-strong: oklch(79.5% 0.013 74);
+	--telysta-accent: oklch(41.8% 0.112 17);
+	--telysta-accent-wash: oklch(93.8% 0.017 20);
+	--telysta-serif: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, serif;
+}
