@@ -1,6 +1,6 @@
 # Telysta 运行架构
 
-根 Astro 是唯一正式前端，使用一次编译生成 `dist`。`src/pages` 持有全部正式路由和静态 API。`design-lab` 是独立实验预览，使用独立样稿、书本与档案数据，复用根应用的展示组件和已发布品牌图形，输出到 `.tmp/design-lab-dist`。架构依据 [ADR-001](decisions/001-unified-frontend.md)，实施和回退记录见 [统一前端迁移](unified-frontend-refactor.md)。
+根 Astro 是唯一正式前端，使用一次编译生成 `dist`。`src/pages` 持有全部正式路由和静态 API。`design-lab` 是独立实验预览，使用独立样稿、书本与档案数据，复用根应用的展示组件和已发布品牌图形，输出到 `.tmp/design-lab-dist`。架构依据 [ADR-001](decisions/001-unified-frontend.md)，实施和回退记录见 [统一前端迁移](archive/2026-12/unified-frontend/unified-frontend-refactor.md)。
 
 ```mermaid
 flowchart LR
@@ -37,10 +37,10 @@ flowchart LR
 ## 源码分区
 
 - `src/pages` 负责 URL 和正式数据装配。`src/editorial/screens` 和 `src/editorial/layouts` 负责当前产品视图。`src/editorial/data/loaders` 读取正式内容索引，仅生成展示摘要与关系。正文由 Astro Markdown 管线渲染。导航、背景与回顶脚本在 `src/editorial/scripts`，书室与看图器在 `src/editorial/features`。
-- `src/components`、`src/layouts`、`src/lib` 和 `src/styles` 继续提供正式文章、兼容博客、基础书籍及档案阅读功能。兼容页面有独立路由，可与栏目共用纯数据而保持各自排版。
+- `src/components`、`src/layouts`、`src/lib` 和 `src/styles` 继续提供正式文章、兼容博客、基础书籍及档案阅读功能。兼容页面有独立路由，可与栏目共用纯数据而保持各自排版。[源码分类与迁移清单](engineering/source-tree-cleanup.md)记录各条保留路径的真实消费者。
 - `src/content` 是文章、Gallery 元数据、书目与简谱的源。`src/config/content` 和 `src/config/library.ts` 保留稳定的登记文件位置，供 Astro、作者工具和 Console 编辑契约使用。`src/generated` 维护交付清单和生成简谱。
 - `shared/contracts` 容纳前端、运维工具和 Worker 都需要的纯数据规则。`shared/browser` 保存共用视觉变量、历史星空运行时和模态焦点隔离，只供浏览器构建。Console 打包选用共享暖色变量和公开品牌图形。Worker 服务端不依赖 Astro 视图或浏览器模块。
-- `scripts` 管理构建、索引、离线素材、专用本地预览和编辑后台。内容维护脚本不会进入浏览器包。实验路由、控制面板、样稿、书目和归档排版在 `design-lab`。正式和实验字体使用独立输出，Lab 构建无需正式内容数据。
+- `scripts` 管理构建、索引、离线素材、专用本地预览和编辑后台。内容维护脚本不会进入浏览器包。实验路由、控制面板、样稿、书目和归档排版在 `design-lab`。正式和实验字体使用独立输出，Lab 构建无需正式内容数据。生产的展示层只解析根布局。Lab 将共享栏目接入自己的 `LabLayout.astro`，通过具名插槽加入实验控制面板。
 - `workers/console` 的入口负责请求分发、CORS 和响应头，业务处理器各自验证会话、权限与输入。`client` 单独打包账户和工作台，编辑器、系列、管理工具按需加载。`workers/library-gateway` 分离编目索引、授权、下载额度与 R2 传输。Git 是正式文章发布来源。在线草稿通过已选快照导入 Git。D1 数据与 R2 二进制继续独立备份和授权。
 
 ## 固定契约

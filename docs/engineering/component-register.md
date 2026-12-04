@@ -6,6 +6,9 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 
 | Entry | Scope | Direct consumers | State / CSS ownership to check |
 | --- | --- | --- | --- |
+| `design-lab/src/components/LabLayout.astro` | Experimental | Lab layout alias for reused screens and Lab routes | props, slots, imported CSS |
+| `design-lab/src/components/PreviewHead.astro` | Experimental | `design-lab/src/components/LabLayout.astro` | preview initialization |
+| `design-lab/src/components/PreviewControls.astro` | Experimental | `design-lab/src/components/LabLayout.astro` | preview lifecycle and CSS |
 | `src/components/CloudComments.astro` | Production graph | `src/pages/blog/[...slug].astro`, `src/pages/ebooks/[id].astro` | props, imported CSS |
 | `src/components/DiscussionIcon.astro` | Production graph | `src/components/CloudComments.astro`, `src/components/DiscussionLink.astro` | local CSS |
 | `src/components/DiscussionLink.astro` | Production graph | `src/components/article/ArticleHeader.astro`, `src/pages/ebooks/[id].astro` | local CSS |
@@ -35,8 +38,6 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `src/components/ebooks/EbookShelf.astro` | Production graph | `src/pages/ebooks/booklists/[booklist]/index.astro`, `src/pages/ebooks/booklists/[booklist]/page/[page].astro`, `src/pages/ebooks/clc/[category]/index.astro`, `src/pages/ebooks/clc/[category]/page/[page].astro`, `src/pages/ebooks/index.astro`, `src/pages/ebooks/page/[page].astro` | props, local CSS, imported CSS |
 | `src/components/ebooks/ProtectedBookView.astro` | Production graph | `src/pages/ebooks/[id].astro` | props |
 | `src/components/home/SocialIcon.astro` | Production graph | `src/editorial/screens/About.astro` | props |
-| `src/components/resources/ResourceCard.tsx` | Indirect only | `src/components/resources/ResourceExplorer.tsx` | props |
-| `src/components/resources/ResourceExplorer.tsx` | Test / historical | `tests/resource-ui.test.ts` | props, lifecycle, imported CSS |
 | `src/components/site/BackToTop.astro` | Production graph | `src/layouts/Layout.astro` | lifecycle, imported CSS |
 | `src/components/site/PageScrollIndicator.astro` | Production graph | `src/layouts/Layout.astro`, `src/pages/blog/[...slug].astro` | lifecycle |
 | `src/components/site/ShareMetadata.astro` | Production graph | `src/editorial/layouts/EditorialLayout.astro`, `src/layouts/Layout.astro` | props |
@@ -48,15 +49,13 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `src/editorial/components/MobileNavigationLinks.astro` | Production graph | `src/editorial/layouts/EditorialLayout.astro` | props |
 | `src/editorial/components/ResourceCard.astro` | Production graph | `src/editorial/screens/Resources.astro` | props, local CSS |
 | `src/editorial/components/SectionSearch.astro` | Production graph | `src/editorial/screens/Essays.astro`, `src/editorial/screens/Library.astro` | props, lifecycle, local CSS |
-| `src/editorial/components/media/ArticleImage.astro` | Lab | `design-lab/src/pages/system.astro` | props |
-| `src/editorial/components/media/CodexPlate.astro` | Lab | `design-lab/src/pages/resources/[slug]/[volume].astro` | props |
+| `design-lab/src/components/media/ArticleImage.astro` | Lab | `design-lab/src/pages/system.astro` | props |
+| `design-lab/src/components/media/CodexPlate.astro` | Lab | `design-lab/src/pages/resources/[slug]/[volume].astro` | props |
 | `src/editorial/components/media/GalleryImage.astro` | Production graph | `src/editorial/screens/Gallery.astro` | props, local CSS |
 | `src/editorial/components/media/ResourceCover.astro` | Production graph | `src/editorial/components/ResourceCard.astro` | props, local CSS |
 | `src/editorial/components/media/ResourceHero.astro` | Production graph | `src/editorial/screens/ResourceDetail.astro` | props |
 | `src/editorial/features/library/BookCard.astro` | Production graph | `src/editorial/screens/Library.astro` | props |
 | `src/editorial/layouts/EditorialLayout.astro` | Production graph | `design-lab/src/pages/essays/[slug].astro`, `design-lab/src/pages/library/read.astro`, `design-lab/src/pages/patterns.astro`, `design-lab/src/pages/resources/[slug]/[volume].astro`, `design-lab/src/pages/system.astro`, `src/editorial/screens/About.astro`, `src/editorial/screens/Essays.astro`, `src/editorial/screens/Gallery.astro`, `src/editorial/screens/Home.astro`, `src/editorial/screens/Library.astro`, `src/editorial/screens/NotFound.astro`, `src/editorial/screens/ResourceDetail.astro`, `src/editorial/screens/Resources.astro`, `src/editorial/screens/Series.astro`, `src/editorial/screens/SeriesDetail.astro`, `src/pages/blog/[...slug].astro` | props, lifecycle, imported CSS |
-| `src/editorial/preview/PreviewControls.astro` | Production graph | `src/editorial/layouts/EditorialLayout.astro` | props |
-| `src/editorial/preview/PreviewHead.astro` | Production graph | `src/editorial/layouts/EditorialLayout.astro` | rendering / assets |
 | `src/editorial/screens/About.astro` | Production graph | `design-lab/src/pages/about.astro`, `src/pages/about.astro` | local CSS |
 | `src/editorial/screens/Essays.astro` | Production graph | `design-lab/src/pages/essays/index.astro`, `src/pages/essays/index.astro` | props, lifecycle, local CSS |
 | `src/editorial/screens/Gallery.astro` | Production graph | `design-lab/src/pages/gallery.astro`, `src/pages/gallery.astro` | props, lifecycle, local CSS |
@@ -84,4 +83,4 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `workers/console/public/index.html` | Production graph | Entry point / adapter | imported CSS |
 | `workers/console/public/style.css` | Production graph | `workers/console/public/index.html` | rendering / assets |
 
-The register maps 77 entries. The generated graph also lists non-component source and test files and reports detected static import cycles.
+The register maps 76 entries. The generated graph also lists non-component source and test files and reports detected static import cycles.

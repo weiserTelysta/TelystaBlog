@@ -1,7 +1,5 @@
 ---
 import '@editorial-fonts.scss';
-import PreviewHead from '@editorial-preview/PreviewHead.astro';
-import PreviewControls from '@editorial-preview/PreviewControls.astro';
 import '../styles/fonts.css';
 import '../styles/themes.css';
 import '../styles/editorial-shell.css';
@@ -42,6 +40,7 @@ interface Props {
 	initialLogo?: LogoVariantId;
 	initialPattern?: PatternMode;
 	fullscreenMode?: boolean;
+	allowSidebarOverride?: boolean;
 }
 
 const {
@@ -57,6 +56,7 @@ const {
 	initialLogo = 'silhouette',
 	initialPattern = 'auto',
 	fullscreenMode = false,
+	allowSidebarOverride = false,
 } = Astro.props;
 
 const ssrPatternKey = initialPattern === 'none' ? 'none' : initialPattern === 'auto' ? SECTION_PATTERN_MAP[initialSection] : initialPattern;
@@ -68,7 +68,6 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 	href: publicFrontend || item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
-const showLab = !publicFrontend && process.env.CF_PAGES !== '1';
 const currentNavSection = labRoute === '/about' ? 'about' : initialSection;
 const useReadingControls = publicFrontend && Boolean(article);
 const sidebarWideQuery = '(min-width: 1440px)';
@@ -105,7 +104,7 @@ const pageTitle = publicFrontend
 			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
 		</>}
 		{ssrPatternKey !== 'none' && <link rel="preload" as="image" href={ssrPatternFile} />}
-		<script is:inline define:vars={{ showLab, sidebarWideQuery }}>
+		<script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
 			(() => {
 				const params = new URLSearchParams(location.search);
 				const root = document.documentElement;
@@ -116,15 +115,15 @@ const pageTitle = publicFrontend
 				const applySidebarPreference = () => {
 					const key = wideSidebar.matches ? 'vt.v4.sidebar.wide' : 'vt.v4.sidebar.compact';
 					root.dataset.sidebarPreferenceKey = key;
-					const choice = (showLab ? params.get('sidebar') : null) || saved(key);
-					const defaultSidebar = showLab && wideSidebar.matches ? 'expanded' : 'collapsed';
+					const choice = (allowSidebarOverride ? params.get('sidebar') : null) || saved(key);
+					const defaultSidebar = allowSidebarOverride && wideSidebar.matches ? 'expanded' : 'collapsed';
 					root.dataset.sidebar = choice === 'expanded' || choice === 'collapsed' ? choice : defaultSidebar;
 				};
 				applySidebarPreference();
 				wideSidebar.addEventListener('change', applySidebarPreference);
 			})();
 		</script>
-		{showLab && <PreviewHead />}
+		<slot name="head" />
 	</head>
 	<body>
 		<a class="skip-link" href="#lab-main">Skip to content</a>
@@ -258,7 +257,7 @@ const pageTitle = publicFrontend
 			</button>
 		)}
 
-		{showLab && <PreviewControls {labRoute} {initialPalette} {initialLogo} />}
+		<slot name="after-content" />
 
 		<script>
 			import { mountBackToTop } from '../scripts/backToTop';

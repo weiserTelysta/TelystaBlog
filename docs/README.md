@@ -32,8 +32,8 @@
 | 线上账户、Session、角色与备份 | [线上管理](console.md) |
 | Cloudflare构建与搜索收录 | [原生构建](cloudflare-builds.md) · [搜索发现](search-discovery.md) |
 | 基础设施、缓存及访问统计 | [2026-11-30 审计](infrastructure-audit-2026-11-30.md) · [持续观测](infrastructure-observability.md) |
-| 查功能和工程结构 | [运行架构](architecture.md) · [ADR-001](decisions/001-unified-frontend.md) · [迁移和验收](unified-frontend-refactor.md) · [工程治理与回归门禁](engineering/README.md) |
-| 查全仓库重构记录与证据 | [组件质量与 Console](engineering/component-quality.md) · [仓库治理](engineering/repository-quality.md) |
+| 查功能和工程结构 | [运行架构](architecture.md) · [ADR-001](decisions/001-unified-frontend.md) · [历史迁移和验收](archive/2026-12/unified-frontend/unified-frontend-refactor.md) · [工程治理与回归门禁](engineering/README.md) |
+| 查全仓库重构记录与证据 | [组件质量与 Console](engineering/component-quality.md) · [仓库治理](engineering/repository-quality.md) · [源码清理](engineering/source-tree-cleanup.md) |
 
 ## 当前状态与待办
 

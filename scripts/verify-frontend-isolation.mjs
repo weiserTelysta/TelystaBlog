@@ -8,17 +8,19 @@ const originalModules = path.resolve('node_modules');
 const scenarios = [
 	{
 		name: 'Production without Design Lab',
-		exclude: ['design-lab'],
+		exclude: ['design-lab', 'docs/archive'],
 		args: ['run', 'build'],
-		catalog: 'dist/api/library-catalog.json',
+		output: 'dist',
+		assertPage: (html) => assert.doesNotMatch(html, /\bdata-lab-dock\b/),
 		assertCatalog: (catalog) => assert(catalog.books.length > 0 && catalog.books.every(({ id }) => !id.startsWith('preview-book-'))),
 	},
 	{
 		name: 'Design Lab without production content or catalog data',
-		exclude: ['src/content', 'src/generated', 'data'],
+		exclude: ['src/content', 'src/generated', 'data', 'docs/archive'],
 		args: ['run', 'astro', '--', 'build', '--root', 'design-lab'],
-		catalog: '.tmp/design-lab-dist/api/library-catalog.json',
+		output: '.tmp/design-lab-dist',
 		checkDist: true,
+		assertPage: (html) => assert.match(html, /\bdata-lab-dock\b/),
 		assertCatalog: (catalog) => assert(catalog.books.length > 0 && catalog.books.every(({ id }) => id.startsWith('preview-book-'))),
 	},
 ];
@@ -33,8 +35,10 @@ for (const scenario of scenarios) {
 		execFileSync('tar', ['-xf', '-', '-C', directory], { input: archive });
 		await symlink(originalModules, path.join(directory, 'node_modules'), 'junction');
 		for (const excluded of scenario.exclude) await assert.rejects(access(path.join(directory, excluded)), { code: 'ENOENT' });
-		execFileSync('npm', scenario.args, { cwd: directory, stdio: 'inherit' });
-		scenario.assertCatalog(JSON.parse(await readFile(path.join(directory, scenario.catalog), 'utf8')));
+		// Exercise the local Lab shell even when the parent environment is CI.
+		execFileSync('npm', scenario.args, { cwd: directory, stdio: 'inherit', env: { ...process.env, CF_PAGES: '0' } });
+		scenario.assertCatalog(JSON.parse(await readFile(path.join(directory, scenario.output, 'api/library-catalog.json'), 'utf8')));
+		scenario.assertPage(await readFile(path.join(directory, scenario.output, 'index.html'), 'utf8'));
 		if (scenario.checkDist) await assert.rejects(access(path.join(directory, 'dist')), { code: 'ENOENT' });
 		console.log(scenario.name + ' passed');
 	} finally {

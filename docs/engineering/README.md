@@ -2,7 +2,7 @@
 
 2026-12-04 · 依据 [ADR-001](../decisions/001-unified-frontend.md) · 待最终发布验收
 
-[运行架构](../architecture.md) 维护现行职责和公开接口。[原始验收基线](../unified-frontend-refactor.md) 记录迁移历史。[资源登记](../asset-ownership.md) 维护原始素材与生产交付文件。
+[运行架构](../architecture.md) 维护现行职责和公开接口。[原始验收基线](../archive/2026-12/unified-frontend/unified-frontend-refactor.md) 记录迁移历史。[资源登记](../asset-ownership.md) 维护原始素材与生产交付文件。
 
 ## 工作基线与回退
 
@@ -36,7 +36,7 @@ node design-lab/verify/verify-resources-scenario-b.mjs
 npm run docs:check -- --strict-archive
 ~~~
 
-npm run check 检查正式代码并构建 dist。check:all 额外检查 Lab 类型。隔离验证从当前已提交的 HEAD 生成两个 Git 快照。正式快照省略 design-lab，Lab 快照省略正式内容、生成源和 data。两个快照各自构建并核对书目接口。临时目录完成后由脚本清理。
+npm run check 检查正式代码并构建 dist。check:all 额外检查 Lab 类型。隔离验证从当前已提交的 HEAD 生成两个 Git 快照。正式快照省略 design-lab，Lab 快照省略正式内容、生成源和 data。两个快照都省略 `docs/archive`，各自构建并核对书目接口。历史代码与数据的处理依据见[源码清理](source-tree-cleanup.md)。临时目录完成后由脚本清理。
 
 Worker 使用各自的锁文件。兼容浏览器套件需要先对 workers/console 和 workers/library-gateway 分别执行 npm ci，测试以本地 Miniflare、模拟 D1 和 R2 运行。各 Worker 的 npm run check 与 npm test 保留为独立步骤。
 

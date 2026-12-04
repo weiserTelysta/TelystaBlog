@@ -13,9 +13,8 @@ const edges = new Map();
 function resolveImport(file, specifier) {
 	let path;
 	if (specifier.startsWith('@site/')) path = 'src/' + specifier.slice(6);
-	else if (specifier.startsWith('@editorial-preview/')) {
-		const directory = file.startsWith('design-lab/') ? 'design-lab/src/components/' : 'src/editorial/preview/';
-		path = directory + specifier.slice('@editorial-preview/'.length);
+	else if (specifier === '@editorial-layout') {
+		path = file.startsWith('design-lab/') ? 'design-lab/src/components/LabLayout.astro' : 'src/editorial/layouts/EditorialLayout.astro';
 	} else if (specifier.startsWith('.')) path = posix.normalize(posix.join(dirname(file), specifier));
 	if (!path) return;
 	return extensions.map((suffix) => path + suffix).find((candidate) => sourcePaths.has(candidate))
@@ -64,7 +63,7 @@ function visit(path) {
 for (const path of files.filter(entry)) visit(path);
 
 const components = files.filter((path) => (
-	(/^(src\/(?:layouts|components|editorial)\/).+\.(?:astro|tsx)$/.test(path)) ||
+	(/^(?:src\/(?:layouts|components|editorial)|design-lab\/src\/components)\/.+\.(?:astro|tsx)$/.test(path)) ||
 	/^workers\/console\/(?:client\/|public\/(?:index\.html|style\.css)$)/.test(path)
 )).sort().map((path) => ({
 	path,

@@ -1,6 +1,8 @@
 # Telysta 统一前端重构执行路线
 
-依据 [ADR-001](decisions/001-unified-frontend.md)。起点为生产源码 `9afb27979ab0e49ae35e87c001bae1322d3ff8ad`。本地 `refactor/unified-frontend-baseline` 保留原双构建，用独立静态产物进行前后比较。当前改动在 `refactor/unified-frontend` 上分批记录。
+历史记录 · 2026-12 前端统一阶段。现行说明见[运行架构](../../../architecture.md)和[工程门禁](../../../engineering/README.md)。
+
+依据 [ADR-001](../../../decisions/001-unified-frontend.md)。起点为生产源码 `9afb27979ab0e49ae35e87c001bae1322d3ff8ad`。本地 `refactor/unified-frontend-baseline` 保留原双构建，用独立静态产物进行前后比较。当前改动在 `refactor/unified-frontend` 上分批记录。
 
 | 批次 | 范围 | 验收 |
 | --- | --- | --- |
