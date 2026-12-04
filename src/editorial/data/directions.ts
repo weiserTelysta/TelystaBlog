@@ -15,9 +15,7 @@ export interface NavItemSpec {
 	id: SectionId;
 	label: string;
 	shortCode: string;
-	internalRoute: string;
-	labHref?: string;
-	patternId: PatternKey;
+	href: string;
 }
 
 export interface SecondaryNavItem {
@@ -41,14 +39,12 @@ export interface PatternSpec {
 }
 
 export const PRIMARY_NAV: NavItemSpec[] = [
-	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', internalRoute: '/', labHref: '/', patternId: 'rococo-filigree' },
-	{ id: 'essays', label: 'Essays', shortCode: 'Es', internalRoute: '/blog/', labHref: '/essays', patternId: 'rococo-camellia' },
-	{ id: 'series', label: 'Series', shortCode: 'Se', internalRoute: '/series/', labHref: '/series', patternId: 'rococo-trellis' },
-	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', internalRoute: '/gallery/', labHref: '/gallery', patternId: 'rococo-lily' },
-	{ id: 'library', label: 'Library', shortCode: 'Li', internalRoute: '/ebooks/', labHref: '/library', patternId: 'rococo-acanthus' },
-	{ id: 'resources', label: 'Resources', shortCode: 'Re', internalRoute: '/resources/', labHref: '/resources', patternId: 'rococo-celestial' },
-	{ id: 'salon', label: 'Tea Salon', shortCode: 'Ts', internalRoute: '/salon/', patternId: 'rococo-porcelain' },
-	{ id: 'links', label: 'Links', shortCode: 'Ln', internalRoute: '/links/', patternId: 'rococo-filigree' },
+	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', href: '/' },
+	{ id: 'essays', label: 'Essays', shortCode: 'Es', href: '/essays' },
+	{ id: 'series', label: 'Series', shortCode: 'Se', href: '/series' },
+	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', href: '/gallery' },
+	{ id: 'library', label: 'Library', shortCode: 'Li', href: '/library' },
+	{ id: 'resources', label: 'Resources', shortCode: 'Re', href: '/resources' },
 ];
 
 export const SECONDARY_NAV: SecondaryNavItem[] = [

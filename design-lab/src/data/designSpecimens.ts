@@ -1,4 +1,10 @@
-import type { LogoVariantId, PaletteId } from '@site/editorial/data/directions';
+import { PRIMARY_NAV, type LogoVariantId, type PaletteId } from '@site/editorial/data/directions';
+
+export const SECTION_SPECIMENS = [
+	...PRIMARY_NAV,
+	{ id: 'salon', label: 'Tea Salon' },
+	{ id: 'links', label: 'Links' },
+];
 
 export interface PaletteSpec {
 	id: PaletteId;

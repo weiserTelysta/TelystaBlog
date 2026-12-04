@@ -69,7 +69,6 @@ const hasMath = typeof entry.body === 'string' && /(?:\$\$[\s\S]+?\$\$|(?<!\\)\$
 	shareImage={post.cover}
 	shareImageAlt={post.title}
 	article={{ title: articleTitle, publishedAt: post.publishedAt, updatedAt: post.updatedAt, tags: post.tags, author }}
-	labRoute="/essays"
 	initialSection="essays"
 >
 	{hasMath && <ArticleMathStyles />}

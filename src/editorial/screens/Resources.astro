@@ -17,7 +17,7 @@ const series = options(resources.map((item) => item.series));
 const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.some((item) => !item.series));
 ---
 
-<EditorialLayout title="Resources" description="Telysta 收藏的互联网文献与公开资源。" labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+<EditorialLayout title="Resources" description="Telysta 收藏的互联网文献与公开资源。" initialPalette="warm" initialSection="resources" initialPattern="auto">
 	<script is:inline>
 		const params = new URLSearchParams(location.search);
 		if (['all', 'illustration', 'image', 'music', 'video', 'project', 'other'].includes(params.get('type')) || location.hash === '#works') {

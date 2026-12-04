@@ -34,7 +34,6 @@ interface Props {
 	shareImageAlt?: string;
 	article?: ArticleMetadata;
 	noIndex?: boolean;
-	labRoute: '/' | '/essays' | '/series' | '/gallery' | '/library' | '/resources' | '/about' | '/system' | '/patterns';
 	initialPalette?: PaletteId;
 	initialSection?: SectionId;
 	initialLogo?: LogoVariantId;
@@ -50,7 +49,6 @@ const {
 	shareImageAlt,
 	article,
 	noIndex = false,
-	labRoute,
 	initialPalette = 'warm',
 	initialSection = 'prologue',
 	initialLogo = 'silhouette',
@@ -62,13 +60,11 @@ const {
 const ssrPatternKey = initialPattern === 'none' ? 'none' : initialPattern === 'auto' ? SECTION_PATTERN_MAP[initialSection] : initialPattern;
 const ssrPatternSpec = PATTERNS.find((p) => p.id === ssrPatternKey);
 const ssrPatternFile = ssrPatternSpec?.file || '/patterns/rococo-filigree.webp';
-const implementedNav = PRIMARY_NAV.filter((item) => item.labHref);
 const utilityNav = SECONDARY_NAV.map((item) => ({
 	...item,
 	href: publicFrontend || item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
-const currentNavSection = labRoute === '/about' ? 'about' : initialSection;
 const useReadingControls = publicFrontend && Boolean(article);
 const sidebarWideQuery = '(min-width: 1440px)';
 const pageTitle = publicFrontend
@@ -155,7 +151,7 @@ const pageTitle = publicFrontend
 			<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
 				<summary class="ui-control ui-control--text" aria-label="站点导航"><BrandIdentity /></summary>
 				<div class="mobile-navigation-fallback__panel surface-damask">
-					<MobileNavigationLinks items={implementedNav} utilities={utilityNav} current={currentNavSection} />
+					<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={initialSection} />
 				</div>
 			</details>
 			<slot name="reading-navigation" />
@@ -163,7 +159,7 @@ const pageTitle = publicFrontend
 
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
 		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
-			<MobileNavigationLinks items={implementedNav} utilities={utilityNav} current={currentNavSection}>
+			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={initialSection}>
 				<div slot="heading" class="mobile-drawer__head">
 					<a href="/" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
@@ -182,14 +178,14 @@ const pageTitle = publicFrontend
 					</div>
 
 					<nav class="sidebar__nav" aria-label="Main sections">
-						{implementedNav.map((item) => (
+						{PRIMARY_NAV.map((item) => (
 							<a
 								class="nav-link"
-								href={item.labHref}
+								href={item.href}
 								data-nav-section={item.id}
 								data-tip={item.label}
 								aria-label={item.label}
-								aria-current={labRoute !== '/about' && item.id === initialSection ? 'page' : undefined}
+								aria-current={item.id === initialSection ? 'page' : undefined}
 							>
 								<span class="nav-link__full">{item.label}</span>
 								<span class="nav-link__short" aria-hidden="true">{item.shortCode}</span>
@@ -204,7 +200,7 @@ const pageTitle = publicFrontend
 							<a
 								class="nav-link nav-link--secondary"
 								href={item.href}
-								aria-current={item.id === 'about' && labRoute === '/about' ? 'page' : undefined}
+								aria-current={item.id === initialSection ? 'page' : undefined}
 							>
 								{item.label}
 							</a>

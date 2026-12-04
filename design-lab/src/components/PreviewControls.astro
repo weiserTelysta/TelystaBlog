@@ -1,6 +1,6 @@
 ---
 import '../styles/controls.css';
-import { PATTERNS, type LogoVariantId, type PaletteId } from '@site/editorial/data/directions';
+import { PATTERNS, PRIMARY_NAV, type LogoVariantId, type PaletteId } from '@site/editorial/data/directions';
 import { LOGO_CANDIDATES, PALETTES } from '../data/designSpecimens';
 
 interface Props {
@@ -10,33 +10,18 @@ interface Props {
 }
 
 const { labRoute, initialPalette, initialLogo } = Astro.props;
+const previewPages = [
+	...PRIMARY_NAV,
+	{ href: '/about', label: 'About' },
+	{ href: '/patterns', label: 'Patterns' },
+	{ href: '/system', label: 'System' },
+];
 ---
 <aside class="lab-dock" aria-label="Design Lab Controls" data-lab-dock hidden>
 	<div class="lab-dock__group">
 		<span class="lab-dock__label">P2</span>
-		<a class="lab-dock__link" href="/" aria-current={labRoute === '/' ? 'page' : undefined}>Prologue</a>
-		<a class="lab-dock__link" href="/essays" aria-current={labRoute === '/essays' ? 'page' : undefined}>Essays</a>
-		<a class="lab-dock__link" href="/series" aria-current={labRoute === '/series' ? 'page' : undefined}>Series</a>
-		<a class="lab-dock__link" href="/gallery" aria-current={labRoute === '/gallery' ? 'page' : undefined}>Gallery</a>
-		<a class="lab-dock__link" href="/library" aria-current={labRoute === '/library' ? 'page' : undefined}>Library</a>
-		<a class="lab-dock__link" href="/resources" aria-current={labRoute === '/resources' ? 'page' : undefined}>Resources</a>
-		<a class="lab-dock__link" href="/about" aria-current={labRoute === '/about' ? 'page' : undefined}>About</a>
-		<a class="lab-dock__link" href="/patterns" aria-current={labRoute === '/patterns' ? 'page' : undefined}>Patterns</a>
-		<a class="lab-dock__link" href="/system" aria-current={labRoute === '/system' ? 'page' : undefined}>System</a>
-		</div>
-
-	<div class="lab-dock__group" role="group" aria-label="Temperature-Locked Palette">
-		<span class="lab-dock__label">Color</span>
-		{PALETTES.map((pal) => (
-			<button
-				type="button"
-				class="lab-dock__btn"
-				data-palette-btn={pal.id}
-				aria-pressed={pal.id === initialPalette ? 'true' : 'false'}
-				title={`${pal.code} · ${pal.chineseName}`}
-			>
-				{pal.id === 'warm' ? 'Warm' : pal.id === 'cool' ? 'Cool' : 'Dark'}
-			</button>
+		{previewPages.map(({ href, label }) => (
+			<a class="lab-dock__link" href={href} aria-current={labRoute === href ? 'page' : undefined}>{label}</a>
 		))}
 	</div>
 
