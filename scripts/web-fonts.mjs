@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import subsetFont from 'subset-font';
 
 const sourceExtension = /\.(?:astro|tsx?|md|scss|css)$/;
+const scoreMarkupSource = 'scripts/remark-score.mjs';
 const generatedDirectory = '.astro/web-fonts';
 export const editorialFontDirectory = '.astro/editorial-web-fonts';
 export const labFontDirectory = '.astro/design-lab-web-fonts';
@@ -51,6 +52,9 @@ export async function prepareWebFonts(root, { profile = 'legacy' } = {}) {
   const directory = path.join(root, outputDirectory);
   await mkdir(directory, { recursive: true });
   const sources = await readSources(root, 'src', preview);
+  if (profile === 'editorial') {
+    sources.push({ path: scoreMarkupSource, text: await readFile(path.join(root, scoreMarkupSource), 'utf8') });
+  }
   if (preview) sources.push(...await readSources(root, 'design-lab/src'));
   const lock = await readFile(path.join(root, 'package-lock.json'));
   const manifest = [];
@@ -104,7 +108,9 @@ export default function webFonts({ profile = 'legacy', sourceRoot = '' } = {}) {
         const update = (event, file) => {
           const relative = path.relative(root, file).replaceAll('\\', '/');
           const isSource = relative.startsWith('src/') || (profile === 'lab' && relative.startsWith('design-lab/src/'));
-          if (!['add', 'change', 'unlink'].includes(event) || !isSource || relative.startsWith('src/generated/') || !sourceExtension.test(file)) return;
+          const isScoreMarkup = profile === 'editorial' && relative === scoreMarkupSource;
+          const isFontSource = isScoreMarkup || (isSource && !relative.startsWith('src/generated/') && sourceExtension.test(file));
+          if (!isFontSource || !['add', 'change', 'unlink'].includes(event)) return;
           pending = pending.then(() => prepareWebFonts(root, { profile })).then(() => {}).catch(error => logger.error(String(error)));
         };
         server.watcher.on('all', update);
