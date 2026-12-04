@@ -40,7 +40,7 @@ export default defineConfig({
     resolve: { alias: {
       '@site': fileURLToPath(new URL('./src', import.meta.url)),
       '@editorial-fonts.scss': fileURLToPath(new URL(`./${editorialFontDirectory}/fonts.scss`, import.meta.url)),
-      '@editorial-preview': fileURLToPath(new URL('./src/editorial/preview', import.meta.url)),
+      '@editorial-layout': fileURLToPath(new URL('./src/editorial/layouts/EditorialLayout.astro', import.meta.url)),
     } },
   },
   markdown: {

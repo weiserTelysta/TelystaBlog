@@ -28,7 +28,7 @@ export default defineConfig({
 			alias: {
 				'@site': path.join(repoRoot, 'src'),
 				'@editorial-fonts.scss': path.join(repoRoot, labFontDirectory, 'fonts.scss'),
-				'@editorial-preview': path.join(labRoot, 'src/components'),
+				'@editorial-layout': path.join(labRoot, 'src/components/LabLayout.astro'),
 			},
 		},
 	},

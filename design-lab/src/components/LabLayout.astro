@@ -1,0 +1,20 @@
+---
+import type { ComponentProps } from 'astro/types';
+import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
+import PreviewHead from './PreviewHead.astro';
+import PreviewControls from './PreviewControls.astro';
+import '../styles/media.css';
+
+type Props = ComponentProps<typeof EditorialLayout>;
+
+const { labRoute, initialPalette = 'warm', initialLogo = 'silhouette' } = Astro.props;
+const showPreviewControls = process.env.CF_PAGES !== '1';
+---
+<EditorialLayout {...Astro.props} allowSidebarOverride={showPreviewControls}>
+	<Fragment slot="head">{showPreviewControls && <PreviewHead />}</Fragment>
+	<slot />
+	<slot name="overlay" slot="overlay" />
+	<Fragment slot="after-content">
+		{showPreviewControls && <PreviewControls {labRoute} {initialPalette} {initialLogo} />}
+	</Fragment>
+</EditorialLayout>

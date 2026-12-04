@@ -1,5 +1,7 @@
 # Telysta 统一前端分批修改清单
 
+历史清单 · 2026-12 前端统一阶段。现行源码分类见[源码清理](../../../engineering/source-tree-cleanup.md)。
+
 状态沿用 Git 的 A、M、D、R，分别表示新增、修改、删除、重命名。归档保留原文和 Git 历史。实施与测试见 [执行记录](unified-frontend-refactor.md)。
 
 ## 1 基线与回归

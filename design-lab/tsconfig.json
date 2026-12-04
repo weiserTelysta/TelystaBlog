@@ -4,7 +4,7 @@
     "baseUrl": ".",
     "paths": {
       "@site/*": ["../src/*"],
-      "@editorial-preview/*": ["./src/components/*"]
+      "@editorial-layout": ["./src/components/LabLayout.astro"]
     }
   },
   "include": ["src/**/*", "astro.config.mjs"]

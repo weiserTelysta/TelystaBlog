@@ -1,0 +1,56 @@
+# 正式源码与历史代码清理
+
+2026-12-04 · 工作基线 `59af386`。原生产基线和本地 `redesign/design-lab` 检出保留。正式入口由根 `npm run dev` 启动，启动信息显示实际目录、分支和提交。`npm run lab` 启动独立实验应用。
+
+## 源码职责
+
+| 分类 | 当前边界 |
+| --- | --- |
+| Current Production | `src/pages` 装配正式路由。`src/editorial` 是主栏目及其交互。`src/components` 和 `src/lib` 还服务正式文章、档案和受保护阅读。`src/config`、`src/content`、`src/generated` 提供正式数据和构建输入。 |
+| Compatibility | `src/layouts/Layout.astro` 和其旧版 shell 仍被 `/blog/`、`/blog/category/…`、`/ebooks/…` 以及档案卷页面调用。`CategoryAccordion.tsx` 与 `category-foil.css` 仍为旧分类路由提供交互和样式。作者工具的既有配置保留固定名称和位置。 |
+| Experimental | `design-lab/src` 自己管理实验布局、覆盖控件、样稿和媒体示例。Lab 单向复用公开站的通用展示层，生产先解析自身入口，无需 Lab 文件和数据。 |
+| Archived | [统一前端历史档案](../archive/2026-12/unified-frontend/README.md)保存迁移清单与两个历史图库测试文件。其他历史记录沿用 `docs/archive/<年月>/`。 |
+| Removed | 退役 React 图库及其专用数据层、未消费的旧钩子和助手、实验布局空组件、废弃的媒体样式。源码原状由 Git 历史保留。 |
+
+## 文件处理清单
+
+| 原位置 | 消费者与处理依据 | 新位置及生产验收 |
+| --- | --- | --- |
+| `src/components/resources/ResourceExplorer.tsx` | 仅旧图库测试调用，正式 Resources 已是档案索引 | 删除。无脚本缩略图和筛选在正式 `/gallery/` 测试 |
+| `src/components/resources/ResourceCard.tsx` | 仅旧 Explorer 使用，和现行 `ResourceCard.astro` 没有调用关系 | 删除。现行档案卡片保留 |
+| `src/components/resources/resourceLightbox.ts` | 仅旧 Explorer 动态加载、旧 DOM 测试直接加载 | 删除。正式 `src/editorial/features/lightbox/gallery.ts` 承接真实与七张组图、键盘、滚动锁和焦点恢复 |
+| `src/components/resources/resourceDownloadPicker.ts` | 仅旧看图器使用 | 删除。现行 Gallery 逐张下载，按图验证地址与格式。旧子弹窗交互随旧界面归档 |
+| `src/components/resources/ResourceLightbox.scss` | 仅旧看图器动态加载 | 删除。正式查看器继续使用主站自己的样式 |
+| `src/lib/resources/resourceItems.ts` | 仅供上述组件和旧测试，不在路由、脚本或集合加载配置中 | 删除。正式 Gallery 使用 `src/editorial/data/loaders/gallery.ts`；保留独立缩略图、尺寸、归组和可公开下载格式 |
+| `src/lib/resources/resourceLightboxData.ts` | 仅旧查看器与旧测试 | 删除。真实组图由正式 payload 供给浏览器，七张夹具走同一个客户端入口 |
+| `src/hooks/useDialogFocusTrap.ts`、`src/hooks/usePageScrollLock.ts` | 无直接或动态调用；现行弹窗各有 Web API 或共享生命周期管理 | 删除，现行焦点和滚动锁由生产浏览器套件验收 |
+| `src/lib/firstStarAge.ts`、`HOME_FIRST_STAR_DATE` | 年夜计数只属于已移除的暗色首页，导出的计数及格式助手无消费者 | 删除。当前首页使用正式文章、公告和书室投影 |
+| `src/lib/homeProfile.ts` | 随机访问者身份客户端已退役；头像登记仍被作者工具读取 | 删除运行助手，保留作者工具配置及已有公共图标 |
+| `src/lib/resourceTypeUtils.ts` | 无调用；内容 schema 和编辑器直接读取 `resourceTypes.ts` | 删除助手，保留 schema 与编辑器用类型登记 |
+| `src/editorial/preview/PreviewHead.astro`、`PreviewControls.astro` | 正式构建引用空组件，Lab 替换整个模块目录 | 删除正式空文件。`design-lab/src/components/LabLayout.astro` 经具名插槽装配 Lab 的实组件 |
+| `src/editorial/components/media/ArticleImage.astro`、`CodexPlate.astro` | 分别仅被 Lab 的 `/system` 和实验卷册使用 | 移至 `design-lab/src/components/media/`；相应样式移至 `design-lab/src/styles/media.css`。正式卷册使用 `ArchiveReader` |
+| `src/editorial/styles/media.css` 中 `.t-media--resource-cover` 规则 | 无 HTML、脚本和内容注入消费者 | 删除无效样式。真实书封继续使用 `.t-media--book-cover` |
+| `tests/browser/resources.spec.ts`、`resources-september-update.spec.ts` | 绑定旧 `/resources/` 图片 DOM；不属于现行兼容门禁 | 原样归档至 `docs/archive/2026-12/unified-frontend/legacy-gallery-tests/`。有效行为转由正式 Gallery 测试，历史装饰与子弹窗断言保留作迁移证据 |
+| `docs/unified-frontend-refactor.md`、`docs/unified-frontend-files.md` | 实施历史和公开过程证据 | 移至 `docs/archive/2026-12/unified-frontend/`，更新现行入口与相对链接 |
+
+## 目录变化
+
+```text
+清理前                              清理后
+src/components/resources/            删除，正式 Gallery 和 Resources 路由各自装配
+src/hooks/                           删除，两枚旧 React hook 均无消费方
+src/editorial/preview/               删除，Lab 布局和控件由 design-lab/src/components 持有
+src/editorial/components/media/      保留正式媒体组件；两枚实验图版组件迁出
+src/editorial/styles/media.css       保留正式媒体规则；实验规则迁入 design-lab/src/styles
+tests/browser/resources*.spec.ts     两份旧图库验收移入 docs/archive
+docs/unified-frontend-*.md           移入 docs/archive/2026-12/unified-frontend
+```
+
+## 数据、构建与保留项
+
+- 检查模块的静态导入、样式引用、Astro 路由、浏览器数据属性、构建和脚本入口。组件图列出 76 项及其调用方，静态扫描未发现循环。动态行为仍以构建和浏览器验收为准。[组件登记](component-register.md)
+- `data/library/ingest-*.json` 由公告加载器按目录读取，也记录入库证据；不能按单文件没有 import 判断。CLC 映射和展示覆写参与校验与目录生成。`src/generated/cdn-assets.json`、封面登记和简谱文件由正式内容、图版和构建消费。原始书目、文章、插画及已发布 URL 继续保留。[资源所有权](../asset-ownership.md)
+- 资产清单核对了 `public`、`src/assets`、`src/generated`、`data` 和 Lab 本地素材中的 92 个受控文件，未发现字节级重复。旧 favicon 仍有作者工具及既有公共 URL。无法证明没有外部引用的图像与字体暂保留。现行字体通过正式与 Lab 两个独立子集入口生成。
+- 历史首页配置仍由本地作者工具、Console 的配置定义和 favicon 工具消费。现有编辑接口需要单独制定退役计划，尤其是已保存的旧配置草稿。其保留原因与正式首页行为不同。
+- 只有根 `astro.config.mjs` 写入生产 `dist`。`build-site.mjs` 保留正式构建和实验场景拒绝逻辑；`archive:dev` 服务文献档案工作流，`lab` 仅服务实验。无需第二个正式构建入口。隔离测试分别剔除 Lab、正式内容及归档目录，再验证双向构建边界。
+- 旧浏览器逐项台账仍以原测试位置记录，供查历史 Git。这一批没有用删掉断言来替代现有正式门禁。历史星空、指针隐藏和下载弹层断言针对已经退役的界面。
