@@ -22,7 +22,7 @@ export async function createPlatformFixture(){
  const db=await mf.getD1Database('DB','console-fixture');
  for(const name of (await fs.readdir('workers/console/migrations')).filter(name=>name.endsWith('.sql')).sort())await db.exec((await fs.readFile(path.resolve('workers/console/migrations',name),'utf8')).replace(/^\s*--.*$/gm,'').replace(/\n/g,' '));
  await db.exec('CREATE TABLE test_outbox(email TEXT,code TEXT)');
- return{mf,db,async attach(context){
+ return{mf,db,async attach(context,{beforeDispatch}={}){
   const handle=async route=>{
    const req=route.request(),headers=await req.allHeaders();
    if(seededContexts.has(context)&&!headers.cookie&&new URL(req.url()).hostname==='telysta.com'){
@@ -31,6 +31,7 @@ export async function createPlatformFixture(){
     const cookies=await context.cookies(req.url());
     if(cookies.length)headers.cookie=cookies.map(({name,value})=>name+'='+value).join('; ');
    }
+   await beforeDispatch?.(req);
    const response=await mf.dispatchFetch(req.url(),{method:req.method(),headers,body:req.postDataBuffer()||undefined});
    await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
   };

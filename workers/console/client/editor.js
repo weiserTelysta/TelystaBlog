@@ -1,5 +1,4 @@
-import DOMPurify from 'dompurify';
-import { marked } from 'marked';
+import { mountMarkdownPreview } from './markdown-preview.js';
 import { ask, bind, button, el, field, locale, word } from './ui.js';
 import { authError } from './auth.js';
 import { renderSettings } from './settings.js';
@@ -158,6 +157,8 @@ export async function editDocument({
 		rawMode = false,
 		busy = false,
 		hasUnsavedChanges = false,
+		editVersion = 0,
+		activeSection = 'details',
 		fields = structuredClone(editor.fields || {}),
 		body = editor.body || '',
 		raw = record.source;
@@ -167,6 +168,7 @@ export async function editDocument({
 	workspace.replaceChildren(container);
 	const markDirty = (changed) => {
 		hasUnsavedChanges = changed;
+		if (changed) editVersion++;
 		dirty(changed);
 	};
 	const stateLabel = () => record.kind === 'post' && record.state === 'published'
@@ -234,6 +236,7 @@ export async function editDocument({
 			);
 		}
 		function activate(key) {
+			activeSection = key;
 			for (const tab of tabs.children) {
 				const on = tab.id === 'editor-tab-' + key;
 				tab.setAttribute('aria-selected', String(on));
@@ -402,10 +405,9 @@ export async function editDocument({
 			controls.set('body', text);
 			const preview = el('div', '', 'content-preview');
 			preview.hidden = true;
-			const previewButton = button(['预览正文', 'Preview content'], () => {
-				preview.hidden = !preview.hidden;
-				if (!preview.hidden) renderPreview(text.value, preview);
-			});
+			const previewButton = el('button', ['预览正文', 'Preview content']);
+			previewButton.type = 'button';
+			mountMarkdownPreview(text, preview, previewButton);
 			const toolbar = el('div', '', 'markdown-tools');
 			for (const [label, token] of [
 				[['加粗', 'Bold'], '**'],
@@ -427,7 +429,6 @@ export async function editDocument({
 			text.addEventListener('input', () => {
 				body = text.value;
 				markDirty(true);
-				if (!preview.hidden) renderPreview(body, preview);
 			});
 			content.append(
 				toolbar,
@@ -541,7 +542,7 @@ export async function editDocument({
 			advanced.append(el('p', record.source_path, 'record-meta'));
 		form.append(tabs, panels);
 		container.append(form, advanced);
-		activate('details');
+		activate(activeSection);
 		function rows(key, data) {
 			const box = el('section', '', 'attachment-fields');
 			box.append(el('h2', labels[key]));
@@ -649,8 +650,10 @@ export async function editDocument({
 					return;
 				}
 			}
+			const submittedVersion = editVersion;
 			busy = true;
 			save.disabled = true;
+			enable.disabled = true;
 			tell(['正在保存…', 'Saving…']);
 			for (const control of controls.values())
 				control.removeAttribute('aria-invalid');
@@ -687,23 +690,28 @@ export async function editDocument({
 				if (!current()) return;
 				record.revision = result.revision;
 				restoring = undefined;
-				markDirty(false);
-				if (result.record) {
-					record = result.record;
-					raw = record.source;
-					editor = result.editor;
-					fields = structuredClone(editor.fields || fields);
-				} else {
-					const fresh = await api(
-						'documents/' + encodeURIComponent(id) + '/editor'
-					);
-					record = fresh.record;
-					editor = fresh.editor;
-					fields = structuredClone(editor.fields || {});
-					body = editor.body || '';
+				const saved = result.record ? result : await api(
+					'documents/' + encodeURIComponent(id) + '/editor'
+				);
+				if (!current()) return;
+				record = saved.record;
+				editor = saved.editor;
+				if (editVersion !== submittedVersion) {
+					bind(state, stateLabel);
+					tell([
+						'提交的草稿已保存。之后的修改仍未保存。',
+						'The submitted draft was saved. Later edits are still unsaved.'
+					]);
+					return;
 				}
+				markDirty(false);
+				raw = record.source;
+				fields = structuredClone(editor.fields || {});
+				body = editor.body || '';
 				rawMode = false;
-				render();
+				const restoreFocus = document.activeElement === save;
+				const nextSave = render();
+				if (restoreFocus) nextSave.focus({ preventScroll: true });
 				tell([
 					'草稿已保存，公开网站尚未更新。',
 					'Draft saved. The public site has not changed.'
@@ -729,9 +737,13 @@ export async function editDocument({
 				}
 			} finally {
 				busy = false;
-				if (current()) save.disabled = false;
+				if (current()) {
+					save.disabled = false;
+					enable.disabled = false;
+				}
 			}
 		}
+		return save;
 	}
 	async function downloadPublication(event) {
 		if (hasUnsavedChanges) {
@@ -813,6 +825,7 @@ export async function editDocument({
 				row.append(
 					el('span', () => word(['版本 ', 'Version ']) + version.revision),
 					button(['载入此版本', 'Load version'], async () => {
+						if (busy || !current()) return;
 						if (
 							!(await ask([
 								'载入旧版本会替换编辑区内容，保存后才会生效。继续吗？',
@@ -820,6 +833,8 @@ export async function editDocument({
 							]))
 						)
 							return;
+						if (busy || !current() || !panel.isConnected) return;
+						const requestedVersion = editVersion;
 						try {
 							const old = await api(
 								'documents/' +
@@ -827,7 +842,14 @@ export async function editDocument({
 									'/revisions/' +
 									version.revision
 							);
-							if (!current()) return;
+							if (!current() || !panel.isConnected || busy) return;
+							if (editVersion !== requestedVersion) {
+								tell([
+									'读取旧版本时检测到新的编辑。请确认后重新载入。',
+									'The draft was edited while loading the earlier version. Confirm and load it again.'
+								]);
+								return;
+							}
 							editor = old.editor;
 							fields = structuredClone(editor.fields || {});
 							body = editor.body || '';
@@ -852,59 +874,4 @@ export async function editDocument({
 		}
 	}
 	render();
-}
-function renderPreview(source, target) {
-	const purifier = DOMPurify;
-	purifier.addHook('uponSanitizeAttribute', (node, attribute) => {
-		if (node.nodeName === 'IMG' && attribute.attrName === 'src') {
-			try {
-				const url = new URL(attribute.attrValue, location.origin);
-				if (
-					!['https:', 'data:'].includes(url.protocol) ||
-					(url.protocol === 'https:' &&
-						![
-							location.hostname,
-							'assets.telysta.com',
-							'library-files.telysta.com'
-						].includes(url.hostname)) ||
-					(url.protocol === 'data:' &&
-						!/^data:image\/(png|jpeg|webp|gif);/i.test(attribute.attrValue))
-				)
-					attribute.keepAttr = false;
-			} catch {
-				attribute.keepAttr = false;
-			}
-		}
-	});
-	try {
-		target.innerHTML = purifier.sanitize(
-			marked.parse(source, { async: false }),
-			{
-				FORBID_TAGS: [
-					'style',
-					'script',
-					'iframe',
-					'object',
-					'embed',
-					'form',
-					'input',
-					'button',
-					'select',
-					'textarea',
-					'base',
-					'meta',
-					'link'
-				],
-				FORBID_ATTR: ['style', 'id', 'name', 'srcset', 'class'],
-				ALLOW_DATA_ATTR: false,
-				ALLOW_ARIA_ATTR: false
-			}
-		);
-		for (const a of target.querySelectorAll('a')) {
-			a.target = '_blank';
-			a.rel = 'noopener noreferrer';
-		}
-	} finally {
-		purifier.removeAllHooks();
-	}
 }
