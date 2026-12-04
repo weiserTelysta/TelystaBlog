@@ -26,7 +26,7 @@ const nextInSeries =
 const hasToc = essay.headings.length >= 2;
 ---
 
-<EditorialLayout title={essay.title} labRoute="/essays" initialPalette="warm" initialSection="essays" initialPattern="auto">
+<EditorialLayout title={essay.title} initialPalette="warm" initialSection="essays" initialPattern="auto">
 	<div class:list={['essay-detail-layout', !hasToc && 'is-no-toc']} data-essay-layout data-essay-slug={essay.slug}>
 		<article class="essay-article" data-article-body>
 			<header class="article-head">

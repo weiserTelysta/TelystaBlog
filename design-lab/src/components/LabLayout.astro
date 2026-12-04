@@ -7,7 +7,9 @@ import '../styles/media.css';
 
 type Props = ComponentProps<typeof EditorialLayout>;
 
-const { labRoute, initialPalette = 'warm', initialLogo = 'silhouette' } = Astro.props;
+const { initialPalette = 'warm', initialLogo = 'silhouette' } = Astro.props;
+const [, section = ''] = Astro.url.pathname.split('/');
+const labRoute = '/' + section;
 const showPreviewControls = process.env.CF_PAGES !== '1';
 ---
 <EditorialLayout {...Astro.props} allowSidebarOverride={showPreviewControls}>

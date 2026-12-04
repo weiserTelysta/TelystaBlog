@@ -13,7 +13,7 @@ const initialBooks = catalog.books.slice(0, PAGE_SIZE);
 const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE));
 ---
 
-<EditorialLayout title="Library" description="Telysta 的公开藏书，按中图分类检索、阅读与下载。" labRoute="/library" initialPalette="warm" initialSection="library" initialPattern="auto">
+<EditorialLayout title="Library" description="Telysta 的公开藏书，按中图分类检索、阅读与下载。" initialPalette="warm" initialSection="library" initialPattern="auto">
 	<div data-library-catalog data-public-library={publicFrontend ? '' : undefined} style="display: contents">
 		<div class="lab-stage section-index lib-wrap">
 			<header class="lib-head">

@@ -29,7 +29,7 @@
 | `src/lib/resourceTypeUtils.ts` | 无调用；内容 schema 和编辑器直接读取 `resourceTypes.ts` | 删除助手，保留 schema 与编辑器用类型登记 |
 | `src/editorial/preview/PreviewHead.astro`、`PreviewControls.astro` | 正式构建引用空组件，Lab 替换整个模块目录 | 删除正式空文件。`design-lab/src/components/LabLayout.astro` 经具名插槽装配 Lab 的实组件 |
 | `src/editorial/components/media/ArticleImage.astro`、`CodexPlate.astro` | 分别仅被 Lab 的 `/system` 和实验卷册使用 | 移至 `design-lab/src/components/media/`；相应样式移至 `design-lab/src/styles/media.css`。正式卷册使用 `ArchiveReader` |
-| `src/editorial/data/directions.ts` 中的配色、Logo 方案和动效样例说明 | 仅 Lab 控件、`/system` 与 `/patterns` 使用 | 迁入 `design-lab/src/data/designSpecimens.ts`，正式导航和运行所用纹样保持共享 |
+| `src/editorial/data/directions.ts` 中的配色、Logo 方案和动效样例说明 | 仅 Lab 控件、`/system` 与 `/patterns` 使用 | 迁入 `design-lab/src/data/designSpecimens.ts`，Lab 自己识别当前实验路由。正式导航只登记已提供的栏目，与 Lab 共用栏目链接；停留在草案的栏目仅出现在 Lab 排版样本 |
 | `src/editorial/styles/media.css` 中 `.t-media--resource-cover` 规则 | 无 HTML、脚本和内容注入消费者 | 删除无效样式。真实书封继续使用 `.t-media--book-cover` |
 | `tests/browser/resources.spec.ts`、`resources-september-update.spec.ts` | 绑定旧 `/resources/` 图片 DOM；不属于现行兼容门禁 | 原样归档至 `docs/archive/2026-12/unified-frontend/legacy-gallery-tests/`。有效行为转由正式 Gallery 测试，历史装饰与子弹窗断言保留作迁移证据 |
 | `docs/unified-frontend-refactor.md`、`docs/unified-frontend-files.md` | 实施历史和公开过程证据 | 移至 `docs/archive/2026-12/unified-frontend/`，更新现行入口与相对链接 |

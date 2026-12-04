@@ -53,7 +53,7 @@ const majorChapters = volume.outline.filter((n) => n.level === 1);
 const entryTags = volume.outline.filter((n) => n.level > 1);
 ---
 
-<EditorialLayout title={`${volume.title} · ${resourceTitle}`} labRoute="/resources" initialPalette="warm" initialSection="resources" initialPattern="auto">
+<EditorialLayout title={`${volume.title} · ${resourceTitle}`} initialPalette="warm" initialSection="resources" initialPattern="auto">
 	<div class="codex-tri-layout">
 		<!-- 1. Left Directory Rail: Volumes & Major Chapters -->
 		<aside class="codex-left" aria-label="卷册与章节目录">

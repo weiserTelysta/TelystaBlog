@@ -2,8 +2,7 @@
 import EditorialLayout from '@editorial-layout';
 import BrandLogo from '@site/editorial/components/BrandLogo.astro';
 import ArticleImage from '../components/media/ArticleImage.astro';
-import { PRIMARY_NAV } from '@site/editorial/data/directions';
-import { LOGO_CANDIDATES, MOTION_SPEC, PALETTES } from '../data/designSpecimens';
+import { LOGO_CANDIDATES, MOTION_SPEC, PALETTES, SECTION_SPECIMENS } from '../data/designSpecimens';
 import blogBanner from '@site/assets/banner/blog-banner.png';
 const SECTION_ARCHETYPES = [
 	{
@@ -51,7 +50,7 @@ const SECTION_ARCHETYPES = [
 ];
 ---
 
-<EditorialLayout title="System · Design Architecture" labRoute="/system" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+<EditorialLayout title="System · Design Architecture" initialPalette="warm" initialSection="prologue" initialPattern="auto">
 	<div class="lab-stage">
 		<header class="sys-head">
 			<h1 class="lab-page-title">System</h1>
@@ -139,7 +138,7 @@ const SECTION_ARCHETYPES = [
 				</div>
 
 				<div class="section-hue-strip" role="group" aria-label="同色温体系下切换 7 栏目微调与专属暗纹">
-					{PRIMARY_NAV.map((item) => (
+					{SECTION_SPECIMENS.map((item) => (
 						<button type="button" class="section-hue-btn" data-section-btn={item.id}>
 							{item.label}
 						</button>

@@ -15,7 +15,7 @@ const { items, utilities, current } = Astro.props;
 		<slot name="heading" />
 		<nav aria-label="Primary navigation (mobile)">
 			{items.map((item) => (
-				<a class="nav-link" href={item.labHref} data-nav-section={item.id} aria-current={item.id === current ? 'page' : undefined}>
+				<a class="nav-link" href={item.href} data-nav-section={item.id} aria-current={item.id === current ? 'page' : undefined}>
 					{item.label}
 				</a>
 			))}
