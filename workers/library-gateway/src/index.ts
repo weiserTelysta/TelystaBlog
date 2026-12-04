@@ -1,4 +1,4 @@
-import bundledCatalog from './catalog.generated.json';
+import { readCatalog } from './catalog';
 import { reserveDownload, ANONYMOUS_DOWNLOAD_LIMIT } from './downloadQuota';
 export { AnonymousDownloads } from './downloadQuota';
 
@@ -9,12 +9,6 @@ const FILE_ROBOTS = [
   'Disallow: /api/',
   '',
 ].join('\n');
-type Book = {
-  id: string; title: string; authors: string[]; access: 'public' | 'protected';
-  href: string; cover?: string; files: { href: string; format: string; bytes?: number }[];
-  [key: string]: unknown;
-};
-let catalogCache: { key: string; books: Book[]; assets: Map<string, boolean> } | undefined;
 async function authenticated(request: Request, env: LibraryGatewayEnv) {
   const cookie = request.headers.get('Cookie');
   if (!cookie?.includes('__Secure-telysta-session=')) return { accountId: null, restricted: false };
@@ -22,34 +16,6 @@ async function authenticated(request: Request, env: LibraryGatewayEnv) {
     const session = await env.AUTH_SERVICE.session(cookie);
     return { accountId: session.user?.id ?? null, restricted: session.restricted === true };
   } catch { return { accountId: null, restricted: false }; }
-}
-function assetKey(href: string) {
-  const url = new URL(href);
-  if (url.origin !== 'https://library-files.telysta.com') throw new Error('Unexpected asset origin');
-  const key = decodeURIComponent(url.pathname.slice(1));
-  if (!/^(books|covers)\//.test(key) || key.includes('\\') || key.split('/').includes('..')) throw new Error('Unexpected asset key');
-  return key;
-}
-async function catalog(env: LibraryGatewayEnv) {
-  if (catalogCache?.key === env.CATALOG_KEY) return catalogCache;
-  const books = bundledCatalog as Book[];
-  if (!Array.isArray(books) || books.length > 10000) throw new Error('Invalid catalog');
-  const assets = new Map<string, boolean>();
-  for (const book of books) {
-    if (!['public', 'protected'].includes(book.access) || !Array.isArray(book.files)) throw new Error('Invalid access policy');
-    for (const file of book.files) {
-      const key = assetKey(file.href), restricted = book.access === 'protected';
-      // A shared object must remain protected if any record requires protection.
-      assets.set(key, (assets.get(key) ?? false) || restricted);
-    }
-    if (book.cover) {
-      const key = assetKey(book.cover);
-      // A cover already used by a public book is a public image.
-      assets.set(key, (assets.get(key) ?? true) && book.access === 'protected');
-    }
-  }
-  catalogCache = { key: env.CATALOG_KEY, books, assets };
-  return catalogCache;
 }
 function byteRange(value: string, size: number): { offset: number; length: number } | null {
   const match = /^bytes=(\d*)-(\d*)$/.exec(value);
@@ -91,7 +57,7 @@ export default {
       }
       const session = await authenticated(request, env), unlocked = session.restricted;
       if (url.pathname === '/api/session' && request.method === 'GET') return json({ authenticated: unlocked });
-      const manifest = await catalog(env);
+      const manifest = readCatalog(env.CATALOG_KEY);
       if (url.pathname === '/api/catalog') return json(manifest.books.filter(book => unlocked || book.access === 'public'));
       let key; try { key = decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null, { status: 400, headers }); }
       const restricted = manifest.assets.get(key);
