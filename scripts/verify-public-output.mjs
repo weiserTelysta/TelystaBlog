@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import ts from 'typescript';
 
 const output = path.resolve(process.argv[2] ?? 'dist');
 const baseline = process.argv[3] && path.resolve(process.argv[3]);
+const report = process.argv[4];
 const publicOrigin = 'https://telysta.com';
 const workerRoute = /^\/(?:telysta-)?console(?:\/|$)/;
 
@@ -36,6 +39,10 @@ function readMeta(html) {
 			['source', /\bdata-post-source="([^"]+)"/],
 			['revision', /\bdata-post-revision="([^"]+)"/],
 			['title', /<title>([^<]*)<\/title>/i],
+			['description', /<meta name="description" content="([^"]+)"/i],
+			['ogTitle', /<meta property="og:title" content="([^"]+)"/i],
+			['ogDescription', /<meta property="og:description" content="([^"]+)"/i],
+			['ogImage', /<meta property="og:image" content="([^"]+)"/i],
 		].map(([name, pattern]) => [name, html.match(pattern)?.[1]]),
 	);
 }
@@ -45,6 +52,13 @@ async function verify(directory) {
 	const html = [...fileNames].filter((file) => file.endsWith('.html'));
 	const metadata = {};
 	const missing = new Set();
+	let references = 0;
+	function verifyReference(value, file) {
+		const href = resolveHref(value, file);
+		if (!href || workerRoute.test(href)) return;
+		references++;
+		if (!exists(href, fileNames)) missing.add(file + ' → ' + href);
+	}
 	for (const file of html) {
 		const source = await readFile(path.join(directory, file), 'utf8');
 		metadata[file] = readMeta(source);
@@ -52,8 +66,26 @@ async function verify(directory) {
 		for (const match of source.matchAll(/<(?:a|img|link|script|source)\b[^>]*?\s(?:href|src)="([^"]+)"/gi)) {
 			const value = match[1];
 			if (!value.startsWith('/') && !value.startsWith(publicOrigin + '/')) continue;
-			const href = resolveHref(value, file);
-			if (href && !workerRoute.test(href) && !exists(href, fileNames)) missing.add(file + ' → ' + href);
+			verifyReference(value, file);
+		}
+		for (const [, sourceSet] of source.matchAll(/<(?:img|source)\b[^>]*?\ssrcset="([^"]+)"/gi)) {
+			for (const entry of sourceSet.split(/,\s+(?=\/)/)) {
+				const value = entry.trim().split(/\s+/)[0];
+				if (value.startsWith('/')) verifyReference(value, file);
+			}
+		}
+	}
+	for (const file of fileNames) {
+		if (!/\.(css|m?js)$/.test(file)) continue;
+		const source = await readFile(path.join(directory, file), 'utf8');
+		const urls = file.endsWith('.css')
+			? Array.from(source.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)|@import\s+["']([^"']+)["']/g),
+				(match) => match[1] ?? match[2] ?? match[3] ?? match[4])
+			: ts.preProcessFile(source, true, true).importedFiles.map(({ fileName }) => fileName);
+		for (const url of urls) {
+			if (url.startsWith('/') || url.startsWith('.') || (file.endsWith('.css') && !/^(?:[a-z][a-z\d+.-]*:|#)/i.test(url))) {
+				verifyReference(url, file);
+			}
 		}
 	}
 	assert.equal(missing.size, 0, [...missing].sort().slice(0, 20).join('\n'));
@@ -79,7 +111,7 @@ async function verify(directory) {
 	assert.equal(new Set(library.books.map((book) => book.id)).size, library.books.length);
 	assert(library.books.every((book) => book.ac === 'public' && exists('/ebooks/' + book.id + '/', fileNames)));
 
-	return { metadata, fileNames, sitemapUrls };
+	return { metadata, fileNames, sitemapUrls, references };
 }
 
 const actual = await verify(output);
@@ -94,6 +126,25 @@ if (baseline) {
 		const target = path.join(output, file);
 		assert((await stat(target)).isFile(), 'Missing compatibility file ' + file);
 		assert.deepEqual(await readFile(target), await readFile(path.join(baseline, file)), 'Changed compatibility file ' + file);
+	}
+	if (report) {
+		const checksum = async (directory, file) => createHash('sha256')
+			.update(await readFile(path.join(directory, file))).digest('hex');
+		const resources = /\.(?:css|m?js|png|webp|jpe?g|svg|avif|gif|ico|woff2?|ttf|otf)$/i;
+		const names = [...new Set([...actual.fileNames, ...reference.fileNames])].sort();
+		const staticFiles = [];
+		for (const file of names.filter((name) => resources.test(name))) {
+			const before = reference.fileNames.has(file) ? await checksum(baseline, file) : null;
+			const after = actual.fileNames.has(file) ? await checksum(output, file) : null;
+			staticFiles.push({ file, before, after });
+		}
+		await writeFile(report, JSON.stringify({
+			pages: Object.keys(actual.metadata),
+			sitemapUrls: actual.sitemapUrls,
+			stable,
+			references: { before: reference.references, after: actual.references },
+			staticFiles,
+		}, null, 2) + '\n');
 	}
 	console.log('Matched ' + Object.keys(actual.metadata).length + ' HTML routes and metadata, and ' + stable.length + ' stable files against baseline.');
 }

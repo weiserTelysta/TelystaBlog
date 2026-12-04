@@ -1,6 +1,13 @@
 # 文档导航
 
-日常操作从下面直接进入具体指南，不必先翻计划或阶段日志。更新于 2026-12-03。[回到项目首页](../README.md)
+日常操作从下面进入现行指南。更新于 2026-12-04。[回到项目首页](../README.md)
+
+| 状态 | 权威入口 |
+| --- | --- |
+| Current | [运行架构](architecture.md)、[设计规范](../DESIGN.md)、下方开发与维护指南 |
+| Reference | [ADR](decisions/001-unified-frontend.md)、[资源所有权](asset-ownership.md)、[可复查的工程证据](engineering/README.md) |
+| Historical | [旧平台规划](archive/2026-11/platform-roadmap-2026-11-16.md)、[书库与讨论发布记录](archive/2026-11/library-and-discussions-2026-11-22.md)、[旧暗色视觉规范](archive/2026-12/design-before-console-modernization.md)和[阶段日志](stage-log.md) |
+| Obsolete | 已失效的旧组件指引已替换。旧文档有实施或验收记录时归入 Historical，本批没有删除历史证据。 |
 
 ## 常用入口
 
@@ -26,6 +33,7 @@
 | Cloudflare构建与搜索收录 | [原生构建](cloudflare-builds.md) · [搜索发现](search-discovery.md) |
 | 基础设施、缓存及访问统计 | [2026-11-30 审计](infrastructure-audit-2026-11-30.md) · [持续观测](infrastructure-observability.md) |
 | 查功能和工程结构 | [运行架构](architecture.md) · [ADR-001](decisions/001-unified-frontend.md) · [迁移和验收](unified-frontend-refactor.md) · [工程治理与回归门禁](engineering/README.md) |
+| 查全仓库重构记录与证据 | [组件质量与 Console](engineering/component-quality.md) · [仓库治理](engineering/repository-quality.md) |
 
 ## 当前状态与待办
 
@@ -49,3 +57,5 @@
 - [九月档案](archive/2026-09/README.md)：旧阶段方案和验收，保留历史，不当作当前规范。
 
 维护文档时优先更新对应操作指南；计划、排错过程与数字记录留在阶段日志，不再为同一操作创建多个入口。
+
+运行 `npm run docs:check -- --strict-archive` 检查相对链接及 Markdown 标题锚点。公开文章和站点链接由内容与静态产物检查覆盖。

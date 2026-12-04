@@ -1,4 +1,4 @@
-# Weiser's Melancholy
+# Telysta
 
 [访问网站](https://telysta.com) · Weiser 的个人主页、博客、画廊与电子书架。使用 Astro、React、SCSS、Markdown和书目JSON；Cloudflare Pages构建主站，GitHub Pages保留回退来源，图片与电子书由R2及鉴权Worker分发。
 
@@ -49,7 +49,9 @@ npm run content:check  # 检查内容和跨文件引用
 npm run check          # 类型、单元测试、内容和生产构建
 npm run test:browser   # 页面交互／移动布局回归
 npm run test:compat    # 现行兼容路径与 Worker 联合浏览器回归，先准备 Worker fixture
+npm run test:console   # Console 登录、账户与工作台的 Chromium / WebKit 回归
 npm run test:admin     # 本地后台回归
+npm run docs:check     # Markdown 相对路径与标题锚点检查
 ```
 
 公开前检查 draft、图片地址和预览效果。代码推送至 main 后，GitHub Actions 检查通过才会部署；[查看部署结果](https://github.com/weiserTelysta/TelystaBlog/actions/workflows/deploy.yml)。R2 素材须提前上传，Git push 不会代替素材发布。
@@ -67,6 +69,9 @@ npm run test:admin     # 本地后台回归
 | src/generated/ | 提交到 Git 的 CDN 清单和生成乐谱 |
 | src/assets/、public/ | 本地图标、字体、文章图片和后台上传图片 |
 | scripts/admin/ | 本地后台；不随静态站点发布 |
+| shared/ | 跨运行环境数据契约和浏览器基础能力 |
+| workers/ | Console 和书库网关各自的源码、依赖与测试 |
+| design-lab/ | 独立实验入口、离线样稿与资源，输出到单独目录 |
 | docs/ | 当前操作指南与开发记录；archive/ 保存历史 |
 
 不要直接编辑 dist/；.tmp/ 是不提交的缓存、日志和临时文件。资源原图与 WebP 由 R2 提供；PSD／AI 源文件保留本地，后续不上传这两种格式。

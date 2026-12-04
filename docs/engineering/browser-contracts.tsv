@@ -48,8 +48,8 @@ cloud-comments.spec.ts	59	匿名读者加载较早的主评论后，回复会归
 cloud-comments.spec.ts	77	未获授权时，受限书页不显示讨论入口或内容	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
 cloud-comments.spec.ts	85	云端讨论匿名登录入口、键盘焦点、文本安全及双语管理：1440	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
 cloud-comments.spec.ts	85	云端讨论匿名登录入口、键盘焦点、文本安全及双语管理：390	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。
-console-background.spec.ts	4	登录状态接口缓慢时星空先出现，表单凭据不进入查询字符串	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
-console-background.spec.ts	23	登录星空遵守减少动态、隐藏暂停与页面生命周期，表单始终可操作	passed	保留，扩充门禁待验	原生产对照通过，断言继续保留在旧测试文件。正式浏览器套件仅覆盖代表行为。
+console-background.spec.ts	4	登录状态接口缓慢时星空先出现，表单凭据不进入查询字符串	passed	替换覆盖	Console 暖色基线以品牌、加载反馈、POST 表单、慢网失败与重试代替星空断言。
+console-background.spec.ts	23	登录星空遵守减少动态、隐藏暂停与页面生命周期，表单始终可操作	passed	替换覆盖	移除持续渲染的旧星空，现行测试检查减少动态、可用表单、缓存返回和导航焦点。
 console-background.spec.ts	70	画廊直接进入筛选与作品，页面名称保留语义：1440px	failed	替换覆盖	正式栏目测试核对标题语义与对齐，正式 Gallery 用例核对直接筛选并进入作品。
 console-background.spec.ts	70	画廊直接进入筛选与作品，页面名称保留语义：390px	failed	替换覆盖	正式栏目测试核对标题语义与对齐，正式 Gallery 用例核对直接筛选并进入作品。
 console.spec.ts	6	站主新建系列、上传裁好的封面并把文章排入系列	passed	保留并纳入 CI	compatibility job 执行同一测试文件和核心行为断言。

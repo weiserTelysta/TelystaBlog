@@ -8,7 +8,7 @@ description: 为 Telysta 的标题、导航入口或讨论组件设计、精修�
 ## 从现有构图出发
 
 - 先看目标组件的桌面与手机实图，找到文字框、阅读方向和可以容纳花卉的留白。优先复用 [花卉素材](../../../src/assets/images/decorations/) 与现有组件。
-- 首页的范例在 [HomeSection.astro](../../../src/components/home/HomeSection.astro)、[HomeFlowerTrail.astro](../../../src/components/home/HomeFlowerTrail.astro) 和 [HomeArchive.scss](../../../src/components/home/HomeArchive.scss)。右边的主花定义重心，左边以碎瓣、小花和空隙过渡。现有每组约十片细节只是这个入口尺寸的参考。
+- 原首页路标的花饰见[历史记录](../../../docs/archive/2026-12/design-before-console-modernization.md#navigation)。新改动以[现行首页](../../../src/editorial/screens/Home.astro)的实际内容与间距为准。主花定义重心，向文字方向以碎瓣、小花和空隙过渡。
 - 作者认可的节奏来自错落与停顿。靠近主花的小簇更完整，向文字方向逐渐变小、变淡、拉开间距。让一两片淡瓣到达文字下层或底边，维持字形轮廓和点击范围。用位置、朝向和大小体现流势，避免碎瓣分成上下两排或使用可见长线。
 - 用花的特征决定小簇形状。樱花用缺口瓣和疏散的落点，桃花用暖色瓣和花蕊，山茶用卷瓣和重瓣，绣球用四瓣小花成簇。同页各用自己的节奏与配色。
 
@@ -16,7 +16,7 @@ description: 为 Telysta 的标题、导航入口或讨论组件设计、精修�
 
 用户认可疏密后，优先保留现有落点、数量、尺寸和主花位置。在 SVG 形状定义内加薄的明暗渐层、花瓣折面和少量花蕊。放大的细节也要在实际尺寸和高像素密度屏幕上看一次，选择能读出质感的细节。
 
-小碎瓣和微型花朵可使用 [首页 SVG 组件](../../../src/components/home/HomeFlowerTrail.astro) 的局部定义与复用方式。对于百合、丝带等有水彩边缘和多层细节的透明插画，参考[百合与缎带制作记录](../../../docs/lily-and-ribbon-workflow.md)中的实际生成调用和 WebP 导出流程。
+小碎瓣和微型花朵可使用 [现存花饰 SVG](../../../src/assets/images/decorations/) 的局部定义与复用方式。对于百合、丝带等有水彩边缘和多层细节的透明插画，参考[百合与缎带制作记录](../../../docs/lily-and-ribbon-workflow.md)中的实际生成调用和 WebP 导出流程。
 
 ## 动效与验证
 
