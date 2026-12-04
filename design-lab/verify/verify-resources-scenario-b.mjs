@@ -78,6 +78,18 @@ async function checkBrowse(page) {
 	assert.equal(await page.locator(visible).count(), 12);
 }
 
+async function checkOfflineReader(page) {
+	const origin = new URL(url).origin;
+	await page.route('**/*', (route) =>
+		new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+	await page.goto(origin + '/library/');
+	await page.locator('[data-open-book="preview-book-1"]').click();
+	await page.getByRole('link', { name: '在线阅读 EPUB' }).click();
+	await page.locator('[data-r-tools]').waitFor();
+	await page.frameLocator('[data-r-surface] iframe').first().getByRole('heading', { name: '试读样章' }).waitFor();
+	assert.equal(new URL(await page.locator('[data-r-download]').getAttribute('href')).pathname, '/fixtures/preview-book.epub');
+}
+
 try {
 	for (const scenario of scenarios) {
 		build(scenario.flags);
@@ -104,6 +116,8 @@ try {
 						await coverless.getByRole('link').click();
 						await page.getByRole('heading', { name: '发音辞典与音素对照' }).waitFor();
 						assert.equal(await page.locator('[data-volume-card]').count(), 0);
+						await checkOfflineReader(page);
+						console.log(engine.name() + ': local EPUB reading passed');
 					}
 					console.log(`${engine.name()}: ${scenario.count} resources passed`);
 				} finally {

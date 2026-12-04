@@ -286,28 +286,11 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 
 	import type { ReaderCallbacks, ReaderOutlineItem, ReaderView } from '@site/lib/ebooks/readerTypes';
 
-	interface BookFile {
-		format: string;
-		href: string;
-		bytes: number;
-	}
+	import type { CompactLibraryBook } from '../../../../shared/contracts/libraryCatalog';
+	import { createCatalogClient } from '@site/editorial/features/library/catalogClient';
+	import { BOOK_FILE_LINK_REL, fileDownloadHref, pdfPreviewHref } from '@site/lib/ebooks/readerLinks';
 
-	interface CompactBook {
-		id: string;
-		t: string;
-		a: string[];
-		d: string;
-		p: string;
-		cc: string;
-		cs: string;
-		ac: 'public' | 'protected';
-		cv: string;
-		cw?: number;
-		ch?: number;
-		fl: BookFile[];
-	}
-
-	const BOOK_LINK_REL = 'noopener noreferrer nofollow';
+	const loadBooks = createCatalogClient('/api/library-catalog.json');
 	const shell = document.querySelector<HTMLElement>('[data-reader-shell]')!;
 	const titleEl = document.querySelector<HTMLElement>('[data-r-title]')!;
 	const formatsEl = document.querySelector<HTMLElement>('[data-r-formats]')!;
@@ -331,26 +314,6 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 	const bookId = params.get('book') || '';
 	let currentView: ReaderView | undefined;
 	let abortCtrl: AbortController | undefined;
-
-	function toDownloadHref(href: string): string {
-		try {
-			const u = new URL(href);
-			u.searchParams.set('download', '1');
-			return u.href;
-		} catch {
-			return href;
-		}
-	}
-
-	function toPdfPreviewHref(href: string): string {
-		try {
-			const u = new URL(href);
-			u.searchParams.delete('download');
-			return u.href;
-		} catch {
-			return href;
-		}
-	}
 
 	document.querySelectorAll<HTMLButtonElement>('[data-r-theme]').forEach((btn) => {
 		btn.addEventListener('click', () => {
@@ -390,7 +353,7 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 		}
 	}
 
-	async function openBook(book: CompactBook, requestedFormat?: string) {
+	async function openBook(book: CompactLibraryBook, requestedFormat?: string) {
 		abortCtrl?.abort();
 		currentView?.destroy();
 		currentView = undefined;
@@ -427,21 +390,29 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 			return;
 		}
 
-		const targetFile = book.fl.find((f) => f.format === requestedFormat) || book.fl[0];
+		const files = book.fl.filter((file) => {
+			const url = new URL(file.href, location.href);
+			return url.origin === location.origin && url.pathname.startsWith('/fixtures/');
+		});
+		const targetFile = files.find((file) => file.format === requestedFormat) ?? files[0];
+		if (!targetFile) {
+			stateEl.textContent = '此预览只读取本地样书。';
+			return;
+		}
 		dlTopLink.hidden = false;
-		dlTopLink.href = toDownloadHref(targetFile.href);
+		dlTopLink.href = fileDownloadHref(targetFile.href, location.href);
 		dlTopLink.target = '_blank';
-		dlTopLink.rel = BOOK_LINK_REL;
+		dlTopLink.rel = BOOK_FILE_LINK_REL;
 		dlTopLink.setAttribute('download', '');
 		dlTopLink.textContent = `下载 ${targetFile.format}`;
 
 		formatsEl.replaceChildren();
-		for (const f of book.fl) {
+		for (const f of files) {
 			if (f.format === 'PDF') {
 				const a = document.createElement('a');
-				a.href = toPdfPreviewHref(f.href);
+				a.href = pdfPreviewHref(f.href, location.href);
 				a.target = '_blank';
-				a.rel = BOOK_LINK_REL;
+				a.rel = BOOK_FILE_LINK_REL;
 				a.textContent = 'PDF';
 				formatsEl.append(a);
 			} else {
@@ -459,40 +430,20 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 			stateEl.textContent = 'PDF 书籍由浏览器原生打开阅览，亦可直接下载原件。';
 			const openPdf = document.createElement('a');
 			openPdf.className = 'ui-control ui-control--primary';
-			openPdf.href = toPdfPreviewHref(targetFile.href);
+			openPdf.href = pdfPreviewHref(targetFile.href, location.href);
 			openPdf.target = '_blank';
-			openPdf.rel = BOOK_LINK_REL;
+			openPdf.rel = BOOK_FILE_LINK_REL;
 			openPdf.textContent = '在新标签页打开 PDF';
 
 			const dlPdf = document.createElement('a');
 			dlPdf.className = 'ui-control ui-control--surface';
-			dlPdf.href = toDownloadHref(targetFile.href);
+			dlPdf.href = fileDownloadHref(targetFile.href, location.href);
 			dlPdf.target = '_blank';
-			dlPdf.rel = BOOK_LINK_REL;
+			dlPdf.rel = BOOK_FILE_LINK_REL;
 			dlPdf.setAttribute('download', '');
 			dlPdf.textContent = '下载 PDF 原件';
 
 			actionsEl.append(openPdf, dlPdf);
-			return;
-		}
-
-		const isProdOrigin = location.hostname === 'telysta.com' || location.hostname.endsWith('.telysta.com');
-		if (!isProdOrigin) {
-			stateEl.textContent = '此预览站可下载原件。也可前往正式书室在线阅读。';
-			const dlBtn = document.createElement('a');
-			dlBtn.className = 'ui-control ui-control--primary';
-			dlBtn.href = toDownloadHref(targetFile.href);
-			dlBtn.target = '_blank';
-			dlBtn.rel = BOOK_LINK_REL;
-			dlBtn.setAttribute('download', '');
-			dlBtn.textContent = `下载 ${targetFile.format} 原件`;
-
-			const backBtn = document.createElement('a');
-			backBtn.className = 'ui-control ui-control--surface';
-			backBtn.href = `https://telysta.com/ebooks/${encodeURIComponent(book.id)}/`;
-			backBtn.textContent = '前往正式书室';
-
-			actionsEl.append(dlBtn, backBtn);
 			return;
 		}
 
@@ -501,7 +452,7 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 		const signal = abortCtrl.signal;
 
 		try {
-			const res = await fetch(targetFile.href, { credentials: 'include', signal });
+			const res = await fetch(targetFile.href, { credentials: 'omit', signal });
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			const blob = await res.blob();
 			if (signal.aborted) return;
@@ -542,9 +493,9 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 
 			const dlBtn = document.createElement('a');
 			dlBtn.className = 'ui-control ui-control--primary';
-			dlBtn.href = toDownloadHref(targetFile.href);
+			dlBtn.href = fileDownloadHref(targetFile.href, location.href);
 			dlBtn.target = '_blank';
-			dlBtn.rel = BOOK_LINK_REL;
+			dlBtn.rel = BOOK_FILE_LINK_REL;
 			dlBtn.setAttribute('download', '');
 			dlBtn.textContent = `下载 ${targetFile.format} 原件`;
 
@@ -585,10 +536,7 @@ import EditorialLayout from '@site/editorial/layouts/EditorialLayout.astro';
 
 	(async () => {
 		try {
-			const res = await fetch('/api/library-catalog.json');
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const data = await res.json();
-			const books = data.books as CompactBook[];
+			const books = await loadBooks();
 			const target = books.find((b) => b.id === bookId);
 			if (!target) {
 				cardTitleEl.textContent = '未找到书目';
