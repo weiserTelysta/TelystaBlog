@@ -1,8 +1,8 @@
 ---
-import type { LabGalleryItem } from '../../data/loaders/gallery';
+import type { GalleryItem } from '../../data/loaders/gallery';
 
 interface Props {
-	item: LabGalleryItem;
+	item: GalleryItem;
 	eager?: boolean;
 	showCaption?: boolean;
 	flexByAspect?: boolean;
@@ -12,8 +12,8 @@ interface Props {
 const { item, eager = false, showCaption = false, flexByAspect = false, class: className } = Astro.props;
 ---
 
-<button
-	type="button"
+<a
+	href={item.plates[0]?.src || item.coverSrc}
 	class:list={['t-media', 't-media--gallery', className]}
 	style={flexByAspect ? `--ar: ${item.aspectRatio};` : `aspect-ratio: ${item.width} / ${item.height};`}
 	data-open-lightbox={item.id}
@@ -34,7 +34,7 @@ const { item, eager = false, showCaption = false, flexByAspect = false, class: c
 			{item.plates.length > 1 && <span class="gallery-caption__count">1 / {item.plates.length}</span>}
 		</span>
 	)}
-</button>
+</a>
 
 <style>
 	.gallery-caption {

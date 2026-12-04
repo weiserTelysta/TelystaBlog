@@ -284,6 +284,7 @@ img {
 .t-media--gallery {
 	position: relative;
 	display: block;
+	text-decoration: none;
 	width: 100%;
 	padding: 0;
 	border: 0;
