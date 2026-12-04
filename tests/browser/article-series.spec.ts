@@ -7,7 +7,7 @@ const rowSelector = '.article-series__chapters';
 
 async function chapters(page: Page, route = seriesIndex) {
 	await page.goto(route, { waitUntil: 'domcontentloaded' });
-	return page.locator('.article-post-list a').evaluateAll(links =>
+	return page.locator('section[aria-labelledby="chapters-heading"] .chapter-list a').evaluateAll(links =>
 		links.map(link => link.getAttribute('href')!),
 	);
 }
