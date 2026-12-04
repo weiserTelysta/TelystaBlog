@@ -2,44 +2,25 @@
 
 修改文案不需要进入组件。按用途选择文件，保存 UTF-8，保留字符串引号、逗号与必要占位符。
 
-常用文案可用 `npm run admin` 在本地表单编辑，见 [后台使用说明](../../docs/local-admin.md)。后台直接保存下列现有配置，并支持新增头像、分类角色和系列；删除／改名及高级视觉映射仍按本说明维护源码，没有第二份数据来源。
+正式栏目和兼容页面的配置入口如下。部分配置可用 `npm run admin` 在本地表单编辑，见[后台使用说明](../../docs/local-admin.md)。
 
 | 想修改什么 | 文件 / 字段 |
 | --- | --- |
-| 网站名称、简介、导航、分享图 | `site.ts` |
-| 首页介绍、段落、社交链接、QQ/微信信息 | `pages/home.ts` |
-| 首页随机句子 | `pages/homeGreetings.ts` 的 `HOME_GREETINGS` |
-| 头像、名称、权重、启用状态 | `pages/homeProfiles.ts` 的 `HOME_PROFILES` |
-| 离开标签页时的随机祝福 | `tabGreetings.ts` 的 `TAB_GREETINGS` |
+| 网站名称、默认简介和分享图 | `site.ts` |
+| Prologue 和 About 文案 | [正式页面文案](../editorial/data/siteContent.ts) |
+| 正式侧栏和移动导航 | [栏目导航配置](../editorial/data/directions.ts)的 `PRIMARY_NAV` 和 `SECONDARY_NAV` |
+| About 社交链接 | `pages/home.ts` 的 `HOME_SOCIAL_LINKS` |
 | Blog 标题、搜索提示、系列总索引文案 | `pages/blog.ts`，尤其 `search` / `seriesIndex` |
 | 文章日期前缀、目录、系列、复制提示 | `pages/article.ts`；复制状态在 `codeCopy` |
-| 画廊（Gallery）介绍、筛选、看图按钮、下载提示 | `pages/resources.ts`；`viewer` / `download` |
-| 书室（Library）标题、空书架与下载文案 | `pages/ebooks.ts` |
+| 正式 Gallery 筛选和查看器文案 | [Gallery 页面](../editorial/screens/Gallery.astro)与[查看器](../editorial/features/lightbox/gallery.ts) |
+| 兼容书目、详情和阅读器文案 | `pages/ebooks.ts` |
 | 分类、系列名称及归属 | `content/blogCategories.ts` / `content/blogSeries.ts` |
 | 非插画 Image 的额外画廊收录 | `content/resourceGallery.ts` 的 `featuredImages` |
 | 分类卡片图片与视觉映射 | `visuals/categoryVisuals.ts`（高级维护） |
 
-## 增加一句祝福
+## 作者工具的历史配置
 
-在 `tabGreetings.ts` 数组中追加一行，不必修改组件或测试条数：
-
-```ts
-'愿你今天也能遇见温柔的事。',
-```
-
-至少保留一句非空文字。首页随机句子是另一份配置，新增对象示例：
-
-```ts
-{
-  id: 'a-gentle-day',
-  text: '愿你今天也能遇见温柔的事。',
-  dayAffinity: 0.5,
-},
-```
-
-`id` 必须唯一；`dayAffinity` 在 0–1 之间，越接近 1 越偏白天，越接近 0 越偏夜间（是偏好，不是严格时段）。`weight` 可省略，默认 1；不要把全部句子权重设为 0。`mood` 是可选标注。换行用 `\n`。
-
-首页四个入口由 `pages/home.ts` 维护：见我 / Marginalia、画廊 / Gallery、书室 / Library、世界观 / Annals。入口字重由 `--type-home-link-weight` 控制，当前450。页面主标题优先中文，英文仅作小题签。通常主标题字号共用 `styles/global.scss` 的 `--type-page-title-size`；首页身份Hero保留独立角色。作者要求书架省去可见标题区，书籍详情使用更小的书名标题，这是书室专有的阅读层级，不能覆盖全站主标题。
+`pages/home.ts` 的旧首页区块和二维码、`pages/homeGreetings.ts`、`pages/homeProfiles.ts`、`tabGreetings.ts`、`pages/resources.ts` 保留给既有编辑接口、草稿或历史测试。正式 Prologue、Gallery 和标签页已采用上表入口。清理这些编辑项前，需要核查已保存的草稿及作者工具。[源码保留依据](../../docs/engineering/source-tree-cleanup.md)
 
 ## 修改提示文案
 
@@ -59,7 +40,7 @@
 
 插画继续通过 `src/content/resources` 添加，不在这里维护全部作品。需要额外显示 Image 类型时，将条目 `image` 的完整 `asset:` 键加入 `featuredImages`。每个键必须唯一对应一个真实、可公开的 Image 资源，`npm run content:check` 会检查重复、缺失和受保护素材。名单不能使草稿、Character、头像、文章配图公开，也不放开 PSD 下载。
 
-本地后台可用「新增头像身份」一次生成 WebP、32/48px favicon 与配置。手工新增或换头像后运行 `npm run assets:favicons -- --cdn` 并检查生成图标；脚本也识别后台创建的 `/media/` 本地头像。`enabled: false` 可停用头像；至少保留一个启用项。同一标签页的随机结果仍保留在 sessionStorage，改配置不等于每次刷新重抽。
+本地后台可用「新增头像身份」一次生成 WebP、32/48px favicon 与配置。手工新增或换头像后运行 `npm run assets:favicons -- --cdn` 并检查生成图标；脚本也识别后台创建的 `/media/` 本地头像。`enabled: false` 可停用头像；至少保留一个启用项。生成的图标继续提供已有公共地址。官网标签页使用正式品牌图标。
 
 ## 不属于日常文案入口的内容
 

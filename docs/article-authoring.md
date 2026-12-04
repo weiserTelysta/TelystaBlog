@@ -140,7 +140,7 @@ guihui
 
 首次编辑简谱时运行一次 `npm run score:setup`。它会把 `jianpu-ly==1.889` 与 LilyPond 2.24.4 便携版放入被 Git 忽略的 `.tmp`，不会安装系统级软件。也可以自行安装工具，并通过环境变量 `PYTHON_BIN`、`LILYPOND_BIN` 指定位置。这些工具只在编辑谱面时需要，普通网站构建不需要安装。
 
-首页随机头像不是 Logo，统一把 384×384 的 `.avatar.webp` 与原图放到 R2 的 `avatars/` 前缀，并在 `src/config/pages/homeProfiles.ts` 使用 `createCdnAvatar('<文件名>.avatar.webp')`。favicon、站点 Logo 与内联图标仍留在本地。
+文章如需引用已有头像，使用已登记的公开显示图地址。旧头像配置和 favicon 由作者工具继续维护；正式 Prologue 的身份信息使用[正式页面文案](../src/editorial/data/siteContent.ts)。
 
 ## 图片管理
 
