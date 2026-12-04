@@ -107,9 +107,9 @@ function isBookFile(value: unknown): value is LibraryBookFile {
 }
 
 const textFields = ['t', 'd', 'p', 'l', 'cl', 'cn', 'cc', 'cs', 'cv'] as const;
-function isCompactPublicBook(value: unknown): value is CompactLibraryBook {
+function isCompactBook(value: unknown, access: LibraryBook['access']): value is CompactLibraryBook {
 	return isRecord(value) && typeof value.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value.id)
-		&& value.ac === 'public' && textFields.every((field) => typeof value[field] === 'string')
+		&& value.ac === access && textFields.every((field) => typeof value[field] === 'string')
 		&& (value.cv === '' || isWebAsset(value.cv))
 		&& isPositiveDimension(value.cw) && isPositiveDimension(value.ch)
 		&& Array.isArray(value.a) && value.a.every((author) => typeof author === 'string')
@@ -118,10 +118,17 @@ function isCompactPublicBook(value: unknown): value is CompactLibraryBook {
 }
 
 export function readPublicLibraryBooks(response: unknown): CompactLibraryBook[] {
-	if (!isRecord(response) || !Array.isArray(response.books) || !response.books.every(isCompactPublicBook)) {
+	if (!isRecord(response) || !Array.isArray(response.books) || !response.books.every((book) => isCompactBook(book, 'public'))) {
 		throw new Error('Invalid public library catalogue');
 	}
 	return response.books;
+}
+
+export function readInvitedLibraryBooks(books: unknown): CompactLibraryBook[] {
+	if (!Array.isArray(books) || !books.every((book) => isCompactBook(book, 'protected'))) {
+		throw new Error('Invalid invited library catalogue');
+	}
+	return books;
 }
 
 export function serializeLibraryCatalog(data: LibraryCatalogData): LibraryCatalogResponse {

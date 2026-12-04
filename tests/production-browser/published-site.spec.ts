@@ -19,6 +19,57 @@ test.beforeEach(async ({ context, baseURL }) => {
 	});
 });
 
+test('受邀入口使用正式书室，只有获得网关授权的书目才可浏览', async ({ page, baseURL }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const gateway = 'https://library-files.telysta.com';
+	const headers = { 'access-control-allow-origin': new URL(baseURL!).origin, 'access-control-allow-credentials': 'true' };
+	let authorized = false;
+	let catalogRequests = 0;
+	const invitedBook = {
+		id: 'invited-fixture', title: '受邀书目样本', authors: ['样本作者'], access: 'protected',
+		clcCode: 'I0', clcName: '文学理论',
+		files: [{ format: 'EPUB', href: `${gateway}/books/fixture.epub`, bytes: 1024 }],
+	};
+	await page.route(`${gateway}/api/session`, (route) => route.fulfill({ headers, json: { authenticated: authorized } }));
+	await page.route(`${gateway}/api/catalog`, (route) => {
+		catalogRequests++;
+		return route.fulfill({ headers, json: [invitedBook, { ...invitedBook, id: 'public-fixture', title: '公开书目样本', access: 'public' }] });
+	});
+	await page.goto('/library/');
+	const invitation = page.getByRole('link', { name: '受邀藏书入口' });
+	await invitation.focus();
+	await invitation.press('Enter');
+	await expect(page).toHaveURL('/library/invited/');
+	await expect(page.getByRole('heading', { name: '受邀藏书' })).toBeVisible();
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+	await expect(page.locator('[data-lib-access-status]')).toHaveText('请使用受邀账户登录。');
+	await expect(page.getByRole('link', { name: /登录账户/ })).toHaveAttribute('href', '/console/');
+	await expect(page.locator('[data-open-book]')).toHaveCount(0);
+	expect(catalogRequests).toBe(0);
+
+	authorized = true;
+	await page.getByRole('button', { name: '重新检查' }).click();
+	const search = page.getByRole('searchbox');
+	await search.fill('样本作者');
+	await expect(page.getByText('公开书目样本')).toHaveCount(0);
+	await page.getByRole('button', { name: /受邀书目样本/ }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.getByRole('link', { name: '在线阅读 EPUB' })).toHaveAttribute('href', /\/ebooks\/read\/\?book=invited-fixture&format=EPUB/);
+	await expect(page).toHaveURL('/library/invited/');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: /受邀书目样本/ })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('dialog')).toBeVisible();
+
+	authorized = false;
+	await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'telysta.account.event' })));
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByText('受邀书目样本')).toHaveCount(0);
+	await expect(page.locator('[data-lib-access-status]')).toHaveText('请使用受邀账户登录。');
+	await page.getByRole('link', { name: '返回公开藏书' }).click();
+	await expect(page).toHaveURL('/library/');
+});
+
 for (const width of [390, 900, 1440]) {
 	test('生产页面在 ' + width + 'px 保持对齐、元数据和可用链接', async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
