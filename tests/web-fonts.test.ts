@@ -20,13 +20,17 @@ test('实验源码只改变 Design Lab 字体，正式编辑字体可独立生�
 		await cp('src/assets/fonts', path.join(root, 'src/assets/fonts'), { recursive: true });
 		await writeFile(path.join(root, 'package-lock.json'), '{}');
 		await writeFile(path.join(root, 'src/article.md'), '正式正文');
+		await mkdir(path.join(root, 'scripts'), { recursive: true });
+		await writeFile(path.join(root, 'scripts/remark-score.mjs'), 'export const hint = "↔ 横向拖动查看";');
 		const production = await prepareWebFonts(root, { profile: 'editorial' });
+		assert.ok(production[0].characters.includes('↔'));
 
 		await mkdir(path.join(root, 'design-lab/src'), { recursive: true });
 		await writeFile(path.join(root, 'design-lab/src/example.ts'), 'const preview = "龘";');
 		assert.deepEqual(await prepareWebFonts(root, { profile: 'editorial' }), production);
 		const lab = await prepareWebFonts(root, { profile: 'lab' });
 		assert.ok(lab[0].characters.includes('龘'));
+		assert.ok(!lab[0].characters.includes('↔'));
 		assert.ok(!production[0].characters.includes('龘'));
 		assert.notEqual(lab[0].file, production[0].file);
 	} finally { await rm(root, { recursive: true, force: true }); }

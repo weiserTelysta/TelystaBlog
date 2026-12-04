@@ -63,7 +63,9 @@ docs/unified-frontend-*.md           移入 docs/archive/2026-12/unified-fronten
 | 干净安装与正式构建 | 从 `f365a6c` 导出源码，根、Console 和 Library Gateway 均执行 `npm ci`。`npm run check:all` 通过，主仓 169 项，Console 43 项，Gateway 11 项 |
 | 正式浏览器 | Chromium 与 WebKit 共 54 项通过，包括真实组图、七张组图、逐张下载、无脚本预览、移动导航和历史阅读入口 |
 | 实验边界 | 去掉 Design Lab 后正式构建通过；去掉正式内容、派生数据和数据目录后 Lab 构建通过，两个构建都省略 `docs/archive`。Lab 的 2 条和 24 条资源场景通过双引擎验收 |
-| 生产产物 | 对比 `59af386` 确认 1,612 个 HTML 路由及元数据、1,421 条 sitemap URL 和 39 个稳定文件一致。静态引用检查通过；一份 CSS 和一份 JS 的带哈希构建文件被替换，字体和图片字节一致 |
+| 生产产物 | 对比 `59af386` 确认 1,612 个 HTML 路由及元数据、1,421 条 sitemap URL 和 39 个稳定文件一致。静态引用检查通过，图片未变化。布局 CSS 和 Gallery 脚本重新编译，文楷子集按迁移后的来源生成 |
 | 本地性能预算 | 12 次本地采样通过资源字节与布局偏移预算 |
 
 复核命令见[工程门禁](README.md)。产物比较可运行 `node scripts/verify-public-output.mjs dist <基线产物> <报告文件>`，输出路由、稳定文件及静态文件的前后 SHA-256。CSS 和 JS 的实际消费者通过 HTML 与模块引用检查验证。
+
+迁出实验文案后核对了字体字符表。移动端简谱提示的 `↔` 来自 `scripts/remark-score.mjs`。正式字体构建直接读取这个生成器的文案，Lab 字体继续由独立样稿生成。外部档案和目录中的长尾字形仍由现有字体回退处理。
