@@ -8,6 +8,8 @@ const mounted = new WeakSet<HTMLElement>();
 export function mountLibrary(root: HTMLElement) {
 	if (mounted.has(root)) return;
 	mounted.add(root);
+	const lifecycle = new AbortController();
+	const events = { signal: lifecycle.signal };
 	const usesPublicReader = root.hasAttribute('data-public-library');
 
 	const classesData: ClcClassSummary[] = JSON.parse(
@@ -22,6 +24,7 @@ export function mountLibrary(root: HTMLElement) {
 	const cardTemplate = root.querySelector<HTMLTemplateElement>('[data-book-card-template]')!;
 	const searchInput = root.querySelector<HTMLInputElement>('#lib-search-input')!;
 	const resetBtn = root.querySelector<HTMLButtonElement>('[data-lib-reset]')!;
+	const retryBtn = root.querySelector<HTMLButtonElement>('[data-lib-retry]')!;
 	const clcDrawer = root.querySelector<HTMLDetailsElement>('[data-clc-drawer]')!;
 	const clcSummary = clcDrawer.querySelector<HTMLElement>('summary')!;
 	const clcCurrent = root.querySelector<HTMLElement>('[data-clc-current]')!;
@@ -42,14 +45,18 @@ export function mountLibrary(root: HTMLElement) {
 	const dPub = root.querySelector<HTMLElement>('[data-d-pub]')!;
 	const dDesc = root.querySelector<HTMLElement>('[data-d-desc]')!;
 	const dActions = root.querySelector<HTMLElement>('[data-d-actions]')!;
-	const bookMotion = bindDrawer(drawer, root.querySelector('[data-d-close]'));
+	const bookMotion = bindDrawer(drawer, root.querySelector('[data-d-close]'), lifecycle.signal);
 
-	const ensureCatalog = createCatalogClient('/api/library-catalog.json');
+	const ensureCatalog = createCatalogClient('/api/library-catalog.json', lifecycle.signal);
 	let catalogRevision = 0;
+	let selectionRevision = 0;
 	let renderedFolderClass: string | undefined;
 	let activeClc = 'ALL';
 	let activeBooklist = '';
 	let currentPage = 1;
+	let pageCount = Number.POSITIVE_INFINITY;
+	let selectedBook = '';
+	let displayedBook = '';
 	let lastTrigger: HTMLElement | null = null;
 
 	function escapeHtml(s: string): string {
@@ -111,9 +118,9 @@ export function mountLibrary(root: HTMLElement) {
 		}
 	}
 
-	function syncUrl(mode: 'push' | 'replace' | 'none') {
-		if (mode === 'none') return;
+	function syncUrl(mode: 'push' | 'replace', ownsBook = history.state?.libraryBookEntry === true) {
 		const url = new URL(window.location.href);
+		url.searchParams.delete('format');
 		if (activeClc !== 'ALL') url.searchParams.set('category', activeClc);
 		else url.searchParams.delete('category');
 
@@ -127,7 +134,14 @@ export function mountLibrary(root: HTMLElement) {
 		if (currentPage > 1) url.searchParams.set('page', String(currentPage));
 		else url.searchParams.delete('page');
 
-		window.history[mode === 'push' ? 'pushState' : 'replaceState']({}, '', url);
+		if (selectedBook) url.searchParams.set('book', selectedBook);
+		else url.searchParams.delete('book');
+
+		if (url.href !== location.href) {
+			window.history[mode === 'push' ? 'pushState' : 'replaceState'](
+				{ ...history.state, libraryBookEntry: !!selectedBook && ownsBook }, '', url,
+			);
+		}
 	}
 
 	function createCard(book: CompactLibraryBook) {
@@ -160,18 +174,16 @@ export function mountLibrary(root: HTMLElement) {
 
 	async function renderCatalog(historyMode: 'push' | 'replace' | 'none' = 'replace') {
 		renderFolderView();
-		syncUrl(historyMode);
+		if (historyMode !== 'none') syncUrl(historyMode);
 
 		const revision = ++catalogRevision;
 		const books = await ensureCatalog().catch(() => undefined);
+		if (revision !== catalogRevision || !root.isConnected || lifecycle.signal.aborted) return;
 		if (!books) {
-			if (revision === catalogRevision) {
-				emptyEl.hidden = false;
-				emptyStatus.textContent = '暂时无法读取书目，请重试。';
-			}
+			showCatalogError();
 			return;
 		}
-		if (revision !== catalogRevision) return;
+		retryBtn.hidden = true;
 		emptyStatus.textContent = emptyMessage;
 		const filtered = filterBooks(books, {
 			category: activeClc,
@@ -179,30 +191,44 @@ export function mountLibrary(root: HTMLElement) {
 			query: searchInput.value,
 		});
 
-		const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-		if (currentPage > totalPages) currentPage = totalPages;
+		pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+		if (currentPage > pageCount) {
+			currentPage = pageCount;
+			renderFolderView();
+		}
+		syncUrl('replace');
 		const slice = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
 		emptyEl.hidden = filtered.length > 0;
 		pagerEl.hidden = filtered.length <= PAGE_SIZE;
-		pageInfo.textContent = `${currentPage} / ${totalPages}`;
+		pageInfo.textContent = `${currentPage} / ${pageCount}`;
 		prevBtn.disabled = currentPage <= 1;
-		nextBtn.disabled = currentPage >= totalPages;
+		nextBtn.disabled = currentPage >= pageCount;
 
 		listEl.replaceChildren(...slice.map(createCard));
 		if (historyMode !== 'none') reveal(listEl);
 	}
 
-	async function openBookDrawer(bookId: string, trigger?: HTMLElement | null) {
+	function showCatalogError() {
+		emptyEl.hidden = false;
+		retryBtn.hidden = false;
+		emptyStatus.textContent = '暂时无法读取书目，请重试。';
+	}
+
+	async function openBookDrawer(bookId: string) {
+		const revision = ++selectionRevision;
 		const books = await ensureCatalog().catch(() => undefined);
+		if (revision !== selectionRevision || selectedBook !== bookId || !root.isConnected || lifecycle.signal.aborted) return;
 		if (!books) {
-			emptyEl.hidden = false;
-			emptyStatus.textContent = '暂时无法读取书目，请重试。';
+			showCatalogError();
 			return;
 		}
 		const book = books.find((b) => b.id === bookId);
-		if (!book) return;
-		lastTrigger = trigger || null;
+		if (!book) {
+			selectedBook = '';
+			syncUrl('replace');
+			return;
+		}
 
 		dClc.textContent = `${book.cc} · ${book.cs}`;
 		dTitle.textContent = book.t;
@@ -256,10 +282,19 @@ export function mountLibrary(root: HTMLElement) {
 			}
 		}
 
+		displayedBook = bookId;
 		bookMotion.open();
 	}
 
+	function clearSelection() {
+		selectedBook = '';
+		displayedBook = '';
+		selectionRevision++;
+		bookMotion.dismiss();
+	}
+
 	function selectClassification(category: string, booklist = '') {
+		clearSelection();
 		activeClc = category;
 		activeBooklist = booklist;
 		currentPage = 1;
@@ -269,7 +304,7 @@ export function mountLibrary(root: HTMLElement) {
 	}
 
 	clcBtns.forEach((btn) => {
-		btn.addEventListener('click', () => selectClassification(btn.dataset.clc || 'ALL'));
+		btn.addEventListener('click', () => selectClassification(btn.dataset.clc || 'ALL'), events);
 	});
 
 	foldersGrid.addEventListener('click', (e) => {
@@ -277,23 +312,29 @@ export function mountLibrary(root: HTMLElement) {
 		if (blBtn) {
 			selectClassification(blBtn.dataset.folderParent || activeClc, blBtn.dataset.folderBooklist);
 		}
-	});
+	}, events);
 
-	upButton.addEventListener('click', () => selectClassification(activeClc));
+	upButton.addEventListener('click', () => selectClassification(activeClc), events);
 
 	searchInput.addEventListener('input', () => {
+		clearSelection();
 		currentPage = 1;
 		void renderCatalog('replace');
-	});
+	}, events);
 
 	resetBtn.addEventListener('click', () => {
+		clearSelection();
 		activeClc = 'ALL';
 		activeBooklist = '';
 		currentPage = 1;
 		searchInput.value = '';
 		searchInput.focus();
 		void renderCatalog('replace');
-	});
+	}, events);
+	retryBtn.addEventListener('click', () => {
+		void renderCatalog('replace');
+		if (selectedBook) void openBookDrawer(selectedBook);
+	}, events);
 
 	prevBtn.addEventListener('click', () => {
 		if (currentPage > 1) {
@@ -301,47 +342,65 @@ export function mountLibrary(root: HTMLElement) {
 			void renderCatalog('push');
 			window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
 		}
-	});
+	}, events);
 
 	nextBtn.addEventListener('click', () => {
+		if (currentPage >= pageCount) return;
 		currentPage++;
 		void renderCatalog('push');
 		window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
-	});
+	}, events);
 
 	listEl.addEventListener('click', (e) => {
 		const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-open-book]');
-		if (!btn) return;
-		void openBookDrawer(btn.dataset.openBook || '', btn);
-	});
+		const book = btn?.dataset.openBook;
+		if (!btn || !book || (book === selectedBook && drawer.open)) return;
+		lastTrigger = btn;
+		const mode = selectedBook ? 'replace' : 'push';
+		selectedBook = book;
+		syncUrl(mode, true);
+		void openBookDrawer(book);
+	}, events);
 
 	drawer.addEventListener('close', () => {
-		lastTrigger?.focus({ preventScroll: true });
-	});
+		if (drawer.open) return;
+		const closedBook = displayedBook;
+		displayedBook = '';
+		if (selectedBook && selectedBook !== closedBook) return;
+		const triggerId = lastTrigger?.dataset.openBook || closedBook;
+		const trigger = lastTrigger?.isConnected ? lastTrigger
+			: triggerId ? listEl.querySelector<HTMLElement>(`[data-open-book="${CSS.escape(triggerId)}"]`) : null;
+		(trigger ?? searchInput).focus({ preventScroll: true });
+		lastTrigger = null;
+		if (!selectedBook) return;
+		const ownsBook = history.state?.libraryBookEntry === true;
+		clearSelection();
+		if (ownsBook) history.back();
+		else syncUrl('replace');
+	}, events);
 
 	document.addEventListener('click', (e) => {
 		if (clcDrawer.open && !clcDrawer.contains(e.target as Node)) {
 			clcDrawer.open = false;
 		}
-	});
+	}, events);
 	document.addEventListener('keydown', (e) => {
 		if (e.key === 'Escape' && clcDrawer.open && !drawer.open) {
 			clcDrawer.open = false;
 			clcSummary.focus({ preventScroll: true });
 		}
-	});
+	}, events);
 
 	function restoreFromUrl(initial = false) {
+		const previous = [activeClc, activeBooklist, searchInput.value, currentPage];
 		const url = new URL(location.href);
 		const params = url.searchParams;
-		if (params.has('format')) {
-			params.delete('format');
-			history.replaceState(history.state, '', url);
-		}
 		const urlCat = params.get('category') || 'ALL';
 		const urlBl = params.get('booklist') || '';
 		const urlQ = params.get('q') || '';
-		const urlPage = Math.max(1, Number(params.get('page')) || 1);
+		const rawPage = Number(params.get('page'));
+		const urlPage = Number.isSafeInteger(rawPage) && rawPage > 1 ? rawPage : 1;
+		const book = params.get('book') || '';
 
 		activeClc = classByLetter.has(urlCat) ? urlCat : 'ALL';
 		activeBooklist = urlBl;
@@ -351,19 +410,31 @@ export function mountLibrary(root: HTMLElement) {
 		}
 		searchInput.value = urlQ;
 		currentPage = urlPage;
+		if (selectedBook !== book) {
+			clearSelection();
+			selectedBook = book;
+			if (book) void openBookDrawer(book);
+		}
 
-		if (!initial || activeClc !== 'ALL' || activeBooklist || urlQ || urlPage > 1) {
+		const criteria = [activeClc, activeBooklist, searchInput.value, currentPage];
+		if (!initial && criteria.every((value, index) => value === previous[index])) {
+			syncUrl('replace');
+			return;
+		}
+		if (!initial || activeClc !== 'ALL' || activeBooklist || urlQ || urlPage > 1 || book) {
 			void renderCatalog('none');
 		} else {
 			renderFolderView();
+			syncUrl('replace');
 		}
 	}
 
-	window.addEventListener('popstate', () => restoreFromUrl());
+	window.addEventListener('popstate', () => restoreFromUrl(), events);
+	window.addEventListener('pagehide', (event) => {
+		if (event.persisted) return;
+		lifecycle.abort();
+		clearSelection();
+		mounted.delete(root);
+	}, events);
 	restoreFromUrl(true);
-
-	const initialBookId = new URLSearchParams(location.search).get('book');
-	if (initialBookId) {
-		void openBookDrawer(initialBookId);
-	}
 }

@@ -121,3 +121,64 @@ for(const format of ['MOBI','AZW3'])test('original Kindle sample uses paginated 
  await page.getByRole('button',{name:'Contents · 书籍目录'}).click();await expect(page.locator('[data-reader-chapters] button').first()).toBeVisible();
  expect(await page.locator('[data-reader-surface] iframe').getAttribute('srcdoc')).not.toMatch(/<script[\s>]/i);
 });
+
+test('original Kindle sample switches format without adopting a delayed or removed view', async ({ page }) => {
+ test.skip(!process.env.TELYSTA_KINDLE_FIXTURES, 'Original samples are kept outside the public repository.');
+ test.setTimeout(60_000);
+ const fs = await import('node:fs/promises');
+ const path = await import('node:path');
+ const bytes = await fs.readFile(path.join(process.env.TELYSTA_KINDLE_FIXTURES!, 'sample.azw3'));
+ const files = ['EPUB', 'AZW3'].map(format => ({ format, href: library + '/books/reader-fixture.' + format.toLowerCase() }));
+ const pending: Array<() => void> = [];
+ await page.addInitScript(() => {
+  const tracked = document.documentElement;
+  const fetchFile = window.fetch;
+  window.fetch = (input, options) => {
+   if (typeof input === 'string' && input.includes('reader-fixture.epub')) {
+    options?.signal?.addEventListener('abort', () => {
+     const root = tracked || document.documentElement;
+     root.dataset.epubAborts = String(Number(root.dataset.epubAborts || 0) + 1);
+    });
+   }
+   return fetchFile(input, options);
+  };
+ });
+ await page.route(host + '/**', async route => {
+  const url = new URL(route.request().url());
+  if (url.pathname === '/ebooks/search-index.json') {
+   await route.fulfill({ json: [{ id: 'reader-fixture', title: 'Reader fixture', files }] });
+   return;
+  }
+  await route.fulfill({ response: await route.fetch({ url: browserTestOrigin + url.pathname + url.search }) });
+ });
+ await page.route(library + '/**', async route => {
+  const url = route.request().url();
+  if (url.endsWith('/api/session')) {
+   await route.fulfill({ json: { authenticated: false } });
+   return;
+  }
+  if (url.endsWith('.epub')) {
+   await new Promise<void>(resolve => pending.push(resolve));
+   await route.fulfill({ body: await epubFixture() }).catch(() => {});
+   return;
+  }
+  await route.fulfill({ body: bytes, headers: { 'access-control-allow-origin': host, 'access-control-allow-credentials': 'true' } });
+ });
+ try {
+  await page.goto(host + '/ebooks/read/?book=reader-fixture&format=EPUB');
+  await expect.poll(() => pending.length).toBe(1);
+  await page.getByRole('button', { name: '阅读 AZW3' }).click();
+  await expect(page.locator('[data-reader-tools]')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-epub-aborts', '1');
+  pending.shift()?.();
+  await expect(page.locator('[data-reader-surface]')).toHaveAttribute('data-format', 'AZW3');
+  await expect(page.locator('[data-reader-surface] iframe')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: '阅读 AZW3' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '阅读 EPUB' }).click();
+  await expect.poll(() => pending.length).toBe(1);
+  await page.locator('[data-library-reader]').evaluate(root => root.remove());
+  await expect(page.locator('html')).toHaveAttribute('data-epub-aborts', '2');
+ } finally {
+  for (const resume of pending) resume();
+ }
+});

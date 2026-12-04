@@ -1,10 +1,10 @@
 import type { CompactLibraryBook, LibraryCatalogResponse } from '../../../../shared/contracts/libraryCatalog';
 
-export function createCatalogClient(endpoint: string) {
+export function createCatalogClient(endpoint: string, signal?: AbortSignal) {
 	let pending: Promise<CompactLibraryBook[]> | undefined;
 
 	return function loadBooks() {
-		pending ??= fetch(endpoint)
+		pending ??= fetch(endpoint, { signal })
 			.then(async (response) => {
 				if (!response.ok) throw new Error('Library catalog request failed (' + response.status + ')');
 				const catalog: LibraryCatalogResponse = await response.json();

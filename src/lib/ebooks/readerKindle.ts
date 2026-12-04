@@ -46,7 +46,10 @@ export async function openKindleReader(
 	const loadResource = book.loadResource.bind(book);
 	book.loadResource = async (...args) => {
 		const url = await loadResource(...args);
-		if (typeof url === 'string') resources.add(url);
+		if (typeof url === 'string') {
+			if (disposed) URL.revokeObjectURL(url);
+			else resources.add(url);
+		}
 		return url;
 	};
 	const linear = book.sections

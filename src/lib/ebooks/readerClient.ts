@@ -3,9 +3,18 @@ import { bindReaderNavigation, type ReaderCallbacks, type ReaderView } from './r
 import { createReaderContents } from './readerContents';
 import { BOOK_FILE_LINK_REL, pdfPreviewHref, REFLOW_FORMATS } from './readerLinks';
 
+const mounts = new WeakMap<HTMLElement, () => void>();
+
 export function initLibraryReader() {
 	const root = document.querySelector<HTMLElement>('[data-library-reader]');
-	if (!root) return;
+	return root ? mountReader(root) : undefined;
+}
+
+function mountReader(root: HTMLElement) {
+	const mounted = mounts.get(root);
+	if (mounted) return mounted;
+	const lifecycle = new AbortController();
+	const options = { signal: lifecycle.signal };
 	const surface = root.querySelector<HTMLElement>('[data-reader-surface]')!, state = root.querySelector<HTMLElement>('[data-reader-state]')!, title = root.querySelector<HTMLElement>('[data-reader-title]')!;
 	const formats = root.querySelector<HTMLElement>('[data-reader-formats]')!, unlock = root.querySelector<HTMLElement>('[data-library-access-help]')!, tools = root.querySelector<HTMLElement>('[data-reader-tools]')!;
 	const message = root.querySelector<HTMLElement>('[data-reader-message]')!;
@@ -16,16 +25,26 @@ export function initLibraryReader() {
 	const edgePrevious = pageEdges.querySelector<HTMLButtonElement>('[data-reader-edge="previous"]')!;
 	const edgeNext = pageEdges.querySelector<HTMLButtonElement>('[data-reader-edge="next"]')!;
 	const params = new URLSearchParams(location.search), id = params.get('book');
-	let view: ReaderView | undefined, abort: AbortController | undefined, revision = 0, busy = false, resizeFrame = 0, lastSize = '';
+	let view: ReaderView | undefined;
+	let request: AbortController | undefined;
+	let busy = false;
+	let suspended = false;
+	let resizeFrame = 0;
+	let lastSize = '';
 	const outline = createReaderContents(root, run => { void action(run); });
 	const observer = new ResizeObserver(([entry]) => {
+		if (!entry) return;
 		const size = `${entry.contentRect.width}:${entry.contentRect.height}`;
 		if (!view || surface.hidden || size === lastSize) return;
 		lastSize = size; cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => view?.resize());
 	});
 	observer.observe(surface);
 	function clear() {
-		revision++; view?.destroy(); view = undefined; abort?.abort(); abort = undefined;
+		const previousRequest = request;
+		request = undefined;
+		previousRequest?.abort();
+		view?.destroy();
+		view = undefined;
 		cancelAnimationFrame(resizeFrame); lastSize = ''; busy = false;
 		surface.replaceChildren(); surface.hidden = true; tools.hidden = true; outline.clear(); title.removeAttribute('title'); message.hidden = false;
 		progress.textContent = ''; pageForm.hidden = true; previous.disabled = next.disabled = contents.disabled = true;
@@ -34,21 +53,40 @@ export function initLibraryReader() {
 	}
 	async function action(run: () => Promise<void> | undefined) {
 		if (busy || !view) return;
+		const active = request;
 		busy = true;
-		try { await run(); } catch { state.textContent = '暂时无法打开这一页，请重试。'; state.hidden = false; message.hidden = false; }
-		finally { busy = false; }
+		try {
+			await run();
+		} catch {
+			if (active !== request) return;
+			state.textContent = '暂时无法打开这一页，请重试。';
+			state.hidden = false;
+			message.hidden = false;
+		} finally {
+			if (active === request) busy = false;
+		}
 	}
 	function navigation(direction: 'previous' | 'next') {
 		if (outline.modal() || (direction === 'previous' ? previous : next).disabled) return;
 		void action(() => view?.[direction]());
 	}
 	async function open(format?: string) {
-		clear(); const request = revision; title.textContent = '在线阅览'; formats.replaceChildren(); state.hidden = false; unlock.hidden = true;
+		if (suspended || options.signal.aborted || !root.isConnected) return;
+		const restoreFormatFocus = formats.contains(document.activeElement);
+		clear();
+		const active = new AbortController();
+		request = active;
+		const { signal } = active;
+		const current = () => request === active && !signal.aborted && root.isConnected;
+		title.textContent = '在线阅览';
+		formats.replaceChildren();
+		state.hidden = false;
+		unlock.hidden = true;
 		if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) { state.textContent = '请选择一本书进入阅览。'; return; }
 		state.textContent = '正在读取书目…';
 		try {
 			const record = (await getLibraryCatalog()).find(item => item.id === id);
-			if (request !== revision) return;
+			if (!current()) return;
 			if (!record) { state.textContent = isLibraryUnlocked() ? '未找到这份书目。' : '这份书目暂未向访客开放。'; unlock.hidden = isLibraryUnlocked(); return; }
 			title.textContent = record.title; title.title = record.title;
 			const supported = record.files.filter(file => ['PDF', ...REFLOW_FORMATS].includes(file.format));
@@ -56,35 +94,61 @@ export function initLibraryReader() {
 			for (const entry of supported) {
 				if (entry.format === 'PDF') { const link = document.createElement('a'); link.href = pdfPreviewHref(entry.href); link.target = '_blank'; link.rel = BOOK_FILE_LINK_REL; link.textContent = 'PDF'; link.setAttribute('aria-label', '打开 PDF（新标签页）'); formats.append(link); continue; }
 				const button = document.createElement('button'); button.type = 'button'; button.textContent = entry.format; button.setAttribute('aria-label', '阅读 ' + entry.format);
-				button.setAttribute('aria-pressed', String(entry === file)); button.addEventListener('click', () => { void open(entry.format); }); formats.append(button);
+				button.setAttribute('aria-pressed', String(entry === file));
+				button.dataset.readerFormat = entry.format;
+				formats.append(button);
+				if (entry === file && restoreFormatFocus) button.focus({ preventScroll: true });
 			}
 			if (!file) { state.textContent = '未找到可阅读的书籍文件。'; return; }
 			if (file.format === 'PDF') { location.replace(pdfPreviewHref(file.href)); return; }
 			params.set('format', file.format); history.replaceState(null, '', `?${params}`);
-			surface.hidden = false; surface.dataset.format = file.format; state.textContent = `正在载入 ${file.format}…`; abort = new AbortController();
-			const signal = abort.signal;
+			surface.hidden = false;
+			surface.dataset.format = file.format;
+			state.textContent = `正在载入 ${file.format}…`;
 			const callbacks: ReaderCallbacks = {
-				navigate: navigation, escape: () => outline.close(),
-				progress: value => { if (request !== revision) return; progress.textContent = value.label; outline.current(value.href); pageInput.value = String(value.current); pageInput.max = String(value.total); total.textContent = `/ ${value.total}`; edgePrevious.disabled = previous.disabled = value.isFirst; edgeNext.disabled = next.disabled = value.isLast; },
-				outline: items => { if (request !== revision) return; outline.set(items); },
+				navigate: direction => { if (current()) navigation(direction); },
+				escape: () => { if (current()) outline.close(); },
+				progress(value) {
+					if (!current()) return;
+					progress.textContent = value.label;
+					outline.current(value.href);
+					pageInput.value = String(value.current);
+					pageInput.max = String(value.total);
+					total.textContent = `/ ${value.total}`;
+					edgePrevious.disabled = previous.disabled = value.isFirst;
+					edgeNext.disabled = next.disabled = value.isLast;
+				},
+				outline: items => { if (current()) outline.set(items); },
 			};
-			{
-				const response = await fetch(file.href, { credentials: 'include', signal });
-				if (response.status === 429) {
-					if (request !== revision) return;
-					surface.hidden = true;
-					state.textContent = '今日书籍读取额度不足，北京时间零点恢复。';
-					return;
-				}
-				if (!response.ok) throw new Error('Book unavailable');
-				const data = await response.blob();
-				if (request !== revision) return;
-				const stage = document.createElement('div'); stage.className = 'reader-epub'; surface.append(stage);
-				if (file.format === 'EPUB') { const { openEpubReader } = await import('./readerEpub'); if (request !== revision) return; view = await openEpubReader(await data.arrayBuffer(), stage, callbacks, signal); }
-				else { const { openKindleReader } = await import('./readerKindle'); if (request !== revision) return; view = await openKindleReader(data, stage, callbacks, signal); }
-				progress.hidden = false;
+			const response = await fetch(file.href, { credentials: 'include', signal });
+			if (!current()) return;
+			if (response.status === 429) {
+				surface.hidden = true;
+				state.textContent = '今日书籍读取额度不足，北京时间零点恢复。';
+				return;
 			}
-			if (request !== revision) return;
+			if (!response.ok) throw new Error('Book unavailable');
+			const data = await response.blob();
+			if (!current()) return;
+			const stage = document.createElement('div');
+			stage.className = 'reader-epub';
+			surface.append(stage);
+			let loaded: ReaderView;
+			if (file.format === 'EPUB') {
+				const [{ openEpubReader }, buffer] = await Promise.all([import('./readerEpub'), data.arrayBuffer()]);
+				if (!current()) return;
+				loaded = await openEpubReader(buffer, stage, callbacks, signal);
+			} else {
+				const { openKindleReader } = await import('./readerKindle');
+				if (!current()) return;
+				loaded = await openKindleReader(data, stage, callbacks, signal);
+			}
+			if (!current()) {
+				loaded.destroy();
+				return;
+			}
+			view = loaded;
+			progress.hidden = false;
 			bindReaderNavigation(surface, callbacks, signal);
 			if (file.format === 'MOBI' || file.format === 'AZW3') {
 				// WebKit suppresses script listeners inside script-disabled frames.
@@ -93,28 +157,66 @@ export function initLibraryReader() {
 			}
 			tools.hidden = false; state.hidden = true; message.hidden = true;
 		} catch (error) {
-			if (request !== revision || (error instanceof DOMException && error.name === 'AbortError')) return;
-			abort?.abort(); view = undefined; surface.replaceChildren(); surface.hidden = true; tools.hidden = true;
+			if (!current() || (error instanceof DOMException && error.name === 'AbortError')) return;
+			endView(active);
 			state.hidden = false; state.textContent = '暂时无法载入这本书，可以从书目页面下载后阅读。';
 		}
 	}
+	function endView(active: AbortController) {
+		active.abort();
+		view?.destroy();
+		view = undefined;
+		surface.replaceChildren();
+		surface.hidden = true;
+		tools.hidden = true;
+	}
 	const fullscreen = root.querySelector<HTMLButtonElement>('[data-reader-fullscreen]')!;
+	formats.addEventListener('click', event => {
+		const button = (event.target as Element | null)?.closest<HTMLElement>('[data-reader-format]');
+		if (button?.dataset.readerFormat) void open(button.dataset.readerFormat);
+	}, options);
 	if (!document.fullscreenEnabled) fullscreen.hidden = true;
-	fullscreen.addEventListener('click', () => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { fullscreen.title = '浏览器暂不支持全屏；当前已使用完整窗口阅览。'; }); });
-	document.addEventListener('fullscreenchange', () => { fullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement)); fullscreen.querySelector('span')!.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
-	previous.addEventListener('click', () => navigation('previous')); next.addEventListener('click', () => navigation('next'));
-	edgePrevious.addEventListener('click', () => navigation('previous'));
-	edgeNext.addEventListener('click', () => navigation('next'));
-	root.querySelector('[data-reader-smaller]')!.addEventListener('click', () => { void action(() => view?.smaller()); });
-	root.querySelector('[data-reader-larger]')!.addEventListener('click', () => { void action(() => view?.larger()); });
-	pageForm.addEventListener('submit', event => { event.preventDefault(); const page = Number(pageInput.value); if (Number.isInteger(page) && page >= 1 && page <= Number(pageInput.max)) void action(() => view?.goToPage?.(page)); });
+	fullscreen.addEventListener('click', () => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { fullscreen.title = '浏览器暂不支持全屏；当前已使用完整窗口阅览。'; }); }, options);
+	document.addEventListener('fullscreenchange', () => { fullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement)); fullscreen.querySelector('span')!.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; }, options);
+	previous.addEventListener('click', () => navigation('previous'), options);
+	next.addEventListener('click', () => navigation('next'), options);
+	edgePrevious.addEventListener('click', () => navigation('previous'), options);
+	edgeNext.addEventListener('click', () => navigation('next'), options);
+	root.querySelector('[data-reader-smaller]')!.addEventListener('click', () => { void action(() => view?.smaller()); }, options);
+	root.querySelector('[data-reader-larger]')!.addEventListener('click', () => { void action(() => view?.larger()); }, options);
+	pageForm.addEventListener('submit', event => { event.preventDefault(); const page = Number(pageInput.value); if (Number.isInteger(page) && page >= 1 && page <= Number(pageInput.max)) void action(() => view?.goToPage?.(page)); }, options);
 	document.addEventListener('keydown', event => {
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || document.getSelection()?.toString() || (event.target as Element)?.closest('a,button,input,textarea,select,[contenteditable]')) return;
 		if (['ArrowLeft', 'PageUp', 'ArrowRight', 'PageDown'].includes(event.key)) { event.preventDefault(); navigation(['ArrowLeft', 'PageUp'].includes(event.key) ? 'previous' : 'next'); }
-	});
-	window.addEventListener('library-access-change', () => { void open(params.get('format') || undefined); });
-	window.addEventListener('pagehide', () => { observer.disconnect(); clear(); });
-	window.addEventListener('pageshow', event => { if (event.persisted) { observer.observe(surface); void checkLibrarySession().then(() => open(params.get('format') || undefined)); } });
+	}, options);
+	function reopen() {
+		if (!request) void open(params.get('format') || undefined);
+	}
+	const removal = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+	removal.observe(document.body, { childList: true, subtree: true });
+	function destroy() {
+		lifecycle.abort();
+		removal.disconnect();
+		observer.disconnect();
+		clear();
+		outline.destroy();
+		mounts.delete(root);
+	}
+	mounts.set(root, destroy);
+	window.addEventListener('library-access-change', () => { void open(params.get('format') || undefined); }, options);
+	window.addEventListener('pagehide', event => {
+		if (!event.persisted) { destroy(); return; }
+		suspended = true;
+		observer.disconnect();
+		clear();
+	}, options);
+	window.addEventListener('pageshow', event => {
+		if (!event.persisted) return;
+		suspended = false;
+		observer.observe(surface);
+		void checkLibrarySession().then(reopen);
+	}, options);
 	initLibraryAccess();
-	void checkLibrarySession().then(() => open(params.get('format') || undefined));
+	void checkLibrarySession().then(reopen);
+	return destroy;
 }

@@ -5,6 +5,7 @@ import { createEpubSanitizer } from './readerSanitizer';
 import { bindReaderNavigation, type ReaderCallbacks, type ReaderOutlineItem, type ReaderView } from './readerTypes';
 
 export async function openEpubReader(data: ArrayBuffer, stage: HTMLElement, callbacks: ReaderCallbacks, signal: AbortSignal): Promise<ReaderView> {
+	signal.throwIfAborted();
 	const book = ePub(data);
 	let font = 18, disposed = false;
 	const abort = new AbortController();
