@@ -4,10 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { browserTestOrigin, browserTestPort } from './browser-test-address.mjs';
-import { createPlatformFixture } from '../tests/helpers/platform-fixture.mjs';
 
 const output = process.argv[2];
-if (!output) throw new Error('Usage: node scripts/capture-component-baseline.mjs <evidence-directory>');
+const publicOnly = process.argv.includes('--public-only');
+if (!output) throw new Error('Usage: node scripts/capture-component-baseline.mjs <evidence-directory> [--public-only]');
 await mkdir(output, { recursive: true });
 
 const dist = resolve(process.env.TELYSTA_PRODUCTION_OUTPUT || 'dist');
@@ -29,6 +29,13 @@ const server = await preview({
 async function capture(page, name, width) {
 	const data = await page.evaluate(async () => {
 		await document.fonts.ready;
+		// The load event does not wait for visible lazy images. Capture both
+		// revisions after their first viewport has the same image readiness.
+		const visibleImages = Array.from(document.images).filter((image) => {
+			const bounds = image.getBoundingClientRect();
+			return bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < window.innerHeight;
+		});
+		await Promise.allSettled(visibleImages.map((image) => image.decode()));
 		const navigation = performance.getEntriesByType('navigation')[0];
 		const resources = performance.getEntriesByType('resource');
 		const bytes = { css: 0, js: 0, fonts: 0, images: 0, other: 0 };
@@ -58,7 +65,8 @@ async function open(page, url) {
 
 async function browserEvidence(engine, name) {
 	const browser = await engine.launch();
-	const fixture = await createPlatformFixture();
+	const fixture = publicOnly ? undefined
+		: await (await import('../tests/helpers/platform-fixture.mjs')).createPlatformFixture();
 	try {
 		const records = [];
 		for (const width of [1440, 900, 390]) {
@@ -66,7 +74,7 @@ async function browserEvidence(engine, name) {
 			try {
 				await context.route('**/*', (route) => route.abort());
 				await context.route(browserTestOrigin + '/**', (route) => route.continue());
-				await fixture.attach(context);
+				await fixture?.attach(context);
 				await context.addInitScript(() => {
 					if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return;
 					window.componentBaselineCLS = 0;
@@ -89,14 +97,16 @@ async function browserEvidence(engine, name) {
 				if (!article) throw new Error('No article link in the production Essays page.');
 				await open(page, browserTestOrigin + article);
 				records.push(await capture(page, name + '-article', width));
-				await open(page, site + '/console/');
-				await page.locator('#login').waitFor();
-				records.push(await capture(page, name + '-console-login', width));
+				if (fixture) {
+					await open(page, site + '/console/');
+					await page.locator('#login').waitFor();
+					records.push(await capture(page, name + '-console-login', width));
+				}
 			} finally {
 				await context.close();
 			}
 		}
-		for (const [screen, email] of [
+		if (fixture) for (const [screen, email] of [
 			['console-account', 'reader@example.com'],
 			['console-workspace', 'weiser@telysta.com'],
 		]) {
@@ -125,7 +135,7 @@ async function browserEvidence(engine, name) {
 		return { browser: name, version: browser.version(), records };
 	} finally {
 		await browser.close();
-		await fixture.mf.dispose();
+		await fixture?.mf.dispose();
 	}
 }
 
@@ -133,8 +143,8 @@ try {
 	const engines = [];
 	for (const [name, engine] of Object.entries({ chromium, webkit })) engines.push(await browserEvidence(engine, name));
 	await writeFile(resolve(output, 'render-report.json'), JSON.stringify({
-		commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-		conditions: 'Local build, local Miniflare data, external media blocked, reduced motion. Authenticated Console screenshots share a session per role and engine.',
+		commit: process.env.TELYSTA_CAPTURE_COMMIT ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+		conditions: 'Local build, external media blocked, reduced motion and decoded first-viewport images. Authenticated Console screenshots use local Miniflare data and share a session per role and engine.',
 		engines,
 	}, null, 2) + '\n');
 } finally {
