@@ -25,6 +25,21 @@ const previewPages = [
 		))}
 	</div>
 
+	<div class="lab-dock__group" role="group" aria-label="Temperature-Locked Palette">
+		<span class="lab-dock__label">Color</span>
+		{PALETTES.map((pal) => (
+			<button
+				type="button"
+				class="lab-dock__btn"
+				data-palette-btn={pal.id}
+				aria-pressed={pal.id === initialPalette ? 'true' : 'false'}
+				title={`${pal.code} · ${pal.chineseName}`}
+			>
+				{pal.id === 'warm' ? 'Warm' : pal.id === 'cool' ? 'Cool' : 'Dark'}
+			</button>
+		))}
+	</div>
+
 	<div class="lab-dock__group" role="group" aria-label="Background Pattern">
 		<span class="lab-dock__label">Pat</span>
 		<button type="button" class="lab-dock__btn" data-pat-btn="auto" aria-pressed="true" title="按导航栏目自动切换专属洛可可暗纹">

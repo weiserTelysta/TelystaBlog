@@ -301,6 +301,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 	test.use({ javaScriptEnabled: false });
 
 	test('Gallery 缩略图仍可直接打开原比例预览', async ({ page }) => {
+		await page.setViewportSize({ width: 900, height: 900 });
 		await page.goto('/gallery/');
 		const entries: LightboxEntry[] = JSON.parse((await page.locator('#gallery-payload').textContent())!);
 		const entry = entries[0];
@@ -309,6 +310,13 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await expect(image).toHaveAccessibleName(`放大查看《${entry.title}》`);
 		await expect(image).toHaveAttribute('href', entry.plates[0].src);
 		await expect(image.locator('img')).toHaveAttribute('src', entry.coverSrc);
+		// The suite blocks CDN images. Safari limits the broken image box height.
+		const offset = await image.evaluate((link) => {
+			const box = link.getBoundingClientRect();
+			const thumbnail = link.querySelector('img')!.getBoundingClientRect();
+			return Math.abs((box.top + box.bottom) - (thumbnail.top + thumbnail.bottom));
+		});
+		expect(offset).toBeLessThanOrEqual(2);
 	});
 
 	test('桌面关闭 JavaScript 后可直接访问侧栏的辅助链接', async ({ page }) => {
