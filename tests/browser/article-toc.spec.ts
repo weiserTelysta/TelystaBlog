@@ -62,18 +62,33 @@ for (const width of [390, 1440]) {
 		await page.locator(drawer).evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
 		await expect(page.locator(panel)).toBeHidden();
 		await page.locator(trigger).click();
-		const opening = await page.locator(panel).evaluate(el => {
-			const transition = el.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'opacity');
-			if (!transition) throw new Error('Missing drawer entry transition');
-			transition.pause();
-			transition.currentTime = Number(transition.effect!.getTiming().duration) / 2;
-			const frame = { left: el.getBoundingClientRect().left, opacity: Number(getComputedStyle(el).opacity) };
-			transition.play();
-			return frame;
+		const opening = await page.locator(panel).evaluate(async (el) => {
+			// Editorial positioning is resolved on the next layout frame before the fade starts.
+			for (let frame = 0; frame < 16; frame++) {
+				const transition = el.getAnimations().find((animation) => {
+					if (!(animation instanceof CSSTransition) || animation.transitionProperty !== 'opacity') return false;
+					const effect = animation.effect as KeyframeEffect;
+					return Number(effect.getKeyframes().at(-1)?.opacity) === 1;
+				});
+				if (transition) {
+					transition.pause();
+					transition.currentTime = Number(transition.effect!.getTiming().duration) / 2;
+					const sampled = {
+						left: el.getBoundingClientRect().left,
+						opacity: Number(getComputedStyle(el).opacity),
+						transform: getComputedStyle(el).transform,
+					};
+					transition.play();
+					return sampled;
+				}
+				await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+			}
+			throw new Error('Missing drawer entry fade after positioning');
 		});
 		expect(opening.left).toBeCloseTo(openLeft, 5);
 		expect(opening.opacity).toBeGreaterThan(0);
 		expect(opening.opacity).toBeLessThan(1);
+		expect(opening.transform).toBe('none');
 		// Toggle directly to avoid Playwright waiting for the animated trigger to settle.
 		await page.locator(trigger).evaluate(async el => {
 			for (let i = 0; i < 3; i++) {

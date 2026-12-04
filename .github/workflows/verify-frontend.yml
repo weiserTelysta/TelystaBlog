@@ -47,6 +47,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:compat -- --workers=3
+      - run: npx playwright test tests/browser/article-toc.spec.ts --grep "目录点击后原位淡入淡出"
       - run: npm run test:admin
       - run: npx playwright test --config playwright.ebooks.config.ts
       - run: node scripts/prepare-kindle-fixtures.mjs
