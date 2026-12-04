@@ -151,9 +151,13 @@ test('文章和档案的阅读与目录保留正式地址', async ({ page }) => 
 	await expect(page).toHaveURL(/\/resources\/quintessence\/1\/$/);
 	await expect(page.getByRole('heading', { name: '第一卷' })).toBeVisible();
 	await expect(page.getByRole('link', { name: '下载原件（DOCX）' })).toHaveAttribute('href', /quintessence-1\.docx$/);
+	const firstVolume = volumes.getByRole('link', { name: '第一卷', exact: true });
+	await expect(firstVolume).toHaveAttribute('aria-current', 'page');
+	await expect(firstVolume).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await expect(volumes.locator('[data-article-toc-disclosure]')).toHaveCount(0);
 	await volumes.getByRole('link', { name: '第二卷', exact: true }).click();
-	await page.getByText('卷内目录', { exact: true }).click();
-	await page.getByRole('navigation', { name: '卷内目录' }).getByRole('link', { name: /物象专章$/ }).click();
+	await page.locator('[data-article-toc-disclosure] > summary').click();
+	await page.getByRole('navigation', { name: '本页章节' }).getByRole('link', { name: /物象专章$/ }).click();
 	await expect(page).toHaveURL(/\/2\/#p0383$/);
 	await expect(page.locator('#p0383')).toBeInViewport();
 	await volumes.getByRole('link', { name: '元素法典' }).click();
@@ -215,10 +219,15 @@ test('Series 筛选、详情及文章链接使用同一目录', async ({ page })
 	const all = await rows.count();
 	expect(all).toBeGreaterThan(1);
 	const category = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
-	const idleColor = await category.evaluate(button => getComputedStyle(button).backgroundColor);
+	const idle = await category.evaluate(button => {
+		const style = getComputedStyle(button);
+		return { color: style.color, background: style.backgroundColor, weight: Number(style.fontWeight) };
+	});
 	await category.click();
 	await expect(category).toHaveAttribute('aria-pressed', 'true');
-	await expect(category).not.toHaveCSS('background-color', idleColor);
+	await expect(category).toHaveCSS('background-color', idle.background);
+	await expect(category).not.toHaveCSS('color', idle.color);
+	expect(await category.evaluate(button => Number(getComputedStyle(button).fontWeight))).toBeGreaterThan(idle.weight);
 	const visible = rows.filter({ visible: true });
 	expect(await visible.count()).toBeLessThan(all);
 	expect(await visible.count()).toBeGreaterThan(0);
@@ -437,7 +446,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await logo.press('Enter');
 		const volumes = page.getByRole('navigation', { name: '卷目', exact: true });
 		await volumes.getByRole('link', { name: '第二卷', exact: true }).press('Enter');
-		const outline = page.locator('[data-archive-nav]');
+		const outline = page.locator('[data-article-toc-disclosure]');
 		await outline.locator(':scope > summary').press('Enter');
 		await outline.getByRole('link', { name: /物象专章$/ }).press('Enter');
 		await expect(page).toHaveURL(/\/2\/#p0383$/);

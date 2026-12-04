@@ -460,18 +460,15 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
 	line-height: 1.4;
 	color: var(--ink-muted);
 	transition:
-		color var(--dur-micro) var(--ease-editorial),
-		background-color var(--dur-micro) var(--ease-editorial);
+		color var(--dur-micro) var(--ease-editorial);
 }
 
 .nav-link:hover {
-	color: var(--ink);
-	background-color: var(--hierarchy-wash);
+	color: var(--hierarchy-current);
 }
 
 .nav-link:is([aria-current='page'], [aria-current='true']) {
 	color: var(--hierarchy-current);
-	background-color: var(--hierarchy-wash);
 	font-weight: 600;
 }
 
@@ -977,8 +974,7 @@ html[data-naked='1'] .surface-damask::before {
 	transition:
 		transform 220ms var(--ease-editorial),
 		border-color 200ms ease,
-		background-color 200ms ease,
-		box-shadow 220ms ease;
+		background-color 200ms ease;
 }
 
 .back-to-top:hover,
@@ -1001,7 +997,6 @@ html[data-naked='1'] .surface-damask::before {
 .back-to-top:hover .back-to-top__mark {
 	border-color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 24%, var(--bg));
-	box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
 	transform: rotate(45deg) scale(1.18);
 }
 

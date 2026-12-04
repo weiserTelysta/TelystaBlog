@@ -135,7 +135,8 @@ export function initAuthentication({
 	api,
 	authenticated,
 	profileUpdated,
-	adminEntry
+	adminEntry,
+	embeddedAuth = false
 }) {
 	const $ = (selector) => document.querySelector(selector),
 		form = $('#login-form'),
@@ -223,7 +224,9 @@ export function initAuthentication({
 		options.replaceChildren();
 		function link(key, next) {
 			const a = el('a', text()[key], 'text-button');
-			a.href = '?view=' + next;
+			const url = new URL(location.href);
+			url.searchParams.set('view', next);
+			a.href = url.pathname + url.search;
 			a.setAttribute('aria-disabled', String(busy));
 			a.addEventListener('click', (event) => {
 				if (
@@ -271,7 +274,8 @@ export function initAuthentication({
 		if (historyUpdate) {
 			const url = new URL(location.href);
 			url.searchParams.set('view', mode);
-			history.pushState({}, '', url.pathname + url.search);
+			if (embeddedAuth) history.replaceState({}, '', url.pathname + url.search);
+			else history.pushState({}, '', url.pathname + url.search);
 		}
 		render();
 	}

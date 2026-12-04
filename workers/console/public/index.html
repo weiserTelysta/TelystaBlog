@@ -69,7 +69,11 @@
     <div class="sidebar-account"><p id="identity" class="muted"></p><button id="logout" type="button" class="text-button">退出登录</button></div>
    </aside>
    <div class="console-main">
-    <header class="console-bar"><button id="menu-trigger" type="button" class="icon-button" aria-controls="mobile-menu" aria-expanded="false"></button><span id="current-task"></span><button id="console-language" type="button" class="text-button">English</button></header>
+    <header class="console-bar">
+     <button id="menu-trigger" type="button" class="icon-button" aria-controls="mobile-menu" aria-expanded="false"></button>
+     <button id="sidebar-toggle" type="button" class="icon-button" aria-controls="console-sidebar" aria-expanded="true"></button>
+     <span id="current-task"></span><button id="console-language" type="button" class="text-button">English</button>
+    </header>
     <div class="console-scroll"><p id="notice" class="console-notice" role="status" aria-live="polite"></p><section id="workspace" tabindex="-1" aria-label="当前管理功能"></section></div>
    </div>
   </section>

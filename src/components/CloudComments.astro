@@ -8,6 +8,7 @@ type Props = { kind: 'post' | 'ebook'; id: string; restricted?: boolean };
 const { kind, id, restricted = false } = Astro.props;
 const threadPath = kind === 'post' ? postHref(id) : ebookHref(id);
 const loginHref = `/console/?${new URLSearchParams({ returnTo: `${threadPath}#discussion` })}`;
+const registerHref = `/console/?${new URLSearchParams({ view: 'register', returnTo: `${threadPath}#discussion` })}`;
 const inputId = `comment-${kind}-${id}`;
 ---
 <section id="discussion" class="cloud-comments" data-cloud-comments data-thread-kind={kind} data-thread-id={id} data-restricted={restricted ? 'true' : undefined} aria-labelledby={`discussion-${id}`} tabindex="-1" hidden={restricted}>
@@ -26,6 +27,7 @@ const inputId = `comment-${kind}-${id}`;
 		<div data-comments-sign-in>
 			<blockquote class="cloud-comment__quote" data-comments-guest-quote hidden></blockquote>
 			<a class="cloud-comments__login" href={loginHref} rel="nofollow" data-comments-login data-astro-prefetch="false">登录参与</a>
+			<a class="cloud-comments__login cloud-comments__register" href={registerHref} rel="nofollow" data-comments-register data-astro-prefetch="false">注册</a>
 		</div>
 	</div>
 	<div data-comments-composer-home>
@@ -42,6 +44,13 @@ const inputId = `comment-${kind}-${id}`;
 			<p class="cloud-comments__status" role="status" data-comments-form-status></p>
 		</form>
 	</div>
+	<dialog class="discussion-auth" data-comments-auth aria-labelledby={`${inputId}-auth-label`}>
+		<header class="discussion-auth__header">
+			<h2 id={`${inputId}-auth-label`}>参与讨论</h2>
+			<button type="button" data-comments-auth-close autofocus>关闭</button>
+		</header>
+		<iframe title="登录或注册"></iframe>
+	</dialog>
 	<noscript>启用 JavaScript 后可以读取此处的讨论。</noscript>
 </section>
 

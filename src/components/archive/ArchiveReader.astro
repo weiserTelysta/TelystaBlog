@@ -1,5 +1,6 @@
 ---
 import ArchiveLayout from '@site/editorial/components/ArchiveLayout.astro';
+import ArticleAside from '../article/ArticleAside.astro';
 import EditionBlock from './EditionBlock.astro';
 import type { ArchiveEdition } from '../../lib/archiveEdition';
 import type { Archive, ArchiveVolume } from '../../config/content/archives';
@@ -33,8 +34,8 @@ const colophonEnd = firstHeading > 0 && firstHeading <= 12
 	? firstHeading
 	: 0;
 const outline = edition
-	? blocks.flatMap(block => block.type === 'heading' ? [{ id: block.id, title: block.text, level: block.level }] : [])
-	: volume.sections.map(section => ({ id: section.id, title: section.title, level: 1 }));
+	? blocks.flatMap(block => block.type === 'heading' ? [{ slug: block.id, text: block.text, depth: block.level + 1 }] : [])
+	: volume.sections.map(section => ({ slug: section.id, text: section.title, depth: 2 }));
 ---
 <ArchiveLayout
 	title={`${volume.title} · ${archive.title}`}
@@ -45,26 +46,18 @@ const outline = edition
 	currentVolume={volume.id}
 	noIndex={localPreview}
 >
-	<Fragment slot="outline">
+	<Fragment slot="reading-navigation">
 		{(outline.length > 0 || editorNotes.length > 0) && (
-			<details class="archive-outline" data-archive-nav>
-				<summary>卷内目录</summary>
-				<nav aria-label="卷内目录">
-					<ul>
-						{outline.map(item => (
-							<li class:list={[item.level > 1 && 'archive-outline__nested']}><a href={`#${item.id}`} data-archive-section>{item.title}</a></li>
-						))}
-					</ul>
-				</nav>
+			<ArticleAside headings={outline}>
 				{editorNotes.length > 0 && (
-					<details class="archive-outline__notes">
+					<details class="archive-edition-indices">
 						<summary>文内编者注（{editorNotes.length}）</summary>
 						<ul>
 							{editorNotes.map(note => <li><a href={`#${note.id}`}>{note.chapter} · {note.id}</a></li>)}
 						</ul>
 					</details>
 				)}
-			</details>
+			</ArticleAside>
 		)}
 	</Fragment>
 
@@ -78,7 +71,7 @@ const outline = edition
 			</div>
 		</header>
 
-		<div class="prose archive-document__body">
+		<div class="prose archive-document__body" data-article-content>
 			{edition ? <div class="archive-edition">
 				{colophonEnd > 0 && (
 					<div class="archive-edition__colophon">
@@ -115,52 +108,3 @@ const outline = edition
 		</div>
 	</article>
 </ArchiveLayout>
-
-<script>
-	const outline = document.querySelector<HTMLDetailsElement>('[data-archive-nav]');
-	if (outline) {
-		const lifecycle = new AbortController();
-		const options = { signal: lifecycle.signal };
-		const sections = [...outline.querySelectorAll<HTMLAnchorElement>('[data-archive-section]')]
-			.flatMap(link => {
-				const target = document.getElementById(link.hash.slice(1));
-				return target ? [{ target, link }] : [];
-			});
-		let active: HTMLAnchorElement | undefined;
-		let frame = 0;
-
-		function updateCurrent() {
-			frame = 0;
-			const marker = Math.min(innerHeight * 0.35, 220);
-			const next = (sections.findLast(({ target }) => target.getBoundingClientRect().top <= marker) ?? sections[0])?.link;
-			if (!next || next === active) return;
-			active?.removeAttribute('aria-current');
-			next.setAttribute('aria-current', 'location');
-			active = next;
-		}
-
-		function scheduleCurrent() {
-			if (!frame) frame = requestAnimationFrame(updateCurrent);
-		}
-
-		outline.addEventListener('click', event => {
-			if (event.target instanceof Element && event.target.closest('a[href^="#"]') && matchMedia('(max-width: 900px)').matches) {
-				outline.open = false;
-			}
-		}, options);
-		outline.addEventListener('keydown', event => {
-			if (event.key !== 'Escape' || !outline.open) return;
-			event.preventDefault();
-			outline.open = false;
-			outline.querySelector('summary')?.focus({ preventScroll: true });
-		}, options);
-		window.addEventListener('scroll', scheduleCurrent, { ...options, passive: true });
-		window.addEventListener('resize', scheduleCurrent, options);
-		window.addEventListener('pagehide', event => {
-			if (event.persisted) return;
-			lifecycle.abort();
-			cancelAnimationFrame(frame);
-		}, options);
-		scheduleCurrent();
-	}
-</script>

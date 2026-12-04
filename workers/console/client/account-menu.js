@@ -5,7 +5,26 @@ export function mountAccountMenu(account) {
 	const sidebar = account.querySelector('#console-sidebar');
 	const trigger = account.querySelector('#menu-trigger');
 	const dismiss = sidebar.querySelector('#menu-close');
-	const desktop = matchMedia('(min-width: 861px)');
+	const toggle = account.querySelector('#sidebar-toggle');
+	const desktop = matchMedia('(width > 860px)');
+	const sidebarKey = 'telysta.console.sidebar';
+
+	function setCollapsed(collapsed) {
+		account.toggleAttribute('data-sidebar-collapsed', collapsed);
+		toggle.setAttribute('aria-expanded', String(!collapsed));
+		bind(toggle, collapsed ? ['展开侧栏', 'Expand sidebar'] : ['收起侧栏', 'Collapse sidebar'], 'aria-label');
+	}
+
+	toggle.append(icon('rail'));
+	let initiallyCollapsed = false;
+	try { initiallyCollapsed = localStorage.getItem(sidebarKey) === 'collapsed'; } catch {}
+	setCollapsed(initiallyCollapsed);
+	toggle.addEventListener('click', () => {
+		const collapsed = !account.hasAttribute('data-sidebar-collapsed');
+		if (collapsed && sidebar.contains(document.activeElement)) toggle.focus();
+		setCollapsed(collapsed);
+		try { localStorage.setItem(sidebarKey, collapsed ? 'collapsed' : 'expanded'); } catch {}
+	});
 
 	function restore(restoreFocus) {
 		account.prepend(sidebar);
@@ -45,7 +64,10 @@ export function mountAccountMenu(account) {
 		if (!menu.open && sidebar.parentElement === menu) restore(true);
 	});
 	desktop.addEventListener('change', (event) => {
-		if (event.matches) close({ focus: false });
+		if (event.matches && menu.open) {
+			close({ focus: false });
+			toggle.focus({ preventScroll: true });
+		}
 	});
 	window.addEventListener('pagehide', () => close({ focus: false }));
 	return { close };

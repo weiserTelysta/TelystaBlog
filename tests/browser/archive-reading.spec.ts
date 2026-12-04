@@ -24,9 +24,9 @@ for (const width of [390, 1440]) {
 		await expect(page.locator('.archive-edition')).toBeVisible();
 		await expect(page.getByRole('link', { name: '下载原件（DOCX）' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: '背景与保存说明' })).toHaveCount(0);
-		await page.locator('[data-archive-nav] > summary').click();
+		await page.locator('[data-article-toc-disclosure] > summary').click();
 		await expect(volumes.getByRole('link', { name: '第二卷', exact: true })).toHaveAttribute('aria-current', 'page');
-		await page.getByRole('navigation', { name: '卷内目录' }).getByRole('link', { name: /物象专章$/ }).click();
+		await page.getByRole('navigation', { name: '本页章节' }).getByRole('link', { name: /物象专章$/ }).click();
 		await expect(page).toHaveURL(/\/2\/#p0383$/);
 		await expect(page.getByRole('heading', { name: /物象专章$/ })).toBeInViewport();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

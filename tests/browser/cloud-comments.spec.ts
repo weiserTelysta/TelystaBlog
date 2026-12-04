@@ -120,8 +120,14 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await expect(discussion.getByRole('textbox')).toBeHidden();
   await discussion.screenshot({path:info.outputPath('anonymous-thread-'+width+'.png')});
   await discussion.getByRole('link',{name:'登录参与'}).click();
-  await expect(page).toHaveURL('https://telysta.com'+loginHref);
-  await fixture.login(page,'discussion@example.com');
+  const dialog = page.getByRole('dialog', { name: '参与讨论' });
+  const frame = dialog.frameLocator('iframe');
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL('https://telysta.com/ebooks/'+book+'/#discussion');
+  await frame.getByLabel('用户名或邮箱').fill('discussion@example.com');
+  await frame.getByLabel('密码',{exact:true}).fill('Browser fixture library passphrase 2026!');
+  await frame.getByRole('button',{name:'登录',exact:true}).click();
+  await expect(dialog).not.toBeVisible();
   await expect(page).toHaveURL('https://telysta.com/ebooks/'+book+'/#discussion');
   await expect(discussion.locator('form')).toBeVisible();
   await context.clearCookies();await fixture.login(page,'weiser@telysta.com');await expect(page.locator('#account')).toBeVisible();

@@ -22,6 +22,7 @@ await Promise.all([
 	copyFile(source('public/brand/telysta-wordmark.woff2'), target('wordmark.woff2')),
 	copyFile(source('public/fonts/OFL-MonteCarlo.txt'), target('OFL-MonteCarlo.txt')),
 	copyFile(source('public/brand/telysta-icon.png'), target('icon.png')),
+	copyFile(source('public/patterns/rococo-filigree.webp'), target('rococo-filigree.webp')),
 	cp(source('src/assets/images/series/'), target('series-cover-previews/'), { recursive: true }),
 	build({
 		entryPoints: [fileURLToPath(new URL('../client/app.js', import.meta.url))],

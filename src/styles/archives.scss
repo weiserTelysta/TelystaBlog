@@ -53,10 +53,6 @@
 	margin: 0;
 }
 
-.archive-document .telysta-reaction__status:not(:empty) {
-	box-shadow: none;
-}
-
 .archive-document__metadata a,
 .archive-document__source a {
 	text-decoration: underline;
@@ -82,47 +78,31 @@
 	font-size: .9rem;
 }
 
-.archive-outline {
-	margin-block-start: .85rem;
-	color: var(--hierarchy-label);
-	font: .88rem/1.5 var(--font-prose);
+.archive-edition-indices {
+	margin-block-start: 1rem;
+	padding-inline: 4px;
+	font: .875rem/1.55 var(--font-editorial-title);
 }
 
-.archive-outline summary {
-	padding-block: .55rem;
+.archive-edition-indices summary {
 	cursor: pointer;
+	color: var(--hierarchy-label);
 }
 
-.archive-outline ul {
+.archive-edition-indices ul {
 	list-style: none;
 	padding: 0;
-	margin: 0;
+	margin-block: .4rem 0;
 }
 
-.archive-outline nav,
-.archive-outline__notes ul {
-	max-block-size: min(34dvh, 18rem);
-	overflow-y: auto;
-	scrollbar-width: thin;
-}
-
-.archive-outline a {
+.archive-edition-indices a {
 	display: block;
-	padding: .3rem .45rem;
+	padding-block: .25rem;
 	overflow-wrap: anywhere;
 }
 
-.archive-outline__nested {
-	padding-inline-start: .65rem;
-}
-
-.archive-outline a:is(:hover, [aria-current]) {
-	background-color: var(--hierarchy-wash);
+.archive-edition-indices a:hover {
 	color: var(--hierarchy-current);
-}
-
-.archive-outline__notes {
-	margin-block-start: .35rem;
 }
 
 .archive-edition__colophon {

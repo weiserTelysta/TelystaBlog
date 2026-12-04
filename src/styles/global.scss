@@ -217,7 +217,7 @@ a {
 
 .page-scroll-indicator::before {
 	background: rgb(var(--color-accent-rgb) / 0.08);
-	transition: background 0.24s ease, box-shadow 0.24s ease;
+	transition: background 0.24s ease;
 }
 
 .page-scroll-indicator span {
@@ -226,7 +226,6 @@ a {
 		rgb(var(--color-accent-rgb) / 0.74),
 		rgba(214, 167, 200, 0.34)
 	);
-	box-shadow: 0 0 18px rgb(var(--color-accent-rgb) / 0.16);
 	transform-origin: top center;
 	transform: translateX(-50%) scaleY(var(--scroll-progress, 0));
 	transition: transform 0.12s linear;
@@ -241,7 +240,6 @@ a {
 .page-scroll-indicator:hover::before,
 .page-scroll-indicator:focus-visible::before {
 	background: rgb(var(--color-accent-rgb) / 0.18);
-	box-shadow: 0 0 18px rgb(var(--color-accent-rgb) / 0.1);
 }
 
 .page-scroll-indicator.is-dragging {
@@ -251,7 +249,6 @@ a {
 
 .page-scroll-indicator.is-dragging span {
 	transition: none;
-	box-shadow: 0 0 22px rgb(var(--color-accent-rgb) / 0.22);
 }
 
 .has-modal-open .page-scroll-indicator {

@@ -85,6 +85,7 @@ export function icon(name) {
 		],
 		comment: ['M3 3h18v14H8l-5 4ZM7 7h10M7 12h7'],
 		menu: ['M4 6h16M4 12h16M4 18h16'],
+		rail: ['m14 6-6 6 6 6'],
 		close: ['m6 6 12 12M18 6 6 18'],
 		home: ['m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9'],
 		file: ['M14 2H5v20h14V7Zm0 0v6h5M8 12h8M8 16h8'],

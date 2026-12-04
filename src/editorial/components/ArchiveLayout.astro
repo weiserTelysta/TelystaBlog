@@ -26,17 +26,17 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 					))}
 				</ul>
 			</nav>
-			<slot name="outline" />
 		</aside>
 		<div class="archive-content"><slot /></div>
 	</div>
+	<Fragment slot="reading-navigation"><slot name="reading-navigation" /></Fragment>
 </EditorialLayout>
 
 <style>
 	.archive-layout {
 		display: grid;
-		grid-template-columns: minmax(120px, 156px) minmax(0, var(--reading-measure));
-		gap: clamp(28px, 5vw, 72px);
+		grid-template-columns: minmax(0, 1fr) minmax(0, var(--reading-measure)) minmax(0, 1fr);
+		gap: clamp(18px, 2.5vw, 42px);
 		justify-content: center;
 		align-items: start;
 		margin-inline: auto;
@@ -46,6 +46,8 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 		position: sticky;
 		inset-block-start: 40px;
 		min-width: 0;
+		width: min(100%, 156px);
+		justify-self: end;
 		max-block-size: calc(100dvh - 72px);
 		overflow-y: auto;
 		scrollbar-width: thin;
@@ -85,7 +87,6 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 
 	.archive-rail a[aria-current] {
 		color: var(--hierarchy-current);
-		background-color: var(--hierarchy-wash);
 		font-weight: 600;
 	}
 
@@ -93,7 +94,7 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 		min-width: 0;
 	}
 
-	@media (max-width: 900px) {
+	@media (width < 1080px) {
 		.archive-layout {
 			grid-template-columns: minmax(0, var(--reading-measure));
 			gap: 28px;
@@ -101,6 +102,7 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 
 		.archive-rail {
 			position: static;
+			width: 100%;
 			max-block-size: none;
 			overflow: visible;
 		}
@@ -114,6 +116,5 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 			flex-wrap: wrap;
 			gap: .15rem .3rem;
 		}
-
 	}
 </style>

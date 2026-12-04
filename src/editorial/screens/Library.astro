@@ -231,7 +231,6 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 		width: min(600px, calc(100vw - 44px));
 		padding: 14px 18px;
 		border: 1px solid var(--rule);
-		box-shadow: 0 12px 28px oklch(16% 0.01 60 / 0.07);
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 0 16px;
@@ -351,7 +350,6 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 		);
 		border: 1px solid color-mix(in srgb, var(--rule-strong) 72%, transparent);
 		border-radius: 3px;
-		box-shadow: 0 -2px 8px oklch(20% 0.01 60 / 0.05);
 	}
 
 	.lib-folders :global(.lib-folder:is(:hover, :focus-visible) .lib-folder__pocket::after) {
@@ -367,7 +365,6 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 		height: 68px;
 		object-fit: cover;
 		border: 1px solid color-mix(in srgb, var(--mat-border) 80%, transparent);
-		box-shadow: 0 2px 6px oklch(18% 0.01 60 / 0.08);
 		transition: transform 240ms var(--ease-editorial);
 	}
 
@@ -457,7 +454,6 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 	}
 
 	.lib-grid :global(.book-card__cover img) {
-		box-shadow: 0 6px 12px color-mix(in srgb, var(--ink) 16%, transparent);
 	}
 
 	.lib-grid :global(.book-card__nocover) {

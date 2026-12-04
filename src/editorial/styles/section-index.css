@@ -52,7 +52,6 @@
 }
 
 .section-filter[aria-pressed='true'] {
-	background-color: var(--hierarchy-wash);
 	color: var(--hierarchy-current);
 	font-weight: 600;
 }

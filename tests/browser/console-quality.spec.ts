@@ -49,7 +49,69 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 		const workspaceBrand = page.locator('.console-sidebar .telysta-lockup');
 		await expect(workspaceBrand).toBeVisible();
 		await expect(workspaceBrand.locator('.telysta-lockup__word')).toHaveCSS('font-family', wordmark.family);
+		const pattern = await page.locator('body > main').evaluate(node => getComputedStyle(node, '::before').maskImage);
+		expect(pattern).toContain('rococo-filigree.webp');
+		const texture = await fixture.mf.dispatchFetch(site + '/console/rococo-filigree.webp');
+		expect(texture.headers.get('content-type')).toBe('image/webp');
 		await page.screenshot({ path: info.outputPath('workspace-brand.png') });
+		const toggle = page.getByRole('button', { name: '收起侧栏' });
+		await toggle.press('Enter');
+		await expect(workspaceBrand).not.toBeVisible();
+		await expect(page.getByRole('button', { name: '展开侧栏' })).toHaveAttribute('aria-expanded', 'false');
+		await page.screenshot({ path: info.outputPath('workspace-sidebar-closed.png') });
+		await page.reload();
+		await expect(page.getByRole('button', { name: '展开侧栏' })).toBeVisible();
+		await page.getByRole('button', { name: '展开侧栏' }).press('Enter');
+		await expect(workspaceBrand).toBeVisible();
+	} finally {
+		await fixture.close();
+	}
+});
+
+test('讨论弹窗在原文章内登录与注册，账户嵌入限定为同源入口', async ({ page }, info) => {
+	const fixture = await fixtureFor(page);
+	try {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const article = site + '/blog/WEISER1cb3c69c6556/#discussion';
+		await fixture.db.prepare(
+			"INSERT INTO documents(id,kind,title,source,state,access,updated_at,imported_at) VALUES(?1,'post','Fixture article','{}','published','public',0,0)",
+		).bind('post_WEISER1cb3c69c6556').run();
+		await page.goto(article);
+		const dialog = page.getByRole('dialog', { name: '参与讨论' });
+		const frame = dialog.frameLocator('iframe');
+		const registration = page.locator('#discussion').getByRole('link', { name: '注册', exact: true });
+		const login = page.getByRole('link', { name: '登录参与' });
+		await login.click();
+		await expect(frame.getByRole('heading', { name: '登录', exact: true })).toBeVisible();
+		await page.screenshot({ path: info.outputPath('discussion-login.png') });
+		await frame.getByLabel('用户名或邮箱').press('Escape');
+		await expect(dialog).not.toBeVisible();
+		await expect(login).toBeFocused();
+		await registration.click();
+		await expect(frame.getByRole('heading', { name: '创建账户', exact: true })).toBeVisible();
+		await expect(page).toHaveURL(article);
+		await expect(frame.getByLabel('邮箱', { exact: true })).toBeVisible();
+		await dialog.getByRole('button', { name: '关闭', exact: true }).click();
+		await expect(registration).toBeFocused();
+		await registration.press('Enter');
+		await frame.getByLabel('用户名', { exact: true }).fill('discussion_popup_reader');
+		await frame.getByLabel('邮箱', { exact: true }).fill('discussion-popup@example.com');
+		await frame.getByLabel('密码', { exact: true }).fill('Browser fixture discussion passphrase 2026!');
+		await frame.getByRole('button', { name: '获取验证码', exact: true }).click();
+		await expect(frame.locator('#login-status')).toContainText('验证码已发送');
+		const message = await fixture.db.prepare('SELECT code FROM test_outbox WHERE email=?1').bind('discussion-popup@example.com').first();
+		await frame.getByLabel('六位验证码').fill(message!.code as string);
+		await frame.locator('#sign-in').click();
+		await expect(dialog).not.toBeVisible();
+		await expect(page).toHaveURL(article);
+		await expect(page.locator('[data-comments-input]')).toBeFocused();
+		const modalResponse = await fixture.mf.dispatchFetch(site + '/console/?discussion-auth=1');
+		expect(modalResponse.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+		expect(modalResponse.headers.get('content-security-policy')).toContain("frame-ancestors 'self'");
+		for (const route of ['/console/', '/telysta-console/?discussion-auth=1', '/console/api/auth/session?discussion-auth=1']) {
+			const response = await fixture.mf.dispatchFetch(site + route);
+			expect(response.headers.get('x-frame-options')).toBe('DENY');
+		}
 	} finally {
 		await fixture.close();
 	}

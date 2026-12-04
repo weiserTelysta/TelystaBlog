@@ -147,8 +147,7 @@ body.is-category-accordion-open {
 	transform-style: preserve-3d;
 	transition:
 		filter 0.28s ease,
-		border-color 0.22s ease,
-		box-shadow 0.28s ease;
+		border-color 0.22s ease;
 	animation: category-card-in 0.34s ease backwards;
 	animation-delay: calc(var(--card-index, 0) * 34ms);
 }
@@ -198,7 +197,6 @@ body.is-category-accordion-open {
 	z-index: 4;
 	border-color: rgb(var(--color-accent-rgb) / 0.24);
 	filter: saturate(1.06) brightness(1.05);
-	box-shadow: 0 0 24px rgb(var(--color-accent-rgb) / 0.075);
 }
 
 .category-accordion__card.is-current {
@@ -259,7 +257,6 @@ body.is-category-accordion-open {
 	z-index: 4;
 	pointer-events: none;
 	text-align: start;
-	text-shadow: 0 2px 10px rgba(0, 0, 0, 0.62);
 }
 
 .category-accordion__card-title {

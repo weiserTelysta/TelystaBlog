@@ -1,6 +1,7 @@
 import { focusQuote, locateQuote } from './annotations/anchor';
 import { bindQuoteSelection } from './annotations/selection';
 import { readQuote, type QuoteSelector } from '../../shared/contracts/quoteSelector';
+import { bindDiscussionAuth } from './discussionAuth';
 
 type Comment = {
 	id: string;
@@ -26,7 +27,7 @@ class CommentsRequestError extends Error {
 
 const copy = {
 	zh: {
-		heading: '讨论', login: '登录参与', refresh: '刷新',
+		heading: '讨论', login: '登录参与', register: '注册', auth: '参与讨论', authClose: '关闭', refresh: '刷新',
 		loading: '正在读取讨论…', empty: '还没有评论', failure: '讨论暂时无法加载，请重试。',
 		quote: '评论选文', quoteCancel: '取消引用', quoteLocate: '定位原文', quoteUnavailable: '原选文已无法定位', label: '写评论', placeholder: '分享阅读感受或提出问题…', submit: '发表评论',
 		submitting: '正在发表…', posted: '评论已发表。',
@@ -39,7 +40,7 @@ const copy = {
 		replyUnavailable: '原评论已不在当前列表，已保留回复草稿。',
 	},
 	en: {
-		heading: 'Discussion', login: 'Sign in to join', refresh: 'Refresh',
+		heading: 'Discussion', login: 'Sign in to join', register: 'Register', auth: 'Join the discussion', authClose: 'Close', refresh: 'Refresh',
 		loading: 'Loading discussion…', empty: 'No comments yet', failure: 'Unable to load the discussion. Please try again.',
 		quote: 'Comment on selection', quoteCancel: 'Remove quote', quoteLocate: 'Find passage', quoteUnavailable: 'Passage no longer matches', label: 'Write a comment', placeholder: 'Share a reading experience or ask a question…', submit: 'Post comment',
 		submitting: 'Posting…', posted: 'Comment posted.',
@@ -95,6 +96,7 @@ function initDiscussion(root: HTMLElement) {
 	const guestQuote = root.querySelector<HTMLElement>('[data-comments-guest-quote]');
 	const composerQuote = root.querySelector<HTMLElement>('[data-comments-composer-quote]');
 	const signInLink = root.querySelector<HTMLAnchorElement>('[data-comments-login]')!;
+	const registerLink = root.querySelector<HTMLAnchorElement>('[data-comments-register]')!;
 	const content = root.closest<HTMLElement>('[data-post-source]')?.querySelector<HTMLElement>('[data-article-content]');
 	const revision = root.closest<HTMLElement>('[data-post-source]')?.dataset.postSource ?? '';
 	const quoteKey = 'telysta.discussion.quote.' + root.dataset.threadId;
@@ -119,6 +121,10 @@ function initDiscussion(root: HTMLElement) {
 
 	root.querySelector('[data-comments-heading]')!.textContent = t.heading;
 	root.querySelector('[data-comments-login]')!.textContent = t.login;
+	registerLink.textContent = t.register;
+	root.querySelector('[data-comments-auth] h2')!.textContent = t.auth;
+	root.querySelector('[data-comments-auth-close]')!.textContent = t.authClose;
+	root.querySelector('[data-comments-auth] iframe')!.setAttribute('title', t.auth);
 	refresh.setAttribute('aria-label', t.refresh);
 	refresh.title = t.refresh;
 	refresh.hidden = false;
@@ -494,10 +500,19 @@ function initDiscussion(root: HTMLElement) {
 		if (viewer) input.focus();
 		else signInLink.focus();
 	});
-	signInLink.addEventListener('click', () => {
-		if (!quote) return;
-		try { sessionStorage.setItem(quoteKey, JSON.stringify(quote)); } catch { /* navigation still works */ }
+	bindDiscussionAuth(root, async () => {
+		try { localStorage.setItem('telysta.account.event', String(Date.now())); } catch {}
+		const loaded = await load();
+		if (loaded && viewer && (document.activeElement === signInLink || document.activeElement === registerLink || document.activeElement === document.body)) {
+			input.focus({ preventScroll: true });
+		}
 	});
+	for (const link of [signInLink, registerLink]) {
+		link.addEventListener('click', event => {
+			if (event.defaultPrevented || !quote) return;
+			try { sessionStorage.setItem(quoteKey, JSON.stringify(quote)); } catch { /* The fallback still works. */ }
+		});
+	}
 	input.addEventListener('input', updateCounter);
 	cancel.addEventListener('click', () => {
 		if (submitting) return;

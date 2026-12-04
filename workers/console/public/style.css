@@ -89,6 +89,11 @@ body:not([data-authenticated]) main {
 	justify-items: center;
 }
 .login-panel, main > .loading-state { width: min(100%, 27rem); }
+[data-discussion-auth] .site-header { display: none; }
+[data-discussion-auth] body:not([data-authenticated]) main {
+	min-height: 0;
+	padding: 1.35rem 1.25rem 1.5rem;
+}
 .login-heading {
 	display: flex;
 	flex-wrap: wrap;
@@ -206,9 +211,19 @@ input[aria-invalid="true"] { border-color: var(--accent); }
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body[data-authenticated]{overflow:hidden}
 body[data-authenticated]>.site-header{display:none}
-body[data-authenticated]>main{position:relative;width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:0}
+body[data-authenticated]>main{position:relative;isolation:isolate;width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:0}
+body[data-authenticated]>main::before {
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	background-color: var(--telysta-ink-muted);
+	mask: url('./rococo-filigree.webp') repeat 0 0 / 400px 400px;
+	opacity: .13;
+	pointer-events: none;
+	content: '';
+}
 .console-shell{display:grid;grid-template-columns:248px minmax(0,1fr);height:100%;font-size:var(--type-control-size);line-height:1.6}
-.console-sidebar{display:flex;flex-direction:column;min-height:0;height:100%;background:var(--telysta-paper-mat)}
+.console-sidebar{display:flex;flex-direction:column;min-height:0;height:100%;background:color-mix(in srgb,var(--telysta-paper-mat) 82%,transparent)}
 .sidebar-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:18px 20px;min-height:68px}
 .sidebar-heading .site-header__brand{min-width:0}
 .console-sidebar nav#navigation{display:block;min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;margin:0;padding:18px 12px;border:0}
@@ -216,13 +231,13 @@ body[data-authenticated]>main{position:relative;width:100%;height:100dvh;min-hei
 .nav-group-title{font-size:var(--type-meta-size);color:var(--accent);margin:0;padding:0 12px 8px}
 .nav-item{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 12px;border-radius:var(--radius-control);color:var(--muted)}
 .nav-item{text-decoration:none;overflow-wrap:anywhere}
-.nav-item:hover,.nav-item[aria-current=page]{color:var(--text);background:var(--wash)}
+.nav-item:hover{color:var(--accent)}
 .nav-item[aria-current=page]{color:var(--accent);font-weight:600}
 .sidebar-account{padding:14px 20px;background:var(--surface)}
 #identity{font-size:var(--type-meta-size);line-height:1.65;margin:0 0 4px}
 .sidebar-account .text-button{font-size:var(--type-label-size);min-height:36px}
 .console-main{display:grid;grid-template-rows:68px minmax(0,1fr);min-height:0;min-width:0}
-.console-bar{display:flex;align-items:center;gap:14px;padding:12px 32px;background:var(--telysta-paper-mat)}
+.console-bar{display:flex;align-items:center;gap:14px;padding:12px 32px;background:color-mix(in srgb,var(--telysta-paper-mat) 88%,transparent)}
 #current-task{font-size:var(--type-control-size);font-weight:500;color:var(--muted)}
 #console-language{margin-left:auto}
 .console-scroll{padding:28px 32px 64px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -265,7 +280,7 @@ td .record-link{padding:6px 0;border:0;max-width:100%;text-align:left;font-weigh
 #workspace .settings-editor>section>h2{margin-top:24px}
 .settings-editor .section-tabs,.editor-tabs{display:flex;gap:8px;overflow-x:auto;padding:5px;margin:0 0 18px}
 .section-tabs button,.editor-tabs button{padding:8px 12px;border:0;border-radius:0;white-space:nowrap;color:var(--muted)}
-.section-tabs button[aria-current=true],.editor-tabs button[aria-selected=true]{color:var(--accent);background:var(--wash);font-weight:600}
+.section-tabs button[aria-current=true],.editor-tabs button[aria-selected=true]{color:var(--accent);font-weight:600}
 .settings-fields{max-width:880px;margin-top:24px}
 .settings-group{border:0;padding:8px 0 16px;margin:24px 0 0;min-width:0}
 .settings-group legend{font-size:var(--type-label-size);font-weight:600;color:var(--accent);padding:0}
@@ -298,7 +313,13 @@ td .record-link{padding:6px 0;border:0;max-width:100%;text-align:left;font-weigh
 .backup-help{max-width:75ch;color:var(--muted);margin-bottom:24px}
 .icon-button{display:inline-grid;place-items:center;min-width:44px;padding:8px;border:0;background:none}
 .password-field button{display:grid;place-items:center;min-width:44px}
-#menu-trigger,#menu-close{display:none}
+#menu-trigger,#menu-close,#sidebar-toggle{display:none}
+@media (width > 860px) {
+	#sidebar-toggle{display:inline-grid}
+	.console-shell[data-sidebar-collapsed]{grid-template-columns:minmax(0,1fr)}
+	.console-shell[data-sidebar-collapsed]>.console-sidebar{display:none}
+	#sidebar-toggle[aria-expanded=false] svg{transform:rotate(180deg)}
+}
 .mobile-menu{padding:0;margin:0;width:min(300px,calc(100vw - 40px));height:100dvh;max-height:100dvh;max-width:none;border:0;background:var(--surface);color:var(--text);inset:0 auto 0 0}
 .mobile-menu::backdrop,.console-confirm::backdrop{background:color-mix(in oklch,var(--text) 36%,transparent)}
 .console-confirm{padding:24px;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--surface);color:var(--text);width:min(440px,calc(100vw - 40px));box-sizing:border-box}
