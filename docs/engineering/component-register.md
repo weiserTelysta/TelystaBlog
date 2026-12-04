@@ -83,4 +83,4 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `workers/console/public/index.html` | Production graph | Entry point / adapter | imported CSS |
 | `workers/console/public/style.css` | Production graph | `workers/console/public/index.html` | rendering / assets |
 
-The current scan maps 76 entries and 455 source files. Detected static import cycles: 0.
+The register maps 76 entries. The generated graph also lists non-component source and test files and reports detected static import cycles.
