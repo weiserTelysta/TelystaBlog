@@ -11,6 +11,11 @@ export function mountLibrary(root: HTMLElement) {
 	const lifecycle = new AbortController();
 	const events = { signal: lifecycle.signal };
 	const usesPublicReader = root.hasAttribute('data-public-library');
+	const invited = root.hasAttribute('data-invited-library');
+	const accessPanel = root.querySelector<HTMLElement>('[data-lib-access]');
+	const accessStatus = accessPanel?.querySelector<HTMLElement>('[data-lib-access-status]');
+	const accessRetry = accessPanel?.querySelector<HTMLButtonElement>('[data-lib-access-retry]');
+	const toolbar = root.querySelector<HTMLElement>('[data-lib-toolbar]')!;
 
 	const classesData: ClcClassSummary[] = JSON.parse(
 		root.querySelector('#lib-classes-payload')?.textContent || '[]',
@@ -20,7 +25,7 @@ export function mountLibrary(root: HTMLElement) {
 	const listEl = root.querySelector<HTMLElement>('[data-lib-list]')!;
 	const emptyEl = root.querySelector<HTMLElement>('[data-lib-empty]')!;
 	const emptyStatus = emptyEl.querySelector<HTMLElement>('[role="status"]')!;
-	const emptyMessage = emptyStatus.textContent;
+	const emptyMessage = invited ? '未寻到相关受邀藏书。' : emptyStatus.textContent;
 	const cardTemplate = root.querySelector<HTMLTemplateElement>('[data-book-card-template]')!;
 	const searchInput = root.querySelector<HTMLInputElement>('#lib-search-input')!;
 	const resetBtn = root.querySelector<HTMLButtonElement>('[data-lib-reset]')!;
@@ -47,7 +52,10 @@ export function mountLibrary(root: HTMLElement) {
 	const dActions = root.querySelector<HTMLElement>('[data-d-actions]')!;
 	const bookMotion = bindDrawer(drawer, root.querySelector('[data-d-close]'), lifecycle.signal);
 
-	const ensureCatalog = createCatalogClient('/api/library-catalog.json', lifecycle.signal);
+	const invitedCatalog = invited ? import('./invitedCatalog') : undefined;
+	const ensureCatalog = invitedCatalog
+		? () => invitedCatalog.then((catalog) => catalog.loadInvitedBooks())
+		: createCatalogClient('/api/library-catalog.json', lifecycle.signal);
 	let catalogRevision = 0;
 	let selectionRevision = 0;
 	let renderedFolderClass: string | undefined;
@@ -119,6 +127,7 @@ export function mountLibrary(root: HTMLElement) {
 	}
 
 	function syncUrl(mode: 'push' | 'replace', ownsBook = history.state?.libraryBookEntry === true) {
+		if (invited) return;
 		const url = new URL(window.location.href);
 		url.searchParams.delete('format');
 		if (activeClc !== 'ALL') url.searchParams.set('category', activeClc);
@@ -179,9 +188,18 @@ export function mountLibrary(root: HTMLElement) {
 		const revision = ++catalogRevision;
 		const books = await ensureCatalog().catch(() => undefined);
 		if (revision !== catalogRevision || !root.isConnected || lifecycle.signal.aborted) return;
+		if (books === null) {
+			clearInvitedBooks();
+			showInvitedState('请使用受邀账户登录。', true);
+			return;
+		}
 		if (!books) {
 			showCatalogError();
 			return;
+		}
+		if (accessPanel) {
+			accessPanel.hidden = true;
+			toolbar.hidden = false;
 		}
 		retryBtn.hidden = true;
 		emptyStatus.textContent = emptyMessage;
@@ -210,6 +228,11 @@ export function mountLibrary(root: HTMLElement) {
 	}
 
 	function showCatalogError() {
+		if (invited) {
+			clearInvitedBooks();
+			showInvitedState('暂时无法读取受邀藏书，请重试。', true);
+			return;
+		}
 		emptyEl.hidden = false;
 		retryBtn.hidden = false;
 		emptyStatus.textContent = '暂时无法读取书目，请重试。';
@@ -219,6 +242,11 @@ export function mountLibrary(root: HTMLElement) {
 		const revision = ++selectionRevision;
 		const books = await ensureCatalog().catch(() => undefined);
 		if (revision !== selectionRevision || selectedBook !== bookId || !root.isConnected || lifecycle.signal.aborted) return;
+		if (books === null) {
+			clearInvitedBooks();
+			showInvitedState('请使用受邀账户登录。', true);
+			return;
+		}
 		if (!books) {
 			showCatalogError();
 			return;
@@ -249,10 +277,10 @@ export function mountLibrary(root: HTMLElement) {
 		}
 
 		dActions.replaceChildren();
-		if (book.ac === 'protected' || book.fl.length === 0) {
+		if ((!invited && book.ac === 'protected') || book.fl.length === 0) {
 			const note = document.createElement('p');
 			note.className = 'protected-note';
-			note.textContent = '该书目仅对站主与受邀账户开放阅览与下载。';
+			note.textContent = book.fl.length ? '该书目仅对站主与受邀账户开放阅览与下载。' : '此书暂无可阅览的文件。';
 			dActions.append(note);
 		} else {
 			for (const file of book.fl) {
@@ -291,6 +319,27 @@ export function mountLibrary(root: HTMLElement) {
 		displayedBook = '';
 		selectionRevision++;
 		bookMotion.dismiss();
+	}
+
+	function clearInvitedBooks() {
+		catalogRevision++;
+		toolbar.hidden = true;
+		emptyEl.hidden = true;
+		pagerEl.hidden = true;
+		searchInput.value = '';
+		currentPage = 1;
+		pageCount = 1;
+		lastTrigger = null;
+		clearSelection();
+		listEl.replaceChildren();
+		for (const element of [dTitle, dClc, dCover, dAuthor, dPub, dDesc, dActions]) element.replaceChildren();
+	}
+
+	function showInvitedState(message: string, retry: boolean) {
+		if (!accessPanel || !accessStatus || !accessRetry) return;
+		accessStatus.textContent = message;
+		accessRetry.hidden = !retry;
+		accessPanel.hidden = false;
 	}
 
 	function selectClassification(category: string, booklist = '') {
@@ -373,7 +422,7 @@ export function mountLibrary(root: HTMLElement) {
 		(trigger ?? searchInput).focus({ preventScroll: true });
 		lastTrigger = null;
 		if (!selectedBook) return;
-		const ownsBook = history.state?.libraryBookEntry === true;
+		const ownsBook = !invited && history.state?.libraryBookEntry === true;
 		clearSelection();
 		if (ownsBook) history.back();
 		else syncUrl('replace');
@@ -429,12 +478,31 @@ export function mountLibrary(root: HTMLElement) {
 		}
 	}
 
-	window.addEventListener('popstate', () => restoreFromUrl(), events);
+	if (invitedCatalog) {
+		const refresh = async () => {
+			showInvitedState('正在核对受邀权限…', false);
+			await invitedCatalog.then((catalog) => catalog.refreshInvitedSession());
+			if (!lifecycle.signal.aborted) void renderCatalog('none');
+		};
+		accessRetry?.addEventListener('click', () => { void refresh(); }, events);
+		window.addEventListener('library-access-change', () => {
+			clearInvitedBooks();
+			void renderCatalog('none');
+		}, events);
+		window.addEventListener('pageshow', (event) => { if (event.persisted) void refresh(); }, events);
+		void refresh();
+	} else {
+		window.addEventListener('popstate', () => restoreFromUrl(), events);
+		restoreFromUrl(true);
+	}
 	window.addEventListener('pagehide', (event) => {
+		if (invited) {
+			clearInvitedBooks();
+			showInvitedState('正在核对受邀权限…', false);
+		}
 		if (event.persisted) return;
 		lifecycle.abort();
 		clearSelection();
 		mounted.delete(root);
 	}, events);
-	restoreFromUrl(true);
 }

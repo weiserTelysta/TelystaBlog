@@ -29,6 +29,7 @@ flowchart LR
 | `/`、`/about/`、`/essays/`、`/gallery/`、`/series/`、`/library/`、`/resources/` | 根路由调用 `src/editorial/screens` 下的正式视图。外壳、主题和控件位于 `src/editorial`，实验预览复用展示组件，入口传入独立数据 |
 | `/blog/WEISER…/` | Astro 内容管线渲染正文、目录、数学、简谱及链接，使用 EditorialLayout。原有旧地址重定向和 Giscus `commentId` 保留 |
 | `/blog/`、`/blog/category/…` | 兼容博客索引和分类功能，保留原公开数据和界面 |
+| `/library/invited/` | 正式书室的受邀目录，使用既有书库网关会话和受保护书目。页面不进入 sitemap，静态产物只提供登录提示与空壳 |
 | `/ebooks/…` 与 `/ebooks/read/` | 公开和受邀书目、旧分类、分页及 EPUB/MOBI/AZW3/PDF 阅读器继续保留。`/library/` 是新版公开检索入口 |
 | `/resources/<档案>/`、`/resources/<档案>/<卷>/` | 根路由提供档案索引与卷阅读。卷的外部 JSON 使用固定 revision 与 SHA-256，原件与图版保持已有地址 |
 | `/rss.xml`、`/sitemap.xml`、`/robots.txt`、搜索索引和 `/api/*.json` | 根应用从现行路由和内容政策生成，公开书目接口继续只返回公开条目 |

@@ -7,20 +7,25 @@ import type { LibraryCatalogData } from '../../../shared/contracts/libraryCatalo
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '../../../shared/contracts/libraryCatalog';
 import { serializeStructuredData } from '@site/lib/structuredData';
 
-interface Props { catalog: LibraryCatalogData; }
-const { catalog } = Astro.props;
-const initialBooks = catalog.books.slice(0, PAGE_SIZE);
-const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE));
+type Props = { catalog: LibraryCatalogData; invited?: false } | { invited: true; catalog?: never };
+const { catalog, invited = false } = Astro.props;
+const initialBooks = catalog?.books.slice(0, PAGE_SIZE) ?? [];
+const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PAGE_SIZE));
 ---
 
-<EditorialLayout title="Library" description="Telysta 的公开藏书，按中图分类检索、阅读与下载。" initialPalette="warm" initialSection="library" initialPattern="auto">
-	<div data-library-catalog data-public-library={publicFrontend ? '' : undefined} style="display: contents">
+<EditorialLayout title={invited ? '受邀藏书' : 'Library'} description={invited ? 'Telysta 的受邀藏书。' : 'Telysta 的公开藏书，按中图分类检索、阅读与下载。'} noIndex={invited} initialPalette="warm" initialSection="library" initialPattern="auto">
+	<div data-library-catalog data-public-library={publicFrontend ? '' : undefined} data-invited-library={invited ? '' : undefined} style="display: contents">
 		<div class="lab-stage section-index lib-wrap">
 			<header class="lib-head">
-				<h1 class="lab-visually-hidden">Library</h1>
+				{invited ? (
+					<div class="lib-invited-head">
+						<h1>受邀藏书</h1>
+						<a class="section-action" href="/library/">返回公开藏书</a>
+					</div>
+				) : <h1 class="lab-visually-hidden">Library</h1>}
 
-				<div class="section-toolbar">
-					<div class="lib-classification">
+				<div class="section-toolbar" data-lib-toolbar hidden={invited}>
+					<div class="lib-classification" hidden={invited}>
 						<details class="clc-drawer" data-clc-drawer>
 							<summary class="clc-drawer__summary section-filter">
 								<span>中图分类</span>
@@ -34,7 +39,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 								<button type="button" class="clc-option section-filter" data-clc="ALL" aria-pressed="true">
 									全部藏书
 								</button>
-								{catalog.classes.map((cls) => (
+								{catalog?.classes.map((cls) => (
 									<button
 										type="button"
 										class="clc-option section-filter"
@@ -52,6 +57,13 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 					<SectionSearch id="lib-search-input" label="搜索书名、作者或出版社" placeholder="搜索藏书" />
 				</div>
 			</header>
+			{invited && (
+				<div class="section-empty" data-lib-access>
+					<p role="status" data-lib-access-status>请使用受邀账户登录。<noscript>查看受邀书目需要 JavaScript。</noscript></p>
+					<a class="section-action" href="/console/" target="_blank" rel="noopener">登录账户（新标签页）</a>
+					<button type="button" class="section-action" data-lib-access-retry hidden>重新检查</button>
+				</div>
+			)}
 
 			<details class="lib-folders-section" data-folders-section hidden>
 				<summary class="lib-folders-section__summary section-filter">
@@ -75,18 +87,18 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 			</div>
 
 			<!-- Centered Adjacent Pagination -->
-			<nav class="lib-pager" aria-label="书目分页" data-lib-pager>
+			<nav class="lib-pager" aria-label="书目分页" data-lib-pager hidden={invited}>
 				<button type="button" class="section-action" data-page-prev disabled>← 上一页</button>
 				<span class="pager-info" data-page-info>1 / {initialPageCount}</span>
 				<button type="button" class="section-action" data-page-next>下一页 →</button>
 			</nav>
-			{publicFrontend && catalog.protectedBooks > 0 && (
-				<p class="lib-invited"><a class="section-action" href="/ebooks/">受邀藏书入口</a></p>
+			{publicFrontend && catalog && catalog.protectedBooks > 0 && (
+				<p class="lib-invited"><a class="section-action" href="/library/invited/">受邀藏书入口</a></p>
 			)}
 		</div>
 
 		<!-- Embedded lightweight class & folder tree metadata so folder drill-down is 0ms instant -->
-		<script is:inline id="lib-classes-payload" type="application/json" set:html={serializeStructuredData(catalog.classes)} />
+		<script is:inline id="lib-classes-payload" type="application/json" set:html={serializeStructuredData(catalog?.classes ?? [])} />
 
 		<!-- Concise Book Detail Panel: Inherits Library's rococo-acanthus Damask, Real Read & Real Download Only -->
 		<dialog class="book-drawer surface-damask" aria-labelledby="drawer-book-title" data-book-drawer data-motion-drawer="end">
@@ -138,6 +150,24 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 	.lib-head {
 		margin-bottom: 26px;
+	}
+
+	.lib-invited-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px 24px;
+		margin-bottom: 16px;
+	}
+
+	.lib-invited-head h1 {
+		margin: 0;
+		font: 500 1.25rem/1.4 var(--font-editorial-title);
+	}
+
+	.section-toolbar[hidden], .lib-classification[hidden], [data-lib-access][hidden] {
+		display: none;
 	}
 
 	.lib-classification {

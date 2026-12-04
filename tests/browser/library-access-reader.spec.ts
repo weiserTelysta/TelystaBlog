@@ -76,6 +76,12 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await page.goto(host+'/ebooks/');
   await expect(page.locator('.ebook-card h2')).toHaveCount(2);
   await expect(page.locator('.ebook-card h2').filter({hasText:'Protected fixture book'})).toHaveCount(1);
+  await page.goto(host+'/library/');
+  await page.getByRole('link',{name:'受邀藏书入口'}).click();
+  await expect(page).toHaveURL(host+'/library/invited/');
+  await expect(page.locator('[data-lib-list] li')).toHaveCount(1);
+  await page.getByRole('button',{name:/Protected fixture book/}).click();
+  await expect(page.getByRole('link',{name:'在线阅读 EPUB'})).toHaveAttribute('href',/\/ebooks\/read\/\?book=WEISER94f87086f630/);
   await page.goto(host + '/ebooks/WEISER94f87086f630/');
   await expect(page.locator('[data-book-content] h1')).toHaveText('Protected fixture book');
   await page.getByRole('link',{name:'在线阅读 EPUB'}).click();
