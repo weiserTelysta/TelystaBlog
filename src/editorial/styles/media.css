@@ -96,6 +96,7 @@ img {
 .t-media--gallery {
 	position: relative;
 	display: block;
+	align-content: center;
 	text-decoration: none;
 	width: 100%;
 	padding: 0;

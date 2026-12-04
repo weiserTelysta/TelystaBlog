@@ -90,6 +90,23 @@ async function checkOfflineReader(page) {
 	assert.equal(new URL(await page.locator('[data-r-download]').getAttribute('href')).pathname, '/fixtures/preview-book.epub');
 }
 
+async function checkPreviewControls(page) {
+	const origin = new URL(url).origin;
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(origin + '/system/?clean=0');
+	await page.locator('[data-dock-show]').click();
+	const dock = page.locator('[data-lab-dock]');
+	assert.equal(await dock.getByRole('link', { name: 'System', exact: true }).getAttribute('aria-current'), 'page');
+	const palettes = dock.getByRole('group', { name: 'Temperature-Locked Palette' });
+	assert.equal(await palettes.getByRole('button').count(), 3);
+	await palettes.getByRole('button', { name: 'Cool' }).click();
+	assert.equal(await page.locator('html').getAttribute('data-palette'), 'cool');
+	await dock.getByRole('link', { name: 'Patterns', exact: true }).click();
+	await page.waitForURL('**/patterns');
+	assert.equal(await dock.getByRole('link', { name: 'Patterns', exact: true }).getAttribute('aria-current'), 'page');
+	assert.equal(await page.locator('html').getAttribute('data-palette'), 'cool');
+}
+
 try {
 	for (const scenario of scenarios) {
 		build(scenario.flags);
@@ -117,6 +134,7 @@ try {
 						await page.getByRole('heading', { name: '发音辞典与音素对照' }).waitFor();
 						assert.equal(await page.locator('[data-volume-card]').count(), 0);
 						await checkOfflineReader(page);
+						await checkPreviewControls(page);
 						console.log(engine.name() + ': local EPUB reading passed');
 					}
 					console.log(`${engine.name()}: ${scenario.count} resources passed`);
