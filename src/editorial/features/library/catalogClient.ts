@@ -1,4 +1,4 @@
-import type { CompactLibraryBook, LibraryCatalogResponse } from '../../../../shared/contracts/libraryCatalog';
+import { readPublicLibraryBooks, type CompactLibraryBook } from '../../../../shared/contracts/libraryCatalog';
 
 export function createCatalogClient(endpoint: string, signal?: AbortSignal) {
 	let pending: Promise<CompactLibraryBook[]> | undefined;
@@ -7,9 +7,7 @@ export function createCatalogClient(endpoint: string, signal?: AbortSignal) {
 		pending ??= fetch(endpoint, { signal })
 			.then(async (response) => {
 				if (!response.ok) throw new Error('Library catalog request failed (' + response.status + ')');
-				const catalog: LibraryCatalogResponse = await response.json();
-				if (!Array.isArray(catalog.books)) throw new Error('Library catalog has no book list');
-				return catalog.books;
+				return readPublicLibraryBooks(await response.json());
 			})
 			.catch((error) => {
 				pending = undefined;

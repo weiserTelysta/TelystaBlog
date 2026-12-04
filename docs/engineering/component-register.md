@@ -74,6 +74,7 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `workers/console/client/comments.js` | Production graph | `workers/console/client/operations.js` | lifecycle |
 | `workers/console/client/console-api.js` | Production graph | `workers/console/client/workspace.js` | client implementation |
 | `workers/console/client/editor.js` | Production graph | `workers/console/client/workspace.js` | lifecycle |
+| `workers/console/client/markdown-preview.js` | Production graph | `workers/console/client/editor.js` | lifecycle, isolated sanitization |
 | `workers/console/client/operations.js` | Production graph | `workers/console/client/workspace.js` | lifecycle |
 | `workers/console/client/returnTo.js` | Production graph | `workers/console/client/workspace.js`, `workers/console/tests/comment-return.test.mjs` | client implementation |
 | `workers/console/client/series.js` | Production graph | `workers/console/client/workspace.js` | lifecycle |
@@ -83,4 +84,4 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `workers/console/public/index.html` | Production graph | Entry point / adapter | imported CSS |
 | `workers/console/public/style.css` | Production graph | `workers/console/public/index.html` | rendering / assets |
 
-The register maps 76 entries. The generated graph also lists non-component source and test files and reports detected static import cycles.
+The register maps 77 entries. The generated graph also lists non-component source and test files and reports detected static import cycles.
