@@ -6,6 +6,7 @@ import { browserTestOrigin } from '../../scripts/browser-test-address.mjs';
 const require=createRequire(path.resolve('workers/console/package.json'));
 const {Miniflare,convertV4MiniflareOptions}=require('miniflare');
 export async function createPlatformFixture(){
+ const seededContexts = new WeakSet();
  const assetFiles={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/app.css':'app.css','/style.css':'style.css','/tokens.css':'tokens.css','/cinzel.woff2':'cinzel.woff2'};
  const mf=new Miniflare(convertV4MiniflareOptions({workers:[
   {name:'library-fixture',routes:['library-files.telysta.com/*'],modules:true,scriptPath:path.resolve('workers/library-gateway/.tmp/test-build/index.js'),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{ANONYMOUS_QUOTA_SECRET:'browser-test-only-key',CATALOG_KEY:'fixture-browser',ALLOWED_ORIGINS:'https://telysta.com'},serviceBindings:{AUTH_SERVICE:{name:'console-fixture',entrypoint:'AuthService'}}},
@@ -15,7 +16,17 @@ export async function createPlatformFixture(){
  for(const name of (await fs.readdir('workers/console/migrations')).filter(name=>name.endsWith('.sql')).sort())await db.exec((await fs.readFile(path.resolve('workers/console/migrations',name),'utf8')).replace(/^\s*--.*$/gm,'').replace(/\n/g,' '));
  await db.exec('CREATE TABLE test_outbox(email TEXT,code TEXT)');
  return{mf,db,async attach(context){
-  const handle=async route=>{const req=route.request();const response=await mf.dispatchFetch(req.url(),{method:req.method(),headers:await req.allHeaders(),body:req.postDataBuffer()||undefined});await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});};
+  const handle=async route=>{
+   const req=route.request(),headers=await req.allHeaders();
+   if(seededContexts.has(context)&&!headers.cookie&&new URL(req.url()).hostname==='telysta.com'){
+    // WebKit omits cookies from intercepted requests even when the cookie
+    // was installed in this context. Use only the opt-in fixture session.
+    const cookies=await context.cookies(req.url());
+    if(cookies.length)headers.cookie=cookies.map(({name,value})=>name+'='+value).join('; ');
+   }
+   const response=await mf.dispatchFetch(req.url(),{method:req.method(),headers,body:req.postDataBuffer()||undefined});
+   await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+  };
   await context.route('https://telysta.com/**',async route=>{const url=new URL(route.request().url());if(/^\/(?:telysta-)?console(?:\/|$)/.test(url.pathname)){await handle(route);return;}const response=await route.fetch({url:browserTestOrigin+url.pathname+url.search});await route.fulfill({response});});
   await context.route('https://library-files.telysta.com/**',handle);
  },async ownerLink(){
@@ -35,5 +46,20 @@ export async function createPlatformFixture(){
   await page.locator('#login-status').getByText('验证码已发送，五分钟内有效。').waitFor();
   const{code}=await db.prepare('SELECT code FROM test_outbox WHERE email=?1 ORDER BY rowid DESC LIMIT 1').bind(email).first();await page.getByLabel('六位验证码').fill(code);await page.locator('#sign-in').click();
   if(existing){await page.getByLabel('用户名',{exact:true}).fill('reader_'+randomBytes(6).toString('hex'));await page.locator('#sign-in').click();await page.locator('#identifier').waitFor();await page.getByLabel('密码',{exact:true}).fill(password);await page.getByRole('button',{name:'登录',exact:true}).click();}
+ },async startOwnerSession(context){
+  // Shell tests start from a real local Worker session without depending on
+  // WebKit preserving authentication cookies set by an intercepted POST.
+  const url=new URL(await this.ownerLink());
+  const token=url.hash.slice('#setup='.length);
+  const response=await mf.dispatchFetch(new URL('./api/auth/owner-setup',url).href,{
+   method:'POST',headers:{Origin:url.origin,'Content-Type':'application/json'},
+   body:JSON.stringify({token,username:'fixture_owner',password:'Browser fixture owner passphrase 2026!'})
+  });
+  if(!response.ok)throw new Error('Local owner fixture could not start a session ('+response.status+')');
+  const cookie=response.headers.get('Set-Cookie')?.split(';')[0];
+  const delimiter=cookie?.indexOf('=')??-1;
+  if(!cookie||delimiter<0)throw new Error('Local owner fixture returned no session cookie');
+  await context.addCookies([{name:cookie.slice(0,delimiter),value:cookie.slice(delimiter+1),domain:url.hostname,path:'/',secure:true,httpOnly:true,sameSite:'Strict'}]);
+  seededContexts.add(context);
  }};
 }
