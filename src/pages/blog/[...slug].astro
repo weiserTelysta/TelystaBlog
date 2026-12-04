@@ -89,7 +89,7 @@ const hasMath = typeof entry.body === 'string' && /(?:\$\$[\s\S]+?\$\$|(?<!\\)\$
 
 		</article>
 	</div>
-	{hasToc && <ArticleAside slot="reading-navigation" headings={tocHeadings} editorial />}
+	{hasToc && <ArticleAside slot="reading-navigation" headings={tocHeadings} />}
 	<PageScrollIndicator />
 </EditorialLayout>
 

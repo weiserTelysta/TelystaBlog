@@ -9,6 +9,7 @@ import { handleHistory } from './history';
 import { handleUsers } from './userAccess';
 import { handleReactions } from './reactions';
 import { handleComments } from './comments';
+import { DISCUSSION_AUTH_PARAM } from '../../../shared/contracts/discussionAuth';
 
 export class AuthService extends WorkerEntrypoint<ConsoleEnv> {
 	async session(cookies: string) {
@@ -57,15 +58,16 @@ function errorResponse(error: unknown) {
 	return json({ error: '服务暂时不可用。' }, 503);
 }
 
-function withConsoleHeaders(response: Response, api: boolean, origin: string | null) {
+function withConsoleHeaders(response: Response, api: boolean, origin: string | null, embeddedAuth: boolean) {
 	const headers = new Headers(response.headers);
 	headers.set('X-Content-Type-Options', 'nosniff');
 	headers.set('Referrer-Policy', 'no-referrer');
-	headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://assets.telysta.com https://library-files.telysta.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-	headers.set('X-Frame-Options', 'DENY');
+	const frameAncestors = embeddedAuth ? "'self'" : "'none'";
+	headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://assets.telysta.com https://library-files.telysta.com; connect-src 'self'; frame-ancestors ${frameAncestors}; base-uri 'none'; form-action 'self'`);
+	headers.set('X-Frame-Options', embeddedAuth ? 'SAMEORIGIN' : 'DENY');
 	headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 	headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
-	if (api) headers.set('Cache-Control', 'no-store');
+	if (api || embeddedAuth) headers.set('Cache-Control', 'no-store');
 	if (origin) {
 		headers.set('Access-Control-Allow-Origin', origin);
 		headers.set('Access-Control-Allow-Credentials', 'true');
@@ -90,6 +92,8 @@ export default {
 
 		url.pathname = url.pathname.slice(base.length);
 		const api = url.pathname.startsWith('/api/');
+		const embeddedAuth = !admin && url.pathname === '/' && safeMethods.has(request.method)
+			&& url.origin === env.SITE_ORIGIN && url.searchParams.get(DISCUSSION_AUTH_PARAM) === '1';
 		const allowed: readonly string[] = [env.CONSOLE_ORIGIN, env.SITE_ORIGIN];
 		const trustedOrigin = origin && allowed.includes(origin) ? origin : null;
 		let response: Response;
@@ -108,6 +112,6 @@ export default {
 		} catch (error) {
 			response = errorResponse(error);
 		}
-		return withConsoleHeaders(response, api, trustedOrigin);
+		return withConsoleHeaders(response, api, trustedOrigin, embeddedAuth && response.ok);
 	},
 } satisfies ExportedHandler<ConsoleEnv>;

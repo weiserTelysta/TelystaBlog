@@ -28,7 +28,7 @@ const { nodes, level = 1 } = Astro.props;
 	}
 </ol>
 
-<style lang="scss">
+<style>
 	.article-toc__branch {
 		display: grid;
 		gap: 2px;
@@ -43,10 +43,8 @@ const { nodes, level = 1 } = Astro.props;
 	}
 
 	.article-toc__branch:not(.article-toc__branch--level-1) {
-		margin-top: 3px;
-		margin-left: 0.32rem;
-		padding-left: 0.68rem;
-		border-left: 1px solid rgb(var(--color-accent-rgb) / 0.09);
+		margin-block-start: 3px;
+		padding-inline-start: .75rem;
 	}
 
 	.article-toc__item {
@@ -57,39 +55,28 @@ const { nodes, level = 1 } = Astro.props;
 		display: block;
 		min-width: 0;
 		padding: 4px 5px;
-		border-radius: 2px;
-		color: var(--article-toc-ink, rgba(178, 190, 209, 0.54));
-		font-size: 0.76rem;
-		font-weight: 450;
-		line-height: 1.5;
-		text-decoration: none;
-		overflow-wrap: break-word;
+		color: var(--ink-muted);
+		font: 450 .875rem/1.55 var(--font-editorial-title);
+		overflow-wrap: anywhere;
 		transition: color var(--motion-fast) ease;
 	}
 
 	.article-toc__item--depth-2 > a {
-		color: var(--article-toc-ink-strong, rgba(198, 208, 223, 0.68));
-		font-size: 0.82rem;
-		font-weight: 520;
-	}
-
-	.article-toc__item--depth-3 > a {
-		color: var(--article-toc-ink, rgba(184, 196, 214, 0.58));
-		font-size: 0.78rem;
+		color: var(--ink-secondary);
+		font-weight: 500;
 	}
 
 	.article-toc__item > a:hover {
-		color: var(--article-toc-accent, rgba(216, 224, 236, 0.86));
+		color: var(--hierarchy-current);
 	}
 
-	.article-toc__item > a.is-active,
 	.article-toc__item > a[aria-current='location'] {
-		color: var(--article-toc-accent, rgba(224, 231, 241, 0.94));
-		font-weight: 550;
+		color: var(--hierarchy-current);
+		font-weight: 650;
 	}
 
 	.article-toc__item > a:focus-visible {
-		outline: 1px solid var(--color-focus);
+		outline: 1px solid var(--accent);
 		outline-offset: 2px;
 	}
 

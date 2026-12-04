@@ -12,8 +12,17 @@ import {
 } from './ui.js';
 import { createConsoleApi } from './console-api.js';
 import { mountAccountMenu } from './account-menu.js';
+import { DISCUSSION_AUTH_PARAM, DISCUSSION_AUTH_COMPLETE, DISCUSSION_AUTH_CANCEL } from '../../../shared/contracts/discussionAuth';
 const $ = (selector) => document.querySelector(selector),
-	adminEntry = location.pathname.startsWith('/telysta-console');
+	adminEntry = location.pathname.startsWith('/telysta-console'),
+	embeddedAuth = !adminEntry && window.parent !== window && new URLSearchParams(location.search).get(DISCUSSION_AUTH_PARAM) === '1';
+
+if (embeddedAuth) {
+	document.documentElement.dataset.discussionAuth = '';
+	document.addEventListener('keydown', event => {
+		if (event.key === 'Escape') window.parent.postMessage(DISCUSSION_AUTH_CANCEL, location.origin);
+	});
+}
 const names = {
 	post: ['文章', 'Articles'],
 	series: ['文章系列', 'Series'],
@@ -448,8 +457,13 @@ function changed() {
 const authentication = initAuthentication({
 	api,
 	adminEntry,
+	embeddedAuth,
 	async authenticated(next) {
 		user = next;
+		if (embeddedAuth) {
+			window.parent.postMessage(DISCUSSION_AUTH_COMPLETE, location.origin);
+			return;
+		}
 		const returnTo=commentReturnTo(new URLSearchParams(location.search).get('returnTo'));
 		if(returnTo){changed();location.replace(returnTo);return;}
 		if (user.role === 'admin' && !adminEntry) {

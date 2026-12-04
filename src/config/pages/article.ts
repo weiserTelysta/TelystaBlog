@@ -24,10 +24,10 @@ export const ARTICLE_PAGE_CONFIG = {
 		minHeadingCount: 3,
 		minDepth: 2,
 		maxDepth: 4,
-		title: 'Contents',
-		ariaLabel: '文章目录',
+		title: '章节',
+		ariaLabel: '本页章节',
 		drawer: {
-			compactMediaQuery: '(max-width: 1359px)',
+			compactMediaQuery: '(width < 1080px)',
 		},
 		behavior: {
 			readingLineOffset: 72,
