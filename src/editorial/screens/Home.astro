@@ -302,10 +302,8 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 		}
 	}
 
-	/* Clean Section Rhythm (Minimal horizontal lines, generous vertical breathing space) */
 	.prologue-section {
 		padding-top: 44px;
-		border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
 		margin-bottom: clamp(56px, 7.5vh, 84px);
 	}
 
@@ -367,15 +365,10 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 		text-wrap: pretty;
 	}
 
-	/* Right-Side Curated Milestone Queue (Restored Hairline Ledger Style) */
 	.bulletin-queue {
 		list-style: none;
 		margin: -6px 0 0;
 		padding: 0;
-	}
-
-	.bulletin-queue__row {
-		border-bottom: 1px solid color-mix(in srgb, var(--rule) 78%, transparent);
 	}
 
 	.bulletin-queue__link {
@@ -391,7 +384,8 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 
 	.bulletin-queue__link:hover,
 	.bulletin-queue__link:focus-visible {
-		color: var(--accent);
+		color: var(--hierarchy-current);
+		background-color: var(--hierarchy-wash);
 	}
 
 	.bulletin-queue__title {

@@ -1,0 +1,119 @@
+---
+import EditorialLayout from '@editorial-layout';
+import { archiveHref } from '@site/config/content/archiveIds';
+
+interface Props {
+	title: string;
+	description: string;
+	archiveId: string;
+	archiveTitle: string;
+	volumes: ReadonlyArray<{ id: string; title: string }>;
+	currentVolume?: string;
+	noIndex?: boolean;
+}
+
+const { title, description, archiveId, archiveTitle, volumes, currentVolume, noIndex } = Astro.props;
+---
+<EditorialLayout {title} {description} {noIndex} initialSection="resources" readingNavigation>
+	<div class="archive-layout">
+		<aside class="archive-rail">
+			<a class="archive-rail__back" href="/resources/"><span aria-hidden="true">←</span> 所有资源</a>
+			<nav aria-label="卷目">
+				<a class="archive-rail__title" href={archiveHref(archiveId)} aria-current={currentVolume ? undefined : 'page'}>{archiveTitle}</a>
+				<ul>
+					{volumes.map(volume => (
+						<li><a href={archiveHref(archiveId, volume.id)} aria-current={currentVolume === volume.id ? 'page' : undefined}>{volume.title}</a></li>
+					))}
+				</ul>
+			</nav>
+			<slot name="outline" />
+		</aside>
+		<div class="archive-content"><slot /></div>
+	</div>
+</EditorialLayout>
+
+<style>
+	.archive-layout {
+		display: grid;
+		grid-template-columns: minmax(120px, 156px) minmax(0, var(--reading-measure));
+		gap: clamp(28px, 5vw, 72px);
+		justify-content: center;
+		align-items: start;
+		margin-inline: auto;
+	}
+
+	.archive-rail {
+		position: sticky;
+		inset-block-start: 40px;
+		min-width: 0;
+		max-block-size: calc(100dvh - 72px);
+		overflow-y: auto;
+		scrollbar-width: thin;
+		font: 500 .95rem/1.45 var(--font-editorial-title);
+		color: var(--ink-muted);
+	}
+
+	.archive-rail__back {
+		display: inline-block;
+		margin-block-end: 1.2rem;
+		padding-block: 5px;
+		font-size: .82rem;
+	}
+
+	.archive-rail__title {
+		display: block;
+		margin-block-end: .4rem;
+		padding: .4rem .6rem;
+		font-size: 1.18rem;
+		color: var(--ink);
+	}
+
+	.archive-rail ul {
+		list-style: none;
+		margin: .25rem 0 0;
+		padding: 0;
+	}
+
+	.archive-rail li a {
+		display: block;
+		padding: .49rem .6rem;
+	}
+
+	.archive-rail a:hover {
+		color: var(--hierarchy-current);
+	}
+
+	.archive-rail a[aria-current] {
+		color: var(--hierarchy-current);
+		background-color: var(--hierarchy-wash);
+		font-weight: 600;
+	}
+
+	.archive-content {
+		min-width: 0;
+	}
+
+	@media (max-width: 900px) {
+		.archive-layout {
+			grid-template-columns: minmax(0, var(--reading-measure));
+			gap: 28px;
+		}
+
+		.archive-rail {
+			position: static;
+			max-block-size: none;
+			overflow: visible;
+		}
+
+		.archive-rail__back {
+			margin-block-end: .7rem;
+		}
+
+		.archive-rail ul {
+			display: flex;
+			flex-wrap: wrap;
+			gap: .15rem .3rem;
+		}
+
+	}
+</style>

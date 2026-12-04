@@ -35,6 +35,19 @@ export function mountNavigation(root: HTMLElement) {
 		if (target?.closest('input, textarea, select, [contenteditable]')) return;
 		setSidebar(root.dataset.sidebar !== 'collapsed');
 	}, options);
+	if (root.hasAttribute('data-overlay-sidebar')) {
+		const sidebar = sidebarToggle?.closest('.sidebar');
+		const desktop = win?.matchMedia('(width > 900px)');
+		const isOpen = () => desktop?.matches && root.dataset.sidebar === 'expanded';
+		doc.addEventListener('pointerdown', (event) => {
+			if (isOpen() && !sidebar?.contains(event.target as Node)) setSidebar(true);
+		}, options);
+		doc.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape' || event.defaultPrevented || !isOpen() || doc.querySelector('dialog[open]')) return;
+			if (sidebar?.contains(doc.activeElement)) sidebarToggle?.focus({ preventScroll: true });
+			setSidebar(true);
+		}, options);
+	}
 
 	const mobileOpen = doc.querySelector<HTMLButtonElement>('[data-mobile-open]');
 	const mobileDrawer = doc.querySelector<HTMLDialogElement>('[data-mobile-drawer]');

@@ -11,6 +11,7 @@ import '../styles/damask-silk.css';
 import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
 import BrandIdentity from '../components/BrandIdentity.astro';
+import SidebarToggle from '../components/SidebarToggle.astro';
 import MobileNavigationLinks from '../components/MobileNavigationLinks.astro';
 import ShareMetadata from '@site/components/site/ShareMetadata.astro';
 import { SITE_CONFIG } from '@site/config/site';
@@ -40,6 +41,7 @@ interface Props {
 	initialPattern?: PatternMode;
 	fullscreenMode?: boolean;
 	allowSidebarOverride?: boolean;
+	readingNavigation?: boolean;
 }
 
 const {
@@ -55,6 +57,7 @@ const {
 	initialPattern = 'auto',
 	fullscreenMode = false,
 	allowSidebarOverride = false,
+	readingNavigation = false,
 } = Astro.props;
 
 const ssrPatternKey = initialPattern === 'none' ? 'none' : initialPattern === 'auto' ? SECTION_PATTERN_MAP[initialSection] : initialPattern;
@@ -66,6 +69,7 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const useReadingControls = publicFrontend && Boolean(article);
+const useOverlaySidebar = useReadingControls || readingNavigation;
 const sidebarWideQuery = '(min-width: 1440px)';
 const pageTitle = publicFrontend
 	? Astro.url.pathname === '/' ? 'Vademecum Telystae' : `${title} · Telysta`
@@ -82,6 +86,7 @@ const pageTitle = publicFrontend
 	data-active-pattern={ssrPatternKey}
 	data-sidebar="expanded"
 	data-fullscreen={fullscreenMode ? '1' : undefined}
+	data-overlay-sidebar={useOverlaySidebar ? '' : undefined}
 	data-editorial-article={article ? '' : undefined}
 	style={ssrPatternKey !== 'none' ? `--current-pattern-url: url('${ssrPatternFile}'); --current-pattern-size: ${ssrPatternSize};` : undefined}
 >
@@ -170,6 +175,7 @@ const pageTitle = publicFrontend
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
 		<div class="app-shell">
 			<aside class="sidebar" aria-label="Primary navigation">
+				{useOverlaySidebar && <SidebarToggle reading />}
 				<div>
 					<div class="sidebar__header">
 						<a href="/" class="sidebar__brand-link" aria-label="Vademecum Telystae Home">
@@ -177,7 +183,7 @@ const pageTitle = publicFrontend
 						</a>
 					</div>
 
-					<nav class="sidebar__nav" aria-label="Main sections">
+					<nav id="site-sidebar-links" class="sidebar__nav" aria-label="Main sections">
 						{PRIMARY_NAV.map((item) => (
 							<a
 								class="nav-link"
@@ -207,18 +213,7 @@ const pageTitle = publicFrontend
 						))}
 					</div>
 
-					<button
-						type="button"
-						class="sidebar__toggle"
-						data-sidebar-toggle
-						aria-label="Collapse or expand navigation sidebar ([)"
-						aria-expanded="true"
-					>
-						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-							<path d="M10 3.5 5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round" />
-						</svg>
-						<span class="sidebar__toggle-text">Collapse</span>
-					</button>
+					{!useOverlaySidebar && <SidebarToggle />}
 				</div>
 			</aside>
 

@@ -13,7 +13,6 @@
 	align-items: center;
 	gap: 4px 24px;
 	padding-block-end: 4px;
-	border-block-end: 1px solid var(--rule);
 	color: var(--index-ink);
 	font: 400 14px/1.55 var(--index-font);
 	letter-spacing: 0.08em;
@@ -22,7 +21,7 @@
 .section-toolbar__filters {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 20px;
+	gap: 4px 8px;
 }
 
 .section-toolbar__aside {
@@ -44,6 +43,7 @@
 	align-items: center;
 	justify-content: center;
 	min-block-size: 36px;
+	padding-inline: 9px;
 }
 
 .section-filter:is(:hover, :focus-visible, [aria-pressed='true']),
@@ -51,17 +51,18 @@
 	color: var(--accent);
 }
 
-.section-filter[aria-pressed='true'],
-.section-action {
-	text-decoration: underline;
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.45em;
+.section-filter[aria-pressed='true'] {
+	background-color: var(--hierarchy-wash);
+	color: var(--hierarchy-current);
+	font-weight: 600;
 }
 
 .section-action {
 	display: inline-flex;
 	align-items: center;
 	min-block-size: 36px;
+	text-decoration: underline;
+	text-underline-offset: 0.45em;
 }
 
 .section-action[hidden] {
@@ -104,11 +105,6 @@
 
 	.section-toolbar__filters {
 		column-gap: 10px;
-	}
-
-	.section-toolbar:has(.section-search) {
-		padding-block-end: 0;
-		border-block-end: 0;
 	}
 }
 

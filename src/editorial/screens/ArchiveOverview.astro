@@ -1,0 +1,107 @@
+---
+import ArchiveLayout from '../components/ArchiveLayout.astro';
+import ResourceSources from '../components/ResourceSources.astro';
+import ReactionButton from '@site/components/ReactionButton.astro';
+import { archiveHref } from '@site/config/content/archiveIds';
+import { getResourceMetadata, type ResourceCatalogItem, type ResourceDetailContent } from '../data/resourceCatalog';
+import { publicFrontend } from '../data/publication';
+import '@site/styles/archives.scss';
+
+interface Props {
+	resource: ResourceCatalogItem;
+	detail: Extract<ResourceDetailContent, { kind: 'codex' }>;
+}
+
+const { resource, detail } = Astro.props;
+---
+<ArchiveLayout
+	title={`${resource.title} · Resources`}
+	description={resource.description}
+	archiveId={resource.slug}
+	archiveTitle={resource.title}
+	volumes={detail.volumes}
+>
+	<article class="archive-document" data-resource-detail>
+		<header class="archive-document__header">
+			<h1>{resource.title}</h1>
+			{resource.subtitle && <p class="archive-document__subtitle" lang="en">{resource.subtitle}</p>}
+			<div class="archive-document__metadata">
+				<p>{getResourceMetadata(resource)}</p>
+				{publicFrontend && <ReactionButton kind="resource" id={resource.slug} />}
+			</div>
+		</header>
+
+		<section class="prose archive-document__body" aria-labelledby="notes-heading">
+			<h2 id="notes-heading">背景与保存说明</h2>
+			{detail.notes.map(note => (
+				<section aria-labelledby={note.id}>
+					<h3 id={note.id}>{note.title}</h3>
+					{note.paragraphs.map(paragraph => <p>{paragraph}</p>)}
+				</section>
+			))}
+		</section>
+
+		{detail.volumes.length > 0 && (
+			<section class="archive-ledger" aria-labelledby="volumes-heading">
+				<h2 id="volumes-heading">分卷原件</h2>
+				<ul>
+					{detail.volumes.map(volume => (
+						<li data-volume-card={volume.id}>
+							<a href={archiveHref(resource.slug, volume.id)}>{volume.title}</a>
+							{volume.downloadHref && <a href={volume.downloadHref}>DOCX 原件 <span aria-hidden="true">↓</span></a>}
+						</li>
+					))}
+				</ul>
+			</section>
+		)}
+
+		{detail.sources.length > 0 && (
+			<section class="archive-ledger" aria-labelledby="sources-heading">
+				<h2 id="sources-heading">参考来源</h2>
+				<ResourceSources sources={detail.sources} />
+			</section>
+		)}
+	</article>
+</ArchiveLayout>
+
+<style>
+	.archive-ledger {
+		margin-block-start: 2.5rem;
+	}
+
+	.archive-ledger h2 {
+		margin: 0 0 .75rem;
+		font: 550 1.25rem/1.45 var(--font-editorial-title);
+		color: var(--hierarchy-label);
+	}
+
+	.archive-ledger > ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-family: var(--font-prose);
+		display: grid;
+		gap: 4px;
+	}
+
+	.archive-ledger > ul > li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: .4rem 1.2rem;
+		padding-block: .5rem;
+		background-color: var(--hierarchy-wash);
+		padding-inline: .7rem;
+	}
+
+	.archive-ledger li a:last-child:not(:first-child) {
+		font-size: .875rem;
+		color: var(--ink-muted);
+	}
+
+	.archive-ledger a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--accent);
+		text-underline-offset: .22em;
+	}
+</style>

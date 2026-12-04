@@ -111,7 +111,6 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 		align-items: center;
 		padding-bottom: 36px;
 		margin-bottom: 0;
-		border-bottom: 1px solid color-mix(in srgb, var(--rule-strong) 78%, transparent);
 	}
 
 	.monograph-head__cover img {
@@ -156,8 +155,9 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 		gap: 0;
 	}
 
-	.chapter-list li {
-		border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+	.chapter-list a:is(:hover, :focus-visible) {
+		background-color: var(--hierarchy-wash);
+		color: var(--hierarchy-current);
 	}
 
 	.chapter-list a {
@@ -213,7 +213,6 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 	.monograph-related {
 		margin-top: 64px;
 		padding-top: 36px;
-		border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
 	}
 
 	.related-grid {

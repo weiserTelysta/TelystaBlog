@@ -96,7 +96,7 @@ html[data-editorial-article] .article-page__inner {
 	width: max-content;
 	height: var(--control-size);
 	gap: 6px;
-	font: 500 var(--text-sm)/1.3 var(--font-sans);
+	font: 500 var(--text-sm)/1.3 var(--font-editorial-title);
 	animation: none;
 }
 
@@ -105,17 +105,13 @@ html[data-editorial-article] .article-page__inner {
 }
 
 [data-editorial-article] .article-aside__trigger-label {
-	visibility: hidden;
-}
-
-[data-editorial-article] .article-aside__drawer[open] .article-aside__trigger-label {
-	visibility: visible;
+	color: var(--ink-secondary);
 }
 
 [data-editorial-article] .article-control-symbol {
 	display: block;
-	width: 22px;
-	height: 22px;
+	width: 18px;
+	height: 18px;
 	fill: none;
 	stroke: currentColor;
 	stroke-width: 1.18;
@@ -206,22 +202,6 @@ html[data-editorial-article] .article-page__inner {
 	backdrop-filter: none;
 }
 
-[data-editorial-article] .article-aside__panel::after {
-	position: absolute;
-	inset-block: 0;
-	inset-inline-start: 4px;
-	inline-size: 1px;
-	background: linear-gradient(transparent, var(--pattern-ink) 24%, var(--pattern-ink) 76%, transparent);
-	opacity: 0.65;
-	pointer-events: none;
-	content: '';
-	transition: opacity var(--motion-fast) ease;
-}
-
-[data-editorial-article] .article-aside:is(:hover, :focus-within) .article-aside__panel::after {
-	opacity: 1;
-}
-
 [data-editorial-article] .article-aside__toc-list {
 	height: auto;
 	max-height: var(--article-toc-list-max-height);
@@ -238,22 +218,22 @@ html[data-editorial-article] .article-page__inner {
 [data-editorial-article] .article-aside__toc-list [data-toc-link] {
 	position: relative;
 	padding: 4px 7px;
-	font-size: 0.81rem;
-	font-weight: 400;
+	font: 400 0.875rem/1.55 var(--font-editorial-title);
 }
 
 [data-editorial-article] .article-aside__toc-list [data-toc-depth='2'] {
-	font-size: 0.88rem;
 	font-weight: 550;
 }
 
-[data-editorial-article] .article-aside__toc-list [data-toc-link][aria-current='location']::before {
-	position: absolute;
-	inset-block: 0.55em;
-	inset-inline-start: 0;
-	inline-size: 1px;
-	background: currentColor;
-	content: '';
+[data-editorial-article] .article-aside__toc-list [data-toc-link][aria-current='location'] {
+	background-color: var(--hierarchy-wash);
+	color: var(--hierarchy-current);
+	font-weight: 600;
+}
+
+[data-editorial-article] .prose blockquote {
+	border-inline-start: 0;
+	background-color: var(--hierarchy-wash);
 }
 
 @media (hover: hover) {
@@ -263,33 +243,19 @@ html[data-editorial-article] .article-page__inner {
 	}
 }
 
+@media (width > 900px) {
+	[data-editorial-article] .article-page__inner > .article-header {
+		width: min(var(--reading-measure), 100%);
+		margin-inline: auto;
+	}
+}
+
 @media (min-width: 1080px) {
 	html[data-editorial-article]:has(.article-aside) {
-		--article-canvas-padding: clamp(28px, 6vw, 88px);
-		--article-toc-space: clamp(265px, 22vw, 320px);
-		--article-column-width: min(
-			var(--reading-measure),
-			calc(100vw - var(--rail-w) - var(--article-canvas-padding) - var(--article-toc-space))
-		);
-		--article-column-edge: min(
-			calc((100vw + var(--rail-w) + var(--article-column-width)) / 2),
-			calc(100vw - var(--article-toc-space))
-		);
+		--article-toc-gap: clamp(20px, 3vw, 34px);
 		--article-toc-top: clamp(84px, 12vh, 120px);
-		--article-toc-left: calc(var(--article-column-edge) + 34px);
+		--article-toc-left: calc(50vw + var(--reading-measure) / 2 + var(--article-toc-gap));
 		--article-toc-width: min(248px, calc(100vw - var(--article-toc-left) - 24px));
-	}
-
-	html[data-editorial-article][data-fullscreen='1']:has(.article-aside) {
-		--rail-w: 0px;
-		--article-canvas-padding: 0px;
-	}
-
-	[data-editorial-article]:has(.article-aside) .article-page__inner > :is(.article-header, .article-page__body) {
-		width: var(--article-column-width);
-		margin-inline-start: calc(
-			var(--article-column-edge) - var(--article-column-width) - var(--rail-w) - var(--article-canvas-padding)
-		);
 	}
 }
 
@@ -297,7 +263,7 @@ html[data-editorial-article] .article-page__inner {
 	[data-editorial-article] .article-aside__trigger {
 		font-family: var(--font-editorial-title);
 		font-weight: 450;
-		letter-spacing: 0.13em;
+		letter-spacing: 0.05em;
 	}
 
 	[data-editorial-article] .article-aside__trigger,
@@ -357,8 +323,7 @@ html[data-editorial-article] .article-page__inner {
 
 @media (prefers-reduced-motion: reduce) {
 	[data-editorial-article] .article-aside__drawer::details-content,
-	[data-editorial-article] .article-aside *,
-	[data-editorial-article] .article-aside__panel::after {
+	[data-editorial-article] .article-aside * {
 		animation: none !important;
 		transition: none !important;
 	}

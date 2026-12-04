@@ -91,7 +91,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		--compact-ink: #2B2520;
 		--compact-muted: #6B6258;
 		--compact-gold: #A28756;
-		--compact-line: color-mix(in srgb, var(--compact-gold) 34%, transparent);
+		--compact-wash: color-mix(in srgb, var(--compact-gold) 11%, transparent);
 		--compact-column: 232px;
 		--compact-gap: 24px;
 		--compact-shelf: calc(3 * var(--compact-column) + 2 * var(--compact-gap));
@@ -127,11 +127,10 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		appearance: none;
 		min-block-size: 34px;
 		max-inline-size: 100%;
-		padding: 4px 0;
+		padding: 4px 8px;
 		border: 0;
 		border-radius: 0;
-		border-block-end: 1px solid var(--compact-line);
-		background: transparent;
+		background: var(--compact-wash);
 		color: var(--compact-ink);
 		font: inherit;
 	}

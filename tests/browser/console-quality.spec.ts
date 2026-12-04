@@ -32,6 +32,29 @@ function pauseFirstSave() {
 	};
 }
 
+test('登录页与工作台使用相同的站点字标和独立打包字体', async ({ page }, info) => {
+	const fixture = await fixtureFor(page);
+	try {
+		await page.goto(site + '/console/');
+		const loginBrand = page.locator('body > .site-header .telysta-lockup');
+		await expect(loginBrand).toBeVisible();
+		const wordmark = await loginBrand.locator('.telysta-lockup__word').evaluate(async node => {
+			const [font] = await document.fonts.load('26px "Telysta Wordmark"', 'Telysta');
+			return { fontReady: font?.status === 'loaded', family: getComputedStyle(node).fontFamily };
+		});
+		expect(wordmark.fontReady).toBe(true);
+		await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './icon.png');
+		await page.screenshot({ path: info.outputPath('login-brand.png') });
+		await fixture.login(page, 'reader@example.com');
+		const workspaceBrand = page.locator('.console-sidebar .telysta-lockup');
+		await expect(workspaceBrand).toBeVisible();
+		await expect(workspaceBrand.locator('.telysta-lockup__word')).toHaveCSS('font-family', wordmark.family);
+		await page.screenshot({ path: info.outputPath('workspace-brand.png') });
+	} finally {
+		await fixture.close();
+	}
+});
+
 test('Console 登录保留慢网状态、失败重试、可见焦点和 200% 文字', async ({ page }, info) => {
 	const fixture = await fixtureFor(page);
 	let release!: () => void;

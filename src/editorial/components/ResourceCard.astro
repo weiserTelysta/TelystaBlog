@@ -25,9 +25,6 @@ const metadataId = `resource-meta-${resource.slug}`;
 <style>
 	.compact-card {
 		display: block;
-		padding-block-start: 10px;
-		border-block-start: 1px solid var(--compact-line);
-		transition: border-color 180ms ease;
 	}
 
 	.compact-card:focus-visible {
@@ -73,8 +70,8 @@ const metadataId = `resource-meta-${resource.slug}`;
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.compact-card:hover {
-			border-color: var(--compact-gold);
+		.compact-card:hover .compact-arrow {
+			color: color-mix(in srgb, var(--compact-gold) 45%, var(--compact-ink));
 		}
 
 		.compact-card:hover :global(.compact-cover img) {
@@ -89,7 +86,6 @@ const metadataId = `resource-meta-${resource.slug}`;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.compact-card,
 		.compact-arrow {
 			transition: none;
 		}

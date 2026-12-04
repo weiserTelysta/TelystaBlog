@@ -1,5 +1,6 @@
 ---
 import type { LogoVariantId } from '../data/directions';
+import '../../../shared/browser/brand-lockup.css';
 
 interface Props {
 	variant?: LogoVariantId;
@@ -18,9 +19,9 @@ const { variant = 'silhouette', previewMode = false } = Astro.props;
 
 	<!-- Logo B: Refined Monochrome Lifted-Chin Silhouette + Overlaid Wordmark (directly integrated over windblown hair) -->
 	<span class="brand-mark__b" aria-hidden={variant !== 'silhouette'}>
-		<span class="brand-mark__b-full">
-			<span class="brand-mark__b-art" aria-hidden="true"></span>
-			<span class="brand-mark__b-word">Telysta</span>
+		<span class="brand-mark__b-full telysta-lockup">
+			<span class="brand-mark__b-art telysta-lockup__art" aria-hidden="true"></span>
+			<span class="telysta-lockup__word">Telysta</span>
 		</span>
 		<span class="brand-mark__b-mini" aria-hidden="true"></span>
 	</span>
