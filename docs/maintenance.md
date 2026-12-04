@@ -32,7 +32,7 @@
 - `src/components/resources/resourceLightbox.ts`：按需加载的全屏看图器与下载选择，替代旧详情分栏。详见 [资源画廊记录](archive/2026-09/resource-gallery-2026-09-05.md)。
 - `src/components/blog/BlogSearch.astro`、`src/lib/blogSearch.ts`：简约搜索交互、匹配与命中句；`src/pages/blog/search-index.json.ts` 在构建时生成已发布文章索引，不要手改生成文件。
 - `src/lib/homeProfile.ts`、`src/components/site/TabIdentity.astro`：同一标签页会话共享头像与 favicon，刷新不重新抽取；离开时的多语言标题集中在 `src/config/tabGreetings.ts`。
-- `src/components/home/HomeHero.astro` 提供首屏身份标题，`homeIntroRuntime.ts` 负责会话头像和问候动效。星空、回顶和滚动进度条由各自的 Astro 组件初始化，星空绘制继续复用 `starfieldRuntime.ts`。
+- 首页路由将正式内容交给 `src/editorial/screens/Home.astro`，共享布局负责侧栏、移动导航、背景和回到顶部。
 - `src/lib/ebooks/libraryAccess.ts` 在书架、受保护详情和阅读器内复核权限。收到跨标签页账户事件时重新检查，按最新的会话响应更新目录。
 - `scripts/prepare-favicons.ts`：新增头像方案后运行 `npm run assets:favicons -- --cdn`（或 `--source <本地 avatars 目录>`），检查并提交 `public/favicons/` 的小尺寸 PNG。普通构建不会重新下载生成。详见 [标签页、搜索与组图记录](archive/2026-09/tab-search-gallery-2026-09-05.md)。
 - `.github/workflows/deploy.yml`：Node 22 检查和 GitHub Pages 部署。
@@ -51,6 +51,8 @@ npm run check
 ```
 
 提交前以 `npm run check` 为准。它会完成 Astro/TypeScript 检查、单元测试、内容检查和生产构建。
+
+`npm run dev` 会打印运行目录、Git 分支和提交。VS Code 的 **Telysta development server** 调试入口执行同一个命令。若本地浏览器出现旧版本，先核对终端显示的 Worktree 与端口，再打开该终端给出的预览地址。
 
 简谱源文件位于 `src/content/scores`，生成的 SVG 和校验信息位于 `src/generated/scores`。首次维护简谱运行 `npm run score:setup`，之后用 `npm run score:render -- <id>` 增量生成。普通开发和部署只校验源文件哈希，不会重复排版未变化的乐谱。
 
