@@ -1,2 +1,21 @@
 import { build } from 'esbuild';
-await build({stdin:{contents:`import worker from './src/index.ts';export {AuthService} from './src/index.ts';export default {fetch(request,env,ctx){if(request.headers.get('X-Test-R2-Failure')==='1')env={...env,LIBRARY_BUCKET:{put:async()=>{throw new Error('Fixture R2 failure')}}};return worker.fetch(request,env,ctx)}};`,resolveDir:process.cwd(),loader:'ts'},outfile:'.tmp/test-build/index.js',bundle:true,format:'esm',platform:'browser',conditions:['workerd'],target:'es2022',external:['cloudflare:*','node:*'],plugins:[{name:'test-mail-adapter',setup(build){build.onResolve({filter:/\.\/smtp$/},()=>({path:'test-smtp',namespace:'test'}));build.onLoad({filter:/.*/,namespace:'test'},()=>({contents:`export async function sendCode(env,email,code){if(email==='smtp-fail@example.com')throw new Error('Fixture SMTP failure');await env.DB.prepare('INSERT INTO test_outbox(email,code) VALUES(?1,?2)').bind(email,code).run();}`,loader:'js'}));}}]});
+import { fileURLToPath } from 'node:url';
+
+const fixture = (name) => fileURLToPath(new URL('../tests/fixtures/' + name, import.meta.url));
+
+await build({
+	entryPoints: [fixture('worker.ts')],
+	outfile: '.tmp/test-build/index.js',
+	bundle: true,
+	format: 'esm',
+	platform: 'browser',
+	conditions: ['workerd'],
+	target: 'es2022',
+	external: ['cloudflare:*', 'node:*'],
+	plugins: [{
+		name: 'test-mail-adapter',
+		setup(build) {
+			build.onResolve({ filter: /\.\/smtp$/ }, () => ({ path: fixture('smtp.mjs') }));
+		},
+	}],
+});

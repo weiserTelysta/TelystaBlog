@@ -108,7 +108,7 @@ test('旧验证码无论是否有效都不能创建登录，普通旧账户可�
  assert.equal((await f.request('/api/auth/login','POST',{identifier:'returning_reader',password})).status,200);
 });
 test('登录限频在账户维度生效，注入不会修改数据库，用户响应和备份不返回密码摘要',async t=>{
- const f=await fixture(t),created=await register(f,'limits@example.com','limits_reader');
+ const f=await fixture(t,{fixedTime:Date.now()}),created=await register(f,'limits@example.com','limits_reader');
  const malicious=await f.request('/api/auth/login','POST',{identifier:"x' OR 1=1 --",password});assert.equal(malicious.status,401);
  for(let i=0;i<10;i++)assert.equal((await f.request('/api/auth/login','POST',{identifier:'limits_reader',password:secondPassword})).status,401);
  assert.equal((await f.request('/api/auth/login','POST',{identifier:'limits_reader',password:secondPassword})).status,429);

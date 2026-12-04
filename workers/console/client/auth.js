@@ -497,7 +497,7 @@ export function initAuthentication({
 						method: 'PATCH',
 						body: JSON.stringify({ displayName: name.value })
 					});
-					profileUpdated(result);
+					profileUpdated(result, user.id);
 					bind(status, label('savedProfile'));
 				} catch (error) {
 					status.textContent = authError(error);
@@ -576,7 +576,7 @@ export function initAuthentication({
 					});
 					current.input.value = '';
 					next.input.value = '';
-					profileUpdated(result.user);
+					profileUpdated(result.user, user.id);
 					bind(status, label('changedPassword'));
 				} catch (error) {
 					status.textContent = authError(error);

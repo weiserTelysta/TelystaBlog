@@ -481,7 +481,8 @@ const authentication = initAuthentication({
 			true
 		);
 	},
-	profileUpdated(next) {
+	profileUpdated(next, accountId) {
+		if (user?.id !== accountId) return;
 		user = { ...user, ...next };
 		display();
 	}
