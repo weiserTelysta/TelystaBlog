@@ -1,54 +1,75 @@
-type Isolation = { count: number; inert: boolean; ariaHidden: string | null };
+type OriginalIsolation = { inert: boolean; ariaHidden: string | null };
+type ModalEnvironment = {
+	owners: HTMLElement[];
+	isolated: Map<HTMLElement, OriginalIsolation>;
+	overflow: string;
+};
 
-const isolation = new WeakMap<HTMLElement, Isolation>();
-let scrollLocks = 0;
-let savedOverflow = '';
+const environments = new WeakMap<Document, ModalEnvironment>();
 
-export function acquireModalEnvironment(root: HTMLElement) {
-	const body = root.ownerDocument.body;
-	if (scrollLocks++ === 0) {
-		savedOverflow = body.style.overflow;
-		body.style.overflow = 'hidden';
+export function ownsModalEnvironment(root: HTMLElement) {
+	return environments.get(root.ownerDocument)?.owners.at(-1) === root;
+}
+
+function updateIsolation(body: HTMLElement, environment: ModalEnvironment) {
+	for (const [element, original] of environment.isolated) {
+		element.inert = original.inert;
+		if (original.ariaHidden === null) element.removeAttribute('aria-hidden');
+		else element.setAttribute('aria-hidden', original.ariaHidden);
 	}
-	const siblings = Array.from(body.children).filter(
-		(element): element is HTMLElement => element instanceof HTMLElement && element !== root && !element.contains(root),
-	);
-	for (const element of siblings) {
-		const state = isolation.get(element) ?? { count: 0, inert: element.inert, ariaHidden: element.getAttribute('aria-hidden') };
-		state.count++;
-		isolation.set(element, state);
+	environment.isolated.clear();
+	const top = environment.owners.at(-1);
+	if (!top) {
+		body.style.overflow = environment.overflow;
+		environments.delete(body.ownerDocument);
+		return;
+	}
+	for (const element of Array.from(body.children)) {
+		if (!(element instanceof body.ownerDocument.defaultView!.HTMLElement) || element.contains(top)) continue;
+		environment.isolated.set(element, { inert: element.inert, ariaHidden: element.getAttribute('aria-hidden') });
 		element.inert = true;
 		element.setAttribute('aria-hidden', 'true');
 	}
+}
+
+export function acquireModalEnvironment(root: HTMLElement) {
+	const { ownerDocument: doc } = root;
+	const { body } = doc;
+	const environment: ModalEnvironment = environments.get(doc) ?? {
+		owners: [],
+		isolated: new Map<HTMLElement, OriginalIsolation>(),
+		overflow: body.style.overflow,
+	};
+	environments.set(doc, environment);
+	body.style.overflow = 'hidden';
+	environment.owners.push(root);
+	updateIsolation(body, environment);
 
 	let released = false;
 	return () => {
 		if (released) return;
 		released = true;
-		for (const element of siblings) {
-			const state = isolation.get(element)!;
-			if (--state.count > 0) continue;
-			isolation.delete(element);
-			element.inert = state.inert;
-			if (state.ariaHidden === null) element.removeAttribute('aria-hidden');
-			else element.setAttribute('aria-hidden', state.ariaHidden);
-		}
-		if (--scrollLocks === 0) body.style.overflow = savedOverflow;
+		const index = environment.owners.lastIndexOf(root);
+		const wasTop = index === environment.owners.length - 1;
+		environment.owners.splice(index, 1);
+		if (wasTop) updateIsolation(body, environment);
 	};
 }
 
 export function bindModalFocus(root: HTMLElement, selector: string, signal: AbortSignal) {
 	const doc = root.ownerDocument;
+	const win = doc.defaultView;
+	if (!win) return;
 	const focusables = () => Array.from(root.querySelectorAll<HTMLElement>(selector))
-		.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+		.filter((el) => el.getClientRects().length > 0 && win.getComputedStyle(el).visibility !== 'hidden');
 
 	doc.addEventListener('focusin', ({ target }) => {
-		if (target instanceof Node && !root.contains(target)) {
+		if (ownsModalEnvironment(root) && target instanceof win.Node && !root.contains(target)) {
 			(focusables()[0] ?? root).focus({ preventScroll: true });
 		}
 	}, { capture: true, signal });
 	doc.addEventListener('keydown', (event) => {
-		if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (!ownsModalEnvironment(root) || event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		const controls = focusables();
