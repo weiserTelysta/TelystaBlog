@@ -3,6 +3,7 @@ import path from 'node:path';
 import { repositoryRoot } from '../repository';
 import yaml from 'yaml';
 import { isPublicIllustration } from '@site/lib/resources/resourceDisplayPolicy';
+import { isPublicResourceDownload } from '@site/lib/resources/resourceDownloadPolicy';
 
 const resourcesRoot = path.join(repositoryRoot, 'src/content/resources');
 const cdnManifestPath = path.join(repositoryRoot, 'src/generated/cdn-assets.json');
@@ -18,7 +19,7 @@ export interface GalleryPlate {
 	alt: string;
 }
 
-export interface LabGalleryItem {
+export interface GalleryItem {
 	id: string;
 	title: string;
 	type: 'illustration' | 'image';
@@ -53,6 +54,12 @@ interface CdnManifest {
 	assets: Record<string, CdnAssetEntry>;
 }
 
+const rasterFormats = new Set(['PNG', 'JPEG', 'JPG', 'WEBP', 'AVIF', 'GIF']);
+
+function fileFormat(file: CdnFile): string {
+	return (file.format || path.extname(file.path).slice(1) || 'WEBP').toUpperCase();
+}
+
 const GROUP_LABELS: Record<string, string> = {
 	telysta: 'Telysta',
 	weiser: 'Weiser',
@@ -83,14 +90,14 @@ function classifyOrientation(ar: number): 'landscape' | 'square' | 'portrait' {
 	return 'portrait';
 }
 
-let cachedGallery: LabGalleryItem[] | null = null;
+let cachedGallery: GalleryItem[] | null = null;
 
-export function getAllGalleryItems(): LabGalleryItem[] {
+export function getAllGalleryItems(): GalleryItem[] {
 	if (cachedGallery) return cachedGallery;
 
 	const cdn = JSON.parse(fs.readFileSync(cdnManifestPath, 'utf8')) as CdnManifest;
 	const files = walkMd(resourcesRoot);
-	const items: LabGalleryItem[] = [];
+	const items: GalleryItem[] = [];
 
 	for (const file of files) {
 		const raw = fs.readFileSync(file, 'utf8');
@@ -125,15 +132,18 @@ export function getAllGalleryItems(): LabGalleryItem[] {
 			const pEntry = cdn.assets[pKey];
 			const pDisp = pEntry?.display ?? pEntry?.cover;
 			const pThumb = pEntry?.cover ?? pDisp;
-			const pOrig = pEntry?.original ?? pDisp;
-			if (!pDisp || !pThumb || !pOrig) continue;
+			if (!pDisp || !pThumb) continue;
+			const original = pEntry?.original;
+			const originalFormat = original && fileFormat(original);
+			const pOrig = original && originalFormat && rasterFormats.has(originalFormat)
+				&& isPublicResourceDownload({ format: originalFormat, href: original.path }) ? original : pDisp;
 			const pw = pDisp.width ?? width;
 			const ph = pDisp.height ?? height;
 			plates.push({
 				src: joinUrl(cdn.origin, pDisp.path),
 				thumbSrc: joinUrl(cdn.origin, pThumb.path),
 				originalHref: joinUrl(cdn.origin, pOrig.path),
-				originalFormat: (pOrig.format || path.extname(pOrig.path).slice(1) || 'WEBP').toUpperCase(),
+				originalFormat: fileFormat(pOrig),
 				width: pw,
 				height: ph,
 				aspectRatio: Number((pw / ph).toFixed(4)),
@@ -174,6 +184,6 @@ export function getAllGalleryItems(): LabGalleryItem[] {
 /**
  * Latest two updated artworks for Prologue (sorted strictly by updatedAt ?? publishedAt).
  */
-export function getHomepageGalleryPreview(): LabGalleryItem[] {
+export function getHomepageGalleryPreview(): GalleryItem[] {
 	return getAllGalleryItems().slice(0, 2);
 }

@@ -3,6 +3,7 @@ import { ICONS } from './icons';
 import { disposeLightbox, isLightboxOpen, trackLightbox } from './session';
 import '@site/styles/reactions.scss';
 import { createReactionControl } from '@site/lib/reactionsClient';
+import { createGalleryWheel } from '@site/lib/resources/galleryWheel';
 import type { LightboxEntry, SlideItem } from './types';
 export type { LightboxEntry } from './types';
 
@@ -13,30 +14,6 @@ const boundGalleryContainers = new WeakMap<
 		cleanup: () => void;
 	}
 >();
-
-/**
- * Deliberate wheel gesture detector (ported from production galleryWheel.ts):
- * one wheel flick = one slide step; trackpad inertia settles cleanly before re-arming.
- */
-function createSeriesWheel() {
-	let last = -Infinity;
-	let total = 0;
-	let consumed = false;
-	return (delta: number, mode: number, now: number): number => {
-		if (now - last > 220) {
-			total = 0;
-			consumed = false;
-		}
-		last = now;
-		if (consumed) return 0;
-		const pixels = delta * (mode === 1 ? 18 : mode === 2 ? 600 : 1);
-		if (Math.sign(pixels) !== Math.sign(total)) total = 0;
-		total += pixels;
-		if (Math.abs(total) < 50) return 0;
-		consumed = true;
-		return Math.sign(total);
-	};
-}
 
 export function bindGalleryLightbox(element: HTMLElement | null, entries: LightboxEntry[]): () => void {
 	if (!element || entries.length === 0) return () => {};
@@ -60,10 +37,8 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 	};
 	boundGalleryContainers.set(container, record);
 
-	function openEntry(targetId: string, trigger: HTMLElement) {
+	function openEntry(item: LightboxEntry, trigger: HTMLElement) {
 		if (isLightboxOpen()) return;
-		const item = record.entries.find((e) => e.id === targetId);
-		if (!item || item.plates.length === 0) return;
 
 		// Scoped strictly to THIS artwork's own series/plates (1 for single work, N for series/set)
 		const slides: SlideItem[] = item.plates.map((p, idx) => ({
@@ -83,7 +58,7 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 			document.documentElement.dataset.static === '1';
 
 		const abort = new AbortController();
-		const wheelStep = createSeriesWheel();
+		const wheelStep = createGalleryWheel();
 		let pendingIndex: number | undefined;
 		let prevBtn: HTMLButtonElement | undefined;
 		let nextBtn: HTMLButtonElement | undefined;
@@ -203,7 +178,7 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 					bar.setAttribute('role', 'group');
 					bar.setAttribute('aria-label', '画廊查看器操作');
 					if (container.hasAttribute('data-gallery-reactions')) {
-						bar.append(createReactionControl('gallery', targetId, abort.signal));
+						bar.append(createReactionControl('gallery', item.id, abort.signal));
 					}
 
 					// 1. Download Original Icon Button
@@ -413,11 +388,14 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 	container.addEventListener(
 		'click',
 		(event) => {
+			if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 			const trigger = (event.target as Element | null)?.closest<HTMLElement>('[data-open-lightbox]');
 			if (!trigger) return;
-			event.preventDefault();
 			const id = trigger.dataset.openLightbox || '';
-			if (id) openEntry(id, trigger);
+			const item = record.entries.find((entry) => entry.id === id);
+			if (!item?.plates.length) return;
+			event.preventDefault();
+			openEntry(item, trigger);
 		},
 		{ signal: containerAbort.signal },
 	);

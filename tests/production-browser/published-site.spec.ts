@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { permalinkFor } from '../helpers/post-routes';
+import type { LightboxEntry } from '../../src/editorial/features/lightbox/types';
 
 const article = permalinkFor('/blog/reading/history/2026-11-3-拜占庭的赠礼/');
 const sections = ['/', '/about/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/'];
@@ -245,8 +246,70 @@ test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) =
 	expect(await page.locator('body').evaluate((body) => body.style.overflow)).not.toBe('hidden');
 });
 
+for (const length of [undefined, 7]) {
+	test(`正式 Gallery 保留${length ? '七张' : '真实'}组图的顺序、下载和焦点`, async ({ page }) => {
+		const id = 'telysta_freestyle';
+		if (length) {
+			await page.route('**/gallery/', async (route) => {
+				const response = await route.fetch();
+				const body = (await response.text()).replace(/(<script id="gallery-payload"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open, json, close) => {
+					const entries: LightboxEntry[] = JSON.parse(json);
+					const entry = entries.find((item) => item.id === id)!;
+					const plates = entry.plates;
+					entry.plates = Array.from({ length }, (_, index) => {
+						const plate = plates[index % plates.length];
+						return { ...plate, originalHref: `${plate.originalHref}?test-plate=${index + 1}` };
+					});
+					return open + JSON.stringify(entries) + close;
+				});
+				await route.fulfill({ response, body });
+			});
+		}
+		await page.goto('/gallery/');
+		const entries: LightboxEntry[] = JSON.parse((await page.locator('#gallery-payload').textContent())!);
+		const entry = entries.find((item) => item.id === id)!;
+		expect(entry.plates.length).toBeGreaterThan(1);
+		if (length) expect(entry.plates).toHaveLength(length);
+		const trigger = page.locator(`[data-open-lightbox="${id}"]`);
+		await expect(trigger).toHaveAttribute('href', entry.plates[0].src);
+		const body = page.locator('body');
+		const initialOverflow = await body.evaluate((element) => element.style.overflow);
+		await trigger.press('Enter');
+		const dialog = page.locator('.pswp--open');
+		await expect(dialog).toHaveAttribute('role', 'dialog');
+		await expect(body).toHaveCSS('overflow', 'hidden');
+		const caption = dialog.locator('.pswp__custom-caption');
+		const download = dialog.locator('a[download]');
+		for (const [index, plate] of entry.plates.entries()) {
+			await expect(caption).toHaveText(`${entry.title} · ${index + 1} / ${entry.plates.length}`);
+			await expect(download).toHaveAttribute('href', plate.originalHref);
+			await expect(download).toHaveAccessibleName(new RegExp(plate.originalFormat));
+			if (index + 1 < entry.plates.length) await page.keyboard.press('ArrowRight');
+		}
+		await page.keyboard.press('ArrowRight');
+		await expect(caption).toHaveText(`${entry.title} · ${entry.plates.length} / ${entry.plates.length}`);
+		await page.keyboard.press('ArrowLeft');
+		await expect(caption).toHaveText(`${entry.title} · ${entry.plates.length - 1} / ${entry.plates.length}`);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(trigger).toBeFocused();
+		expect(await body.evaluate((element) => element.style.overflow)).toBe(initialOverflow);
+	});
+}
+
 test.describe('无 JavaScript 的正式阅读与导航', () => {
 	test.use({ javaScriptEnabled: false });
+
+	test('Gallery 缩略图仍可直接打开原比例预览', async ({ page }) => {
+		await page.goto('/gallery/');
+		const entries: LightboxEntry[] = JSON.parse((await page.locator('#gallery-payload').textContent())!);
+		const entry = entries[0];
+		const image = page.locator(`[data-open-lightbox="${entry.id}"]`);
+		await expect(image).toHaveRole('link');
+		await expect(image).toHaveAccessibleName(`放大查看《${entry.title}》`);
+		await expect(image).toHaveAttribute('href', entry.plates[0].src);
+		await expect(image.locator('img')).toHaveAttribute('src', entry.coverSrc);
+	});
 
 	test('桌面关闭 JavaScript 后可直接访问侧栏的辅助链接', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });

@@ -1,7 +1,7 @@
 import { BLOG_CATEGORIES } from '@site/config/content/blogCategories';
 import { BLOG_SERIES } from '@site/config/content/blogSeries';
 import type { EditorialEssay, EditorialSeries } from '@site/editorial/data/editorialContent';
-import type { LabGalleryItem } from '@site/editorial/data/loaders/gallery';
+import type { GalleryItem } from '@site/editorial/data/loaders/gallery';
 import type { BulletinItem } from '@site/editorial/data/loaders/bulletin';
 import type { LibraryBook, LibraryCatalogData } from '../../../shared/contracts/libraryCatalog';
 import alice from '@site/assets/images/accordion/accordion_alice.webp';
@@ -53,7 +53,7 @@ export const previewEssays = [
 	...previewSeries.flatMap((series) => series.posts),
 ];
 
-export const previewGallery: LabGalleryItem[] = Array.from({ length: 28 }, (_, index) => {
+export const previewGallery: GalleryItem[] = Array.from({ length: 28 }, (_, index) => {
 	const type = index % 3 === 0 ? 'image' : 'illustration';
 	const plateCount = index === 1 ? 4 : 1;
 	const plates = Array.from({ length: plateCount }, (_, plateIndex) => {

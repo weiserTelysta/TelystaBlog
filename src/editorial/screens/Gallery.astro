@@ -1,15 +1,15 @@
 ---
 import EditorialLayout from '../layouts/EditorialLayout.astro';
 import GalleryImage from '../components/media/GalleryImage.astro';
-import type { LabGalleryItem } from '../data/loaders/gallery';
+import type { GalleryItem } from '../data/loaders/gallery';
 import { serializeStructuredData } from '@site/lib/structuredData';
 import { publicFrontend } from '../data/publication';
 
-interface Props { items: LabGalleryItem[]; }
+interface Props { items: GalleryItem[]; }
 const { items } = Astro.props;
 
 interface IndexedItem {
-	item: LabGalleryItem;
+	item: GalleryItem;
 	order: number;
 }
 
