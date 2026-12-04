@@ -70,6 +70,7 @@ const initialPageCount = Math.max(1, Math.ceil(catalog.books.length / PAGE_SIZE)
 
 			<div class="section-empty" data-lib-empty hidden>
 				<p role="status">未寻到相关藏书。</p>
+				<button type="button" class="section-action" data-lib-retry hidden>重试</button>
 				<button type="button" class="section-action" data-lib-reset>恢复全部</button>
 			</div>
 

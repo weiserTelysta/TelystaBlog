@@ -155,6 +155,60 @@ test('Library 书目请求失败后可恢复全部，保留封面网格和原有
 	await expect(page.locator('[data-book-drawer]')).toBeVisible();
 });
 
+test('Library 页码和详情随刷新、前进和后退恢复', async ({ page }) => {
+	await page.goto('/library/?page=2');
+	const info = page.locator('[data-page-info]');
+	const titles = page.locator('[data-lib-list] button');
+	const dialog = page.locator('[data-book-drawer]');
+	await expect(info).toHaveText(/^2 \/ /);
+	const book = await titles.first().getAttribute('data-open-book');
+	if (!book) throw new Error('Expected a book on the second page');
+	await titles.first().click();
+	await expect(dialog).toBeVisible();
+	await expect(page).toHaveURL(new RegExp('page=2&book=' + book + '$'));
+	await page.reload();
+	await expect(dialog).toBeVisible();
+	await expect(info).toHaveText(/^2 \/ /);
+	await page.goBack();
+	await expect(dialog).not.toBeVisible();
+	await expect(page).toHaveURL(/page=2$/);
+	await page.goForward();
+	await expect(dialog).toBeVisible();
+	await expect(page).toHaveURL(new RegExp('book=' + book + '$'));
+});
+
+test('Library 修正越界页码并允许按当前选择重试', async ({ page }) => {
+	await page.route('**/api/library-catalog.json', (route) => route.fulfill({ status: 503 }), { times: 1 });
+	await page.goto('/library/?q=西方哲学史&page=9999');
+	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
+	await page.getByRole('button', { name: '重试', exact: true }).click();
+	await expect(page.locator('[data-lib-list] button').first()).toContainText('西方哲学史');
+	await expect(page).not.toHaveURL(/page=/);
+	await expect(page.getByRole('searchbox')).toHaveValue('西方哲学史');
+});
+
+test('Library 快速翻页和连续选择采用最后状态', async ({ page }) => {
+	await page.goto('/library/');
+	const buttons = page.locator('[data-lib-list] button');
+	await page.locator('[data-page-next]').evaluate(node => {
+		(node as HTMLButtonElement).click();
+		(node as HTMLButtonElement).click();
+	});
+	await expect(page.locator('[data-page-info]')).toHaveText(/^3 \/ /);
+	await expect(page).toHaveURL(/page=3$/);
+	const last = await buttons.nth(1).getAttribute('data-open-book');
+	const lastTitle = await buttons.nth(1).locator('.book-card__title').textContent();
+	await buttons.first().evaluate(node => {
+		const first = node as HTMLButtonElement;
+		const second = first.closest('li')?.nextElementSibling?.querySelector('button');
+		if (!second) throw new Error('Expected a second book card');
+		first.click();
+		second.click();
+	});
+	await expect(page.locator('[data-d-title]')).toHaveText(lastTitle!);
+	await expect(page).toHaveURL(new RegExp('page=3&book=' + last + '$'));
+});
+
 test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) => {
 	await page.goto('/gallery/');
 	const filter = page.getByRole('button', { name: '图片', exact: true });
