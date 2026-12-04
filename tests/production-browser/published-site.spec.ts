@@ -37,6 +37,7 @@ test('受邀入口使用正式书室，只有获得网关授权的书目才可�
 	});
 	await page.goto('/library/');
 	const invitation = page.getByRole('link', { name: '受邀藏书入口' });
+	await expect(invitation).toHaveAttribute('data-astro-prefetch', 'false');
 	await invitation.focus();
 	await invitation.press('Enter');
 	await expect(page).toHaveURL('/library/invited/');

@@ -20,7 +20,7 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 				{invited ? (
 					<div class="lib-invited-head">
 						<h1>受邀藏书</h1>
-						<a class="section-action" href="/library/">返回公开藏书</a>
+						<a class="section-action" href="/library/" data-astro-prefetch="false">返回公开藏书</a>
 					</div>
 				) : <h1 class="lab-visually-hidden">Library</h1>}
 
@@ -60,7 +60,7 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 			{invited && (
 				<div class="section-empty" data-lib-access>
 					<p role="status" data-lib-access-status>请使用受邀账户登录。<noscript>查看受邀书目需要 JavaScript。</noscript></p>
-					<a class="section-action" href="/console/" target="_blank" rel="noopener">登录账户（新标签页）</a>
+					<a class="section-action" href="/console/" target="_blank" rel="noopener" data-astro-prefetch="false">登录账户（新标签页）</a>
 					<button type="button" class="section-action" data-lib-access-retry hidden>重新检查</button>
 				</div>
 			)}
@@ -93,7 +93,7 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 				<button type="button" class="section-action" data-page-next>下一页 →</button>
 			</nav>
 			{publicFrontend && catalog && catalog.protectedBooks > 0 && (
-				<p class="lib-invited"><a class="section-action" href="/library/invited/">受邀藏书入口</a></p>
+				<p class="lib-invited"><a class="section-action" href="/library/invited/" data-astro-prefetch="false">受邀藏书入口</a></p>
 			)}
 		</div>
 
