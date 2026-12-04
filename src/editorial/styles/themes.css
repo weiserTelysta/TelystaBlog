@@ -40,6 +40,10 @@
 	--text-sm: 14px;
 	--text-meta: 12.5px;
 
+	--hierarchy-label: color-mix(in srgb, var(--ink) 48%, var(--accent));
+	--hierarchy-current: color-mix(in srgb, var(--accent) 82%, var(--ink));
+	--hierarchy-wash: color-mix(in srgb, var(--accent) 9%, transparent);
+
 	/* 4. Purposeful 4-Category Motion Tokens */
 	--ease-artistic: cubic-bezier(0.19, 1, 0.22, 1);
 	--ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);

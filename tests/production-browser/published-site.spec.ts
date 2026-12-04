@@ -139,11 +139,56 @@ test('文章和档案的阅读与目录保留正式地址', async ({ page }) => 
 	await page.locator('[data-toc-link="伊斯兰崛起"]:visible').click();
 	await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe('#伊斯兰崛起');
 	await expect(page.locator('[data-telysta-post]')).toHaveAttribute('data-telysta-post', /WEISER[0-9a-f]{12}/);
-	await page.goto('/resources/quintessence/');
+	await page.goto('/resources/');
+	await page.getByRole('link', { name: '元素法典', exact: true }).click();
+	await expect(page).toHaveURL('/resources/quintessence/');
+	await expect(page.getByRole('heading', { name: '背景与保存说明' })).toBeVisible();
+	const volumes = page.getByRole('navigation', { name: '卷目', exact: true });
+	await expect(volumes.getByRole('link')).toHaveText(['元素法典', '第一卷', '第一点五卷', '第二卷', '第二点五卷']);
+	await expect(volumes.getByRole('link', { name: '元素法典' })).toHaveAttribute('aria-current', 'page');
 	await expect(page.locator('[data-volume-card]')).toHaveCount(4);
-	await page.locator('[data-volume-card="1"] a').first().click();
+	await volumes.getByRole('link', { name: '第一卷', exact: true }).press('Enter');
 	await expect(page).toHaveURL(/\/resources\/quintessence\/1\/$/);
 	await expect(page.getByRole('heading', { name: '第一卷' })).toBeVisible();
+	await expect(page.getByRole('link', { name: '下载原件（DOCX）' })).toHaveAttribute('href', /quintessence-1\.docx$/);
+	await volumes.getByRole('link', { name: '第二卷', exact: true }).click();
+	await page.getByText('卷内目录', { exact: true }).click();
+	await page.getByRole('navigation', { name: '卷内目录' }).getByRole('link', { name: /物象专章$/ }).click();
+	await expect(page).toHaveURL(/\/2\/#p0383$/);
+	await expect(page.locator('#p0383')).toBeInViewport();
+	await volumes.getByRole('link', { name: '元素法典' }).click();
+	await expect(page.getByRole('heading', { name: '背景与保存说明' })).toBeVisible();
+});
+
+test('档案索引和四个正式卷页只有核定的读本入口', async ({ request }) => {
+	for (const volume of ['', '1/', '1-5/', '2/', '2-5/']) {
+		const response = await request.get(`/resources/quintessence/${volume}`);
+		expect(response.ok()).toBeTruthy();
+		const html = await response.text();
+		expect(html).not.toMatch(/href="https:\/\/(?:note\.com\/sa1p|github\.com\/aka7774)/i);
+		expect(html).toContain('20221120');
+	}
+});
+
+test('桌面文章的侧栏以覆盖层展开，版心和键盘焦点保持稳定', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(article);
+	await page.evaluate(() => document.fonts.ready);
+	const toggle = page.getByRole('button', { name: '站点导航', exact: true });
+	const prose = page.locator('.article-page__inner .prose');
+	const nav = page.getByRole('navigation', { name: 'Main sections' });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	const before = await prose.boundingBox();
+	expect(before!.x + before!.width / 2).toBeCloseTo(720, 0);
+	await toggle.press('Enter');
+	await expect(nav).toBeVisible();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	expect(await prose.boundingBox()).toEqual(before);
+	await nav.getByRole('link', { name: 'Essays' }).focus();
+	await page.keyboard.press('Escape');
+	await expect(toggle).toBeFocused();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	expect(await prose.boundingBox()).toEqual(before);
 });
 
 test('旧画廊查询链接和正式静态 API 继续可用', async ({ page, request }) => {
@@ -170,8 +215,10 @@ test('Series 筛选、详情及文章链接使用同一目录', async ({ page })
 	const all = await rows.count();
 	expect(all).toBeGreaterThan(1);
 	const category = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
+	const idleColor = await category.evaluate(button => getComputedStyle(button).backgroundColor);
 	await category.click();
 	await expect(category).toHaveAttribute('aria-pressed', 'true');
+	await expect(category).not.toHaveCSS('background-color', idleColor);
 	const visible = rows.filter({ visible: true });
 	expect(await visible.count()).toBeLessThan(all);
 	expect(await visible.count()).toBeGreaterThan(0);
@@ -378,6 +425,22 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await sidebar.getByRole('link', { name: 'About' }).click();
 		await expect(page).toHaveURL('/about');
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://telysta.com/about/');
+	});
+
+	test('桌面档案的站点导航与卷目可原生键盘操作', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/resources/quintessence/');
+		const fallback = page.locator('[data-mobile-navigation-fallback]');
+		const logo = fallback.locator('summary');
+		await logo.press('Enter');
+		await expect(fallback.getByRole('link', { name: 'Resources', exact: true })).toBeVisible();
+		await logo.press('Enter');
+		const volumes = page.getByRole('navigation', { name: '卷目', exact: true });
+		await volumes.getByRole('link', { name: '第二卷', exact: true }).press('Enter');
+		const outline = page.locator('[data-archive-nav]');
+		await outline.locator(':scope > summary').press('Enter');
+		await outline.getByRole('link', { name: /物象专章$/ }).press('Enter');
+		await expect(page).toHaveURL(/\/2\/#p0383$/);
 	});
 
 	for (const width of [390, 900, 1440]) {

@@ -19,9 +19,10 @@ export interface ResourceSectionBlock {
 	items?: ResourceLinkItem[];
 }
 
-export type ResourceSourceEntry =
-	| { title: string; href: string }
-	| { prefix: string; links: Array<{ title: string; href: string }> };
+export interface ResourceSourceEntry {
+	title: string;
+	href: string;
+}
 
 export type ResourceDetailContent =
 	| {
@@ -31,9 +32,6 @@ export type ResourceDetailContent =
 				title: string;
 				description: string;
 				downloadHref?: string;
-				sourceHref?: string;
-				translationHref?: string;
-				translationLabel?: string;
 			}>;
 			notes: Array<{ id: string; title: string; paragraphs: string[] }>;
 			sources: ResourceSourceEntry[];

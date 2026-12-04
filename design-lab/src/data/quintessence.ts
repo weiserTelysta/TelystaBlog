@@ -24,8 +24,6 @@ export interface LabCodexVolume {
 	title: string;
 	description: string;
 	sourceHref: string;
-	translationHref?: string;
-	translationLabel?: string;
 	originalDownload?: string;
 	editionDate: string;
 	frontispiece: string[];

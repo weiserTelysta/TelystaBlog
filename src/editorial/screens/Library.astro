@@ -253,7 +253,6 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 	.lib-folders-section {
 		margin: 0 0 24px;
 		padding-bottom: 18px;
-		border-bottom: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
 	}
 
 	.lib-folders-section[hidden] {
@@ -347,18 +346,16 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 		inset: 44px 0 0;
 		background: linear-gradient(
 			180deg,
-			color-mix(in srgb, var(--bg-elevated) 94%, var(--mat-bg)),
+			var(--folder-paper, color-mix(in srgb, var(--bg-elevated) 94%, var(--mat-bg))),
 			color-mix(in srgb, var(--mat-bg) 88%, var(--bg))
 		);
 		border: 1px solid color-mix(in srgb, var(--rule-strong) 72%, transparent);
-		border-top-color: color-mix(in srgb, var(--accent) 34%, var(--rule-strong));
 		border-radius: 3px;
 		box-shadow: 0 -2px 8px oklch(20% 0.01 60 / 0.05);
-		transition: border-color 200ms ease;
 	}
 
-	.lib-folders :global(.lib-folder:hover .lib-folder__pocket::after) {
-		border-top-color: color-mix(in srgb, var(--accent) 68%, var(--rule-strong));
+	.lib-folders :global(.lib-folder:is(:hover, :focus-visible) .lib-folder__pocket::after) {
+		--folder-paper: color-mix(in srgb, var(--accent) 14%, var(--bg-elevated));
 	}
 
 	.lib-folders :global(.lib-folder__pocket img) {
@@ -544,7 +541,6 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 		height: 100dvh;
 		max-height: none;
 		border: 0;
-		border-left: 1px solid var(--rule-strong);
 		color: var(--ink);
 	}
 
@@ -619,7 +615,6 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 	.book-drawer__desc {
 		margin: 0;
 		padding-top: 18px;
-		border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
 		font-family: var(--font-prose);
 		font-size: 14.5px;
 		line-height: 1.85;

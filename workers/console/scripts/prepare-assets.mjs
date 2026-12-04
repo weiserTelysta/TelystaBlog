@@ -12,13 +12,16 @@ for (const legacy of ['app.css', 'chunks/', 'cinzel.woff2']) {
 	await rm(target(legacy), { recursive: true, force: true });
 }
 
-const tokens = await Promise.all(['site-tokens.css', 'editorial-tokens.css']
+const tokens = await Promise.all(['site-tokens.css', 'editorial-tokens.css', 'brand-lockup.css']
 	.map((name) => readFile(source('shared/browser/' + name), 'utf8')));
 await Promise.all([
 	writeFile(target('tokens.css'), tokens.join('\n')),
 	copyFile(new URL('../public/index.html', import.meta.url), target('index.html')),
 	copyFile(new URL('../public/style.css', import.meta.url), target('style.css')),
 	copyFile(source('public/brand/telysta-silhouette-clean.png'), target('brand.png')),
+	copyFile(source('public/brand/telysta-wordmark.woff2'), target('wordmark.woff2')),
+	copyFile(source('public/fonts/OFL-MonteCarlo.txt'), target('OFL-MonteCarlo.txt')),
+	copyFile(source('public/brand/telysta-icon.png'), target('icon.png')),
 	cp(source('src/assets/images/series/'), target('series-cover-previews/'), { recursive: true }),
 	build({
 		entryPoints: [fileURLToPath(new URL('../client/app.js', import.meta.url))],
