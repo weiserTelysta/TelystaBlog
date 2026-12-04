@@ -7,13 +7,11 @@ import {
 	word,
 	locale,
 	setLocale,
-	icon,
 	field,
 	ask
 } from './ui.js';
-import { editDocument } from './editor.js';
-import { operations } from './operations.js';
-import { renderSeries } from './series.js';
+import { createConsoleApi } from './console-api.js';
+import { mountAccountMenu } from './account-menu.js';
 const $ = (selector) => document.querySelector(selector),
 	adminEntry = location.pathname.startsWith('/telysta-console');
 const names = {
@@ -43,41 +41,41 @@ let user = null,
 	generation = 0;
 const workspace = $('#workspace'),
 	notice = $('#notice');
+const accountMenu = mountAccountMenu($('#account'));
+let viewRequests;
+
 function tell(message) {
 	bind(notice, message);
-	notice.hidden = !word(message);
 }
-async function api(path, options = {}) {
-	const response = await fetch('./api/' + path, {
-		credentials: 'same-origin',
-		cache: 'no-store',
-		...options,
-		headers: {
-			...(options.body ? { 'Content-Type': 'application/json' } : {}),
-			...options.headers
-		}
-	});
-	let data;
-	try {
-		data = await response.json();
-	} catch {
-		data = {};
+
+const api = createConsoleApi({ session: () => user, expired: () => endSession(true) });
+
+function endSession(expired = false) {
+	user = null;
+	generation++;
+	viewRequests?.abort();
+	dirty = false;
+	display();
+	authentication.show('login');
+	if (expired) {
+		$('#login-status').textContent = word(['登录已过期，请重新登录。', 'Your session expired. Sign in again.']);
+		$('#identifier').focus();
 	}
-	if (!response.ok) {
-		const error = new Error(data.error || '操作暂时不可用。');
-		error.code = data.code || 'HTTP_' + response.status;
-		error.field = data.field;
-		error.status = response.status;
-		if (response.status === 401 && user && !path.startsWith('auth/')) {
-			user = null;
-			dirty = false;
-			generation++;
-			display();
-			authentication.show('login');
-		}
-		throw error;
-	}
-	return data;
+}
+
+function startView() {
+	viewRequests?.abort();
+	viewRequests = new AbortController();
+	const { signal } = viewRequests;
+	const version = ++generation;
+	const current = () => version === generation && !!user;
+	return {
+		current,
+		api: (path, options = {}) => api(path,
+			!options.method || options.method === 'GET' ? { signal, ...options } : options),
+		tell: (message) => { if (current()) tell(message); },
+		dirty: (value) => { if (current()) dirty = value; },
+	};
 }
 function display() {
 	$('#loading').hidden = true;
@@ -85,7 +83,7 @@ function display() {
 	$('#account').hidden = !user;
 	document.body.toggleAttribute('data-authenticated', !!user);
 	if (!user) {
-		closeMenu();
+		accountMenu.close({ focus: false });
 		bind($('#identity'), '');
 		workspace.replaceChildren();
 		$('#navigation').replaceChildren();
@@ -100,53 +98,38 @@ function display() {
 	if (user.role === 'admin')
 		groups.push([
 			['内容管理', 'Content'],
-			[
-				['post', 'file'],
-				['series', 'archive'],
-				['ebook', 'book'],
-				['gallery', 'image'],
-				['score', 'file'],
-				['uploads', 'upload']
-			]
+			['post', 'series', 'ebook', 'gallery', 'score', 'uploads']
 		]);
 	else if (['member', 'superuser'].includes(user.role))
-		groups.push([['内容', 'Content'], [['uploads', 'upload']]]);
+		groups.push([['内容', 'Content'], ['uploads']]);
 	if (user.role === 'admin')
 		groups.push([
 			['站点管理', 'Site management'],
-			[
-				['config', 'settings'],
-				['users', 'users'],
-				['audit', 'history'],
-				['backup', 'archive']
-			]
+			['config', 'users', 'audit', 'backup']
 		]);
-	if (['admin','superuser'].includes(user.role)) groups.push([['社区','Community'],[['comments','comment']]]);
+	if (['admin','superuser'].includes(user.role)) groups.push([['社区','Community'],['comments']]);
 	groups.push([
 		['个人账户', 'Account'],
-		[
-			['profile', 'users'],
-			['sessions', 'device']
-		]
+		['profile', 'sessions']
 	]);
 	$('#navigation').replaceChildren();
 	for (const [title, links] of groups) {
 		const group = el('div', '', 'nav-group');
 		group.append(el('p', title, 'nav-group-title'));
-		for (const [key, image] of links) {
+		for (const key of links) {
 			const link = el('a', '', 'nav-item');
 			link.href = '#' + key;
-			link.append(icon(image), el('span', names[key]));
+			link.append(el('span', names[key]));
 			if (key === active) link.setAttribute('aria-current', 'page');
 			link.addEventListener('click', (event) => {
 				event.preventDefault();
-				void navigate(key);
+				void navigate(key, false, true);
 			});
 			group.append(link);
 		}
 		$('#navigation').append(group);
 	}
-	bind($('#current-task'), active === 'series' ? '' : names[active] || names.profile);
+	bind($('#current-task'), groups.find(([, links]) => links.includes(active))?.[0] || '');
 }
 async function leave() {
 	return (
@@ -157,29 +140,25 @@ async function leave() {
 		]))
 	);
 }
-async function navigate(key, force = false) {
+async function navigate(key, force = false, focus = false) {
 	if (!force && !(await leave())) return;
 	dirty = false;
 	active = names[key] ? key : 'profile';
-	const version = ++generation;
+	const view = startView();
 	display();
 	tell('');
-	closeMenu();
+	accountMenu.close({ focus: !focus });
 	history.replaceState(null, '', '#' + active);
 	workspace.setAttribute('aria-busy', 'true');
 	workspace.replaceChildren(
 		el('p', ['正在读取…', 'Loading…'], 'loading-state')
 	);
-	const current = () => version === generation && !!user;
+	if (focus) workspace.focus({ preventScroll: true });
+	const { current } = view;
 	const context = {
-		api,
+		...view,
 		workspace,
-		current,
-		tell,
 		user,
-		dirty: (value) => {
-			dirty = value;
-		},
 		navigate,
 		authentication,
 		names
@@ -187,8 +166,10 @@ async function navigate(key, force = false) {
 	try {
 		if (['post', 'ebook', 'gallery', 'score', 'config'].includes(active))
 			await documents(active, context);
-		else if (active === 'series')
-			await renderSeries(context);
+		else if (active === 'series') {
+			const { renderSeries } = await import('./series.js');
+			if (current()) await renderSeries(context);
+		}
 		else {
 			workspace.replaceChildren();
 			const heading = el('h1', names[active]);
@@ -198,7 +179,10 @@ async function navigate(key, force = false) {
 					workspace.appendChild(el('section', '', 'profile-panel')),
 					user
 				);
-			else await operations(active, context);
+			else {
+				const { operations } = await import('./operations.js');
+				if (current()) await operations(active, context);
+			}
 		}
 	} catch (error) {
 		if (current()) {
@@ -215,29 +199,24 @@ async function navigate(key, force = false) {
 async function editor(id, kind, section) {
 	if (!(await leave())) return;
 	dirty = false;
-	const version = ++generation;
+	const view = startView();
 	workspace.setAttribute('aria-busy', 'true');
 	tell('');
 	try {
-		const options = await api('editor/options');
-		if (version !== generation) return;
+		const [{ editDocument }, options] = await Promise.all([import('./editor.js'), view.api('editor/options')]);
+		if (!view.current()) return;
 		await editDocument({
+			...view,
 			id,
 			section,
-			api,
 			workspace,
 			options,
-			current: () => version === generation && !!user,
-			tell,
-			dirty: (value) => {
-				dirty = value;
-			},
 			back: () => navigate(kind)
 		});
 	} catch (error) {
-		tell(authError(error));
+		view.tell(authError(error));
 	} finally {
-		if (version === generation) workspace.removeAttribute('aria-busy');
+		if (view.current()) workspace.removeAttribute('aria-busy');
 	}
 }
 async function documents(kind, context) {
@@ -288,13 +267,13 @@ async function documents(kind, context) {
 			event.preventDefault();
 			submit.disabled = true;
 			try {
-				const created = await api('documents', {
+				const created = await context.api('documents', {
 					method: 'POST',
 					body: JSON.stringify({ kind: 'post', title: title.value })
 				});
 				if (context.current()) await editor(created.id, kind);
 			} catch (error) {
-				tell(authError(error));
+				context.tell(authError(error));
 			} finally {
 				submit.disabled = false;
 			}
@@ -311,13 +290,13 @@ async function documents(kind, context) {
 		const ticket = ++loading;
 		list.setAttribute('aria-busy', 'true');
 		try {
-			const data = await api(
+			const data = await context.api(
 				`documents?kind=${kind}&offset=${offset}&q=${encodeURIComponent(query.value)}`
 			);
 			if (!context.current() || ticket !== loading) return;
 			list.replaceChildren();
 			if (kind === 'config') renderSettingsList(data.records);
-			else {
+			else if (data.records.length) {
 				const table = el('table'),
 					caption = el('caption', names[kind], 'sr-only'),
 					head = el('thead'),
@@ -385,6 +364,7 @@ async function documents(kind, context) {
 					)
 				);
 			pages.replaceChildren();
+			if (data.total.count <= 100) return;
 			const prev = button(['上一页', 'Previous'], () => {
 					offset -= 100;
 					void load();
@@ -404,7 +384,7 @@ async function documents(kind, context) {
 				next
 			);
 		} catch (error) {
-			if (context.current()) tell(authError(error));
+			if (context.current() && ticket === loading) context.tell(authError(error));
 		} finally {
 			if (context.current() && ticket === loading)
 				list.removeAttribute('aria-busy');
@@ -452,51 +432,11 @@ async function documents(kind, context) {
 	}
 	await load();
 }
-const menu = $('#mobile-menu'),
-	sidebar = $('#console-sidebar'),
-	menuTrigger = $('#menu-trigger');
-function closeMenu() {
-	if (menu.open) {
-		menu.close();
-		$('#account').prepend(sidebar);
-		menuTrigger.setAttribute('aria-expanded', 'false');
-		menuTrigger.focus({ preventScroll: true });
-	}
-}
-menuTrigger.append(icon('menu'));
-menuTrigger.addEventListener('click', () => {
-	menu.append(sidebar);
-	menu.showModal();
-	menuTrigger.setAttribute('aria-expanded', 'true');
-	$('#menu-close').focus();
-});
-$('#menu-close').append(icon('close'));
-$('#menu-close').addEventListener('click', closeMenu);
-menu.addEventListener('cancel', (event) => {
-	event.preventDefault();
-	closeMenu();
-});
-menu.addEventListener('click', (event) => {
-	const box = menu.getBoundingClientRect();
-	if (
-		event.target === menu &&
-		(event.clientX < box.left ||
-			event.clientX > box.right ||
-			event.clientY < box.top ||
-			event.clientY > box.bottom)
-	)
-		closeMenu();
-});
-matchMedia('(min-width: 861px)').addEventListener('change', (event) => {
-	if (event.matches) closeMenu();
-});
 $('#console-language').addEventListener('click', () =>
 	setLocale(locale() === 'zh' ? 'en' : 'zh')
 );
 bind($('#console-language'), () => (locale() === 'zh' ? 'English' : '中文'));
 bind($('#logout'), ['退出登录', 'Sign out']);
-bind(menuTrigger, ['打开导航', 'Open navigation'], 'aria-label');
-bind($('#menu-close'), ['关闭导航', 'Close navigation'], 'aria-label');
 window.addEventListener('console-locale-change', () => {
 	if (user) display();
 });
@@ -550,12 +490,8 @@ $('#logout').addEventListener('click', async () => {
 	if (!(await leave())) return;
 	try {
 		await api('auth/logout', { method: 'POST', body: '{}' });
-		dirty = false;
-		user = null;
-		generation++;
 		changed();
-		display();
-		authentication.show('login');
+		endSession();
 	} catch (error) {
 		tell(authError(error));
 	}
@@ -566,28 +502,53 @@ window.addEventListener('beforeunload', (event) => {
 		event.returnValue = '';
 	}
 });
-try {
-	const data = await api('auth/session');
-	authentication.configure(data.entry);
-	user = data.user;
-	display();
-	if (user) await authentication.resume(user);
-} catch {
-	authentication.unavailable();
-}
-setInterval(async () => {
-	if (!user || document.hidden) return;
+const sessionRetry = $('#session-retry');
+bind(sessionRetry, ['重试', 'Retry']);
+async function loadSession() {
+	sessionRetry.disabled = true;
 	try {
 		const data = await api('auth/session');
+		authentication.configure(data.entry);
+		user = data.user;
+		sessionRetry.hidden = true;
+		if ($('#login-status').textContent) $('#login-status').textContent = '';
+		display();
+		if (user) await authentication.resume(user);
+	} catch {
+		authentication.unavailable();
+		sessionRetry.hidden = false;
+	} finally {
+		sessionRetry.disabled = false;
+	}
+}
+sessionRetry.addEventListener('click', () => { void loadSession(); });
+await loadSession();
+let refreshing = false;
+async function updateSession() {
+	if (!user || document.hidden || refreshing) return;
+	const session = user;
+	refreshing = true;
+	try {
+		const data = await api('auth/session');
+		if (user !== session) return;
 		if (!data.user) {
-			dirty = false;
-			user = null;
-			generation++;
-			display();
-			authentication.show('login');
+			endSession(true);
 		} else if (data.user.role !== user.role) {
 			user = data.user;
 			await navigate('profile', true);
 		}
-	} catch {}
-}, 30000);
+	} catch {
+		// The next poll or authenticated action can retry a transport error.
+	} finally {
+		refreshing = false;
+	}
+}
+function pollSession() { return setInterval(() => { void updateSession(); }, 30_000); }
+let sessionTimer = pollSession();
+window.addEventListener('pagehide', () => { clearInterval(sessionTimer); });
+window.addEventListener('pageshow', event => {
+	if (!event.persisted) return;
+	clearInterval(sessionTimer);
+	sessionTimer = pollSession();
+	void updateSession();
+});

@@ -7,10 +7,17 @@ const require=createRequire(path.resolve('workers/console/package.json'));
 const {Miniflare,convertV4MiniflareOptions}=require('miniflare');
 export async function createPlatformFixture(){
  const seededContexts = new WeakSet();
- const assetFiles={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/app.css':'app.css','/style.css':'style.css','/tokens.css':'tokens.css','/cinzel.woff2':'cinzel.woff2'};
+ const assetFiles={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/app.css':'app.css','/style.css':'style.css','/tokens.css':'tokens.css','/cinzel.woff2':'cinzel.woff2','/brand.png':'brand.png'};
  const mf=new Miniflare(convertV4MiniflareOptions({workers:[
   {name:'library-fixture',routes:['library-files.telysta.com/*'],modules:true,scriptPath:path.resolve('workers/library-gateway/.tmp/test-build/index.js'),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{ANONYMOUS_QUOTA_SECRET:'browser-test-only-key',CATALOG_KEY:'fixture-browser',ALLOWED_ORIGINS:'https://telysta.com'},serviceBindings:{AUTH_SERVICE:{name:'console-fixture',entrypoint:'AuthService'}}},
-  {name:'console-fixture',routes:['telysta.com/console*','telysta.com/telysta-console*'],modules:true,scriptPath:path.resolve('workers/console/.tmp/test-build/index.js'),compatibilityDate:'2026-11-14',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['LIBRARY_BUCKET','MEDIA_BUCKET'],bindings:{CONSOLE_ORIGIN:'https://telysta.com',SITE_ORIGIN:'https://telysta.com',BASE_PATH:'/console',ADMIN_PATH:'/telysta-console',COOKIE_DOMAIN:'telysta.com',SMTP_HOST:'smtp.fixture',SMTP_USER:'weiser@telysta.com',SMTP_PASSWORD:'fixture-only',AUTH_PEPPER:'browser-fixture-auth-pepper-more-than-32-bytes'},ratelimits:{REACTION_LIMITER:{namespace_id:'831415121',simple:{limit:100,period:60}},AUTH_LIMITER:{namespace_id:'831415120',simple:{limit:100,period:60}}},serviceBindings:{ASSETS:async request=>{const file=assetFiles[new URL(request.url).pathname];return file?new Response(await fs.readFile(path.resolve('workers/console/.assets',file)),{headers:{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.woff2')?'font/woff2':'text/html'}}):new Response('Not found',{status:404});}}}
+  {name:'console-fixture',routes:['telysta.com/console*','telysta.com/telysta-console*'],modules:true,scriptPath:path.resolve('workers/console/.tmp/test-build/index.js'),compatibilityDate:'2026-11-14',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['LIBRARY_BUCKET','MEDIA_BUCKET'],bindings:{CONSOLE_ORIGIN:'https://telysta.com',SITE_ORIGIN:'https://telysta.com',BASE_PATH:'/console',ADMIN_PATH:'/telysta-console',COOKIE_DOMAIN:'telysta.com',SMTP_HOST:'smtp.fixture',SMTP_USER:'weiser@telysta.com',SMTP_PASSWORD:'fixture-only',AUTH_PEPPER:'browser-fixture-auth-pepper-more-than-32-bytes'},ratelimits:{REACTION_LIMITER:{namespace_id:'831415121',simple:{limit:100,period:60}},AUTH_LIMITER:{namespace_id:'831415120',simple:{limit:100,period:60}}},serviceBindings:{ASSETS:async request=>{
+   const pathname=new URL(request.url).pathname;
+   const file=assetFiles[pathname]||(/^\/chunks\/[\w-]+\.js$/.test(pathname)?pathname.slice(1):null);
+   if(!file)return new Response('Not found',{status:404});
+   const mime={'.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png'};
+   try{return new Response(await fs.readFile(path.resolve('workers/console/.assets',file)),{headers:{'Content-Type':mime[path.extname(file)]||'text/html'}});}
+   catch(error){if(error.code!=='ENOENT')throw error;return new Response('Not found',{status:404});}
+  }}}
  ]}));
  const db=await mf.getD1Database('DB','console-fixture');
  for(const name of (await fs.readdir('workers/console/migrations')).filter(name=>name.endsWith('.sql')).sort())await db.exec((await fs.readFile(path.resolve('workers/console/migrations',name),'utf8')).replace(/^\s*--.*$/gm,'').replace(/\n/g,' '));
@@ -29,6 +36,8 @@ export async function createPlatformFixture(){
   };
   await context.route('https://telysta.com/**',async route=>{const url=new URL(route.request().url());if(/^\/(?:telysta-)?console(?:\/|$)/.test(url.pathname)){await handle(route);return;}const response=await route.fetch({url:browserTestOrigin+url.pathname+url.search});await route.fulfill({response});});
   await context.route('https://library-files.telysta.com/**',handle);
+ },useFixtureCookies(context){
+  seededContexts.add(context);
  },async ownerLink(){
   const token=randomBytes(32).toString('hex');await db.prepare("INSERT INTO owner_initialization(id,token_hash,expires_at) VALUES('owner',?1,?2) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,used_at=NULL").bind(createHash('sha256').update(token).digest('hex'),Math.floor(Date.now()/1000)+300).run();return 'https://telysta.com/telysta-console/#setup='+token;
  },async login(page,email){

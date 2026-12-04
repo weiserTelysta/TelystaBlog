@@ -1,13 +1,34 @@
-import fs from 'node:fs/promises';
-import subsetFont from 'subset-font';
+import { cp, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-const directory=new URL('../.assets/',import.meta.url);
-await fs.mkdir(directory,{recursive:true});
-for(const name of ['index.html','style.css'])await fs.copyFile(new URL('../public/'+name,import.meta.url),new URL(name,directory));
-await build({entryPoints:[new URL('../client/app.js',import.meta.url).pathname],outfile:new URL('app.js',directory).pathname,bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true});
-await fs.copyFile(new URL('../../../shared/browser/site-tokens.css',import.meta.url),new URL('tokens.css',directory));
-await fs.cp(new URL('../../../src/assets/images/series/',import.meta.url),new URL('series-cover-previews/',directory),{recursive:true});
-const text=Array.from({length:95},(_,i)=>String.fromCodePoint(32+i)).join('')+'’“”–—';
-const source=await fs.readFile(new URL('../../../src/assets/fonts/Cinzel-VariableFont_wght.ttf',import.meta.url));
-await fs.writeFile(new URL('cinzel.woff2',directory),await subsetFont(source,text,{targetFormat:'woff2'}));
-console.log('Console assets prepared with shared typography and a Cinzel subset.');
+
+const output = new URL('../.assets/', import.meta.url);
+const repository = new URL('../../../', import.meta.url);
+const target = (path) => new URL(path, output);
+const source = (path) => new URL(path, repository);
+
+await mkdir(output, { recursive: true });
+for (const legacy of ['app.css', 'chunks/', 'cinzel.woff2']) {
+	await rm(target(legacy), { recursive: true, force: true });
+}
+
+const tokens = await Promise.all(['site-tokens.css', 'editorial-tokens.css']
+	.map((name) => readFile(source('shared/browser/' + name), 'utf8')));
+await Promise.all([
+	writeFile(target('tokens.css'), tokens.join('\n')),
+	copyFile(new URL('../public/index.html', import.meta.url), target('index.html')),
+	copyFile(new URL('../public/style.css', import.meta.url), target('style.css')),
+	copyFile(source('public/brand/telysta-silhouette-clean.png'), target('brand.png')),
+	cp(source('src/assets/images/series/'), target('series-cover-previews/'), { recursive: true }),
+	build({
+		entryPoints: [fileURLToPath(new URL('../client/app.js', import.meta.url))],
+		outdir: fileURLToPath(output),
+		chunkNames: 'chunks/[name]-[hash]',
+		bundle: true,
+		splitting: true,
+		format: 'esm',
+		platform: 'browser',
+		target: 'es2022',
+		minify: true,
+	}),
+]);
