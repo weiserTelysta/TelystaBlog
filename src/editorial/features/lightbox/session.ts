@@ -1,7 +1,7 @@
 import type PhotoSwipe from 'photoswipe';
 import 'photoswipe/style.css';
 import '../../styles/lightbox.css';
-import { acquireModalEnvironment, bindModalFocus } from '../../../../shared/browser/modalEnvironment';
+import { acquireModalEnvironment, bindModalFocus, ownsModalEnvironment } from '../../../../shared/browser/modalEnvironment';
 
 let active: { viewer: PhotoSwipe; owner: HTMLElement } | undefined;
 
@@ -34,7 +34,7 @@ export function trackLightbox(viewer: PhotoSwipe, owner: HTMLElement, trigger: H
 		root.focus({ preventScroll: true });
 
 		document.addEventListener('keydown', (event) => {
-			if (event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey) return;
+			if (!ownsModalEnvironment(root) || event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey) return;
 			event.preventDefault();
 			event.stopImmediatePropagation();
 			close();

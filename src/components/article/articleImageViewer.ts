@@ -1,7 +1,7 @@
 import PhotoSwipe from 'photoswipe';
 import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
 import { unlockPageScroll, lockPageScroll } from '../../lib/scrollRuntime';
-import { acquireModalEnvironment, bindModalFocus } from '../../../shared/browser/modalEnvironment';
+import { acquireModalEnvironment, bindModalFocus, ownsModalEnvironment } from '../../../shared/browser/modalEnvironment';
 
 export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorElement, onDestroy: () => void) {
 	const copy = ARTICLE_PAGE_CONFIG.imageViewer;
@@ -44,7 +44,7 @@ export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorEle
 		}, { capture: true, signal: abort.signal });
 		// PhotoSwipe binds its keys after opening; accept Escape even during fade-in.
 		document.addEventListener('keydown', event => {
-			if (event.key !== 'Escape') return;
+			if (!ownsModalEnvironment(root) || event.key !== 'Escape') return;
 			event.preventDefault();
 			event.stopImmediatePropagation();
 			closeViewer();
