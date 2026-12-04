@@ -3,7 +3,7 @@ name: Verify production frontend
 on:
   pull_request:
   push:
-    branches: [review/unified-frontend-acceptance, review/engineering-excellence]
+    branches: [review/unified-frontend-acceptance, review/engineering-excellence, review/component-quality]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +19,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run docs:check
       - run: npm run check
       - run: node scripts/verify-frontend-isolation.mjs
       - run: npx playwright install --with-deps chromium webkit
@@ -47,6 +48,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:compat -- --workers=3
+      - run: npm run test:console
       - run: npx playwright test tests/browser/article-toc.spec.ts --grep "目录点击后原位淡入淡出"
       - run: npm run test:admin
       - run: npx playwright test --config playwright.ebooks.config.ts

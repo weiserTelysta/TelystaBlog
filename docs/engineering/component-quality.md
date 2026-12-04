@@ -1,6 +1,6 @@
 # Component quality and Console engineering
 
-Starting point: `61baddfe1663975f1f1cd2c4987b8549a5c63db5`. Public layout is evaluated against this build. Console's account and workspace redesign is evaluated separately.
+The starting point is `61baddfe1663975f1f1cd2c4987b8549a5c63db5`. Public layout is evaluated against this build. Console's account and workspace redesign is evaluated separately. The [component register](component-register.md) lists the individual entries and their direct consumers.
 
 ## Reproduction and evidence
 

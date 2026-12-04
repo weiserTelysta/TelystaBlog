@@ -39,6 +39,8 @@
     "console:prepare": "tsx scripts/prepare-console-content.ts",
     "seo:submit": "tsx scripts/submit-indexnow.ts",
     "test:production": "playwright test --config playwright.production.config.ts",
+    "test:console": "playwright test --config playwright.console.config.ts",
+    "docs:check": "node scripts/verify-docs.mjs",
     "verify:output": "node scripts/verify-public-output.mjs",
     "test:compat": "playwright test --config playwright.compat.config.ts"
   },

@@ -1,6 +1,6 @@
 # 线上账户与管理
 
-更新于2026-11-22。统一登录入口 `/console/`，管理员工作台 `/telysta-console/`。首页常规账户入口仍为Hero头像；评论区可显示低调的「登录后参与讨论」，完成后回到原讨论位置，不增加全站登录栏；公开静态页面由Cloudflare Pages提供，账户Worker仅接管这两个后台前缀，书库文件由独立网关处理。本轮认证实现和验证见[统一计划](platform-roadmap-2026-11-16.md)，上线证据以该文件为准。
+更新于2026-11-22。统一登录入口 `/console/`，管理员工作台 `/telysta-console/`。首页常规账户入口仍为Hero头像；评论区可显示低调的「登录后参与讨论」，完成后回到原讨论位置，不增加全站登录栏；公开静态页面由Cloudflare Pages提供，账户Worker仅接管这两个后台前缀，书库文件由独立网关处理。本轮认证实现和验证见[统一计划](archive/2026-11/platform-roadmap-2026-11-16.md)，上线证据以该文件为准。
 
 ## 角色与权限
 
@@ -86,7 +86,9 @@ Git 推送失败时可以重新推送脚本已创建的提交。检查失败会�
 
 ## 设计与资产
 
-账户页面沿用根目录 DESIGN.md 与 telysta-design-guardian。主站和账户空间共用 src/styles/tokens.css；品牌、导航、标题和控件不再维护两套字号。左上角品牌链接返回主页，不另设重复返回入口。assets命令将页面、共享变量与Cinzel的Latin WOFF2子集写入忽略于Git的 .assets/，项目dev、check、test和deploy命令执行该步骤；多Worker类型生成不触发另一项目的资产命令。完整原字体保留在src/assets/fonts/，不发布完整字体库。
+登录、账户和工作台沿用 [Telysta 设计规范](../DESIGN.md) 的品牌、暖色和排版。品牌链接返回主页，窄屏任务导航使用独立的原生对话框。Console 复用公开品牌侧影和 `shared/browser` 的共享变量，独立维护操作组件与 CSS。
+
+`npm run assets --prefix workers/console` 构建忽略于 Git 的 `.assets/`，包含静态壳层、品牌图、变量、系列封面以及按需加载的工作台脚本。入口的会话请求、HTTP 客户端、抽屉和工作区分开维护。切换任务时取消过时的读请求。写操作由服务端完成，旧视图只能更新自己的状态。服务端继续独立验证每项权限。
 
 ## 部署与验证
 
@@ -94,6 +96,7 @@ Git 推送失败时可以重新推送脚本已创建的提交。检查失败会�
 npm ci --prefix workers/console
 npm run check --prefix workers/console
 npm test --prefix workers/console
+npm run test:console # 在根目录执行，需先完成两个 Worker 的测试构建
 # 在workers/console内执行；先备份到忽略目录并限制权限，再迁移
 (umask 077; npx wrangler d1 export DB --remote --output ../../.tmp/console-before-migration.sql)
 npx wrangler d1 migrations apply DB --remote

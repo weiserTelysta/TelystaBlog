@@ -29,14 +29,18 @@ node scripts/verify-frontend-isolation.mjs
 npx playwright install chromium webkit
 npm run test:production
 npm run test:compat
+npm run test:console
 npm run test:admin
 npx playwright test --config playwright.ebooks.config.ts
 node design-lab/verify/verify-resources-scenario-b.mjs
+npm run docs:check -- --strict-archive
 ~~~
 
 npm run check 检查正式代码并构建 dist。check:all 额外检查 Lab 类型。隔离验证从当前已提交的 HEAD 生成两个 Git 快照。正式快照省略 design-lab，Lab 快照省略正式内容、生成源和 data。两个快照各自构建并核对书目接口。临时目录完成后由脚本清理。
 
 Worker 使用各自的锁文件。兼容浏览器套件需要先对 workers/console 和 workers/library-gateway 分别执行 npm ci，测试以本地 Miniflare、模拟 D1 和 R2 运行。各 Worker 的 npm run check 与 npm test 保留为独立步骤。
+
+[仓库治理记录](repository-quality.md) 与 [组件登记和证据说明](component-quality.md) 记录后续的 Console、导航、Library、Reader 和 Worker 内部调整。
 
 ### 历史浏览器用例
 

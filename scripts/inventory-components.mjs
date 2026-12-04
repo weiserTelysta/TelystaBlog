@@ -1,20 +1,25 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
 import ts from 'typescript';
 
-const roots = ['src', 'shared', 'design-lab/src', 'workers/console/client', 'workers/console/public'];
+const roots = ['src', 'shared', 'design-lab', 'workers', 'scripts', 'tests'];
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...roots])
-	.toString().split('\0').filter((path) => /\.(?:ts|tsx|mjs|js|astro|css|scss|html)$/.test(path));
+	.toString().split('\0').filter((path) => /\.(?:ts|tsx|mjs|js|astro|css|scss|html)$/.test(path) && existsSync(path));
 const sourcePaths = new Set(files);
 const extensions = ['', '.ts', '.tsx', '.js', '.mjs', '.astro', '/index.ts', '/index.js'];
 const edges = new Map();
 
 function resolveImport(file, specifier) {
-	const path = specifier.startsWith('@site/')
-		? 'src/' + specifier.slice(6)
-		: specifier.startsWith('.') ? posix.normalize(posix.join(dirname(file), specifier)) : null;
-	return path && extensions.map((suffix) => path + suffix).find((candidate) => sourcePaths.has(candidate));
+	let path;
+	if (specifier.startsWith('@site/')) path = 'src/' + specifier.slice(6);
+	else if (specifier.startsWith('@editorial-preview/')) {
+		const directory = file.startsWith('design-lab/') ? 'design-lab/src/components/' : 'src/editorial/preview/';
+		path = directory + specifier.slice('@editorial-preview/'.length);
+	} else if (specifier.startsWith('.')) path = posix.normalize(posix.join(dirname(file), specifier));
+	if (!path) return;
+	return extensions.map((suffix) => path + suffix).find((candidate) => sourcePaths.has(candidate))
+		?? (path.endsWith('.js') && sourcePaths.has(path.slice(0, -3) + '.ts') ? path.slice(0, -3) + '.ts' : undefined);
 }
 
 for (const file of files) {
@@ -68,4 +73,21 @@ const components = files.filter((path) => (
 	dependencies: edges.get(path),
 }));
 
-console.log(JSON.stringify({ components, edges: Object.fromEntries(edges) }, null, 2));
+const visited = new Set();
+const stack = [];
+const cycles = [];
+function trace(path) {
+	const ancestor = stack.indexOf(path);
+	if (ancestor >= 0) {
+		cycles.push([...stack.slice(ancestor), path]);
+		return;
+	}
+	if (visited.has(path)) return;
+	visited.add(path);
+	stack.push(path);
+	for (const target of edges.get(path) || []) trace(target);
+	stack.pop();
+}
+for (const path of files) trace(path);
+
+console.log(JSON.stringify({ components, edges: Object.fromEntries(edges), cycles }, null, 2));
