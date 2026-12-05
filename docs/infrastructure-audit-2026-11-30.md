@@ -1,5 +1,7 @@
 # Telysta 基础设施与性能审计
 
+本文件记录 2026-11-30 的基础设施核查。当前主站发布和回退以 [Cloudflare 部署指南](deployment.md) 为准。
+
 日期为 2026-11-30，时间默认使用北京时间。统计窗口为 11 月 16 日 15:00 到 11 月 30 日 15:00，采用左闭右开。控制面、项目和线上 HTTP 分开核对。以下统计为 Cloudflare API 返回的聚合估计，用户的滚动仪表板截图用于交叉检查。现有操作指南仍见[部署](deployment.md)、[书库](ebooks.md)、[媒体 CDN](cdn-assets.md)和[持续观测](infrastructure-observability.md)。
 
 ## 执行摘要

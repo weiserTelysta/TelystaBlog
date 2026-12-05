@@ -1,6 +1,6 @@
 # Telysta
 
-[访问网站](https://telysta.com) · Weiser 的个人主页、博客、画廊与电子书架。使用 Astro、React、SCSS、Markdown和书目JSON；Cloudflare Pages构建主站，GitHub Pages保留回退来源，图片与电子书由R2及鉴权Worker分发。
+[访问网站](https://telysta.com) · Weiser 的个人主页、博客、画廊与电子书架。使用 Astro、React、SCSS、Markdown和书目JSON；Cloudflare Pages 发布主站，Cloudflare Workers 提供后台和书库鉴权，R2 存储媒体与电子书。
 
 ## 启动网站与本地后台
 
@@ -54,7 +54,7 @@ npm run test:admin     # 本地后台回归
 npm run docs:check     # Markdown 相对路径与标题锚点检查
 ```
 
-公开前检查 draft、图片地址和预览效果。代码推送至 main 后，GitHub Actions 检查通过才会部署；[查看部署结果](https://github.com/weiserTelysta/TelystaBlog/actions/workflows/deploy.yml)。R2 素材须提前上传，Git push 不会代替素材发布。
+公开前检查 draft、图片地址和预览效果。推送到 `main` 后由 Cloudflare Pages 构建和发布。GitHub Actions 同时运行独立的构建和测试。发布状态见 [部署指南](docs/deployment.md)。R2 素材须提前上传，Git push 不会代替素材发布。
 
 ## 文件放在哪里
 
