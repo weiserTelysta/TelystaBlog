@@ -1,7 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
-async function navigation(page: Page){if(await page.locator('#menu-trigger').isVisible()&&!await page.locator('#account-menu').evaluate((node:HTMLDialogElement)=>node.open))await page.locator('#menu-trigger').click();}
+async function navigation(page: Page) {
+ const trigger = page.locator('#menu-trigger');
+ await expect(trigger).toBeVisible();
+ if (!(await page.locator('#account-menu').evaluate((node: HTMLDialogElement) => node.open))) {
+  await trigger.click();
+ }
+}
 
 test('站主新建系列、上传裁好的封面并把文章排入系列', async ({ page }, info) => {
  test.setTimeout(60_000);
@@ -50,7 +56,7 @@ test('站主新建系列、上传裁好的封面并把文章排入系列', async
   await fixture.mf.dispose();
  }
 });
-for(const width of [390,1440])test(`站主首次设置和全屏分栏编辑工作流：${width}px`,async({page},testInfo)=>{
+for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流：${width}px`,async({page},testInfo)=>{
  test.setTimeout(60_000);const fixture=await createPlatformFixture();
  try{
   await fixture.db.prepare("INSERT INTO documents(id,kind,title,source_path,source,updated_at,imported_at) VALUES('post_WEISER012345abcdef','post','Fixture article','src/content/weiser-posts/notes/fixture.md',?1,0,0)").bind('---\nuuid: 012345abcdef\ntitle: Meta title\ntitleEn: Fixture\ndescription: Fixture\ndescriptionEn: Fixture\ncategory: notes\npublishedAt: 2026-11-16\nupdatedAt: 2026-11-16\ntags: []\ndraft: false\ncustom: retained\n---\n\n# Fixture article\n\nOriginal text').run();
