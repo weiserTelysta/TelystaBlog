@@ -1,3 +1,30 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=telysta-oc" />
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=telysta-oc" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=telysta-oc" />
+
+<script>
+	import { HOME_PROFILES } from '../../config/pages/homeProfiles';
+
+	const avatars = HOME_PROFILES.filter(({ enabled }) => enabled !== false);
+	const storageKey = 'telysta:tab-avatar';
+	let savedId: string | null = null;
+	try { savedId = sessionStorage.getItem(storageKey); } catch {}
+
+	const avatar = avatars.find(({ id }) => id === savedId)
+		?? avatars[Math.floor(Math.random() * avatars.length)];
+	if (avatar) {
+		try { sessionStorage.setItem(storageKey, avatar.id); } catch {}
+		const href = '/favicons/' + encodeURIComponent(avatar.id) + '-48.png';
+		const image = new Image();
+		image.onload = () => {
+			const link = document.createElement('link');
+			link.rel = 'icon';
+			link.type = 'image/png';
+			link.sizes.add('48x48');
+			link.href = href;
+			document.head.querySelectorAll('link[rel="icon"]').forEach((fallback) => fallback.remove());
+			document.head.append(link);
+		};
+		image.src = href;
+	}
+</script>

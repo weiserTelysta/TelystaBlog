@@ -174,7 +174,7 @@ const pageTitle = publicFrontend
 
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
 		<div class="app-shell">
-			<aside class:list={['sidebar', useOverlaySidebar && ['surface-damask', 'navigation-damask']]} aria-label="Primary navigation">
+			<aside id="editorial-sidebar" class:list={['sidebar', useOverlaySidebar && ['surface-damask', 'navigation-damask']]} aria-label="Primary navigation">
 				{useOverlaySidebar && <SidebarToggle overlay />}
 				<div>
 					<div class="sidebar__header">
@@ -183,7 +183,7 @@ const pageTitle = publicFrontend
 						</a>
 					</div>
 
-					<nav id="site-sidebar-links" class="sidebar__nav" aria-label="Main sections">
+					<nav class="sidebar__nav" aria-label="Main sections">
 						{PRIMARY_NAV.map((item) => (
 							<a
 								class="nav-link"
