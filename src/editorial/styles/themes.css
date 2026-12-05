@@ -88,10 +88,10 @@
 	--accent-wash: var(--telysta-accent-wash);
 
 	/* Warm Cream Silk Jacquard Relief (Champagne-almond weave + sunlit ivory silk catchlight, zero grey soot) */
-	--pattern-ink: oklch(72.5% 0.036 72);
-	--pattern-highlight: oklch(99.8% 0.004 84);
-	--pattern-base-opacity: 0.36;
-	--pattern-highlight-opacity: 0.85;
+	--pattern-ink: var(--telysta-damask-ink);
+	--pattern-highlight: var(--telysta-damask-highlight);
+	--pattern-base-opacity: var(--telysta-damask-ink-opacity);
+	--pattern-highlight-opacity: var(--telysta-damask-highlight-opacity);
 
 	--font-display: var(--font-serif);
 	--title-weight: 400;

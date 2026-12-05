@@ -3,6 +3,11 @@ import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
 
 const site = 'https://telysta.com';
 
+async function openAccountMenu(page: Page) {
+	await page.getByRole('button', { name: '打开导航', exact: true }).click();
+	return page.getByRole('dialog', { name: '账户导航', exact: true });
+}
+
 async function fixtureFor(page: Page, beforeDispatch?: (request: Request) => Promise<void>) {
 	const fixture = await createPlatformFixture();
 	const context = page.context();
@@ -46,22 +51,53 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 		await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './icon.png?v=telysta-oc');
 		await page.screenshot({ path: info.outputPath('login-brand.png') });
 		await fixture.login(page, 'reader@example.com');
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		const workspace = page.locator('#workspace');
+		await expect(workspace.getByRole('heading', { level: 1 })).toBeVisible();
+		const geometry = async () => {
+			const [main, heading] = await Promise.all([
+				page.locator('.console-main').boundingBox(),
+				workspace.locator('h1').boundingBox(),
+			]);
+			return { main, heading };
+		};
+		const baseline = await geometry();
+		const trigger = page.getByRole('button', { name: '打开导航', exact: true });
+		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		await page.screenshot({ path: info.outputPath('workspace-sidebar-closed.png') });
+		await trigger.press('Enter');
+		const drawer = page.getByRole('dialog', { name: '账户导航', exact: true });
+		await expect(drawer.getByRole('button', { name: '关闭导航' })).toBeFocused();
+		expect(await geometry()).toEqual(baseline);
 		const workspaceBrand = page.locator('.console-sidebar .telysta-lockup');
 		await expect(workspaceBrand).toBeVisible();
 		await expect(workspaceBrand.locator('.telysta-lockup__word')).toHaveCSS('font-family', wordmark.family);
-		const pattern = await page.locator('body > main').evaluate(node => getComputedStyle(node, '::before').maskImage);
-		expect(pattern).toContain('rococo-filigree.webp');
+		const pattern = await drawer.evaluate(node => {
+			const workspace = document.querySelector('body > main')!;
+			return ['::before', '::after'].map(layer => {
+				const values = (element: Element) => {
+					const { maskImage, maskPosition, maskSize, opacity, backgroundColor } = getComputedStyle(element, layer);
+					return { maskImage, maskPosition, maskSize, opacity, backgroundColor };
+				};
+				return { drawer: values(node), workspace: values(workspace) };
+			});
+		});
+		for (const layer of pattern) {
+			expect(layer.drawer.maskImage).toContain('rococo-filigree.webp');
+			expect(Number(layer.drawer.opacity)).toBeGreaterThan(0);
+			expect(layer.drawer).toEqual(layer.workspace);
+		}
 		const texture = await fixture.mf.dispatchFetch(site + '/console/rococo-filigree.webp');
 		expect(texture.headers.get('content-type')).toBe('image/webp');
 		await page.screenshot({ path: info.outputPath('workspace-brand.png') });
-		const toggle = page.getByRole('button', { name: '收起侧栏' });
-		await toggle.press('Enter');
+		await page.mouse.click(baseline.main!.width - 10, 200);
 		await expect(workspaceBrand).not.toBeVisible();
-		await expect(page.getByRole('button', { name: '展开侧栏' })).toHaveAttribute('aria-expanded', 'false');
-		await page.screenshot({ path: info.outputPath('workspace-sidebar-closed.png') });
+		await expect(trigger).toBeFocused();
+		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		expect(await geometry()).toEqual(baseline);
 		await page.reload();
-		await expect(page.getByRole('button', { name: '展开侧栏' })).toBeVisible();
-		await page.getByRole('button', { name: '展开侧栏' }).press('Enter');
+		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		await openAccountMenu(page);
 		await expect(workspaceBrand).toBeVisible();
 	} finally {
 		await fixture.close();
@@ -180,6 +216,8 @@ test('Console 账户保存失败保留输入，重试成功且会话过期可恢
 		await page.keyboard.press('Enter');
 		const drawer = page.getByRole('dialog', { name: '账户导航', exact: true });
 		await expect(drawer).toBeVisible();
+		const mask = await drawer.evaluate(node => getComputedStyle(node, '::after').maskImage);
+		expect(mask).toContain('rococo-filigree.webp');
 		await expect(drawer.getByRole('button', { name: '关闭导航' })).toBeFocused();
 		await expect(drawer).toHaveCSS('animation-name', 'none');
 		await expect(drawer.getByRole('link', { name: '站点设置' })).toHaveCount(0);
@@ -212,10 +250,11 @@ test('Console 工作台空状态、未保存保护与延迟请求不覆盖当前
 		await page.getByLabel('文章标题', { exact: true }).fill('工作台测试');
 		await page.getByRole('button', { name: '创建草稿' }).click();
 		await page.getByLabel('标题', { exact: true }).fill('尚未保存');
-		await page.getByRole('link', { name: '账户设置', exact: true }).click();
+		await (await openAccountMenu(page)).getByRole('link', { name: '账户设置', exact: true }).click();
 		const confirm = page.getByRole('dialog', { name: '确认操作' });
 		await expect(confirm).toContainText('尚有未保存的修改');
 		await confirm.getByRole('button', { name: '取消', exact: true }).click();
+		await expect(page.getByRole('dialog', { name: '账户导航' })).not.toBeVisible();
 		await expect(page.getByLabel('标题', { exact: true })).toHaveValue('尚未保存');
 		await page.getByRole('button', { name: '保存草稿', exact: true }).click();
 		await expect(page.locator('#notice')).toContainText('草稿已保存');
@@ -227,9 +266,9 @@ test('Console 工作台空状态、未保存保护与延迟请求不覆盖当前
 				if (!(error instanceof Error) || !error.message.includes('Route is already handled')) throw error;
 			}
 		}, { times: 1 });
-		await page.getByRole('link', { name: '画廊', exact: true }).click();
+		await (await openAccountMenu(page)).getByRole('link', { name: '画廊', exact: true }).click();
 		await expect(page.locator('.content-list')).toHaveAttribute('aria-busy', 'true');
-		await page.getByRole('link', { name: '账户设置', exact: true }).click();
+		await (await openAccountMenu(page)).getByRole('link', { name: '账户设置', exact: true }).click();
 		release();
 		await expect(page.locator('#workspace').getByRole('heading', { name: '账户设置' })).toBeVisible();
 		await expect(page.locator('#workspace .content-list')).toHaveCount(0);
@@ -259,7 +298,7 @@ test('Console 草稿保存途中继续输入时保留后续修改和表单焦点
 		await expect(page.locator('#notice')).toContainText('之后的修改仍未保存');
 		await expect(title).toHaveValue('提交后继续写的标题');
 		await expect(title).toBeFocused();
-		await page.getByRole('link', { name: '账户设置', exact: true }).click();
+		await (await openAccountMenu(page)).getByRole('link', { name: '账户设置', exact: true }).click();
 		await page.getByRole('dialog', { name: '确认操作' }).getByRole('button', { name: '取消', exact: true }).click();
 		await save.click();
 		await expect(page.locator('#notice')).toContainText('草稿已保存');
@@ -280,7 +319,7 @@ test('Console 设置保存完成后保留同一字段在请求期间的新值', 
 		).run();
 		await fixture.startOwnerSession(page.context());
 		await page.goto(site + '/telysta-console/');
-		await page.getByRole('link', { name: '站点设置', exact: true }).click();
+		await (await openAccountMenu(page)).getByRole('link', { name: '站点设置', exact: true }).click();
 		await page.getByRole('button', { name: '首页内容与导航', exact: true }).click();
 		const title = page.getByLabel('标题', { exact: true });
 		await title.fill('提交的设置');
