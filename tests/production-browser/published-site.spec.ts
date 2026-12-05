@@ -87,6 +87,8 @@ for (const width of [390, 900, 1440]) {
 			const response = await page.goto(route);
 			expect(response?.status(), route).toBe(200);
 			await expect(page.locator('link[rel="canonical"]'), route).toHaveAttribute('href', 'https://telysta.com' + route);
+			await expect(page.locator('link[rel="icon"][sizes="192x192"]'), route).toHaveAttribute('href', '/favicon-192x192.png?v=telysta-oc');
+			await expect(page.locator('link[rel="apple-touch-icon"]'), route).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-oc');
 			await expect(page.locator('[data-lab-dock]')).toHaveCount(0);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBeLessThanOrEqual(width);
 		}
@@ -99,11 +101,12 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/resources/');
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
-	const toggle = sidebar.getByRole('button', { name: /navigation sidebar/ });
+	const toggle = sidebar.getByRole('button', { name: '站点导航', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await expect(sidebar.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
+	await expect(sidebar.getByRole('link', { name: 'Resources' })).toBeHidden();
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(sidebar.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
 	await expect(sidebar.getByRole('link', { name: 'About' })).toBeVisible();
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -115,6 +118,38 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await toggle.click();
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('首页和列表的桌面导航覆盖展开，版心和当前栏目纹样保持一致', async ({ page }) => {
+	await page.setViewportSize({ width: 1324, height: 900 });
+	for (const path of ['/', '/series/', '/library/', '/resources/']) {
+		await page.goto(path);
+		await page.evaluate(() => document.fonts.ready);
+		const nav = page.getByRole('complementary', { name: 'Primary navigation' });
+		const toggle = nav.getByRole('button', { name: '站点导航', exact: true });
+		const canvasRect = () => page.locator('#lab-main').evaluate(element => {
+			const { x, width } = element.getBoundingClientRect();
+			return { x, width, padding: getComputedStyle(element).paddingInline };
+		});
+		const closed = await canvasRect();
+		await toggle.press('Enter');
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		expect(await canvasRect(), path).toEqual(closed);
+		const pattern = await nav.evaluate(element => {
+			const tile = getComputedStyle(element, '::after');
+			const backdrop = getComputedStyle(document.querySelector('[data-pat-layer][data-active="1"]')!, '::after');
+			return { tile: tile.maskImage, page: backdrop.maskImage, sameSize: tile.maskSize === backdrop.maskSize, opacity: Number(tile.opacity) };
+		});
+		expect(pattern.tile).toContain('/patterns/rococo-');
+		expect(pattern.tile).toBe(pattern.page);
+		expect(pattern.sameSize).toBe(true);
+		expect(pattern.opacity).toBeGreaterThan(0.2);
+		await nav.getByRole('link', { name: 'About' }).focus();
+		await page.keyboard.press('Escape');
+		await expect(toggle).toBeFocused();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		expect(await canvasRect(), path).toEqual(closed);
+	}
 });
 
 test('移动端 Logo 菜单可以由键盘使用并通过 Escape 关闭', async ({ page }) => {
@@ -430,8 +465,9 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 	test('桌面关闭 JavaScript 后可直接访问侧栏的辅助链接', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/resources/');
-		const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
-		await sidebar.getByRole('link', { name: 'About' }).click();
+		const fallback = page.locator('[data-mobile-navigation-fallback]');
+		await fallback.locator('summary').press('Enter');
+		await fallback.getByRole('link', { name: 'About' }).press('Enter');
 		await expect(page).toHaveURL('/about');
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://telysta.com/about/');
 	});

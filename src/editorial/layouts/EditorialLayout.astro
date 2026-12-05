@@ -14,6 +14,7 @@ import BrandIdentity from '../components/BrandIdentity.astro';
 import SidebarToggle from '../components/SidebarToggle.astro';
 import MobileNavigationLinks from '../components/MobileNavigationLinks.astro';
 import ShareMetadata from '@site/components/site/ShareMetadata.astro';
+import SiteIcons from '@site/components/site/SiteIcons.astro';
 import { SITE_CONFIG } from '@site/config/site';
 import type { ArticleMetadata } from '@site/lib/structuredData';
 import { publicFrontend } from '../data/publication';
@@ -69,7 +70,7 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const useReadingControls = publicFrontend && Boolean(article);
-const useOverlaySidebar = useReadingControls || readingNavigation;
+const useOverlaySidebar = publicFrontend || readingNavigation;
 const sidebarWideQuery = '(min-width: 1440px)';
 const pageTitle = publicFrontend
 	? Astro.url.pathname === '/' ? 'Vademecum Telystae' : `${title} · Telysta`
@@ -98,8 +99,7 @@ const pageTitle = publicFrontend
 		<title>{pageTitle}</title>
 		{publicFrontend && <>
 			<meta name="description" content={description} />
-			<link rel="icon" type="image/png" sizes="192x192" href="/brand/telysta-icon.png" />
-			<link rel="apple-touch-icon" href="/brand/telysta-touch-icon.png" />
+			<SiteIcons />
 			<link rel="sitemap" href="/sitemap.xml" />
 			<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
 			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
@@ -174,8 +174,8 @@ const pageTitle = publicFrontend
 
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
 		<div class="app-shell">
-			<aside class="sidebar" aria-label="Primary navigation">
-				{useOverlaySidebar && <SidebarToggle reading />}
+			<aside class:list={['sidebar', useOverlaySidebar && 'surface-damask']} aria-label="Primary navigation">
+				{useOverlaySidebar && <SidebarToggle overlay />}
 				<div>
 					<div class="sidebar__header">
 						<a href="/" class="sidebar__brand-link" aria-label="Vademecum Telystae Home">

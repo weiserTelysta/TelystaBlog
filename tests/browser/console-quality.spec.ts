@@ -43,7 +43,7 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 			return { fontReady: font?.status === 'loaded', family: getComputedStyle(node).fontFamily };
 		});
 		expect(wordmark.fontReady).toBe(true);
-		await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './icon.png');
+		await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './icon.png?v=telysta-oc');
 		await page.screenshot({ path: info.outputPath('login-brand.png') });
 		await fixture.login(page, 'reader@example.com');
 		const workspaceBrand = page.locator('.console-sidebar .telysta-lockup');
