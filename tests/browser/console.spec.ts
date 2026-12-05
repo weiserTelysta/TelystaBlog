@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
-async function navigation(page: Page){if(await page.locator('#menu-trigger').isVisible()&&!await page.locator('#mobile-menu').evaluate((node:HTMLDialogElement)=>node.open))await page.locator('#menu-trigger').click();}
+async function navigation(page: Page){if(await page.locator('#menu-trigger').isVisible()&&!await page.locator('#account-menu').evaluate((node:HTMLDialogElement)=>node.open))await page.locator('#menu-trigger').click();}
 
 test('站主新建系列、上传裁好的封面并把文章排入系列', async ({ page }, info) => {
  test.setTimeout(60_000);
@@ -14,6 +14,7 @@ test('站主新建系列、上传裁好的封面并把文章排入系列', async
   await fixture.attach(page.context());
   await page.goto('https://telysta.com/console/');
   await fixture.login(page,'weiser@telysta.com');
+  await navigation(page);
   await page.getByRole('link', { name: '文章系列', exact: true }).click();
   await page.getByRole('button', { name: '新建系列', exact: true }).click();
   await page.getByLabel('所属分类').selectOption('notes');
@@ -73,7 +74,15 @@ for(const width of [390,1440])test(`站主首次设置和全屏分栏编辑工�
   expect(snapshot.author).toEqual({name:'custom_owner',username:'custom_owner'});
   await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeVisible();await expect(page.getByRole('tab',{name:'Details',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  if(width>860){const sidebar=await page.locator('#console-sidebar').boundingBox(),main=await page.locator('.console-main').boundingBox();expect(main!.x).toBe(sidebar!.width);expect(main!.width+sidebar!.width).toBe(width);}
+  const workbench = page.locator('.console-main');
+  const closed = await workbench.boundingBox();
+  expect(closed).toMatchObject({ x: 0, width });
+  await navigation(page);
+  const drawer = page.locator('#account-menu');
+  await expect(drawer).toBeVisible();
+  expect(await workbench.boundingBox()).toEqual(closed);
+  await page.keyboard.press('Escape');
+  await expect(drawer).not.toBeVisible();
   await page.screenshot({path:testInfo.outputPath(`console-editor-${width}.png`)});
  }finally{await page.context().unrouteAll({behavior:'wait'});await fixture.mf.dispose();}
 });
@@ -82,6 +91,7 @@ test('具名站点设置表单保留未知代码并可切换语言，默认不�
  try{
   await fixture.db.prepare("INSERT INTO documents(id,kind,title,source_path,source,updated_at,imported_at) VALUES('config_fixture','config','home.ts','src/config/pages/home.ts',?1,0,0)").bind('const untouched = () => 42;\nexport const HOME_SECTIONS = [{id:"about",title:"见我",description:"Intro",href:"/about/"}];\nexport const HOME_ARCHIVE_INTRO = "Intro text";\nexport const HOME_SOCIAL_LINKS = [];\nexport const HOME_QR_CONTACTS = [];').run();
   await fixture.attach(page.context());await page.goto('https://telysta.com/console/');await fixture.login(page,'weiser@telysta.com');
+  await navigation(page);
   await page.getByRole('link',{name:'站点设置',exact:true}).click();await expect(page.locator('#workspace')).not.toContainText('src/config/');await page.getByRole('button',{name:'首页内容与导航',exact:true}).click();
   await page.getByLabel('标题',{exact:true}).fill('见我已更新');await page.locator('#console-language').click();await expect(page.getByLabel('Title',{exact:true})).toHaveValue('见我已更新');await page.getByRole('button',{name:'Save draft',exact:true}).click();await expect(page.locator('#notice')).toContainText('Settings draft saved');
   const record=await fixture.db.prepare("SELECT source,revision FROM documents WHERE id='config_fixture'").first();expect(record.source).toContain('untouched = () => 42');expect(record.source).toContain('id:"about"');expect(record.source).toContain('见我已更新');expect(record.revision).toBe(2);
@@ -89,5 +99,5 @@ test('具名站点设置表单保留未知代码并可切换语言，默认不�
  }finally{await page.context().unrouteAll({behavior:'wait'});await fixture.mf.dispose();}
 });
 test('手机后台导航点击外部和Escape关闭，焦点回到按钮',async({page})=>{
- const fixture=await createPlatformFixture();try{await fixture.attach(page.context());await page.setViewportSize({width:390,height:900});await page.goto('https://telysta.com/console/');await fixture.login(page,'reader@example.com');await expect(page.locator('#account')).toBeVisible();await navigation(page);await expect(page.locator('#mobile-menu')).toBeVisible();await page.mouse.click(385,400);await expect(page.locator('#mobile-menu')).not.toBeVisible();await expect(page.locator('#menu-trigger')).toBeFocused();await navigation(page);await page.keyboard.press('Escape');await expect(page.locator('#menu-trigger')).toBeFocused();await expect(page.getByRole('link',{name:'站点设置',exact:true})).toHaveCount(0);}finally{await page.context().unrouteAll({behavior:'wait'});await fixture.mf.dispose();}
+ const fixture=await createPlatformFixture();try{await fixture.attach(page.context());await page.setViewportSize({width:390,height:900});await page.goto('https://telysta.com/console/');await fixture.login(page,'reader@example.com');await expect(page.locator('#account')).toBeVisible();await navigation(page);await expect(page.locator('#account-menu')).toBeVisible();await page.mouse.click(385,400);await expect(page.locator('#account-menu')).not.toBeVisible();await expect(page.locator('#menu-trigger')).toBeFocused();await navigation(page);await page.keyboard.press('Escape');await expect(page.locator('#menu-trigger')).toBeFocused();await expect(page.getByRole('link',{name:'站点设置',exact:true})).toHaveCount(0);}finally{await page.context().unrouteAll({behavior:'wait'});await fixture.mf.dispose();}
 });

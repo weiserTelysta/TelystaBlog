@@ -16,18 +16,18 @@
 	opacity: 1 !important;
 }
 
-.sidebar.surface-damask {
+.navigation-damask {
 	--layer-url: var(--current-pattern-url, none);
 	--layer-size: var(--current-pattern-size, 400px);
 }
 
-.sidebar.surface-damask::before,
-.sidebar.surface-damask::after {
+.navigation-damask::before,
+.navigation-damask::after {
 	z-index: -1;
 }
 
-:is(.pattern-backdrop__mask, .sidebar.surface-damask)::before,
-:is(.pattern-backdrop__mask, .sidebar.surface-damask)::after {
+:is(.pattern-backdrop__mask, .navigation-damask)::before,
+:is(.pattern-backdrop__mask, .navigation-damask)::after {
 	content: '';
 	position: absolute;
 	inset: 0;
@@ -42,7 +42,7 @@
 }
 
 /* Luminous Ivory Silk Specular Crest */
-:is(.pattern-backdrop__mask, .sidebar.surface-damask)::before {
+:is(.pattern-backdrop__mask, .navigation-damask)::before {
 	background-color: var(--pattern-highlight, #fffdf8);
 	-webkit-mask-position: -1.25px -1.25px;
 	mask-position: -1.25px -1.25px;
@@ -50,7 +50,7 @@
 }
 
 /* Warm Champagne-Almond Woven Thread */
-:is(.pattern-backdrop__mask, .sidebar.surface-damask)::after {
+:is(.pattern-backdrop__mask, .navigation-damask)::after {
 	background-color: var(--pattern-ink);
 	-webkit-mask-position: 0 0;
 	mask-position: 0 0;
@@ -58,6 +58,6 @@
 }
 
 /* Openable Panels & Drawers share the exact Cream Silk Jacquard feel */
-.surface-damask:not(.sidebar)::before {
+.surface-damask:not(.navigation-damask)::before {
 	opacity: calc(var(--pattern-base-opacity, 0.34) * var(--surface-pattern-strength, 0.88));
 }

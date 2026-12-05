@@ -155,7 +155,7 @@ const pageTitle = publicFrontend
 			><BrandIdentity /></button>
 			<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
 				<summary class="ui-control ui-control--text" aria-label="站点导航"><BrandIdentity /></summary>
-				<div class="mobile-navigation-fallback__panel surface-damask">
+				<div class="mobile-navigation-fallback__panel surface-damask navigation-damask">
 					<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={initialSection} />
 				</div>
 			</details>
@@ -163,7 +163,7 @@ const pageTitle = publicFrontend
 		</header>
 
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
-		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
+		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask navigation-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={initialSection}>
 				<div slot="heading" class="mobile-drawer__head">
 					<a href="/" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
@@ -174,7 +174,7 @@ const pageTitle = publicFrontend
 
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
 		<div class="app-shell">
-			<aside class:list={['sidebar', useOverlaySidebar && 'surface-damask']} aria-label="Primary navigation">
+			<aside class:list={['sidebar', useOverlaySidebar && ['surface-damask', 'navigation-damask']]} aria-label="Primary navigation">
 				{useOverlaySidebar && <SidebarToggle overlay />}
 				<div>
 					<div class="sidebar__header">

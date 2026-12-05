@@ -150,13 +150,13 @@ async function leave() {
 	);
 }
 async function navigate(key, force = false, focus = false) {
+	accountMenu.close();
 	if (!force && !(await leave())) return;
 	dirty = false;
 	active = names[key] ? key : 'profile';
 	const view = startView();
 	display();
 	tell('');
-	accountMenu.close({ focus: !focus });
 	history.replaceState(null, '', '#' + active);
 	workspace.setAttribute('aria-busy', 'true');
 	workspace.replaceChildren(

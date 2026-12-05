@@ -8,5 +8,9 @@
 	--telysta-rule-strong: oklch(79.5% 0.013 74);
 	--telysta-accent: oklch(41.8% 0.112 17);
 	--telysta-accent-wash: oklch(93.8% 0.017 20);
+	--telysta-damask-ink: oklch(72.5% 0.036 72);
+	--telysta-damask-highlight: oklch(99.8% 0.004 84);
+	--telysta-damask-ink-opacity: 0.36;
+	--telysta-damask-highlight-opacity: 0.85;
 	--telysta-serif: 'Baskerville', 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, serif;
 }

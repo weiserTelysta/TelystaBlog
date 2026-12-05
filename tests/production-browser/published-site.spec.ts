@@ -161,6 +161,9 @@ test('移动端 Logo 菜单可以由键盘使用并通过 Escape 关闭', async 
 	await page.keyboard.press('Enter');
 	const dialog = page.locator('[data-mobile-drawer]');
 	await expect(dialog).toHaveJSProperty('open', true);
+	const activePattern = await page.locator('[data-pat-layer][data-active="1"]').evaluate(node => getComputedStyle(node, '::after').maskImage);
+	expect(activePattern).toContain('/patterns/rococo-');
+	expect(await dialog.evaluate(node => getComputedStyle(node, '::after').maskImage)).toBe(activePattern);
 	await expect(dialog.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('open', false);

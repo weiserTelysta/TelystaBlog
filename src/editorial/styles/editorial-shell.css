@@ -912,8 +912,8 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 
 html[data-pattern='none'] .surface-damask::before,
 html[data-naked='1'] .surface-damask::before,
-html[data-pattern='none'] .sidebar.surface-damask::after,
-html[data-naked='1'] .sidebar.surface-damask::after {
+html[data-pattern='none'] .navigation-damask::after,
+html[data-naked='1'] .navigation-damask::after {
 	display: none;
 }
 

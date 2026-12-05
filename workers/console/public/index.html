@@ -7,8 +7,8 @@
  <meta name="robots" content="noindex,nofollow">
  <title>账户空间 · Telysta</title>
  <link rel="icon" href="./icon.png?v=telysta-oc" type="image/png" sizes="192x192">
- <link rel="stylesheet" href="./style.css">
- <script src="./app.js" type="module"></script>
+ <link rel="stylesheet" href="./style.css?v=overlay-menu">
+ <script src="./app.js?v=overlay-menu" type="module"></script>
 </head>
 <body>
  <a class="skip-link" href="#main">跳至主要内容</a>
@@ -63,21 +63,21 @@
    <nav id="auth-modes" class="login-footnote" aria-label="账户入口"></nav>
   </section>
   <section id="account" class="console-shell" aria-label="账户管理" hidden>
-   <aside id="console-sidebar" class="console-sidebar">
-    <div class="sidebar-heading"><a href="/" class="site-header__brand" translate="no"><span class="telysta-lockup"><span class="telysta-lockup__art" aria-hidden="true"></span><span class="telysta-lockup__word">Telysta</span></span></a><button id="menu-close" type="button" class="icon-button"></button></div>
-    <nav id="navigation" aria-label="账户功能"></nav>
-    <div class="sidebar-account"><p id="identity" class="muted"></p><button id="logout" type="button" class="text-button">退出登录</button></div>
-   </aside>
    <div class="console-main">
     <header class="console-bar">
-     <button id="menu-trigger" type="button" class="icon-button" aria-controls="mobile-menu" aria-expanded="false"></button>
-     <button id="sidebar-toggle" type="button" class="icon-button" aria-controls="console-sidebar" aria-expanded="true"></button>
+     <button id="menu-trigger" type="button" class="icon-button" aria-haspopup="dialog" aria-controls="account-menu" aria-expanded="false"></button>
      <span id="current-task"></span><button id="console-language" type="button" class="text-button">English</button>
     </header>
     <div class="console-scroll"><p id="notice" class="console-notice" role="status" aria-live="polite"></p><section id="workspace" tabindex="-1" aria-label="当前管理功能"></section></div>
    </div>
+   <dialog id="account-menu" class="account-menu" aria-label="账户导航">
+    <div class="console-sidebar">
+     <div class="sidebar-heading"><a href="/" class="site-header__brand" translate="no"><span class="telysta-lockup"><span class="telysta-lockup__art" aria-hidden="true"></span><span class="telysta-lockup__word">Telysta</span></span></a><button id="menu-close" type="button" class="icon-button" autofocus></button></div>
+     <nav id="navigation" aria-label="账户功能"></nav>
+     <div class="sidebar-account"><p id="identity" class="muted"></p><button id="logout" type="button" class="text-button">退出登录</button></div>
+    </div>
+   </dialog>
   </section>
-  <dialog id="mobile-menu" class="mobile-menu" aria-label="账户导航"></dialog>
   <p id="loading" class="loading-state" role="status">正在读取账户…</p>
   <noscript><p class="loading-state">账户登录需要 JavaScript。请启用后刷新，或<a href="/">返回网站</a>。</p></noscript>
  </main>
