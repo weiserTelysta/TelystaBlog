@@ -4,7 +4,7 @@ const { overlay = false } = Astro.props;
 ---
 <button type="button" class="sidebar__toggle" data-sidebar-toggle
 	aria-label={overlay ? '站点导航' : 'Collapse or expand navigation sidebar ([)'}
-	aria-controls="site-sidebar-links" aria-expanded="true">
+	aria-controls="editorial-sidebar" aria-expanded="true">
 	{overlay && <span class="sidebar__menu-mark" aria-hidden="true"></span>}
 	<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
 		<path d="M10 3.5 5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round" />

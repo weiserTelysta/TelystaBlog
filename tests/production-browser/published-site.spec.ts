@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { permalinkFor } from '../helpers/post-routes';
 import type { LightboxEntry } from '../../src/editorial/features/lightbox/types';
+import { HOME_PROFILES } from '../../src/config/pages/homeProfiles';
 
 const article = permalinkFor('/blog/reading/history/2026-11-3-拜占庭的赠礼/');
 const sections = ['/', '/about/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/'];
@@ -87,7 +88,8 @@ for (const width of [390, 900, 1440]) {
 			const response = await page.goto(route);
 			expect(response?.status(), route).toBe(200);
 			await expect(page.locator('link[rel="canonical"]'), route).toHaveAttribute('href', 'https://telysta.com' + route);
-			await expect(page.locator('link[rel="icon"][sizes="192x192"]'), route).toHaveAttribute('href', '/favicon-192x192.png?v=telysta-oc');
+			expect(await response!.text(), route).toContain('href="/favicon-192x192.png?v=telysta-oc"');
+			await expect(page.locator('link[rel="icon"][sizes="48x48"]'), route).toHaveAttribute('href', /^\/favicons\/[a-z0-9-]+-48\.png$/);
 			await expect(page.locator('link[rel="apple-touch-icon"]'), route).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-oc');
 			await expect(page.locator('[data-lab-dock]')).toHaveCount(0);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBeLessThanOrEqual(width);
@@ -103,7 +105,15 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
 	const toggle = sidebar.getByRole('button', { name: '站点导航', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await expect(sidebar.getByRole('link', { name: 'Resources' })).toBeHidden();
+	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
+	await expect(compactLinks.locator('.nav-link__short')).toHaveText(['Pr', 'Es', 'Se', 'Ga', 'Li', 'Re']);
+	for (const abbreviation of await compactLinks.locator('.nav-link__short').all()) {
+		await expect(abbreviation).toBeVisible();
+		await expect(abbreviation).toHaveCSS('opacity', '1');
+		await expect(abbreviation).toHaveCSS('font-family', /MonteCarlo/);
+	}
+	await expect(compactLinks.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
+	await expect(sidebar.getByRole('link', { name: 'About' })).toBeHidden();
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(sidebar.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
@@ -118,6 +128,37 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await toggle.click();
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await compactLinks.getByRole('link', { name: 'Series' }).click();
+	await expect(page).toHaveURL(/\/series\/?$/);
+	await expect(compactLinks.getByRole('link', { name: 'Series' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('新标签各自抽选 OC，刷新与站内导航保留第一次的图标', async ({ page, context }) => {
+	const profiles = HOME_PROFILES.filter(({ enabled }) => enabled !== false);
+	const second = await context.newPage();
+	await page.addInitScript(() => { Math.random = () => window.name === 'reroll' ? 0.999999 : 0; });
+	await second.addInitScript(() => { Math.random = () => 0.999999; });
+	const firstIcon = '/favicons/' + profiles[0].id + '-48.png';
+	const lastIcon = '/favicons/' + profiles.at(-1)!.id + '-48.png';
+	await page.goto('/');
+	await second.goto('/');
+	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
+	await expect(second.locator('link[rel="icon"]')).toHaveAttribute('href', lastIcon);
+	await page.evaluate(() => { window.name = 'reroll'; });
+	await page.reload();
+	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
+	await page.goto('/resources/');
+	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
+	await page.goBack();
+	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
+});
+
+test('随机图标加载失败时保留默认图标', async ({ page }) => {
+	await page.route('**/favicons/*-48.png', route => route.abort());
+	const failed = page.waitForEvent('requestfailed', { predicate: request => /\/favicons\//.test(request.url()) });
+	await page.goto('/');
+	await failed;
+	await expect(page.locator('link[rel="icon"][sizes="192x192"]')).toHaveAttribute('href', '/favicon-192x192.png?v=telysta-oc');
 });
 
 test('首页和列表的桌面导航覆盖展开，版心和当前栏目纹样保持一致', async ({ page }) => {

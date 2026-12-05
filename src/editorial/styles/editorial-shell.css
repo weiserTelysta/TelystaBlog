@@ -806,8 +806,16 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 		display: none;
 	}
 
-	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar :is(.sidebar__header, .sidebar__nav, .sidebar__bottom, .sidebar__toggle svg) {
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar :is(.sidebar__bottom, .sidebar__toggle svg) {
 		display: none;
+	}
+
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__header {
+		visibility: hidden;
+	}
+
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__nav .nav-link {
+		pointer-events: auto;
 	}
 
 	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__toggle {
