@@ -40,7 +40,7 @@
 
 插画继续通过 `src/content/resources` 添加，不在这里维护全部作品。需要额外显示 Image 类型时，将条目 `image` 的完整 `asset:` 键加入 `featuredImages`。每个键必须唯一对应一个真实、可公开的 Image 资源，`npm run content:check` 会检查重复、缺失和受保护素材。名单不能使草稿、Character、头像、文章配图公开，也不放开 PSD 下载。
 
-本地后台可用「新增头像身份」一次生成 WebP、32/48px favicon 与配置。手工新增或换头像后运行 `npm run assets:favicons -- --cdn` 并检查生成图标；脚本也识别后台创建的 `/media/` 本地头像。`enabled: false` 可停用头像；至少保留一个启用项。生成的图标继续提供已有公共地址。官网标签页使用正式品牌图标。
+本地后台可用「新增头像身份」一次生成 WebP、32/48px favicon 与配置。手工新增或换头像后运行 `npm run assets:favicons -- --cdn` 并检查生成图标；脚本也识别后台创建的 `/media/` 本地头像。`enabled: false` 可停用头像；至少保留一个启用项。生成的图标继续提供已有公共地址。官网标签页和收藏图标使用 `telysta` 的角色头像，脚本同时生成站点图标。
 
 ## 不属于日常文案入口的内容
 

@@ -768,7 +768,7 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	transition: margin-left var(--dur-sidebar) var(--ease-editorial);
 }
 
-/* Keep the reading canvas stationary when the desktop navigation opens. */
+/* Opening the desktop navigation never reflows the production canvas. */
 @media (width > 900px) {
 	[data-overlay-sidebar] .main-canvas {
 		margin-inline-start: 0;
@@ -776,8 +776,12 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 		transition: none;
 	}
 
+	[data-overlay-sidebar] .sidebar {
+		position: fixed;
+	}
+
 	[data-overlay-sidebar][data-sidebar='expanded'] .sidebar {
-		background-color: color-mix(in srgb, var(--bg) 96%, transparent);
+		background-color: var(--bg-elevated);
 	}
 
 	[data-overlay-sidebar] .sidebar__toggle {
@@ -788,13 +792,18 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 		justify-content: center;
 	}
 
-	[data-overlay-sidebar] .reading-rail-mark {
+	[data-overlay-sidebar] .sidebar__menu-mark {
 		display: none;
 	}
 
 	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar {
 		background-color: transparent;
 		pointer-events: none;
+	}
+
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar.surface-damask::before,
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar.surface-damask::after {
+		display: none;
 	}
 
 	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar :is(.sidebar__header, .sidebar__nav, .sidebar__bottom, .sidebar__toggle svg) {
@@ -808,7 +817,7 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 		pointer-events: auto;
 	}
 
-	[data-overlay-sidebar][data-sidebar='collapsed'] .reading-rail-mark {
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__menu-mark {
 		display: block;
 		width: 28px;
 		height: 28px;
@@ -902,7 +911,9 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 }
 
 html[data-pattern='none'] .surface-damask::before,
-html[data-naked='1'] .surface-damask::before {
+html[data-naked='1'] .surface-damask::before,
+html[data-pattern='none'] .sidebar.surface-damask::after,
+html[data-naked='1'] .sidebar.surface-damask::after {
 	display: none;
 }
 
