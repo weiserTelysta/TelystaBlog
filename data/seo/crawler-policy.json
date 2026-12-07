@@ -5,8 +5,12 @@
     "/console",
     "/telysta-console",
     "/blog/search-index.json",
+    "/api/library-catalog.json",
+    "/api/site-bulletin.json",
+    "/ebooks/search-index.json",
+    "/library/invited/",
     "/ebooks/"
   ],
   "source": "https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/",
-  "reviewedAt": "2026-11-30"
+  "reviewedAt": "2026-12-07"
 }

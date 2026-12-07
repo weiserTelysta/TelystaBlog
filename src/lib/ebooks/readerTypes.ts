@@ -1,6 +1,10 @@
 export type ReaderProgress = {
+	unit?: 'page' | 'section';
 	current: number;
 	total: number;
+	sectionCurrent?: number;
+	sectionTotal?: number;
+	location?: string;
 	label: string;
 	isFirst: boolean;
 	isLast: boolean;
@@ -12,6 +16,10 @@ export type ReaderOutlineItem = {
 	go: () => Promise<void>;
 	children?: ReaderOutlineItem[];
 };
+export type ReaderInitialTarget = {
+	loc?: string;
+	page?: number;
+};
 export type ReaderView = {
 	previous: () => Promise<void>;
 	next: () => Promise<void>;
@@ -20,11 +28,15 @@ export type ReaderView = {
 	resize: () => void;
 	destroy: () => void;
 	goToPage?: (page: number) => Promise<void>;
+	goToLocation?: (loc: string) => Promise<void>;
+	goToEdge?: (edge: 'first' | 'last') => Promise<void>;
+	syncTheme?: () => void;
 };
 export type ReaderCallbacks = {
 	progress: (value: ReaderProgress) => void;
 	outline: (items: ReaderOutlineItem[]) => void;
 	navigate: (direction: 'previous' | 'next') => void;
+	jump?: (edge: 'first' | 'last') => void;
 	escape?: () => void;
 };
 
@@ -64,11 +76,23 @@ export function bindReaderNavigation(
 				key.altKey ||
 				key.ctrlKey ||
 				key.metaKey ||
-				key.shiftKey ||
 				interactive(key.target) ||
 				doc.getSelection()?.toString()
 			)
 				return;
+			if (!key.shiftKey && (key.key === 'Home' || key.key === 'End')) {
+				if (callbacks.jump) {
+					key.preventDefault();
+					callbacks.jump(key.key === 'Home' ? 'first' : 'last');
+				}
+				return;
+			}
+			if (key.key === ' ' || key.code === 'Space') {
+				key.preventDefault();
+				callbacks.navigate(key.shiftKey ? 'previous' : 'next');
+				return;
+			}
+			if (key.shiftKey) return;
 			const direction = ['ArrowLeft', 'PageUp'].includes(key.key)
 				? 'previous'
 				: ['ArrowRight', 'PageDown'].includes(key.key)
@@ -109,11 +133,18 @@ export function bindReaderNavigation(
 				!start ||
 				interactive(pointer.target) ||
 				pointer.defaultPrevented ||
-				performance.now() - start.time > 500 ||
-				Math.hypot(pointer.clientX - start.x, pointer.clientY - start.y) > 8 ||
 				doc.getSelection()?.toString()
 			)
 				return;
+			const elapsed = performance.now() - start.time;
+			const dx = pointer.clientX - start.x;
+			const dy = pointer.clientY - start.y;
+			const dist = Math.hypot(dx, dy);
+			if (elapsed < 600 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+				callbacks.navigate(dx < 0 ? 'next' : 'previous');
+				return;
+			}
+			if (elapsed > 500 || dist > 8) return;
 			const box =
 				viewport?.getBoundingClientRect() ||
 				(isDocument
@@ -126,8 +157,8 @@ export function bindReaderNavigation(
 					? doc.defaultView?.frameElement?.getBoundingClientRect().left || 0
 					: 0;
 			const fraction = (pointer.clientX + frameLeft - box.left) / box.width;
-			if (fraction < 0.5) callbacks.navigate('previous');
-			else if (fraction > 0.5) callbacks.navigate('next');
+			if (fraction < 0.33) callbacks.navigate('previous');
+			else if (fraction > 0.67) callbacks.navigate('next');
 		},
 		{ signal }
 	);

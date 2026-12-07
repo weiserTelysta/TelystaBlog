@@ -1,0 +1,13 @@
+# Immutable fingerprinted Astro bundles
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Bespoke Rococo damask patterns and site brand assets
+/patterns/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/brand/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/favicons/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400

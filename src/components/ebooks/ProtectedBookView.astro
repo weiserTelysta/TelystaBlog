@@ -5,7 +5,11 @@ const { id } = Astro.props;
 <section data-library-book={id}>
 	<h1 class="ebook-locked-title" data-book-lock-title>受保护书籍</h1>
 	<p data-book-state>这份书目暂未向访客开放。</p>
-	<a class="library-inline-button" href="/" data-library-access-help>返回首页</a>
+	<div class="ebook-locked-actions" data-library-access-help>
+		<a class="library-inline-button" href="/console/">登录账户</a>
+		<a class="library-inline-button" href="/library/invited/">返回受邀书目</a>
+		<a class="library-inline-button" href="/">返回首页</a>
+	</div>
 	<div data-book-content hidden></div>
 </section>
 <script>

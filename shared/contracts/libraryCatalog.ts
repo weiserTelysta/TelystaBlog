@@ -58,7 +58,7 @@ export interface LibraryCatalogData {
 	books: LibraryBook[];
 }
 
-export const LIBRARY_PAGE_SIZE = 24;
+export const LIBRARY_PAGE_SIZE = 20;
 
 export interface CompactLibraryBook {
 	id: string;

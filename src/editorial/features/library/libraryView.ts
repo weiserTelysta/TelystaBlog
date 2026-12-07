@@ -1,5 +1,6 @@
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE, type ClcClassSummary, type CompactLibraryBook } from '../../../../shared/contracts/libraryCatalog';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, pdfPreviewHref, readerHref } from '@site/lib/ebooks/readerLinks';
+import { shelfPageNumbers } from '@site/lib/ebooks/shelf';
 import { bindDrawer, motionAllowed, reveal } from '../../scripts/motion';
 import { createCatalogClient, filterBooks } from './catalogClient';
 
@@ -10,7 +11,7 @@ export function mountLibrary(root: HTMLElement) {
 	mounted.add(root);
 	const lifecycle = new AbortController();
 	const events = { signal: lifecycle.signal };
-	const usesPublicReader = root.hasAttribute('data-public-library');
+	const usesLabReader = root.dataset.labReader === '1';
 	const invited = root.hasAttribute('data-invited-library');
 	const accessPanel = root.querySelector<HTMLElement>('[data-lib-access]');
 	const accessStatus = accessPanel?.querySelector<HTMLElement>('[data-lib-access-status]');
@@ -40,7 +41,11 @@ export function mountLibrary(root: HTMLElement) {
 	const pagerEl = root.querySelector<HTMLElement>('[data-lib-pager]')!;
 	const prevBtn = root.querySelector<HTMLButtonElement>('[data-page-prev]')!;
 	const nextBtn = root.querySelector<HTMLButtonElement>('[data-page-next]')!;
+	const pageNumbersEl = root.querySelector<HTMLElement>('[data-page-numbers]');
 	const pageInfo = root.querySelector<HTMLElement>('[data-page-info]')!;
+	const jumpForm = root.querySelector<HTMLFormElement>('[data-lib-jump-form]');
+	const jumpInput = root.querySelector<HTMLInputElement>('[data-lib-jump-input]');
+	const jumpError = root.querySelector<HTMLElement>('[data-lib-jump-error]');
 
 	const drawer = root.querySelector<HTMLDialogElement>('[data-book-drawer]')!;
 	const dClc = root.querySelector<HTMLElement>('[data-d-clc]')!;
@@ -181,6 +186,46 @@ export function mountLibrary(root: HTMLElement) {
 		return card;
 	}
 
+	function renderPager() {
+		pageInfo.textContent = `${currentPage} / ${pageCount}`;
+		prevBtn.disabled = currentPage <= 1;
+		nextBtn.disabled = currentPage >= pageCount;
+		if (jumpInput) {
+			jumpInput.max = String(pageCount);
+			if (document.activeElement !== jumpInput) jumpInput.value = '';
+			jumpInput.removeAttribute('aria-invalid');
+		}
+		if (jumpError) jumpError.textContent = '';
+		if (pageNumbersEl) {
+			const nodes = shelfPageNumbers(currentPage, pageCount).map((num) => {
+				if (num === 0) {
+					const ellipsis = document.createElement('span');
+					ellipsis.className = 'lib-pager__ellipsis';
+					ellipsis.setAttribute('aria-hidden', 'true');
+					ellipsis.textContent = '…';
+					return ellipsis;
+				}
+				const button = document.createElement('button');
+				button.type = 'button';
+				button.className = 'lib-pager__num';
+				button.dataset.pageNum = String(num);
+				button.setAttribute('aria-label', `第 ${num} 页`);
+				if (num === currentPage) button.setAttribute('aria-current', 'page');
+				button.textContent = String(num);
+				return button;
+			});
+			pageNumbersEl.replaceChildren(...nodes);
+		}
+	}
+
+	function goToCatalogPage(target: number) {
+		const clamped = Math.max(1, Math.min(pageCount, target));
+		if (clamped === currentPage) return;
+		currentPage = clamped;
+		void renderCatalog('push');
+		window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
+	}
+
 	async function renderCatalog(historyMode: 'push' | 'replace' | 'none' = 'replace') {
 		renderFolderView();
 		if (historyMode !== 'none') syncUrl(historyMode);
@@ -219,9 +264,7 @@ export function mountLibrary(root: HTMLElement) {
 
 		emptyEl.hidden = filtered.length > 0;
 		pagerEl.hidden = filtered.length <= PAGE_SIZE;
-		pageInfo.textContent = `${currentPage} / ${pageCount}`;
-		prevBtn.disabled = currentPage <= 1;
-		nextBtn.disabled = currentPage >= pageCount;
+		renderPager();
 
 		listEl.replaceChildren(...slice.map(createCard));
 		if (historyMode !== 'none') reveal(listEl);
@@ -292,9 +335,9 @@ export function mountLibrary(root: HTMLElement) {
 					readLink.rel = BOOK_FILE_LINK_REL;
 					readLink.textContent = '阅读 PDF';
 				} else {
-					readLink.href = usesPublicReader
-						? readerHref(book.id, file.format)
-						: `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`;
+					readLink.href = usesLabReader
+						? `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`
+						: `${readerHref(book.id, file.format)}${invited ? '&from=invited' : ''}`;
 					readLink.textContent = `在线阅读 ${file.format}`;
 				}
 
@@ -386,18 +429,40 @@ export function mountLibrary(root: HTMLElement) {
 	}, events);
 
 	prevBtn.addEventListener('click', () => {
-		if (currentPage > 1) {
-			currentPage--;
-			void renderCatalog('push');
-			window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
-		}
+		if (currentPage > 1) goToCatalogPage(currentPage - 1);
 	}, events);
 
 	nextBtn.addEventListener('click', () => {
-		if (currentPage >= pageCount) return;
-		currentPage++;
-		void renderCatalog('push');
-		window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
+		if (currentPage < pageCount) goToCatalogPage(currentPage + 1);
+	}, events);
+
+	pageNumbersEl?.addEventListener('click', (e) => {
+		const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-page-num]');
+		const target = Number(btn?.dataset.pageNum);
+		if (Number.isSafeInteger(target) && target >= 1) goToCatalogPage(target);
+	}, events);
+
+	jumpForm?.addEventListener('submit', (e) => {
+		e.preventDefault();
+		if (!jumpInput) return;
+		const raw = jumpInput.value.trim();
+		const target = Number(raw);
+		const maxPages = Number.isFinite(pageCount) ? pageCount : Number(jumpInput.max) || 1;
+		if (!raw || !/^\d+$/.test(raw) || !Number.isSafeInteger(target) || target < 1 || target > maxPages) {
+			jumpInput.setAttribute('aria-invalid', 'true');
+			if (jumpError) jumpError.textContent = `请输入 1 至 ${maxPages} 之间的页码。`;
+			jumpInput.focus();
+			return;
+		}
+		jumpInput.removeAttribute('aria-invalid');
+		if (jumpError) jumpError.textContent = '';
+		jumpInput.value = '';
+		goToCatalogPage(target);
+	}, events);
+
+	jumpInput?.addEventListener('input', () => {
+		jumpInput.removeAttribute('aria-invalid');
+		if (jumpError) jumpError.textContent = '';
 	}, events);
 
 	listEl.addEventListener('click', (e) => {

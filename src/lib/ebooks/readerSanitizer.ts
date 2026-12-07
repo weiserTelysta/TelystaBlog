@@ -15,41 +15,63 @@ export function createEpubSanitizer(assetUrls: string[]) {
 		else if (tag === 'link' && attribute.attrName === 'href') attribute.keepAttr = false;
 	});
 	return (html: string) => {
+		const isXhtmlLike = /xmlns=["']http:\/\/www\.w3\.org\/(?:1999\/xhtml|2000\/svg)["']/i.test(html);
 		const clean = purifier.sanitize(html, {
 			WHOLE_DOCUMENT: true,
 			ADD_TAGS: ['link'],
 			FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'base'],
 			FORBID_ATTR: ['srcdoc', 'srcset', 'ping', 'target'],
 		});
-		const doc = new DOMParser().parseFromString(clean, 'text/html');
-		for (const link of doc.querySelectorAll('link')) {
-			if (link.rel !== 'stylesheet' || !assets.has(link.getAttribute('href') || '')) link.remove();
+		const parser = new DOMParser();
+		let doc: Document | undefined;
+		let serializeAsXml = false;
+		if (isXhtmlLike) {
+			const candidate = parser.parseFromString(clean, 'application/xhtml+xml');
+			if (
+				!candidate.querySelector('parsererror') &&
+				candidate.querySelector('head') &&
+				candidate.querySelector('body')
+			) {
+				doc = candidate;
+				serializeAsXml = true;
+			}
 		}
-		const policy = doc.createElement('meta');
-		policy.httpEquiv = 'Content-Security-Policy';
-		policy.content = "default-src 'none'; img-src blob: data:; style-src 'unsafe-inline' blob: data:; font-src blob: data:; base-uri 'none'; form-action 'none'";
-		doc.head.prepend(policy);
-		const text = doc.body.cloneNode(true) as HTMLElement;
+		if (!doc) doc = parser.parseFromString(clean, 'text/html');
+		const head = doc.head || doc.querySelector('head')!;
+		const body = doc.body || doc.querySelector('body')!;
+		for (const link of doc.querySelectorAll('link')) {
+			if (link.getAttribute('rel')?.toLowerCase() !== 'stylesheet' || !assets.has(link.getAttribute('href') || '')) link.remove();
+		}
+		const policy = serializeAsXml
+			? doc.createElementNS('http://www.w3.org/1999/xhtml', 'meta')
+			: doc.createElement('meta');
+		policy.setAttribute('http-equiv', 'Content-Security-Policy');
+		policy.setAttribute('content', "default-src 'none'; img-src blob: data:; style-src 'unsafe-inline' blob: data:; font-src blob: data:; base-uri 'none'; form-action 'none'");
+		head.prepend(policy);
+		const text = body.cloneNode(true) as HTMLElement;
 		for (const decoration of text.querySelectorAll('svg, style')) decoration.remove();
-		if (doc.body.querySelector('img, svg image') && !text.textContent?.trim()) {
+		if (body.querySelector('img, svg image') && !text.textContent?.trim()) {
 			// Print margins and break-inside can push an image-only cover into a blank second column.
-			doc.body.setAttribute('data-reader-image-page', '');
+			body.setAttribute('data-reader-image-page', '');
 			// Calibre covers frequently specify preserveAspectRatio="none". Both
 			// a viewport-sized SVG and that attribute stretch portraits horizontally.
-			for (const svg of doc.body.querySelectorAll('svg')) {
+			for (const svg of body.querySelectorAll('svg')) {
 				svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 				const box = svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
 				if (box?.length === 4 && box[2] > 0 && box[3] > 0) { svg.setAttribute('width', String(box[2])); svg.setAttribute('height', String(box[3])); }
 			}
-			const layout = doc.createElement('style');
+			const layout = serializeAsXml
+				? doc.createElementNS('http://www.w3.org/1999/xhtml', 'style')
+				: doc.createElement('style');
 			layout.textContent = `
 				body[data-reader-image-page] { display:flex!important; align-items:center; justify-content:center; margin:0!important; padding:20px!important; box-sizing:border-box; }
 				body[data-reader-image-page] :is(div,p,section,figure,a) { display:contents!important; }
 				body[data-reader-image-page] :is(img,svg) { display:block; width:auto!important; height:auto!important; max-width:100%!important; max-height:calc(100vh - 40px)!important; object-fit:contain; }
-				
 			`;
-			doc.head.append(layout);
+			head.append(layout);
 		}
-		return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+		return serializeAsXml
+			? new XMLSerializer().serializeToString(doc)
+			: '<!DOCTYPE html>' + doc.documentElement.outerHTML;
 	};
 }
