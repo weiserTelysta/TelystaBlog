@@ -5,16 +5,14 @@ interface Props { overlay?: boolean }
 	type="button"
 	class="sidebar__toggle"
 	data-sidebar-toggle
-	data-tip="Expand ["
+	data-tip="Expand"
 	aria-label="展开或收起站点导航（快捷键 [）"
 	aria-controls="editorial-sidebar"
 	aria-expanded="false"
 >
-	<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-		<rect x="2" y="2.5" width="12" height="11" rx="1.5" />
-		<path d="M6 2.5v11" />
-		<path class="sidebar__toggle-chevron" d="M11.2 6.2 9.2 8l2 1.8" stroke-linecap="round" stroke-linejoin="round" />
+	<svg class="sidebar__toggle-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M10.25 4.75 6 9l4.25 4.25" />
+		<path d="M14.25 4.75 10 9l4.25 4.25" opacity="0.52" />
 	</svg>
 	<span class="sidebar__toggle-text">Collapse</span>
-	<kbd class="sidebar__toggle-key" aria-hidden="true">[</kbd>
 </button>
