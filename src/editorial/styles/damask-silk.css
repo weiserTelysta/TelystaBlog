@@ -5,15 +5,15 @@
    - ::after  -> Warm champagne-buttercream weave thread (0, 0)
    ============================================================================ */
 .pattern-backdrop__mask {
-	background-color: transparent !important;
-	-webkit-mask-image: none !important;
-	mask-image: none !important;
+	background-color: transparent;
+	-webkit-mask-image: none;
+	mask-image: none;
 	opacity: 0;
 	transition: opacity var(--dur-pattern) ease;
 }
 
 .pattern-backdrop__mask[data-active='1'] {
-	opacity: 1 !important;
+	opacity: 1;
 }
 
 .navigation-damask {

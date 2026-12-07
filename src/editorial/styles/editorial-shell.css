@@ -55,6 +55,10 @@ button {
 	outline-offset: 3px;
 }
 
+[hidden] {
+	display: none !important;
+}
+
 .skip-link {
 	position: fixed;
 	top: -80px;
@@ -94,23 +98,6 @@ button {
 .pattern-backdrop__mask {
 	position: absolute;
 	inset: 0;
-	background-color: var(--pattern-ink);
-	-webkit-mask-image: var(--layer-url, none);
-	mask-image: var(--layer-url, none);
-	-webkit-mask-repeat: repeat;
-	mask-repeat: repeat;
-	-webkit-mask-size: var(--layer-size, 400px) var(--layer-size, 400px);
-	mask-size: var(--layer-size, 400px) var(--layer-size, 400px);
-	-webkit-mask-position: 0 0;
-	mask-position: 0 0;
-	opacity: 0;
-	transition:
-		opacity var(--dur-pattern) ease,
-		background-color 360ms ease;
-}
-
-.pattern-backdrop__mask[data-active='1'] {
-	opacity: var(--pattern-base-opacity);
 }
 
 /* Gentle reading calm veil — lets strengthened Rococo damask stay gracefully perceptible */
@@ -508,7 +495,9 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
 }
 
 /* Sleek Custom Right-Gliding Tooltip in Collapsed Mode (Never overlaps Logo!) */
-.sidebar__nav .nav-link::after {
+.sidebar__nav .nav-link::after,
+.sidebar__secondary .nav-link::after,
+.sidebar__toggle::after {
 	content: attr(data-tip);
 	position: absolute;
 	left: calc(100% + 14px);
@@ -531,7 +520,11 @@ html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
 }
 
 html[data-sidebar='collapsed'] .sidebar__nav .nav-link:hover::after,
-html[data-sidebar='collapsed'] .sidebar__nav .nav-link:focus-visible::after {
+html[data-sidebar='collapsed'] .sidebar__nav .nav-link:focus-visible::after,
+html[data-sidebar='collapsed'] .sidebar__secondary .nav-link:hover::after,
+html[data-sidebar='collapsed'] .sidebar__secondary .nav-link:focus-visible::after,
+html[data-sidebar='collapsed'] .sidebar__toggle:hover::after,
+html[data-sidebar='collapsed'] .sidebar__toggle:focus-visible::after {
 	opacity: 1;
 	transform: translate(0, -50%);
 }
@@ -554,43 +547,43 @@ html[data-sidebar='collapsed'] .sidebar .nav-link__short {
 .sidebar__bottom {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
-	padding-top: 18px;
+	gap: 12px;
+	padding-top: 16px;
 }
 
 .sidebar__secondary {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	max-height: 96px;
-	opacity: 1;
-	transform: translateX(0);
-	overflow: hidden;
-	transition:
-		opacity 220ms var(--ease-editorial),
-		max-height var(--dur-sidebar) var(--ease-editorial),
-		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
 .nav-link--secondary {
-	height: 28px;
+	height: 30px;
 	font-size: 12.5px;
 }
 
-html[data-sidebar='collapsed'] .sidebar__secondary {
-	opacity: 0;
-	max-height: 0;
-	transform: translateX(-6px);
-	pointer-events: none;
+.nav-link__short--secondary {
+	font-family: var(--font-editorial-title);
+	font-size: 11.5px;
+	letter-spacing: 0.05em;
+	color: var(--ink-muted);
+}
+
+.sidebar__toggle-wrap {
+	padding-top: 10px;
+	border-top: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
 }
 
 .sidebar__toggle {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
-	gap: 7px;
-	min-height: var(--control-size);
-	padding: 4px 2px;
-	font-size: 12px;
+	gap: 8px;
+	width: 100%;
+	min-height: 40px;
+	padding: 0 8px;
+	font-family: var(--font-sans);
+	font-size: 12.5px;
 	color: var(--ink-muted);
 	white-space: nowrap;
 	transition:
@@ -598,36 +591,62 @@ html[data-sidebar='collapsed'] .sidebar__secondary {
 		padding var(--dur-sidebar) var(--ease-editorial);
 }
 
-.sidebar__toggle:hover {
-	color: var(--ink);
+.sidebar__toggle:hover,
+.sidebar__toggle:focus-visible {
+	color: var(--accent);
 }
 
 .sidebar__toggle svg {
 	flex-shrink: 0;
-	width: 14px;
-	height: 14px;
+	width: 15px;
+	height: 15px;
+}
+
+.sidebar__toggle-chevron {
+	transform-box: fill-box;
+	transform-origin: center;
 	transition: transform var(--dur-sidebar) var(--ease-editorial);
 }
 
 .sidebar__toggle-text {
 	opacity: 1;
+	max-width: 96px;
+	overflow: hidden;
 	transform: translateX(0);
 	transition:
 		opacity 200ms var(--ease-editorial),
+		max-width var(--dur-sidebar) var(--ease-editorial),
 		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
-html[data-sidebar='collapsed'] .sidebar__toggle {
-	padding-left: 15px;
+.sidebar__toggle-key {
+	margin-inline-start: auto;
+	font-family: var(--font-mono);
+	font-size: 11px;
+	color: var(--ink-muted);
+	opacity: 0.65;
+	transition: opacity 180ms var(--ease-editorial);
 }
 
-html[data-sidebar='collapsed'] .sidebar__toggle-text {
+html[data-sidebar='collapsed'] .sidebar__toggle {
+	width: 44px;
+	height: 44px;
+	min-height: 44px;
+	padding: 0;
+	justify-content: center;
+	gap: 0;
+}
+
+html[data-sidebar='collapsed'] .sidebar__toggle-text,
+html[data-sidebar='collapsed'] .sidebar__toggle-key {
 	opacity: 0;
-	transform: translateX(-6px);
+	max-width: 0;
+	margin: 0;
+	overflow: hidden;
 	pointer-events: none;
 }
 
-html[data-sidebar='collapsed'] .sidebar__toggle svg {
+html[data-sidebar='collapsed'] .sidebar__toggle-chevron {
 	transform: rotate(180deg);
 }
 
@@ -639,12 +658,38 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	z-index: 80;
 	align-items: center;
 	justify-content: space-between;
-	padding: 7px 20px;
+	gap: 12px;
+	padding: 7px 16px 7px 20px;
 	background-color: color-mix(in srgb, var(--bg) 95%, transparent);
 }
 
-.mobile-header [data-mobile-open] {
-	padding: 0;
+.mobile-header__brand {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+
+.mobile-header__actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.mobile-header__menu {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 44px;
+	min-height: 44px;
+	padding: 0 8px;
+	font-family: var(--font-editorial-title);
+	font-size: 13px;
+	letter-spacing: 0.04em;
+	color: var(--ink-secondary);
+}
+
+.mobile-header__menu:is(:hover, :focus-visible) {
+	color: var(--accent);
 }
 
 .mobile-header [data-mobile-open]:focus-visible {
@@ -659,7 +704,7 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 
 @media (max-width: 900px), (scripting: none) {
 	.mobile-header[data-mobile-navigation-ready] [data-mobile-open] {
-		display: flex;
+		display: inline-flex;
 	}
 
 	.mobile-header:not([data-mobile-navigation-ready]) .mobile-navigation-fallback {
@@ -667,7 +712,6 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	}
 
 	.mobile-navigation-fallback > summary {
-		padding: 0;
 		list-style: none;
 		cursor: pointer;
 	}
@@ -683,9 +727,9 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 
 	.mobile-navigation-fallback__panel {
 		position: absolute;
-		inset: 100% auto auto 0;
+		inset: 100% 0 auto auto;
 		z-index: 4;
-		inline-size: min(290px, 100%);
+		inline-size: min(290px, 100vw);
 		max-block-size: calc(100dvh - 66px);
 		overflow-y: auto;
 		overscroll-behavior: contain;
@@ -700,26 +744,34 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 		display: none;
 	}
 
-	[data-overlay-sidebar] .mobile-header {
+	[data-overlay-sidebar] .mobile-header,
+	[data-overlay-sidebar] .mobile-header__actions {
 		display: contents;
+	}
+
+	[data-overlay-sidebar] .mobile-header__brand {
+		display: none;
 	}
 
 	[data-overlay-sidebar] .mobile-navigation-fallback {
 		position: fixed;
-		inset: 30px auto auto 12px;
+		inset: 28px auto auto 14px;
 		z-index: 70;
 	}
 
 	[data-overlay-sidebar] .mobile-navigation-fallback__panel {
+		inset: 100% auto auto 0;
 		inline-size: min(290px, 75vw);
 	}
 }
 
 @media (width > 900px) {
-	.mobile-header--reading {
+	.mobile-header--reading,
+	.mobile-header--reading .mobile-header__actions {
 		display: contents;
 	}
 
+	.mobile-header--reading .mobile-header__brand,
 	.mobile-header--reading [data-mobile-open] {
 		display: none;
 	}
@@ -764,7 +816,7 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	position: relative;
 	margin-left: var(--rail-w);
 	min-width: 0;
-	padding: clamp(56px, 8vh, 100px) clamp(28px, 6vw, 88px) clamp(96px, 12vh, 148px);
+	padding: clamp(52px, 7vh, 84px) clamp(28px, 6vw, 88px) clamp(96px, 12vh, 148px);
 	transition: margin-left var(--dur-sidebar) var(--ease-editorial);
 }
 
@@ -784,18 +836,6 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 		background-color: var(--bg-elevated);
 	}
 
-	[data-overlay-sidebar] .sidebar__toggle {
-		position: absolute;
-		inset: 8px 8px auto auto;
-		width: 40px;
-		padding: 0;
-		justify-content: center;
-	}
-
-	[data-overlay-sidebar] .sidebar__menu-mark {
-		display: none;
-	}
-
 	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar {
 		background-color: transparent;
 		pointer-events: none;
@@ -806,31 +846,11 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 		display: none;
 	}
 
-	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar :is(.sidebar__bottom, .sidebar__toggle svg) {
-		display: none;
-	}
-
-	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__header {
-		visibility: hidden;
-	}
-
-	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__nav .nav-link {
-		pointer-events: auto;
-	}
-
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__brand-link,
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__nav .nav-link,
+	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__secondary .nav-link,
 	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__toggle {
-		inset: 32px auto auto calc((var(--sidebar-collapsed-w) - 44px) / 2);
-		width: 44px;
-		height: 44px;
 		pointer-events: auto;
-	}
-
-	[data-overlay-sidebar][data-sidebar='collapsed'] .sidebar__menu-mark {
-		display: block;
-		width: 28px;
-		height: 28px;
-		background: color-mix(in srgb, var(--accent) 68%, var(--ink));
-		mask: url('/brand/telysta-profile-mark.png') center / contain no-repeat;
 	}
 }
 
@@ -844,15 +864,18 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 .lab-stage,
 .canvas-wide {
 	width: 100%;
-	max-width: 1040px;
+	max-width: var(--stage-max, 1040px);
 	margin-inline: auto;
 }
 
-.lab-visually-hidden {
+.lab-visually-hidden,
+.sr-only {
 	position: absolute;
 	width: 1px;
 	height: 1px;
 	margin: -1px;
+	padding: 0;
+	border: 0;
 	overflow: hidden;
 	clip-path: inset(50%);
 	white-space: nowrap;
@@ -869,10 +892,13 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 }
 
 .section-label {
-	margin: 0 0 26px;
-	font-family: var(--font-display);
-	font-size: 16px;
-	font-weight: 550;
+	margin: 0 0 22px;
+	font-family: var(--font-editorial-title);
+	font-size: 13.5px;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0.11em;
+	text-transform: uppercase;
 	color: var(--hierarchy-label);
 }
 
@@ -902,7 +928,7 @@ html[data-sidebar='collapsed'] .sidebar__toggle svg {
 	background-color: var(--bg);
 }
 
-.surface-damask::before {
+.surface-damask:not(.navigation-damask)::before {
 	content: '';
 	position: absolute;
 	inset: 0;

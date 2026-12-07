@@ -1,9 +1,7 @@
 ---
 import '@editorial-fonts.scss';
-import '../styles/fonts.css';
 import '../styles/themes.css';
 import '../styles/editorial-shell.css';
-import '../styles/article.css';
 import '../styles/controls.css';
 import '../styles/section-index.css';
 import '../styles/motion.css';
@@ -69,7 +67,6 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 	href: publicFrontend || item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
-const useReadingControls = publicFrontend && Boolean(article);
 const useOverlaySidebar = publicFrontend || readingNavigation;
 const sidebarWideQuery = '(min-width: 1440px)';
 const pageTitle = publicFrontend
@@ -104,7 +101,6 @@ const pageTitle = publicFrontend
 			<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
 			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
 		</>}
-		{ssrPatternKey !== 'none' && <link rel="preload" as="image" href={ssrPatternFile} />}
 		<script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
 			(() => {
 				const params = new URLSearchParams(location.search);
@@ -144,22 +140,37 @@ const pageTitle = publicFrontend
 
 		<!-- Mobile Header (< 900px) -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
-			<button
-				type="button"
-				class="ui-control ui-control--text"
-				data-mobile-open
-				aria-label="打开站点导航"
-				aria-haspopup="dialog"
-				aria-controls="lab-mobile-drawer"
-				aria-expanded="false"
-			><BrandIdentity /></button>
-			<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
-				<summary class="ui-control ui-control--text" aria-label="站点导航"><BrandIdentity /></summary>
-				<div class="mobile-navigation-fallback__panel surface-damask navigation-damask">
-					<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={initialSection} />
-				</div>
-			</details>
-			<slot name="reading-navigation" />
+			<a href="/" class="mobile-header__brand" aria-label="Telysta 首页">
+				<BrandIdentity />
+			</a>
+			<div class="mobile-header__actions">
+				<slot name="reading-navigation" />
+				<button
+					type="button"
+					class="ui-control ui-control--text mobile-header__menu"
+					data-mobile-open
+					aria-label="打开站点导航"
+					aria-haspopup="dialog"
+					aria-controls="lab-mobile-drawer"
+					aria-expanded="false"
+				>
+					<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+						<path d="M2.5 6h13M2.5 12h13" stroke-linecap="round" />
+					</svg>
+					<span>Menu</span>
+				</button>
+				<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
+					<summary class="ui-control ui-control--text mobile-header__menu" aria-label="站点导航">
+						<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+							<path d="M2.5 6h13M2.5 12h13" stroke-linecap="round" />
+						</svg>
+						<span>Menu</span>
+					</summary>
+					<div class="mobile-navigation-fallback__panel surface-damask navigation-damask">
+						<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={initialSection} />
+					</div>
+				</details>
+			</div>
 		</header>
 
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
@@ -175,7 +186,6 @@ const pageTitle = publicFrontend
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
 		<div class="app-shell">
 			<aside id="editorial-sidebar" class:list={['sidebar', useOverlaySidebar && ['surface-damask', 'navigation-damask']]} aria-label="Primary navigation">
-				{useOverlaySidebar && <SidebarToggle overlay />}
 				<div>
 					<div class="sidebar__header">
 						<a href="/" class="sidebar__brand-link" aria-label="Vademecum Telystae Home">
@@ -201,19 +211,24 @@ const pageTitle = publicFrontend
 				</div>
 
 				<div class="sidebar__bottom">
-					<div class="sidebar__secondary" aria-label="Utility links">
+					<nav class="sidebar__secondary" aria-label="Utility links">
 						{utilityNav.map((item) => (
 							<a
 								class="nav-link nav-link--secondary"
 								href={item.href}
+								data-tip={item.label}
+								aria-label={item.label}
 								aria-current={item.id === initialSection ? 'page' : undefined}
 							>
-								{item.label}
+								<span class="nav-link__full">{item.label}</span>
+								<span class="nav-link__short nav-link__short--secondary" aria-hidden="true">{item.shortCode}</span>
 							</a>
 						))}
-					</div>
+					</nav>
 
-					{!useOverlaySidebar && <SidebarToggle />}
+					<div class="sidebar__toggle-wrap">
+						<SidebarToggle />
+					</div>
 				</div>
 			</aside>
 
@@ -231,20 +246,11 @@ const pageTitle = publicFrontend
 				data-back-to-top
 				aria-label="返回顶部"
 				aria-hidden="true"
-				title={useReadingControls ? '返回顶部' : undefined}
 				tabindex="-1"
 			>
-				{useReadingControls ? (
-					<svg class="article-control-symbol" viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M12 19V5.5m-5 5 5-5 5 5" />
-					</svg>
-				) : (
-					<>
-						<span class="back-to-top__line" aria-hidden="true"></span>
-						<span class="back-to-top__label">TOP</span>
-						<span class="back-to-top__mark" aria-hidden="true"></span>
-					</>
-				)}
+				<span class="back-to-top__line" aria-hidden="true"></span>
+				<span class="back-to-top__label">TOP</span>
+				<span class="back-to-top__mark" aria-hidden="true"></span>
 			</button>
 		)}
 

@@ -9,12 +9,11 @@ export function mountNavigation(root: HTMLElement) {
 	const win = doc.defaultView;
 	const lifecycle = new AbortController();
 	const options = { signal: lifecycle.signal };
-	const desktopUtility = doc.querySelector<HTMLElement>('.sidebar .sidebar__secondary');
 	const sidebarToggle = doc.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
 	function syncSidebarControls() {
 		const collapsed = root.dataset.sidebar === 'collapsed';
-		if (desktopUtility) desktopUtility.inert = collapsed;
 		sidebarToggle?.setAttribute('aria-expanded', String(!collapsed));
+		sidebarToggle?.setAttribute('data-tip', collapsed ? 'Expand [' : 'Collapse [');
 	}
 	const observer = new MutationObserver(syncSidebarControls);
 	observer.observe(root, { attributeFilter: ['data-sidebar'] });

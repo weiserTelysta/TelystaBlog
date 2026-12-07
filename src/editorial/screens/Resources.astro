@@ -9,6 +9,7 @@ interface Props {
 
 const { resources } = Astro.props;
 const hasToolbar = resources.length > 3;
+const densityMode = resources.length <= 1 ? '1' : resources.length <= 3 ? 'few' : 'many';
 const collator = new Intl.Collator('zh-Hans');
 const options = (values: (string | undefined)[]) =>
 	[...new Set(values.filter((value): value is string => Boolean(value)))].sort(collator.compare);
@@ -54,8 +55,8 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 			</div>
 		)}
 
-		<ul class="compact-grid" data-resources-grid role="list">
-			{resources.map((resource) => (
+		<ul class="compact-grid" data-resources-grid data-count={densityMode} role="list">
+			{resources.map((resource, index) => (
 				<li
 					data-compact-item={resource.slug}
 					data-category={resource.category}
@@ -65,7 +66,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 						resource.year, resource.series, resource.description, ...resource.tags,
 					].filter(Boolean).join(' ')}
 				>
-					<ResourceCard resource={resource} />
+					<ResourceCard resource={resource} featured={resources.length === 1} eager={index < 3} />
 				</li>
 			))}
 		</ul>
@@ -88,59 +89,62 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 <style>
 	.resources-compact {
-		--compact-ink: #2B2520;
-		--compact-muted: #6B6258;
-		--compact-gold: #A28756;
-		--compact-wash: color-mix(in srgb, var(--compact-gold) 11%, transparent);
-		--compact-column: 232px;
-		--compact-gap: 24px;
-		--compact-shelf: calc(3 * var(--compact-column) + 2 * var(--compact-gap));
 		container-type: inline-size;
-		color: var(--compact-ink);
+		color: var(--ink);
 	}
 
 	.compact-toolbar,
 	.compact-paging {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 8px 18px;
-		color: var(--compact-muted);
-		font: 400 13px/1.55 var(--font-editorial-title);
+		align-items: center;
+		gap: 8px 20px;
+		color: var(--index-ink);
+		font: 400 13.5px/1.55 var(--font-editorial-title);
+		letter-spacing: 0.06em;
 	}
 
 	.compact-toolbar {
 		justify-content: space-between;
-		max-inline-size: var(--compact-shelf);
-		margin-block-end: 16px;
+		margin-block-end: 26px;
+		padding-block-end: 6px;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
 	}
 
 	.compact-facets {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 6px 16px;
+		align-items: center;
+		gap: 6px 18px;
 	}
 
 	.compact-toolbar input,
 	.compact-toolbar select {
 		appearance: none;
-		min-block-size: 34px;
+		min-block-size: 36px;
 		max-inline-size: 100%;
-		padding: 4px 8px;
+		padding: 4px 2px;
 		border: 0;
+		border-bottom: 1px solid var(--rule-strong);
 		border-radius: 0;
-		background: var(--compact-wash);
-		color: var(--compact-ink);
+		background: transparent;
+		color: var(--ink);
 		font: inherit;
+		transition: border-color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.compact-toolbar input:focus-visible,
+	.compact-toolbar select:focus-visible {
+		outline: none;
+		border-bottom-color: var(--accent);
 	}
 
 	.compact-toolbar input {
-		inline-size: min(184px, 100%);
+		inline-size: min(210px, 100%);
 	}
 
 	.compact-toolbar input::placeholder {
-		color: var(--compact-muted);
+		color: var(--ink-muted);
 		opacity: 1;
 	}
 
@@ -149,76 +153,85 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 	}
 
 	.compact-toolbar select {
+		padding-inline-end: 18px;
 		cursor: pointer;
 	}
 
 	.compact-grid {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, var(--compact-column)));
-		gap: var(--compact-gap);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 32px 28px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
+	.compact-grid[data-count='1'] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.compact-grid[data-count='few'] {
+		max-width: 900px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 36px 40px;
+	}
+
 	.resources-compact [hidden] {
-		display: none;
+		display: none !important;
 	}
 
 	.resources-compact :focus-visible {
-		outline: 1px solid var(--compact-gold);
+		outline: 1px solid var(--accent);
 		outline-offset: 4px;
 	}
 
 	.compact-paging {
-		margin-block-start: 24px;
+		justify-content: center;
+		margin-block-start: 36px;
 	}
 
 	.compact-empty {
-		color: var(--compact-muted);
+		color: var(--ink-muted);
 		font: 400 14px/1.55 var(--font-editorial-title);
 	}
 
 	.resources-compact button {
-		min-block-size: 34px;
+		min-block-size: 36px;
 		text-decoration: underline;
 		text-decoration-thickness: 1px;
-		text-decoration-color: var(--compact-line);
-		text-underline-offset: 0.28em;
+		text-decoration-color: var(--rule-strong);
+		text-underline-offset: 0.35em;
+		transition: color var(--dur-micro) var(--ease-editorial), text-decoration-color var(--dur-micro) var(--ease-editorial);
 	}
 
 	.resources-compact button:hover:not(:disabled) {
-		text-decoration-color: var(--compact-gold);
+		color: var(--accent);
+		text-decoration-color: var(--accent);
 	}
 
 	.resources-compact button:disabled {
 		opacity: 0.55;
 		cursor: default;
+		text-decoration: none;
 	}
 
 	@container (width < 900px) {
-		.compact-grid {
-			grid-template-columns: repeat(2, minmax(0, var(--compact-column)));
-		}
-
-		.compact-toolbar {
-			max-inline-size: calc(2 * var(--compact-column) + var(--compact-gap));
+		.compact-grid[data-count='many'] {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 
-	@container (width < 488px) {
-		.compact-grid {
-			grid-template-columns: minmax(0, var(--compact-column));
-		}
-
-		.compact-toolbar {
-			max-inline-size: var(--compact-column);
+	@container (width < 560px) {
+		.compact-grid[data-count='few'],
+		.compact-grid[data-count='many'] {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 
 	@media (any-pointer: coarse) {
 		.compact-toolbar input,
-		.compact-toolbar select {
+		.compact-toolbar select,
+		.resources-compact button {
 			font-size: 16px;
 			min-block-size: 44px;
 		}

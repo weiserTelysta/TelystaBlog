@@ -1,7 +1,7 @@
 @use '../../shared/browser/site-tokens.css';
 @use './prose';
 
-// Adapt the existing article components to the Essays palette and typography.
+// Adapt the existing article components to the Essays literary editorial palette & typography.
 html[data-editorial-article] {
 	--color-background: var(--bg);
 	--color-background-soft: var(--bg-elevated);
@@ -10,19 +10,18 @@ html[data-editorial-article] {
 	--color-text-muted: var(--ink-muted);
 	--color-accent: var(--accent);
 	--color-accent-soft: var(--accent);
-	--color-accent-rgb: 113 47 54;
+	--color-accent-rgb: var(--accent-rgb, 113 47 54);
 	--color-focus: var(--accent);
 	--color-border: var(--rule);
 	--type-article-title-font: var(--font-editorial-title);
-	--type-article-title-size: clamp(1.9rem, 3.6vw, 2.8rem);
+	--type-article-title-size: clamp(1.85rem, 3vw, 2.35rem);
 	--type-article-title-weight: 500;
-	--type-article-title-line: 1.3;
+	--type-article-title-line: 1.32;
 	--type-prose-heading-font: var(--font-editorial-title);
 	--type-prose-heading-weight: 500;
-	--type-prose-size: clamp(1.04rem, 1rem + 0.35vw, 1.16rem);
+	--type-prose-size: clamp(1.04rem, 1rem + 0.25vw, 1.125rem);
+	--type-prose-line: 1.95;
 	--site-header-clearance: 78px;
-	--article-controls-right: 16px;
-	--article-top-bottom: clamp(22px, 10dvh, 90px);
 	color-scheme: light;
 }
 
@@ -34,84 +33,43 @@ html[data-editorial-article] .article-page__inner {
 	padding-block-start: 0;
 }
 
-[data-editorial-article] .article-header h1 {
-	text-wrap: balance;
-}
-
-[data-editorial-article] .article-header__cover img,
-[data-editorial-article] .prose img {
-	filter: none;
-}
-
-[data-editorial-article] .article-header__cover::after {
-	content: none;
-}
-
 [data-editorial-article] .prose {
 	font-family: var(--font-prose);
 }
 
-[data-editorial-article] .prose :is(h5, h6, th, .katex, .katex-display) {
-	color: var(--ink);
-}
-
-[data-editorial-article] .prose a:hover {
-	color: var(--accent);
-	text-decoration-color: currentColor;
-}
-
-[data-editorial-article] .prose :not(pre) > code {
-	color: var(--ink);
-	border-color: var(--rule);
-	background: var(--bg-elevated);
-}
-
-[data-editorial-article] .prose .code-block__copy[data-state='copied'] {
-	color: #f4c4c8;
-}
-
-[data-editorial-article] .prose :is(th, td) {
-	border-color: var(--rule);
-	overflow-wrap: anywhere;
-}
-
-[data-editorial-article] .back-to-top:focus-visible {
-	outline: 1px solid var(--color-focus);
-	outline-offset: -3px;
-}
-
-[data-editorial-article] .back-to-top {
-	--article-controls-right: 16px;
-	right: var(--article-controls-right);
-	bottom: 16px;
-	left: auto;
-	width: max-content;
-	min-width: var(--control-size);
-	height: var(--control-size);
-	align-content: center;
-	color: var(--ink-muted);
-	padding: 0;
-	border: 0;
-	border-radius: 0;
-	background: transparent;
-	backdrop-filter: none;
-}
-
-[data-editorial-article] .back-to-top:is(:hover, :focus-visible) {
-	color: var(--accent);
-}
-
-[data-editorial-article]:has(.article-aside) .back-to-top {
-	bottom: var(--article-top-bottom);
-}
-
-[data-editorial-article] .back-to-top:not(.is-visible) {
-	visibility: hidden;
-}
-
 [data-editorial-article] .prose blockquote {
-	border-inline-start: 0;
-	background-color: var(--hierarchy-wash);
+	background: transparent;
+	border-inline-start: 1.5px solid color-mix(in srgb, var(--accent) 44%, var(--rule-strong));
+	color: var(--ink-secondary);
+}
+
+/* Delicate 1.5px top editorial reading-progress hairline */
+[data-editorial-article] .page-scroll-indicator {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 2px;
+	z-index: var(--z-top, 88);
+	pointer-events: none;
+	background: transparent;
+	opacity: 0;
+	transition: opacity 240ms ease;
+}
+
+[data-editorial-article] .page-scroll-indicator.is-visible,
+[data-editorial-article] .page-scroll-indicator:focus-visible {
+	opacity: 1;
+}
+
+[data-editorial-article] .page-scroll-indicator span {
+	display: block;
+	width: 100%;
+	height: 1.5px;
+	background: var(--accent);
+	opacity: 0.72;
+	transform-origin: left center;
+	transform: scaleX(var(--scroll-progress, 0));
 }
 
 @media (width > 900px) {
@@ -121,16 +79,14 @@ html[data-editorial-article] .article-page__inner {
 	}
 }
 
-@media (width > 900px) {
-	[data-editorial-article]:has(.article-aside) .back-to-top {
-		padding-inline: 12px;
-		right: auto;
-		left: var(--article-toc-left);
-	}
-}
-
 @media (max-width: 640px) {
 	html[data-editorial-article] .main-canvas {
 		padding-inline: 16px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-editorial-article] .page-scroll-indicator {
+		transition: none;
 	}
 }

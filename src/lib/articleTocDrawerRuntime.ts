@@ -16,9 +16,20 @@ function initDrawer(drawer: HTMLDetailsElement) {
 
 	const events = new AbortController();
 	const options = { signal: events.signal };
+	const list = drawer.querySelector<HTMLElement>('[data-article-toc-list]');
+
+	const syncScrollFade = () => {
+		if (!list) return;
+		const canScrollUp = list.scrollTop > 4;
+		const canScrollDown = list.scrollTop + list.clientHeight < list.scrollHeight - 4;
+		list.dataset.fadeTop = canScrollUp ? '1' : '0';
+		list.dataset.fadeBottom = canScrollDown ? '1' : '0';
+	};
+
 	const syncState = () => {
 		panel.inert = !drawer.open;
 		drawer.dataset.tocState = drawer.open ? 'open' : 'closed';
+		if (drawer.open) requestAnimationFrame(syncScrollFade);
 	};
 
 	const close = (restoreFocus: boolean) => {
@@ -26,6 +37,15 @@ function initDrawer(drawer: HTMLDetailsElement) {
 		syncState();
 		if (restoreFocus) trigger.focus({ preventScroll: true });
 	};
+
+	let listObserver: ResizeObserver | undefined;
+	if (list) {
+		list.addEventListener('scroll', syncScrollFade, { ...options, passive: true });
+		if (typeof ResizeObserver !== 'undefined') {
+			listObserver = new ResizeObserver(syncScrollFade);
+			listObserver.observe(list);
+		}
+	}
 
 	drawer.addEventListener('toggle', syncState, options);
 	document.addEventListener('keydown', event => {
@@ -42,6 +62,7 @@ function initDrawer(drawer: HTMLDetailsElement) {
 
 	drawerCleanups.set(drawer, () => {
 		events.abort();
+		listObserver?.disconnect();
 		close(false);
 		drawerCleanups.delete(drawer);
 	});

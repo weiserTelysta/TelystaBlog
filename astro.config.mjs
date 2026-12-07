@@ -46,7 +46,10 @@ export default defineConfig({
   markdown: {
 		syntaxHighlight: 'shiki',
 		shikiConfig: {
-			theme: 'github-dark-high-contrast',
+			themes: {
+				light: 'github-light',
+				dark: 'github-dark-high-contrast',
+			},
 			wrap: false,
 		},
     processor: unified({

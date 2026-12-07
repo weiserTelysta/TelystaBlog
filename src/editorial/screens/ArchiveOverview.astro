@@ -1,5 +1,6 @@
 ---
 import ArchiveLayout from '../components/ArchiveLayout.astro';
+import EditorialBreadcrumb from '../components/EditorialBreadcrumb.astro';
 import ResourceSources from '../components/ResourceSources.astro';
 import ReactionButton from '@site/components/ReactionButton.astro';
 import { archiveHref } from '@site/config/content/archiveIds';
@@ -23,6 +24,7 @@ const { resource, detail } = Astro.props;
 >
 	<article class="archive-document" data-resource-detail>
 		<header class="archive-document__header">
+			<EditorialBreadcrumb items={[{ label: 'Resources', href: '/resources/' }, { label: resource.title }]} />
 			<h1>{resource.title}</h1>
 			{resource.subtitle && <p class="archive-document__subtitle" lang="en">{resource.subtitle}</p>}
 			<div class="archive-document__metadata">
@@ -71,7 +73,8 @@ const { resource, detail } = Astro.props;
 
 	.archive-ledger h2 {
 		margin: 0 0 .75rem;
-		font: 550 1.25rem/1.45 var(--font-editorial-title);
+		font: 500 1.2rem/1.45 var(--font-editorial-title);
+		font-synthesis: none;
 		color: var(--hierarchy-label);
 	}
 
@@ -81,7 +84,7 @@ const { resource, detail } = Astro.props;
 		padding: 0;
 		font-family: var(--font-prose);
 		display: grid;
-		gap: 4px;
+		gap: 0;
 	}
 
 	.archive-ledger > ul > li {
@@ -89,9 +92,15 @@ const { resource, detail } = Astro.props;
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: .4rem 1.2rem;
-		padding-block: .5rem;
-		background-color: var(--hierarchy-wash);
-		padding-inline: .7rem;
+		padding-block: .65rem;
+		padding-inline: 0;
+		background-color: transparent;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+		transition: border-color 180ms var(--ease-editorial);
+	}
+
+	.archive-ledger > ul > li:hover {
+		border-bottom-color: color-mix(in srgb, var(--accent) 42%, var(--rule));
 	}
 
 	.archive-ledger li a:last-child:not(:first-child) {

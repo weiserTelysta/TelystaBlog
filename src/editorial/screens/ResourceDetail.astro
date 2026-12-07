@@ -1,5 +1,6 @@
 ---
 import EditorialLayout from '@editorial-layout';
+import EditorialBreadcrumb from '../components/EditorialBreadcrumb.astro';
 import ResourceHero from '../components/media/ResourceHero.astro';
 import ArchiveOverview from './ArchiveOverview.astro';
 import ResourceSources from '../components/ResourceSources.astro';
@@ -18,11 +19,7 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 	<EditorialLayout title={`${resource.title} · Resources`} description={resource.description} initialPalette="warm" initialSection="resources" initialPattern="auto">
 		<div class="lab-stage">
 			<div class="resource-detail" data-resource-detail>
-				<nav class="res-crumb" aria-label="当前位置">
-					<a href="/resources">Resources</a>
-					<span aria-hidden="true">/</span>
-					<span aria-current="page">{resource.title}</span>
-				</nav>
+				<EditorialBreadcrumb items={[{ label: 'Resources', href: '/resources/' }, { label: resource.title }]} />
 
 				<header class:list={['res-hero', !resource.cover && 'res-hero--nocover', isLandscapeCover && 'res-hero--landscape']}>
 					{resource.cover && <ResourceHero cover={resource.cover} title={resource.title} />}
@@ -75,18 +72,6 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 	.resource-detail {
 		width: 100%;
 		max-width: 860px;
-	}
-
-	.res-crumb {
-		display: flex;
-		gap: 8px;
-		margin-bottom: 28px;
-		font-size: 13px;
-		color: var(--ink-muted);
-	}
-
-	.res-crumb a:hover {
-		color: var(--accent);
 	}
 
 	.res-hero {
@@ -159,7 +144,7 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 4px;
+		gap: 0;
 	}
 
 	.collection-item {
@@ -167,9 +152,14 @@ const isLandscapeCover = Boolean(resource.cover && resource.cover.width > resour
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 20px;
-		padding: 14px 12px;
-		background: var(--hierarchy-wash);
-		transition: color 180ms ease;
+		padding: 14px 0;
+		background: transparent;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+		transition: color 180ms ease, border-color 180ms ease;
+	}
+
+	.collection-item:hover {
+		border-bottom-color: color-mix(in srgb, var(--accent) 42%, var(--rule));
 	}
 
 	.collection-item:hover strong {

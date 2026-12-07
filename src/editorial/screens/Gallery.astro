@@ -38,7 +38,10 @@ items.forEach((item, order) => {
 					<button type="button" class="section-filter" data-g-type="illustration" aria-pressed="false">插画</button>
 					<button type="button" class="section-filter" data-g-type="image" aria-pressed="false">图片</button>
 				</nav>
-				<span class="section-toolbar__aside" data-gallery-count aria-live="polite">{items.length} 幅</span>
+				<div class="gallery-toolbar__meta">
+					<button type="button" class="section-action gallery-toolbar__clear" data-gallery-clear hidden>重置</button>
+					<span class="section-toolbar__aside" data-gallery-count aria-live="polite">{items.length} 幅</span>
+				</div>
 			</div>
 		</header>
 
@@ -86,6 +89,18 @@ items.forEach((item, order) => {
 
 	.gallery-head {
 		margin-bottom: 24px;
+	}
+
+	.gallery-toolbar__meta {
+		margin-inline-start: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 14px;
+	}
+
+	.gallery-toolbar__clear {
+		font-size: 13px;
+		color: var(--accent);
 	}
 
 	/* Balanced Multi-Column Masonry Waterfall */
@@ -147,13 +162,13 @@ items.forEach((item, order) => {
 		.masonry-col {
 			gap: 14px;
 		}
-		.masonry-col[data-masonry-col='1'],
 	}
 </style>
 
 <script>
 	import { bindGalleryLightbox, type LightboxEntry } from '../features/lightbox/gallery';
 	import { reveal } from '../scripts/motion';
+	import { createSectionFilter } from '../scripts/sectionFilter';
 
 	const raw = document.getElementById('gallery-payload')?.textContent || '[]';
 	const allItems = JSON.parse(raw) as LightboxEntry[];
@@ -163,6 +178,8 @@ items.forEach((item, order) => {
 		(a, b) => Number(a.dataset.order || 0) - Number(b.dataset.order || 0),
 	);
 	const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-g-type]'));
+	const countEl = document.querySelector<HTMLElement>('[data-gallery-count]');
+	const clearBtn = document.querySelector<HTMLButtonElement>('[data-gallery-clear]');
 
 	let activeType = 'all';
 	let lastColCount = 3;
@@ -196,46 +213,34 @@ items.forEach((item, order) => {
 			heights[bestCol] += 1 / ar + 0.05;
 		}
 
+		// Clear every column cleanly so shrunk columns never trap orphaned cards in hidden DOM
 		cols.forEach((colEl, idx) => {
 			if (idx < colCount) {
-				colEl.append(...buckets[idx]);
+				colEl.replaceChildren(...buckets[idx]);
+			} else {
+				colEl.replaceChildren();
 			}
 		});
 	}
 
-	const countEl = document.querySelector<HTMLElement>('[data-gallery-count]');
-
-	function applyFilter(nextType: string) {
-		activeType = nextType;
-		filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gType === activeType)));
-		packMasonry(true);
-		if (countEl) {
-			const visCount = allCards.filter((c) => !c.hidden).length;
-			countEl.textContent = `${visCount} 幅`;
-		}
-	}
-
-	filterBtns.forEach((btn) => {
-		btn.addEventListener('click', () => {
-			const filter = btn.dataset.gType || 'all';
-			if (filter === activeType) return;
-			const url = new URL(location.href);
-			if (filter === 'all') url.searchParams.delete('type');
-			else url.searchParams.set('type', filter);
-			history.pushState(null, '', url);
-			applyFilter(filter);
-			reveal(grid);
-		});
+	createSectionFilter({
+		paramName: 'type',
+		buttons: filterBtns,
+		getButtonValue: (btn) => btn.dataset.gType || 'all',
+		resetButtons: [clearBtn],
+		onChange({ value, source }) {
+			activeType = value;
+			const needsRepack = source !== 'init' || value !== 'all' || getColumnCount() !== 3;
+			if (needsRepack) packMasonry(true);
+			if (countEl) {
+				const visCount = allCards.filter((c) => !c.hidden).length;
+				countEl.textContent = `${visCount} 幅`;
+			}
+			if (clearBtn) clearBtn.hidden = value === 'all';
+			if (source === 'filter' || source === 'reset') reveal(grid);
+		},
 	});
 
-	function syncFilterFromUrl() {
-		const type = new URLSearchParams(location.search).get('type');
-		applyFilter(type === 'illustration' || type === 'image' ? type : 'all');
-	}
-
-	window.addEventListener('popstate', syncFilterFromUrl);
 	window.addEventListener('resize', () => packMasonry(false), { passive: true });
-	if (new URLSearchParams(location.search).has('type') || getColumnCount() !== 3) syncFilterFromUrl();
-
 	bindGalleryLightbox(grid, allItems);
 </script>

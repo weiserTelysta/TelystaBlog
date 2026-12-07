@@ -17,8 +17,8 @@ export const ARTICLE_PAGE_CONFIG = {
 	header: {
 		coverAriaLabel: '文章主图',
 		metaAriaLabel: '文章信息',
-		publishedLabel: 'Published on',
-		updatedLabel: 'Updated on',
+		publishedLabel: '发布于',
+		updatedLabel: '更新于',
 	},
 	toc: {
 		minHeadingCount: 3,
@@ -27,7 +27,7 @@ export const ARTICLE_PAGE_CONFIG = {
 		title: '章节',
 		ariaLabel: '本页章节',
 		drawer: {
-			compactMediaQuery: '(width < 1080px)',
+			compactMediaQuery: '(width < 1240px)',
 		},
 		behavior: {
 			readingLineOffset: 72,

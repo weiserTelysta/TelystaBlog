@@ -1,11 +1,13 @@
 ---
 import type { EditionBlock } from '../../lib/archiveEdition';
+import { getMediaDimensions } from '../../editorial/data/mediaDimensions';
 type TextBlock = Exclude<EditionBlock, { type: 'table' }>;
 const { spans, mediaBase, noteIds } = Astro.props as { spans: TextBlock['spans']; mediaBase?: string; noteIds: Set<string> };
 ---
 {spans.map(span => {
 	if ('image' in span) {
-		return mediaBase && <img src={mediaBase + span.image} loading="lazy" decoding="async" alt={span.alt} />;
+		const { width, height } = getMediaDimensions('codex', span.image);
+		return mediaBase && <img src={mediaBase + span.image} width={width} height={height} loading="lazy" decoding="async" alt={span.alt} />;
 	}
 	if ('marker' in span) {
 		return span.role === 'reference' && noteIds.has(span.marker) && <sup><a href={`#note-${span.marker}`}>〔批注 {span.marker}〕</a></sup>;

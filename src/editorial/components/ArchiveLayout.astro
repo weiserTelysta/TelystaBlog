@@ -17,7 +17,6 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 <EditorialLayout {title} {description} {noIndex} initialSection="resources" readingNavigation>
 	<div class="archive-layout">
 		<aside class="archive-rail">
-			<a class="archive-rail__back" href="/resources/"><span aria-hidden="true">←</span> 所有资源</a>
 			<nav aria-label="卷目">
 				<a class="archive-rail__title" href={archiveHref(archiveId)} aria-current={currentVolume ? undefined : 'page'}>{archiveTitle}</a>
 				<ul>
@@ -53,13 +52,6 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 		scrollbar-width: thin;
 		font: 500 .95rem/1.45 var(--font-editorial-title);
 		color: var(--ink-muted);
-	}
-
-	.archive-rail__back {
-		display: inline-block;
-		margin-block-end: 1.2rem;
-		padding-block: 5px;
-		font-size: .82rem;
 	}
 
 	.archive-rail__title {
@@ -105,10 +97,6 @@ const { title, description, archiveId, archiveTitle, volumes, currentVolume, noI
 			width: 100%;
 			max-block-size: none;
 			overflow: visible;
-		}
-
-		.archive-rail__back {
-			margin-block-end: .7rem;
 		}
 
 		.archive-rail ul {

@@ -1,34 +1,199 @@
 ---
+import { archiveHref } from '@site/config/content/archiveIds';
 import { getResourceMetadata, type ResourceCatalogItem } from '../data/resourceCatalog';
 import ResourceCover from './media/ResourceCover.astro';
 
 interface Props {
 	resource: ResourceCatalogItem;
+	featured?: boolean;
+	eager?: boolean;
 }
 
-const { resource } = Astro.props;
+const { resource, featured = false, eager = false } = Astro.props;
 const headingId = `resource-title-${resource.slug}`;
 const metadataId = `resource-meta-${resource.slug}`;
+const detailHref = `/resources/${resource.slug}/`;
+const volumes = resource.detailContent.kind === 'codex' ? resource.detailContent.volumes : [];
 ---
 
-<article data-resource-card={resource.slug}>
-	<a class="compact-card" href={`/resources/${resource.slug}/`} aria-labelledby={headingId} aria-describedby={metadataId}>
-		{resource.cover && <ResourceCover cover={resource.cover} />}
-		<h2 class="compact-title" id={headingId}>
-			<span>{resource.title}</span>
-			<span class="compact-arrow" aria-hidden="true">→</span>
-		</h2>
-		<p class="compact-meta" id={metadataId}>{getResourceMetadata(resource)}</p>
-	</a>
+<article data-resource-card={resource.slug} class:list={[featured && 'resource-feature-card']}>
+	{featured ? (
+		<div class="resource-spread">
+			{resource.cover && (
+				<a class="resource-spread__media" href={detailHref} tabindex="-1" aria-hidden="true">
+					<ResourceCover cover={resource.cover} eager={eager} />
+				</a>
+			)}
+
+			<div class="resource-spread__body">
+				<p class="resource-spread__meta" id={metadataId}>{getResourceMetadata(resource)}</p>
+				<h2 class="resource-spread__title" id={headingId}>
+					<a href={detailHref} aria-describedby={metadataId}>{resource.title}</a>
+				</h2>
+				{resource.subtitle && <p class="resource-spread__subtitle" lang="en">{resource.subtitle}</p>}
+				{resource.description && <p class="resource-spread__desc">{resource.description}</p>}
+
+				<div class="resource-spread__links">
+					{volumes.map((vol) => (
+						<a class="resource-spread__vol" href={archiveHref(resource.slug, vol.id)}>{vol.title}</a>
+					))}
+					<a class="resource-spread__enter" href={detailHref}>
+						进入总览 <span aria-hidden="true">→</span>
+					</a>
+				</div>
+			</div>
+		</div>
+	) : (
+		<a class="compact-card" href={detailHref} aria-labelledby={headingId} aria-describedby={metadataId}>
+			{resource.cover && <ResourceCover cover={resource.cover} eager={eager} />}
+			<h2 class="compact-title" id={headingId}>
+				<span>{resource.title}</span>
+				<span class="compact-arrow" aria-hidden="true">→</span>
+			</h2>
+			<p class="compact-meta" id={metadataId}>{getResourceMetadata(resource)}</p>
+		</a>
+	)}
 </article>
 
 <style>
+	/* Single-entry Editorial Feature Spread */
+	.resource-spread {
+		display: grid;
+		grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+		gap: 28px clamp(32px, 5vw, 56px);
+		align-items: start;
+		max-width: 860px;
+		padding-top: 8px;
+	}
+
+	.resource-spread__media {
+		display: block;
+	}
+
+	.resource-spread__media:hover :global(.compact-cover img) {
+		filter: saturate(1);
+	}
+
+	.resource-spread__body {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.resource-spread__meta {
+		margin: 0 0 10px;
+		font-family: var(--font-editorial-title);
+		font-size: 13px;
+		letter-spacing: 0.08em;
+		color: var(--hierarchy-label);
+	}
+
+	.resource-spread__title {
+		margin: 0;
+		font-family: var(--font-editorial-title);
+		font-size: clamp(1.65rem, 2.8vw, 2.15rem);
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.28;
+		color: var(--ink);
+	}
+
+	.resource-spread__title a {
+		color: inherit;
+		text-decoration: none;
+		transition: color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.resource-spread__title a:is(:hover, :focus-visible) {
+		color: var(--accent);
+	}
+
+	.resource-spread__subtitle {
+		margin: 6px 0 0;
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: 15px;
+		color: var(--ink-muted);
+	}
+
+	.resource-spread__desc {
+		margin: 16px 0 0;
+		font-family: var(--font-prose);
+		font-size: 15.5px;
+		line-height: 1.9;
+		color: var(--ink-secondary);
+		text-wrap: pretty;
+	}
+
+	.resource-spread__links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 18px;
+		margin-top: 22px;
+		padding-top: 16px;
+		width: 100%;
+		border-top: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+		font-family: var(--font-editorial-title);
+		font-size: 13.5px;
+		letter-spacing: 0.04em;
+	}
+
+	.resource-spread__vol {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		color: var(--ink-muted);
+		transition: color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.resource-spread__vol:is(:hover, :focus-visible) {
+		color: var(--accent);
+	}
+
+	.resource-spread__enter {
+		margin-inline-start: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 36px;
+		color: var(--ink);
+		text-decoration: underline;
+		text-decoration-color: var(--rule-strong);
+		text-underline-offset: 0.35em;
+		transition: color var(--dur-micro) var(--ease-editorial), text-decoration-color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.resource-spread__enter:is(:hover, :focus-visible) {
+		color: var(--accent);
+		text-decoration-color: var(--accent);
+	}
+
+	@media (max-width: 720px) {
+		.resource-spread {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 20px;
+		}
+		.resource-spread__enter {
+			margin-inline-start: 0;
+		}
+	}
+
+	@media (any-pointer: coarse) {
+		.resource-spread__vol,
+		.resource-spread__enter {
+			min-height: 44px;
+		}
+	}
+
+	/* Compact Catalogue Card (2+ items) */
 	.compact-card {
 		display: block;
 	}
 
 	.compact-card:focus-visible {
-		outline: 1px solid var(--compact-gold);
+		outline: 1px solid var(--accent);
 		outline-offset: 4px;
 	}
 
@@ -37,8 +202,10 @@ const metadataId = `resource-meta-${resource.slug}`;
 		justify-content: space-between;
 		gap: 8px;
 		margin: 0;
-		color: var(--compact-ink);
+		color: var(--ink);
 		font: 500 17px/1.35 var(--font-editorial-title);
+		font-synthesis: none;
+		transition: color var(--dur-micro) var(--ease-editorial);
 	}
 
 	.compact-title span:first-child {
@@ -51,27 +218,28 @@ const metadataId = `resource-meta-${resource.slug}`;
 	}
 
 	.compact-card :global(.compact-cover) + .compact-title {
-		margin-block-start: 9px;
+		margin-block-start: 10px;
 	}
 
 	.compact-arrow {
-		color: var(--compact-muted);
+		color: var(--ink-muted);
 		flex-shrink: 0;
-		transition: transform 180ms ease;
+		transition: transform 180ms ease, color 180ms ease;
 	}
 
 	.compact-meta {
-		margin: 4px 0 0;
+		margin: 5px 0 0;
 		overflow: hidden;
-		color: var(--compact-muted);
+		color: var(--ink-muted);
 		font: 400 13px/1.5 var(--font-editorial-title);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	@media (hover: hover) and (pointer: fine) {
+		.compact-card:hover .compact-title,
 		.compact-card:hover .compact-arrow {
-			color: color-mix(in srgb, var(--compact-gold) 45%, var(--compact-ink));
+			color: var(--accent);
 		}
 
 		.compact-card:hover :global(.compact-cover img) {
@@ -86,7 +254,11 @@ const metadataId = `resource-meta-${resource.slug}`;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.compact-arrow {
+		.compact-arrow,
+		.compact-title,
+		.resource-spread__title a,
+		.resource-spread__vol,
+		.resource-spread__enter {
 			transition: none;
 		}
 	}
