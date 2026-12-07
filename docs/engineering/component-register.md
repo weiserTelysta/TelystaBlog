@@ -46,9 +46,12 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `src/components/starfield/StarfieldBackground.astro` | Production graph | `src/layouts/Layout.astro` | props, imported CSS |
 | `src/editorial/components/BrandIdentity.astro` | Production graph | `src/editorial/layouts/EditorialLayout.astro` | local CSS |
 | `src/editorial/components/BrandLogo.astro` | Production graph | `design-lab/src/pages/system.astro`, `src/editorial/layouts/EditorialLayout.astro` | props |
+| `src/editorial/components/EditorialBreadcrumb.astro` | Production graph | `src/components/archive/ArchiveReader.astro`, `src/components/article/ArticleHeader.astro`, `src/editorial/screens/ArchiveOverview.astro`, `src/editorial/screens/ResourceDetail.astro`, `src/editorial/screens/SeriesDetail.astro` | props, local CSS |
+| `src/editorial/components/FirstStarColophon.astro` | Production graph | `src/editorial/screens/Home.astro` | props, lifecycle (`firstStarAge.ts`), local CSS |
 | `src/editorial/components/MobileNavigationLinks.astro` | Production graph | `src/editorial/layouts/EditorialLayout.astro` | props |
 | `src/editorial/components/ResourceCard.astro` | Production graph | `src/editorial/screens/Resources.astro` | props, local CSS |
 | `src/editorial/components/SectionSearch.astro` | Production graph | `src/editorial/screens/Essays.astro`, `src/editorial/screens/Library.astro` | props, lifecycle, local CSS |
+| `src/editorial/components/SidebarToggle.astro` | Production graph | `src/editorial/layouts/EditorialLayout.astro` | props, `navigation.ts` lifecycle |
 | `design-lab/src/components/media/ArticleImage.astro` | Lab | `design-lab/src/pages/system.astro` | props |
 | `design-lab/src/components/media/CodexPlate.astro` | Lab | `design-lab/src/pages/resources/[slug]/[volume].astro` | props |
 | `src/editorial/components/media/GalleryImage.astro` | Production graph | `src/editorial/screens/Gallery.astro` | props, local CSS |
@@ -83,4 +86,4 @@ Use the [quality checklist](component-quality.md#review-checklist) across respon
 | `workers/console/public/index.html` | Production graph | Entry point / adapter | imported CSS |
 | `workers/console/public/style.css` | Production graph | `workers/console/public/index.html` | rendering / assets |
 
-The register maps 76 entries. The generated graph also lists non-component source and test files and reports detected static import cycles.
+The register maps 79 entries. The generated graph also lists non-component source and test files and reports detected static import cycles.

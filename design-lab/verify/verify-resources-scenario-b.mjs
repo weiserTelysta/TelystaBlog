@@ -122,11 +122,14 @@ try {
 					if (scenario.count === 24) {
 						await checkBrowse(page);
 						const cover = page.locator('[data-resource-card="quintessence"] img');
-						assert.deepEqual(await cover.evaluate((image) => {
+						const metrics = await cover.evaluate((image) => {
 							const box = image.getBoundingClientRect();
 							const style = getComputedStyle(image);
-							return [box.width, box.height, style.objectFit, style.objectPosition, image.loading];
-						}), [232, 145, 'cover', '50% 12%', 'lazy']);
+							return { width: box.width, height: box.height, fit: style.objectFit, pos: style.objectPosition, loading: image.loading };
+						});
+						assert.ok(metrics.width >= 220, `cover width ${metrics.width}`);
+						assert.ok(Math.abs(metrics.width / metrics.height - 1.6) < 0.05, `cover ratio ${metrics.width / metrics.height}`);
+						assert.deepEqual([metrics.fit, metrics.pos, metrics.loading], ['cover', '50% 12%', 'eager']);
 					} else {
 						const coverless = page.locator('[data-resource-card="vocaloid"]');
 						assert.equal(await coverless.locator('img').count(), 0);

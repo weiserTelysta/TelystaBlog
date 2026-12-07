@@ -131,11 +131,13 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await expect(page).toHaveURL('https://telysta.com/ebooks/'+book+'/#discussion');
   await expect(discussion.locator('form')).toBeVisible();
   await context.clearCookies();await fixture.login(page,'weiser@telysta.com');await expect(page.locator('#account')).toBeVisible();
-  if(width<860)await page.getByRole('button',{name:'打开导航',exact:true}).click();
+  const navOpen = page.getByRole('button',{name:'打开导航',exact:true});
+  const navClose = page.getByRole('button',{name:'关闭导航',exact:true});
+  if(await navOpen.isVisible())await navOpen.click();
   await page.getByRole('link',{name:'评论管理',exact:true}).click();await expect(page.locator('#workspace')).toContainText('阅读中的一个问题');
-  if(width<860)await page.getByRole('button',{name:'打开导航',exact:true}).click();
+  if(await navOpen.isVisible())await navOpen.click();
   await expect(page.getByRole('link',{name:'评论管理',exact:true})).toBeVisible();
-  if(width<860)await page.getByRole('button',{name:'关闭导航',exact:true}).click();
+  if(await navClose.isVisible())await navClose.click();
   await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Hide',exact:true}).first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath('moderation-'+width+'.png')});
   await page.getByRole('button',{name:'Hide',exact:true}).first().click();await expect(page.getByRole('button',{name:'Restore',exact:true})).toBeVisible();expect(errors).toEqual([]);

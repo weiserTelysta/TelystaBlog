@@ -103,8 +103,9 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/resources/');
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
-	const toggle = sidebar.getByRole('button', { name: '站点导航', exact: true });
+	const toggle = sidebar.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(sidebar.getByRole('link', { name: 'Vademecum Telystae Home' })).toHaveAttribute('href', '/');
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
 	await expect(compactLinks.locator('.nav-link__short')).toHaveText(['Pr', 'Es', 'Se', 'Ga', 'Li', 'Re']);
 	for (const abbreviation of await compactLinks.locator('.nav-link__short').all()) {
@@ -113,7 +114,10 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 		await expect(abbreviation).toHaveCSS('font-family', /MonteCarlo/);
 	}
 	await expect(compactLinks.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
-	await expect(sidebar.getByRole('link', { name: 'About' })).toBeHidden();
+	const utilityLinks = sidebar.getByRole('navigation', { name: 'Utility links' });
+	await expect(utilityLinks.locator('.nav-link__short')).toHaveText(['Ab', 'Rs', 'Co']);
+	await expect(utilityLinks.getByRole('link', { name: 'About' })).toBeVisible();
+	await expect(utilityLinks.getByRole('link', { name: 'About' })).toHaveCSS('pointer-events', 'auto');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(sidebar.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
@@ -125,7 +129,8 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await toggle.click();
+	await page.keyboard.press('[');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await compactLinks.getByRole('link', { name: 'Series' }).click();
@@ -167,7 +172,7 @@ test('首页和列表的桌面导航覆盖展开，版心和当前栏目纹样�
 		await page.goto(path);
 		await page.evaluate(() => document.fonts.ready);
 		const nav = page.getByRole('complementary', { name: 'Primary navigation' });
-		const toggle = nav.getByRole('button', { name: '站点导航', exact: true });
+		const toggle = nav.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 		const canvasRect = () => page.locator('#lab-main').evaluate(element => {
 			const { x, width } = element.getBoundingClientRect();
 			return { x, width, padding: getComputedStyle(element).paddingInline };
@@ -193,12 +198,14 @@ test('首页和列表的桌面导航覆盖展开，版心和当前栏目纹样�
 	}
 });
 
-test('移动端 Logo 菜单可以由键盘使用并通过 Escape 关闭', async ({ page }) => {
+test('移动端分离首页 Logo 与右侧菜单按钮，并支持 Escape 关闭', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 900 });
 	await page.goto('/resources/');
-	const logo = page.getByRole('button', { name: '打开站点导航' });
-	await expect(logo).toBeVisible();
-	await logo.focus();
+	const brand = page.getByRole('link', { name: 'Telysta 首页', exact: true });
+	await expect(brand).toHaveAttribute('href', '/');
+	const menu = page.getByRole('button', { name: '打开站点导航' });
+	await expect(menu).toBeVisible();
+	await menu.focus();
 	await page.keyboard.press('Enter');
 	const dialog = page.locator('[data-mobile-drawer]');
 	await expect(dialog).toHaveJSProperty('open', true);
@@ -208,7 +215,7 @@ test('移动端 Logo 菜单可以由键盘使用并通过 Escape 关闭', async 
 	await expect(dialog.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('open', false);
-	await expect(logo).toBeFocused();
+	await expect(menu).toBeFocused();
 	await expect(page.locator('[data-resource-card]')).toHaveCount(1);
 });
 
@@ -257,7 +264,7 @@ test('桌面文章的侧栏以覆盖层展开，版心和键盘焦点保持稳�
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto(article);
 	await page.evaluate(() => document.fonts.ready);
-	const toggle = page.getByRole('button', { name: '站点导航', exact: true });
+	const toggle = page.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 	const prose = page.locator('.article-page__inner .prose');
 	const nav = page.getByRole('navigation', { name: 'Main sections' });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -337,7 +344,7 @@ test('Library 书目请求失败后可恢复全部，保留封面网格和原有
 	await page.getByRole('searchbox', { name: '搜索书名、作者或出版社' }).fill('西方哲学史');
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
 	await page.getByRole('button', { name: '恢复全部' }).click();
-	await expect(page.locator('[data-lib-list] button')).toHaveCount(24);
+	await expect(page.locator('[data-lib-list] button')).toHaveCount(20);
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toHaveCount(0);
 	await page.locator('[data-lib-list] button').first().click();
 	await expect(page.locator('[data-book-drawer]')).toBeVisible();
@@ -610,3 +617,118 @@ for (const width of [390, 1440]) {
 		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 	});
 }
+
+test('R2 连续丝绸提花不出现矩形底块覆盖（首页更新、系列列表、文章引用）', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/');
+	const updateLink = page.locator('.bulletin-queue__link').first();
+	await updateLink.hover();
+	await expect(updateLink).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+	await page.goto('/series/byzantine-civilization/');
+	const chapter = page.locator('.chapter-list a').first();
+	await chapter.hover();
+	await expect(chapter).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+	await page.goto(article);
+	const quote = page.locator('.prose blockquote').first();
+	if ((await quote.count()) > 0) {
+		await expect(quote).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	}
+});
+
+test('R5.A 书室数字页码与表单跳页、越界提示和 20 条网格整除', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/library/');
+	await expect(page.locator('[data-lib-list] button')).toHaveCount(20);
+	await expect(page.locator('[data-page-numbers] button').first()).toHaveAttribute('aria-current', 'page');
+
+	const jumpInput = page.locator('[data-lib-jump-input]');
+	await jumpInput.fill('3');
+	await page.locator('[data-lib-jump-form] button[type="submit"]').click();
+	await expect(page).toHaveURL(/page=3$/);
+	await expect(page.locator('[data-page-info]')).toHaveText(/^3 \/ /);
+
+	await jumpInput.fill('99999');
+	await page.locator('[data-lib-jump-form] button[type="submit"]').click();
+	await expect(page.locator('[data-lib-jump-error]')).toContainText('1 至');
+});
+
+test('R6 元素法典移除文内编者注索引并保留正文编者注与全部插图宽高', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/resources/quintessence/1/');
+	await expect(page.locator('.archive-edition-indices')).toHaveCount(0);
+	await expect(page.locator('.archive-edition')).toContainText('编者注');
+	const missingDims = await page.locator('.archive-edition img').evaluateAll((imgs) =>
+		imgs.filter((img) => !img.getAttribute('width') || !img.getAttribute('height')).length,
+	);
+	expect(missingDims).toBe(0);
+});
+
+test('R7 面包屑按五类场景出现或缺席，且含稳定可点击路径', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	for (const topRoute of ['/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/']) {
+		await page.goto(topRoute);
+		await expect(page.locator('[data-editorial-breadcrumb]'), topRoute).toHaveCount(0);
+	}
+	await page.goto(article);
+	const articleCrumb = page.locator('[data-editorial-breadcrumb]');
+	await expect(articleCrumb).toBeVisible();
+	await expect(articleCrumb.getByRole('link', { name: 'Series' })).toHaveAttribute('href', '/series/');
+
+	await page.goto('/series/byzantine-civilization/');
+	await expect(page.locator('[data-editorial-breadcrumb]').getByRole('link', { name: 'Series' })).toHaveAttribute('href', '/series/');
+
+	await page.goto('/resources/quintessence/');
+	await expect(page.locator('[data-editorial-breadcrumb]').getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources/');
+
+	await page.goto('/resources/quintessence/1/');
+	const volCrumb = page.locator('[data-editorial-breadcrumb]');
+	await expect(volCrumb.getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources/');
+	await expect(volCrumb.getByRole('link', { name: '元素法典' })).toHaveAttribute('href', '/resources/quintessence/');
+});
+
+test('R8 首页建站夜数按北京时间动态计算并随跨零点递增', async ({ page }) => {
+	await page.addInitScript(() => {
+		const fixed = Date.parse('2026-12-07T12:00:00+08:00');
+		Date.now = () => fixed;
+	});
+	await page.goto('/');
+	const age = page.locator('time[data-first-star-age]');
+	await expect(age).toHaveText('197');
+	await expect(age).toHaveAttribute('datetime', 'P197D');
+});
+
+test('R9 Essays / Gallery / Series 筛选支持反选复位、重置按钮和浏览器后退', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+
+	await page.goto('/essays/');
+	const essayCat = page.locator('[data-cat-btn]:not([data-cat-btn="all"])').first();
+	const essayCatId = (await essayCat.getAttribute('data-cat-btn'))!;
+	await essayCat.click();
+	await expect(page).toHaveURL(new RegExp(`category=${essayCatId}`));
+	await expect(page.locator('[data-essay-clear]')).toBeVisible();
+	await page.goBack();
+	await expect(page).not.toHaveURL(/category=/);
+	await expect(page.locator('[data-cat-btn="all"]')).toHaveAttribute('aria-pressed', 'true');
+
+	await page.goto('/series/');
+	const seriesCat = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
+	const seriesCatId = (await seriesCat.getAttribute('data-s-cat'))!;
+	await seriesCat.click();
+	await expect(page).toHaveURL(new RegExp(`category=${seriesCatId}`));
+	await expect(page.locator('[data-series-clear]')).toBeVisible();
+	// Clicking active category toggles back to all
+	await seriesCat.click();
+	await expect(page).not.toHaveURL(/category=/);
+	await expect(page.locator('[data-s-cat="all"]')).toHaveAttribute('aria-pressed', 'true');
+
+	await page.goto('/gallery/');
+	const galleryType = page.locator('[data-g-type="image"]');
+	await galleryType.click();
+	await expect(page).toHaveURL(/type=image/);
+	await expect(page.locator('[data-gallery-clear]')).toBeVisible();
+	await page.locator('[data-gallery-clear]').click();
+	await expect(page).not.toHaveURL(/type=/);
+	await expect(page.locator('[data-g-type="all"]')).toHaveAttribute('aria-pressed', 'true');
+});
