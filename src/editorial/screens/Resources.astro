@@ -9,7 +9,6 @@ interface Props {
 
 const { resources } = Astro.props;
 const hasToolbar = resources.length > 3;
-const densityMode = resources.length <= 1 ? '1' : resources.length <= 3 ? 'few' : 'many';
 const collator = new Intl.Collator('zh-Hans');
 const options = (values: (string | undefined)[]) =>
 	[...new Set(values.filter((value): value is string => Boolean(value)))].sort(collator.compare);
@@ -55,7 +54,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 			</div>
 		)}
 
-		<ul class="compact-grid" data-resources-grid data-count={densityMode} role="list">
+		<ul class="compact-grid" data-resources-grid role="list">
 			{resources.map((resource, index) => (
 				<li
 					data-compact-item={resource.slug}
@@ -159,22 +158,11 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 	.compact-grid {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: 44px;
-		row-gap: 4px;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 32px 28px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		--resource-thumb-w: 136px;
-	}
-
-	.compact-grid[data-count='1'],
-	.compact-grid[data-count='few'] {
-		max-width: 680px;
-		margin-inline: auto;
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: 0;
-		--resource-thumb-w: 160px;
 	}
 
 	.resources-compact [hidden] {
@@ -216,10 +204,15 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		text-decoration: none;
 	}
 
-	@container (width < 780px) {
-		.compact-grid[data-count='many'] {
+	@container (width < 900px) {
+		.compact-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@container (width < 560px) {
+		.compact-grid {
 			grid-template-columns: minmax(0, 1fr);
-			--resource-thumb-w: 152px;
 		}
 	}
 

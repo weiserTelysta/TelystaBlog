@@ -753,10 +753,12 @@ test('首页导语全段字重与墨色一致、Resources 仅显示标题介绍�
 
 	await page.goto('/resources/');
 	const card = page.locator('[data-resource-card="quintessence"]');
-	await expect(card.locator('.resource-entry__title')).toHaveText('元素法典');
-	await expect(card.locator('.resource-entry__desc')).toBeVisible();
-	await expect(card.locator('.resource-entry__date')).toHaveText('2022 年');
+	await expect(card.locator('.resource-card__title')).toHaveText('元素法典');
+	await expect(card.locator('.resource-card__desc')).toBeVisible();
+	await expect(card.locator('.resource-card__date')).toHaveText('2022 年');
 	await expect(card.locator('.resource-spread, .resource-spread__links, .resource-spread__subtitle')).toHaveCount(0);
+	const cardBox = await card.boundingBox();
+	expect(cardBox!.width).toBeLessThan(400);
 
 	await page.goto('/essays/');
 	const essaysTab = page.getByRole('tab', { name: /手记/ });
