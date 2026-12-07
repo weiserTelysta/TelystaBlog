@@ -1,0 +1,29 @@
+# Vademecum Telystae (telysta.com)
+
+> Personal literary essays, reading notes, curated series, art gallery, digital library, and archival editions by Weiser.
+
+Telysta welcomes search engines, AI assistants, and research crawlers to read, cite, and learn from our public writing and archival pages (`Content-Signal: search=yes,ai-input=yes,ai-train=yes`).
+
+## Primary Public Sections
+
+- [Home](https://telysta.com/): Prologue, recent essays, site updates, and daily book picks.
+- [Essays](https://telysta.com/essays/): Long-form essays, reading notes, and technical write-ups.
+- [Series](https://telysta.com/series/): Curated multi-part thematic writing series.
+- [Resources](https://telysta.com/resources/): Archived internet editions and reference collections.
+- [The Code of Quintessence (元素法典)](https://telysta.com/resources/quintessence/): Verified four-volume 2022 archival edition with historical notes and full Chinese transcription.
+- [Gallery](https://telysta.com/gallery/): Original character illustrations and visual archives.
+- [Library](https://telysta.com/library/): Public catalog organized by Chinese Library Classification (CLC).
+- [About](https://telysta.com/about/): Author colophon and contact information.
+
+## Feeds & Discovery
+
+- [RSS Feed](https://telysta.com/rss.xml)
+- [XML Sitemap](https://telysta.com/sitemap.xml)
+
+## Resource Boundaries (Anti-Bulk-Harvesting Policy)
+
+While public HTML text and archival transcriptions on `telysta.com` are open for AI indexing and training, automated bulk downloading or scraping of the following binary asset endpoints is strictly prohibited:
+
+- `https://library-files.telysta.com/books/*` (binary EPUB/PDF/MOBI/AZW3 book files, protected by daily rate limits and Cloudflare WAF)
+- `https://assets.telysta.com/*` high-resolution original artwork bulk mirroring
+- `/console`, `/telysta-console`, `/library/invited/`, and internal JSON catalogs (`/api/*.json`, `/ebooks/search-index.json`)

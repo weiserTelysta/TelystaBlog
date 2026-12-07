@@ -3,6 +3,7 @@ import { createEpubSanitizer } from './readerSanitizer';
 import {
 	bindReaderNavigation,
 	type ReaderCallbacks,
+	type ReaderInitialTarget,
 	type ReaderOutlineItem,
 	type ReaderView
 } from './readerTypes';
@@ -31,7 +32,8 @@ export async function openKindleReader(
 	data: Blob,
 	stage: HTMLElement,
 	callbacks: ReaderCallbacks,
-	signal: AbortSignal
+	signal: AbortSignal,
+	initialTarget?: ReaderInitialTarget
 ): Promise<ReaderView> {
 	const book = (await new MOBI({ unzlib }).open(data)) as unknown as KindleBook;
 	let disposed = false,
@@ -82,13 +84,32 @@ export async function openKindleReader(
 			atEnd = index === linear.length - 1 && page === pages - 1;
 		doc.documentElement.scrollLeft = page * width();
 		callbacks.progress({
+			unit: 'section',
 			current: index + 1,
 			total: linear.length,
+			sectionCurrent: index + 1,
+			sectionTotal: linear.length,
+			location: `${index + 1}:${page + 1}`,
 			href: String(section),
 			label: `${index + 1} / ${linear.length} · ${page + 1} / ${pages}`,
 			isFirst: index === 0 && page === 0,
 			isLast: atEnd
 		});
+	}
+	function syncTheme() {
+		const doc = frame?.contentDocument;
+		if (!doc || disposed) return;
+		const palette = getComputedStyle(stage);
+		const text = palette.getPropertyValue('--color-text').trim();
+		const bg = palette.getPropertyValue('--color-background-soft').trim();
+		const accent = palette.getPropertyValue('--color-accent').trim();
+		if (text) doc.body.style.setProperty('color', text, 'important');
+		if (bg) doc.body.style.setProperty('background', bg, 'important');
+		if (accent) {
+			for (const a of doc.querySelectorAll('a')) {
+				a.style.color = accent;
+			}
+		}
 	}
 	function measure(ratio = 0) {
 		const doc = frame?.contentDocument;
@@ -213,6 +234,28 @@ export async function openKindleReader(
 			children: outline(item.subitems || [])
 		}));
 	}
+	async function goToPage(target: number) {
+		if (disposed) return;
+		const clamped = Math.max(1, Math.min(linear.length, Math.trunc(target)));
+		await display(linear[clamped - 1], false);
+	}
+	async function goToLocation(loc: string) {
+		if (disposed || !loc) return;
+		const match = loc.match(/^(\d+)(?::(\d+))?$/);
+		if (!match) return;
+		const targetSection = Math.max(1, Math.min(linear.length, Number(match[1])));
+		const targetPage = Math.max(1, Number(match[2] || 1));
+		await display(linear[targetSection - 1], false);
+		if (targetPage > 1 && pages > 1) {
+			page = Math.max(0, Math.min(pages - 1, targetPage - 1));
+			update();
+		}
+	}
+	async function goToEdge(edge: 'first' | 'last') {
+		if (disposed) return;
+		if (edge === 'first') await display(linear[0], false);
+		else await display(linear[linear.length - 1], true);
+	}
 	callbacks.outline(
 		book.toc?.length
 			? outline(book.toc)
@@ -222,7 +265,13 @@ export async function openKindleReader(
 					go: () => display(index)
 				}))
 	);
-	await display(linear[0]);
+	if (initialTarget?.loc && /^\d+(?::\d+)?$/.test(initialTarget.loc)) {
+		await goToLocation(initialTarget.loc);
+	} else if (initialTarget?.page && initialTarget.page > 1) {
+		await goToPage(initialTarget.page);
+	} else {
+		await display(linear[0]);
+	}
 	return {
 		async previous() {
 			if (page > 0) {
@@ -252,6 +301,10 @@ export async function openKindleReader(
 			font = Math.min(32, font + 2);
 			measure(ratio);
 		},
+		goToPage,
+		goToLocation,
+		goToEdge,
+		syncTheme,
 		resize() {
 			measure(pages > 1 ? page / (pages - 1) : 0);
 		},

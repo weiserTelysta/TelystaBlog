@@ -5,16 +5,18 @@ import BookCard from '../features/library/BookCard.astro';
 import { publicFrontend } from '../data/publication';
 import type { LibraryCatalogData } from '../../../shared/contracts/libraryCatalog';
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '../../../shared/contracts/libraryCatalog';
+import { shelfPageNumbers } from '@site/lib/ebooks/shelf';
 import { serializeStructuredData } from '@site/lib/structuredData';
 
 type Props = { catalog: LibraryCatalogData; invited?: false } | { invited: true; catalog?: never };
 const { catalog, invited = false } = Astro.props;
 const initialBooks = catalog?.books.slice(0, PAGE_SIZE) ?? [];
 const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PAGE_SIZE));
+const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 ---
 
 <EditorialLayout title={invited ? '受邀藏书' : 'Library'} description={invited ? 'Telysta 的受邀藏书。' : 'Telysta 的公开藏书，按中图分类检索、阅读与下载。'} noIndex={invited} initialPalette="warm" initialSection="library" initialPattern="auto">
-	<div data-library-catalog data-public-library={publicFrontend ? '' : undefined} data-invited-library={invited ? '' : undefined} style="display: contents">
+	<div data-library-catalog data-public-library={publicFrontend ? '' : undefined} data-lab-reader={!publicFrontend ? '1' : undefined} data-invited-library={invited ? '' : undefined} style="display: contents">
 		<div class="lab-stage section-index lib-wrap">
 			<header class="lib-head">
 				{invited ? (
@@ -86,11 +88,49 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 				<button type="button" class="section-action" data-lib-reset>恢复全部</button>
 			</div>
 
-			<!-- Centered Adjacent Pagination -->
+			<!-- Centered Adjacent Pagination with Page Numbers & Jump Form -->
 			<nav class="lib-pager" aria-label="书目分页" data-lib-pager hidden={invited}>
-				<button type="button" class="section-action" data-page-prev disabled>← 上一页</button>
-				<span class="pager-info" data-page-info>1 / {initialPageCount}</span>
-				<button type="button" class="section-action" data-page-next>下一页 →</button>
+				<div class="lib-pager__row">
+					<button type="button" class="section-action lib-pager__nav" data-page-prev disabled aria-label="上一页">
+						<span aria-hidden="true">←</span>
+						<span class="lib-pager__nav-text">上一页</span>
+					</button>
+					<div class="lib-pager__numbers" data-page-numbers>
+						{initialPageNumbers.map((num) =>
+							num === 0 ? (
+								<span class="lib-pager__ellipsis" aria-hidden="true">…</span>
+							) : num === 1 ? (
+								<button type="button" class="lib-pager__num" data-page-num={num} aria-current="page" aria-label={`第 ${num} 页`}>{num}</button>
+							) : (
+								<button type="button" class="lib-pager__num" data-page-num={num} aria-label={`第 ${num} 页`}>{num}</button>
+							)
+						)}
+					</div>
+					<button type="button" class="section-action lib-pager__nav" data-page-next aria-label="下一页">
+						<span class="lib-pager__nav-text">下一页</span>
+						<span aria-hidden="true">→</span>
+					</button>
+				</div>
+				<div class="lib-pager__meta">
+					<span class="pager-info" data-page-info>1 / {initialPageCount}</span>
+					<form class="lib-pager__jump" data-lib-jump-form novalidate>
+						<label class="lib-pager__jump-label">
+							<span class="lab-visually-hidden">跳转至指定页码</span>
+							<input
+								type="number"
+								name="page"
+								min="1"
+								max={initialPageCount}
+								inputmode="numeric"
+								placeholder="页码"
+								aria-label="跳转至指定页码"
+								data-lib-jump-input
+							/>
+						</label>
+						<button type="submit" class="section-action lib-pager__jump-btn">前往</button>
+					</form>
+					<span class="lib-pager__error" role="status" aria-live="polite" data-lib-jump-error></span>
+				</div>
 			</nav>
 			{publicFrontend && catalog && catalog.protectedBooks > 0 && (
 				<p class="lib-invited"><a class="section-action" href="/library/invited/" data-astro-prefetch="false">受邀藏书入口</a></p>
@@ -513,9 +553,9 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 
 	.lib-pager {
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: 14px;
+		gap: 12px;
 		margin-top: 40px;
 	}
 
@@ -523,9 +563,136 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 		display: none !important;
 	}
 
+	.lib-pager__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 6px 12px;
+	}
+
+	.lib-pager__nav {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+
+	.lib-pager__numbers {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.lib-pager__numbers :global(.lib-pager__num) {
+		min-width: 36px;
+		min-height: 36px;
+		padding: 0 8px;
+		background: transparent;
+		border: 0;
+		color: var(--ink-muted);
+		font: 400 13.5px/1 var(--font-editorial-title);
+		letter-spacing: 0.02em;
+		cursor: pointer;
+		transition: color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.lib-pager__numbers :global(.lib-pager__num:is(:hover, :focus-visible)) {
+		color: var(--accent);
+	}
+
+	.lib-pager__numbers :global(.lib-pager__num[aria-current='page']) {
+		color: var(--hierarchy-current);
+		font-weight: 500;
+		text-decoration: underline;
+		text-decoration-thickness: 1.5px;
+		text-underline-offset: 6px;
+	}
+
+	.lib-pager__numbers :global(.lib-pager__ellipsis) {
+		padding: 0 4px;
+		color: var(--ink-muted);
+		opacity: 0.65;
+	}
+
+	.lib-pager__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 8px 16px;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
 	.pager-info {
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-muted);
+	}
+
+	.lib-pager__jump {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.lib-pager__jump input {
+		width: 4.5ch;
+		min-height: 32px;
+		padding: 2px 4px;
+		border: 0;
+		border-bottom: 1px solid var(--rule-strong);
+		border-radius: 0;
+		background: transparent;
+		color: var(--ink);
+		font: 400 13px/1.4 var(--font-sans);
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+		appearance: textfield;
+		transition: border-color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.lib-pager__jump input::-webkit-inner-spin-button,
+	.lib-pager__jump input::-webkit-outer-spin-button {
+		appearance: none;
+	}
+
+	.lib-pager__jump input:focus-visible {
+		outline: none;
+		border-bottom-color: var(--accent);
+	}
+
+	.lib-pager__jump input[aria-invalid='true'] {
+		border-bottom-color: var(--accent);
+	}
+
+	.lib-pager__jump-btn {
+		font-size: 13px;
+	}
+
+	.lib-pager__error {
+		flex-basis: 100%;
+		text-align: center;
+		font-size: 12.5px;
+		color: var(--accent);
+		letter-spacing: 0.02em;
+	}
+
+	.lib-pager__error:empty {
+		display: none;
+	}
+
+	@media (max-width: 540px) {
+		.lib-pager__nav-text {
+			display: none;
+		}
+		.lib-pager__numbers :global(.lib-pager__num),
+		.lib-pager__jump input,
+		.lib-pager__jump-btn {
+			min-height: 44px;
+		}
 	}
 
 	/* Book Detail Panel with Library Damask Watermark & Smooth Motion */
