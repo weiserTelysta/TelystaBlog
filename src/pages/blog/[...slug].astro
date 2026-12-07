@@ -74,7 +74,7 @@ const hasMath = typeof entry.body === 'string' && /(?:\$\$[\s\S]+?\$\$|(?<!\\)\$
 	{hasMath && <ArticleMathStyles />}
 	<div class="article-page">
 		<article class="article-page__inner" data-telysta-post={entry.id} data-post-source={entry.data.sourceHash} data-post-revision={publication?.revision}>
-			<ArticleHeader post={post} title={articleTitle} author={author} />
+			<ArticleHeader post={post} title={articleTitle} author={author} series={series} />
 
 			<div class="article-page__body">
 				<div class="article-page__content prose" data-article-content>

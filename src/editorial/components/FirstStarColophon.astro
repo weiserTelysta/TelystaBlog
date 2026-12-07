@@ -1,0 +1,33 @@
+---
+import { PERSONAL_IDENTITY } from '../data/siteContent';
+import { computeFirstStarAge } from '../scripts/firstStarAge';
+
+interface Props {
+	inclusive?: boolean;
+}
+
+const { inclusive = true } = Astro.props;
+const startDate = PERSONAL_IDENTITY.firstStarDate;
+const { nights } = computeFirstStarAge(startDate, Date.now(), inclusive);
+---
+
+<span class="first-star-colophon">
+	第一颗星，已亮了 <time
+		class="first-star-colophon__nights"
+		datetime={`P${nights}D`}
+		data-first-star-age
+		data-start-date={startDate}
+		data-inclusive={inclusive ? 'true' : 'false'}
+	>{nights}</time> 夜
+</span>
+
+<style>
+	.first-star-colophon__nights {
+		font-variant-numeric: tabular-nums;
+	}
+</style>
+
+<script>
+	import { mountFirstStarAge } from '../scripts/firstStarAge';
+	mountFirstStarAge();
+</script>

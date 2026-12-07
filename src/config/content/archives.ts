@@ -52,33 +52,34 @@ function quintessenceRelease(id: keyof typeof quintessenceEditionHashes): Editio
 const QUINTESSENCE_NOTES: ArchiveSection[] = [
 	{
 		id: 'origin',
-		title: '技术爆发原点的民间共纂',
+		title: '缘起与四卷格局',
 		paragraphs: [
-			'2022 年 10 月 3 日，NovelAI Diffusion 图像生成服务上线；10 月 6 日其源码与模型外泄，官方于 10 月 7 日发布泄露声明。在本地部署迅速扩散、却尚无任何官方使用手册的空白期里，中文爱好者自发组建「元素法典制作委员会」，以腾讯文档为载体公开共纂标签配方与例图，并配套编写教程《元素同典：确实不完全科学的魔导书》。',
-			'第一卷前言记有「碍于性能受限，元素法典第一卷已完结」——由于在线办公文档难以承载持续涌入的大量样张，编者被迫屡次拆卷，至 2022 年 11 月下旬（底本标记 20221120）定格为四卷格局。在线文档这一介质本身的局促与拆卷痕迹，直接留存了早期民间协作的真实切面。',
+			'2022 年 10 月初，NovelAI Diffusion 图像生成服务上线（10 月 2 日发布、10 月 3 日公告）；10 月 6 日官方遭遇未经授权访问，并于 10 月 7 日确认专有软件与源代码外泄，社区对扩散模型的本地实验与标签探索随之迅速铺开。在官方教程有限、经验高度分散的阶段，中文互联网爱好者自发组建「元素法典制作委员会」，以腾讯文档为载体公开共纂提示词配方、生成参数与样张，并于 11 月 3 日配套发布操作与原理说明《元素同典：确实不完全科学的魔导书》。',
+			'随着第一卷与第一点五卷扩散，社区投稿量显著增长（第二卷前言记述其处理稿件已超前卷一个数量级），叠加在线办公文档承载大量高分辨率样张时的性能限制，编者被迫屡次拆卷，至 2022 年 11 月下旬（现存归档底本标记 20221120）定格为四卷格局。这些分卷与修订痕迹，直接保留了早期民间协作的真实条件。',
 		],
 	},
 	{
 		id: 'methodology',
-		title: '提示词方法论的早期转向',
+		title: '提示词实践与民间协作',
 		paragraphs: [
-			'2022 年 12 月，日本科技媒体 ASCII.jp 在回顾生成式 AI 演变的报道中指出，《元素法典 第 1 卷》除整理正向标签外，直接推动社区发现了「负面提示词（反面 tag / Negative Prompt）」的关键作用，由此打开早期扩散模型稳定生成复杂插画的路径。在具体标签配方早已过时的今天，保存这份文本的意义在于留存早期图像生成从随机试错走向可复现参数整理的一手现场。',
+			'在 LoRA、ControlNet 等结构控制工具普及之前，提示词与参数组合仍是普通创作者最直接、最易共享的控制手段。《元素法典》将正向标签、负向提示词（Negative Prompt）、权重写法与生成样张成对呈现，并借「咒语」「术式」形成社群共同语言，通过开放投稿与署名机制将零散试错汇成可供查阅的公共知识库。',
+			'2022 年 12 月 2 日，日本科技媒体 ASCII.jp 在专题回顾中专门提及《元素法典》对正反面标签的整理及其实践影响。需要限定的是，文献并非负向提示词机制的发明者，其历史贡献在于将早期经验集中整理、示例化展示并模块化传播。',
 		],
 	},
 	{
 		id: 'diffusion',
-		title: '跨语种传播与开源生态脉络',
+		title: '跨语种传播与生态旁证',
 		paragraphs: [
-			'2022 年 10 月 17 日至 11 月 1 日，日本译者 saip 在 note 平台接力译出第一卷、第一点五卷及第二卷（WIP），日本开发者 aka7774 亦在 GitHub 建立本地「写经」转制工程；一年后，《元素同典》被译为英文发布于 Civitai，WingArc 等日本媒体亦将其载入 AI 绘画发展史回顾。',
-			'社群的实践还延伸至底层模型生态：2022 年 11 月在开源社区广泛流传的二次元融合底模 Anything V3，其 Civitai 发布者（Yuno779）在模型说明中明确写明可通过「元素法典」成员核验身份。',
+			'2022 年 10 月 17 日起，《元素法典》在日本社交媒体引发集中讨论，译者 saip 于 note 平台接力完成第一卷与第一点五卷日译，并针对 Stable Diffusion 与 NovelAI 的权重语法差异作出转换说明。日本游戏媒体 Game*Spark（10 月 18 日）、中文媒体 3DM（10 月 19 日）与 WingArc 旗下「データのじかん」（2023 年 4 月 7 日）先后予以记录，2023 年 10 月亦出现英文社区译本。',
+			'该社群也与同期二次元模型生态存在人员往来：融合模型 Anything V3 的作者 Yuno779 于 2023 年 3 月 24 日在 CivitAI 讨论区注明可由《元素法典》成员协助核验身份。这为当时提示词社群与模型分享圈层之间的信任纽带留下了旁证，但并不意味着制作委员会整体参与了模型研发。',
 		],
 	},
 	{
 		id: 'preservation',
-		title: '对抗在线文档易逝性的底本保存',
+		title: '为何保存这份过时的文献',
 		paragraphs: [
-			'随着新一代底模与控制插件普及，依赖长段嵌套标签与手动加权的早期写法已成为历史；与此同时，最初托管在腾讯文档等在线平台的原件天然面临失效、限流，以及二次搬运导致的图文错位与署名流失风险。',
-			'本站归档四份校验一致的 20221120 中文 DOCX 原件，并完成可检索转录，保留底本段号、原插图、编者注与投稿者署名——不是为了复刻过时的提示词配方，而是在商业封装普及之前的那段民间协作史散佚前，留下一套可供互证的干净底本。',
+			'随着新一代基础模型与可视化工作流成熟，书中多数提示词配方已不再适用于当下环境；而最初依托在线文档传播的原件，也持续面临链接失效、二次搬运导致图文错位与署名流失的风险。',
+			'本站归档四份校验一致的 20221120 中文 DOCX 底本并提供可检索转录，保留段号、原插图、编者注与投稿署名——不是为了让失效的咒语重新生效，而是为了在生成式人工智能成为成熟产业之前，留存普通爱好者依靠实验、分享与协作亲手记录这项新技术初入大众生活时的历史现场。',
 		],
 	},
 ];
@@ -92,41 +93,45 @@ export const archives: Archive[] = [
 		year: 2022,
 		format: '四卷本',
 		credit: '元素法典制作委员会',
-		description: '2022 年，NovelAI 开放图像生成后不久，中文社区把试出的标签、样张和投稿编成一部「魔导书」。这四卷留下了玩家怎样交流经验、共同编书，以及这些做法怎样传到日语社区的痕迹。Telysta 收录它，是为了保存这段互联网记忆。',
+		description: '2022 年秋 NovelAI Diffusion 兴起初期，中文爱好者共纂的四卷本提示词实践文献，曾经志愿者翻译进入日语社区。本站归档其 20221120 中文底本与可检索转录，留存生成式图像大众化初期的民间协作现场。',
 		cover: quintessenceCover,
 		coverPosition: '50% 12%',
 		overview: QUINTESSENCE_NOTES,
 		sources: [
 			{ title: '独立档案与离线阅读包（GitHub Release: v2022.11.20-r1）', href: `${quintessenceRepository}/releases/tag/${quintessenceTag}` },
-			{ title: '制作委员会《元素同典》中文原件（Bilibili 专栏）', href: 'https://www.bilibili.com/read/cv19505389' },
-			{ title: '制作委员会第二卷发布记录（Bilibili）', href: 'https://www.bilibili.com/list/12566101?bvid=BV1KK411S7fz&oid=474621459' },
+			{ title: '制作委员会《元素法典》（第二卷）发布记录（Bilibili, 2022-10-30）', href: 'https://www.bilibili.com/opus/722734823041400841' },
+			{ title: '制作委员会《元素同典：确实不完全科学的魔导书》（Bilibili, 2022-11-03）', href: 'https://www.bilibili.com/opus/724243069538402304' },
 			{
 				title: 'NovelAI 图像生成发布公告（2022-10-02/03）',
 				href: 'https://blog.novelai.net/image-generation-announcement-807b3cf0afec',
 			},
 			{
-				title: 'NovelAI 官方源码泄露声明 — Reddit r/NovelAi（2022-10-07）',
+				title: 'NovelAI 官方专有软件与源代码泄露声明 — Reddit r/NovelAi（2022-10-07）',
 				href: 'https://www.reddit.com/r/NovelAi/comments/xydjc6/announcement_proprietary_software_source_code/',
 			},
 			{
-				title: 'ASCII.jp 专题回顾：《画像生成AIの激変は序の口に過ぎない》（2022-12-02）',
+				title: 'Game*Spark 早期报道：《お絵かきAIで“神絵師級”の美少女を召喚》（2022-10-18）',
+				href: 'https://www.gamespark.jp/article/2022/10/18/123546.html',
+			},
+			{
+				title: '3DM 同期报道：记录中文《元素法典》在日本社群的传播（2022-10-19）',
+				href: 'https://www.3dmgame.com/original/3743776.html',
+			},
+			{
+				title: 'ASCII.jp 技术回顾：《画像生成AIの激変は序の口に過ぎない》（2022-12-02）',
 				href: 'https://ascii.jp/elem/000/004/115/4115793/',
 			},
 			{
-				title: 'WingArc データのじかん：AI 绘画演进史回顾（2023-04-07）',
+				title: 'WingArc データのじかん：AI 插画演进专题（2023-04-07）',
 				href: 'https://data.wingarc.com/evolution-of-ai-art-47711',
 			},
 			{
-				title: 'Anything V3 模型页及社群身份声明（Civitai, 2022-11-12）',
-				href: 'https://civitai.com/models/66/anything-v3',
+				title: 'Anything V3 模型页及作者 Yuno779 社群身份说明存档（CivArchive, 2023-03-24）',
+				href: 'https://civarchive.com/models/66?modelVersionId=75',
 			},
 			{
-				title: '《元素同典：确实不完全科学的魔导书》英文社区译本（Civitai, 2023-10-25）',
+				title: '《元素同典》英文社区译本（Civitai, 2023-10-25）',
 				href: 'https://civitai.com/articles/2726/large-chinese-prompting-guide-translated-yuan',
-			},
-			{
-				title: '萌娘百科「NovelAI」词条（记录四卷本与《元素同典》）',
-				href: 'https://zh.moegirl.org.cn/NovelAI',
 			},
 		],
 		volumes: [

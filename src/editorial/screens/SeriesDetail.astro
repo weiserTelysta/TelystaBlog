@@ -1,5 +1,6 @@
 ---
 import EditorialLayout from '@editorial-layout';
+import EditorialBreadcrumb from '../components/EditorialBreadcrumb.astro';
 import { essayHref } from '../data/publication';
 import { type EditorialSeries } from '../data/editorialContent';
 
@@ -17,11 +18,7 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 <EditorialLayout title={`${series.title} · Series`} description={series.description} initialPalette="warm" initialSection="series" initialPattern="auto">
 	<div class="lab-stage">
 		<div class="series-detail">
-			<nav class="series-crumb" aria-label="当前位置">
-				<a href="/series">Series</a>
-				<span aria-hidden="true">/</span>
-				<span aria-current="page">{series.title}</span>
-			</nav>
+			<EditorialBreadcrumb items={[{ label: 'Series', href: '/series/' }, { label: series.title }]} />
 
 			<header class="monograph-head">
 				{cover && (
@@ -75,33 +72,9 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 </EditorialLayout>
 
 <style>
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		border: 0;
-	}
-
 	.series-detail {
 		width: 100%;
 		max-width: 780px;
-	}
-
-	.series-crumb {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-bottom: 28px;
-		font-size: 13px;
-		color: var(--ink-muted);
-	}
-
-	.series-crumb a:hover {
-		color: var(--accent);
 	}
 
 	.monograph-head {
@@ -155,17 +128,21 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 		gap: 0;
 	}
 
-	.chapter-list a:is(:hover, :focus-visible) {
-		background-color: var(--hierarchy-wash);
-		color: var(--hierarchy-current);
-	}
-
 	.chapter-list a {
 		display: grid;
 		grid-template-columns: 32px minmax(0, 1fr);
 		gap: 14px;
 		align-items: baseline;
 		padding: 24px 0;
+		background-color: transparent;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 65%, transparent);
+		transition: color 180ms var(--ease-editorial), border-color 180ms var(--ease-editorial);
+	}
+
+	.chapter-list a:is(:hover, :focus-visible) {
+		background-color: transparent;
+		color: var(--hierarchy-current);
+		border-bottom-color: color-mix(in srgb, var(--accent) 40%, var(--rule));
 	}
 
 	.chapter-list__num {

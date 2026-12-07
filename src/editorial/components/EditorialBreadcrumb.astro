@@ -1,0 +1,104 @@
+---
+export interface BreadcrumbItem {
+	label: string;
+	href?: string;
+}
+
+interface Props {
+	items: ReadonlyArray<BreadcrumbItem>;
+	ariaLabel?: string;
+	class?: string;
+}
+
+const { items, ariaLabel = '当前位置', class: className } = Astro.props;
+---
+
+{items.length > 0 && (
+	<nav class:list={['editorial-crumb', className]} aria-label={ariaLabel} data-editorial-breadcrumb>
+		<ol>
+			{items.map((item, idx) => {
+				const isLast = idx === items.length - 1;
+				return (
+					<li>
+						{idx > 0 && <span class="editorial-crumb__sep" aria-hidden="true">/</span>}
+						{item.href ? (
+							<a href={item.href} aria-current={isLast ? 'page' : undefined}>{item.label}</a>
+						) : (
+							<span class="editorial-crumb__current" aria-current={isLast ? 'page' : undefined}>{item.label}</span>
+						)}
+					</li>
+				);
+			})}
+		</ol>
+	</nav>
+)}
+
+<style>
+	.editorial-crumb {
+		margin-bottom: 18px;
+		font-family: var(--font-editorial-title);
+		font-size: 12.5px;
+		line-height: 1.5;
+		letter-spacing: 0.04em;
+		color: var(--ink-muted);
+	}
+
+	.editorial-crumb ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 8px;
+	}
+
+	.editorial-crumb li {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.editorial-crumb__sep {
+		opacity: 0.48;
+		user-select: none;
+	}
+
+	.editorial-crumb a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		color: var(--ink-muted);
+		text-decoration: none;
+		transition: color var(--dur-micro, 160ms) var(--ease-editorial, ease);
+	}
+
+	.editorial-crumb a:is(:hover, :focus-visible) {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.3em;
+	}
+
+	.editorial-crumb a:focus-visible {
+		outline: 1px solid var(--accent);
+		outline-offset: 3px;
+	}
+
+	.editorial-crumb__current {
+		color: var(--ink-secondary);
+	}
+
+	@media (any-pointer: coarse) {
+		.editorial-crumb a {
+			min-height: 44px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.editorial-crumb a {
+			transition: none;
+		}
+	}
+</style>

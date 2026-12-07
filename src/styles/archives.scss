@@ -8,6 +8,7 @@
 	--color-text-muted: var(--ink-muted);
 	--color-accent: var(--accent);
 	--color-accent-soft: var(--accent);
+	--color-accent-rgb: var(--accent-rgb, 113 47 54);
 	--color-focus: var(--accent);
 	--color-border: var(--rule);
 	--type-prose-size: clamp(1rem, .96rem + .35vw, 1.16rem);
@@ -78,38 +79,12 @@
 	font-size: .9rem;
 }
 
-.archive-edition-indices {
-	margin-block-start: 1rem;
-	padding-inline: 4px;
-	font: .875rem/1.55 var(--font-editorial-title);
-}
-
-.archive-edition-indices summary {
-	cursor: pointer;
-	color: var(--hierarchy-label);
-}
-
-.archive-edition-indices ul {
-	list-style: none;
-	padding: 0;
-	margin-block: .4rem 0;
-}
-
-.archive-edition-indices a {
-	display: block;
-	padding-block: .25rem;
-	overflow-wrap: anywhere;
-}
-
-.archive-edition-indices a:hover {
-	color: var(--hierarchy-current);
-}
-
 .archive-edition__colophon {
 	margin-block-end: clamp(2.2rem, 4.5vw, 3.2rem);
-	padding: .85rem 0 .85rem 1.1rem;
-	background-color: var(--hierarchy-wash);
-	color: var(--ink-muted);
+	padding: .35rem 0 .35rem 1.1rem;
+	background: transparent;
+	border-inline-start: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--rule-strong));
+	color: var(--ink-secondary);
 	font-size: .9em;
 }
 

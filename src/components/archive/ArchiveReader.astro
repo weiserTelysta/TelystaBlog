@@ -1,5 +1,7 @@
 ---
 import ArchiveLayout from '@site/editorial/components/ArchiveLayout.astro';
+import EditorialBreadcrumb from '@site/editorial/components/EditorialBreadcrumb.astro';
+import { archiveHref } from '../../config/content/archiveIds';
 import ArticleAside from '../article/ArticleAside.astro';
 import EditionBlock from './EditionBlock.astro';
 import type { ArchiveEdition } from '../../lib/archiveEdition';
@@ -16,12 +18,6 @@ interface Props {
 const { archive, volume, edition, localPreview = false } = Astro.props;
 const mediaBase = localPreview ? '/__local-archive-media/' : volume.release?.mediaBase;
 const noteIds = new Set(edition?.comments.map(note => note.id));
-const editorNotes: Array<{ id: string; chapter: string }> = [];
-let chapter = '卷首';
-for (const block of edition?.blocks ?? []) {
-	if (block.type === 'heading') chapter = block.text.trim();
-	if (block.type === 'paragraph' && block.editorNote) editorNotes.push({ id: block.id, chapter });
-}
 
 const blocks = edition?.blocks ?? [];
 const firstHeading = blocks.findIndex(block => block.type === 'heading');
@@ -47,22 +43,18 @@ const outline = edition
 	noIndex={localPreview}
 >
 	<Fragment slot="reading-navigation">
-		{(outline.length > 0 || editorNotes.length > 0) && (
-			<ArticleAside headings={outline}>
-				{editorNotes.length > 0 && (
-					<details class="archive-edition-indices">
-						<summary>文内编者注（{editorNotes.length}）</summary>
-						<ul>
-							{editorNotes.map(note => <li><a href={`#${note.id}`}>{note.chapter} · {note.id}</a></li>)}
-						</ul>
-					</details>
-				)}
-			</ArticleAside>
-		)}
+		{outline.length > 0 && <ArticleAside headings={outline} />}
 	</Fragment>
 
 	<article class="archive-document" data-archive-reader>
 		<header class="archive-document__header">
+			<EditorialBreadcrumb
+				items={[
+					{ label: 'Resources', href: '/resources/' },
+					{ label: archive.title, href: archiveHref(archive.id) },
+					{ label: volume.title },
+				]}
+			/>
 			<h1>{volume.title}</h1>
 			<p class="archive-document__deck">{volume.description}</p>
 			<div class="archive-document__metadata">

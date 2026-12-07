@@ -180,10 +180,3 @@ export function getAllGalleryItems(): GalleryItem[] {
 	cachedGallery = items;
 	return items;
 }
-
-/**
- * Latest two updated artworks for Prologue (sorted strictly by updatedAt ?? publishedAt).
- */
-export function getHomepageGalleryPreview(): GalleryItem[] {
-	return getAllGalleryItems().slice(0, 2);
-}

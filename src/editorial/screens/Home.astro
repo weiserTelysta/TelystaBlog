@@ -1,5 +1,6 @@
 ---
 import EditorialLayout from '@editorial-layout';
+import FirstStarColophon from '../components/FirstStarColophon.astro';
 import { essayHref } from '../data/publication';
 import { PERSONAL_IDENTITY, SUPERFLUOUS_WORDS } from '../data/siteContent';
 import type { EditorialEssay } from '../data/editorialContent';
@@ -7,9 +8,6 @@ import type { BulletinItem } from '../data/loaders/bulletin';
 import type { LibraryBook } from '../../../shared/contracts/libraryCatalog';
 
 import { BLOG_CATEGORY_VISUALS } from '@site/config/visuals/categoryVisuals';
-
-const firstStarMs = Date.now() - Date.parse(`${PERSONAL_IDENTITY.firstStarDate}T00:00:00+08:00`);
-const firstStarNights = Math.max(1, Math.floor(firstStarMs / 86_400_000) + 1);
 
 const ocGlow: Record<string, string> = {
 	Telysta: 'oklch(68% 0.085 24 / 0.16)',
@@ -122,7 +120,7 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 
 			<div class="daily-books__grid">
 				{dailyBooks.books.map((book) => (
-					<a class="daily-book" href={`/library?book=${encodeURIComponent(book.id)}`}>
+					<a class="daily-book" href={`/library/?book=${encodeURIComponent(book.id)}`}>
 						<div class="t-media t-media--book-cover daily-book__cover" data-non-naked>
 							{book.cover && (
 								<img
@@ -130,7 +128,7 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 									alt={book.title}
 									width={book.coverWidth}
 									height={book.coverHeight}
-									loading="eager"
+									loading="lazy"
 									decoding="async"
 								/>
 							)}
@@ -146,7 +144,7 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 
 		<!-- 4. Quiet Personal Colophon -->
 		<footer class="site-colophon">
-			<span>第一颗星，已亮了 {firstStarNights} 夜</span>
+			<FirstStarColophon inclusive={true} />
 			<span class="site-colophon__motto">{PERSONAL_IDENTITY.quietMotto}</span>
 		</footer>
 	</div>
@@ -377,14 +375,20 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 		gap: 18px;
 		padding: 13px 0;
 		color: var(--ink);
+		background-color: transparent;
 		text-decoration: none;
-		transition: color 180ms ease;
+		transition: color 180ms var(--ease-editorial);
 	}
 
 	.bulletin-queue__link:hover,
 	.bulletin-queue__link:focus-visible {
 		color: var(--hierarchy-current);
-		background-color: var(--hierarchy-wash);
+		background-color: transparent;
+	}
+
+	.bulletin-queue__link:focus-visible {
+		outline: 1px solid var(--accent);
+		outline-offset: 3px;
 	}
 
 	.bulletin-queue__title {
@@ -398,6 +402,11 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		transition: transform 200ms var(--ease-editorial), color 180ms var(--ease-editorial);
+	}
+
+	.bulletin-queue__link:is(:hover, :focus-visible) .bulletin-queue__title {
+		transform: translateX(3px);
 	}
 
 	.bulletin-queue__date {
@@ -405,6 +414,11 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 		font-size: 12.5px;
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-muted);
+		transition: color 180ms var(--ease-editorial);
+	}
+
+	.bulletin-queue__link:is(:hover, :focus-visible) .bulletin-queue__date {
+		color: var(--ink-secondary);
 	}
 
 	/* Daily Three Books: Uncropped Book Cover + Title + Author */

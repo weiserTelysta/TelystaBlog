@@ -7,29 +7,54 @@ interface Props { seriesList: EditorialSeries[]; }
 const { seriesList } = Astro.props;
 const activeCategories = [...new Set(seriesList.map((s) => s.category))];
 const catMetaMap = new Map(BLOG_CATEGORIES.map((c) => [c.id, c]));
+const catCountMap = new Map<string, number>();
+for (const s of seriesList) {
+	catCountMap.set(s.category, (catCountMap.get(s.category) ?? 0) + 1);
+}
 const initialRange =
 	seriesList.length > 1 ? `01 — ${String(seriesList.length).padStart(2, '0')}` : String(seriesList.length).padStart(2, '0');
 ---
 
 <EditorialLayout title="Series" initialPalette="warm" initialSection="series" initialPattern="auto">
 	<div class="lab-stage section-index series-page">
-		<header>
+		<header class="series-head">
 			<h1 class="lab-visually-hidden">Series</h1>
 
-			<div class="section-toolbar">
-				<nav class="section-toolbar__filters" aria-label="按类别筛选系列">
-					<button type="button" class="section-filter" data-s-cat="all" aria-pressed="true">全部</button>
-					{activeCategories.map((catId) => {
-						const meta = catMetaMap.get(catId);
-						return (
-							<button type="button" class="section-filter" data-s-cat={catId} aria-pressed="false">
-								{meta?.subtitle || catId}
-							</button>
-						);
-					})}
-				</nav>
+			<div class="section-toolbar series-toolbar">
+				<details class="series-filter-drawer" data-series-drawer>
+					<summary class="series-filter-drawer__trigger section-filter">
+						<span>专题</span>
+						<strong data-series-current>全部</strong>
+						<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+							<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</summary>
+					<nav class="section-toolbar__filters series-toolbar__filters" aria-label="按类别筛选系列">
+						<button type="button" class="section-filter series-cat-btn" data-s-cat="all" data-cat-label="全部" aria-pressed="true">
+							<span>全部</span><sup>{seriesList.length}</sup>
+						</button>
+						{activeCategories.map((catId) => {
+							const meta = catMetaMap.get(catId);
+							const count = catCountMap.get(catId) ?? 0;
+							return (
+								<button type="button" class="section-filter series-cat-btn" data-s-cat={catId} data-cat-label={meta?.subtitle || catId} aria-pressed="false">
+									<span>{meta?.subtitle || catId}</span><sup>{count}</sup>
+								</button>
+							);
+						})}
+					</nav>
+				</details>
+				<script is:inline>
+					if (window.innerWidth > 720) {
+						const d = document.currentScript?.previousElementSibling;
+						if (d instanceof HTMLDetailsElement) d.open = true;
+					}
+				</script>
 
-				<span class="section-toolbar__aside" data-series-range aria-live="polite">{initialRange}</span>
+				<div class="series-toolbar__meta">
+					<button type="button" class="section-action series-toolbar__clear" data-series-clear hidden>重置</button>
+					<span class="section-toolbar__aside" data-series-range aria-live="polite">{initialRange}</span>
+				</div>
 			</div>
 		</header>
 
@@ -81,6 +106,91 @@ const initialRange =
 		width: 100%;
 		max-width: 1040px;
 		margin-inline: auto;
+	}
+
+	.series-head {
+		margin-bottom: 12px;
+	}
+
+	.series-toolbar {
+		padding-bottom: 10px;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 62%, transparent);
+	}
+
+	.series-filter-drawer {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.series-filter-drawer__trigger {
+		display: none;
+		list-style: none;
+		align-items: center;
+		gap: 8px;
+		padding-inline: 0;
+		cursor: pointer;
+		user-select: none;
+	}
+
+	.series-filter-drawer__trigger::-webkit-details-marker {
+		display: none;
+	}
+
+	.series-filter-drawer__trigger strong {
+		font-weight: 500;
+		color: var(--ink-secondary);
+	}
+
+	.series-filter-drawer__trigger svg {
+		transition: transform 200ms var(--ease-editorial);
+	}
+
+	.series-filter-drawer[open] .series-filter-drawer__trigger svg {
+		transform: rotate(180deg);
+	}
+
+	.series-toolbar__filters {
+		gap: 4px 16px;
+	}
+
+	.series-cat-btn {
+		padding-inline: 2px;
+		gap: 3px;
+	}
+
+	.series-cat-btn sup {
+		font-family: var(--font-sans);
+		font-size: 10.5px;
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+		opacity: 0.72;
+		vertical-align: super;
+		line-height: 1;
+	}
+
+	.series-cat-btn[aria-pressed='true'] {
+		text-decoration: underline;
+		text-decoration-color: var(--accent);
+		text-decoration-thickness: 1.5px;
+		text-underline-offset: 7px;
+	}
+
+	.series-cat-btn[aria-pressed='true'] sup {
+		color: var(--accent);
+		opacity: 1;
+	}
+
+	.series-toolbar__meta {
+		margin-inline-start: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 14px;
+	}
+
+	.series-toolbar__clear {
+		font-size: 13px;
+		color: var(--accent);
 	}
 
 	/* True Two-Column Editorial Periodical Catalogue:
@@ -265,8 +375,23 @@ const initialRange =
 		}
 	}
 
+	@media (scripting: none) {
+		.series-filter-drawer__trigger {
+			display: inline-flex;
+			min-block-size: 44px;
+		}
+	}
+
 	/* Mobile (e.g. 390x844): True Single-Column Entry Stack — artwork never squeezes title or copy */
 	@media (max-width: 720px) {
+		.series-filter-drawer__trigger {
+			display: inline-flex;
+			min-block-size: 44px;
+		}
+
+		.series-toolbar__filters {
+			padding-top: 8px;
+		}
 
 		.series-catalogue {
 			grid-template-columns: minmax(0, 1fr);
@@ -310,41 +435,57 @@ const initialRange =
 
 <script>
 	import { reveal } from '../scripts/motion';
+	import { createSectionFilter } from '../scripts/sectionFilter';
 
 	const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-s-cat]'));
 	const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-series-row]'));
 	const grid = document.querySelector<HTMLElement>('[data-series-grid]');
 	const rangeEl = document.querySelector<HTMLElement>('[data-series-range]');
+	const clearBtn = document.querySelector<HTMLButtonElement>('[data-series-clear]');
+	const currentLabelEl = document.querySelector<HTMLElement>('[data-series-current]');
+	const drawerEl = document.querySelector<HTMLDetailsElement>('[data-series-drawer]');
 
-	function syncSeriesFilter(cat: string) {
-		const visible: HTMLElement[] = [];
-		rows.forEach((r) => {
-			const match = cat === 'all' || r.dataset.category === cat;
-			r.hidden = !match;
-			if (match) visible.push(r);
-		});
-
-		visible.forEach((r, idx) => {
-			const numEl = r.querySelector<HTMLElement>('[data-series-num]');
-			if (numEl) numEl.textContent = String(idx + 1).padStart(2, '0');
-		});
-
-		if (rangeEl) {
-			rangeEl.textContent =
-				visible.length > 1
-					? `01 — ${String(visible.length).padStart(2, '0')}`
-					: String(visible.length).padStart(2, '0');
-		}
+	const mobileQuery = window.matchMedia('(max-width: 720px)');
+	function syncDrawerForViewport() {
+		if (!drawerEl) return;
+		drawerEl.open = !mobileQuery.matches;
 	}
+	syncDrawerForViewport();
+	mobileQuery.addEventListener('change', syncDrawerForViewport);
 
-	btns.forEach((btn) => {
-		btn.addEventListener('click', () => {
-			if (btn.getAttribute('aria-pressed') === 'true') return;
-			const cat = btn.dataset.sCat || 'all';
-			btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-			syncSeriesFilter(cat);
-			reveal(grid);
+	createSectionFilter({
+		paramName: 'category',
+		buttons: btns,
+		getButtonValue: (btn) => btn.dataset.sCat || 'all',
+		resetButtons: [clearBtn],
+		onChange({ value, source }) {
+			const visible: HTMLElement[] = [];
+			rows.forEach((r) => {
+				const match = value === 'all' || r.dataset.category === value;
+				r.hidden = !match;
+				if (match) visible.push(r);
+			});
 
-		});
+			visible.forEach((r, idx) => {
+				const numEl = r.querySelector<HTMLElement>('[data-series-num]');
+				if (numEl) numEl.textContent = String(idx + 1).padStart(2, '0');
+			});
+
+			if (rangeEl) {
+				rangeEl.textContent =
+					visible.length > 1
+						? `01 — ${String(visible.length).padStart(2, '0')}`
+						: String(visible.length).padStart(2, '0');
+			}
+
+			const activeBtn = btns.find((b) => (b.dataset.sCat || 'all') === value);
+			if (currentLabelEl) currentLabelEl.textContent = activeBtn?.dataset.catLabel || '全部';
+			if (clearBtn) clearBtn.hidden = value === 'all';
+
+			if (source === 'filter' && mobileQuery.matches && drawerEl) {
+				drawerEl.open = false;
+			}
+			if (source === 'filter' || source === 'reset') reveal(grid);
+		},
 	});
 </script>
