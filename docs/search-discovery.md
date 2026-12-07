@@ -43,3 +43,10 @@ Cloudflare对应zone的 `is_robots_txt_managed` 与 `bot_preference_sync_enabled
 2026-11-30，站主确认允许公开 HTML 用于传统搜索、AI 搜索和引用，以及 AI 模型训练。主站使用 `search=yes,ai-input=yes,ai-train=yes`，统一按公开路径声明规则。书库路由默认限制，仅以更具体的 `Allow` 开放书室首页、公开详情、拥有公开书目的分类和书单首页。分页、搜索 JSON、阅读器、仅受限书目的占位以及后台继续受限。当前规则不改变两文件域的 `/books/` 约束、`X-Robots-Tag`、原文件链接 `nofollow`、配额和原有访问授权。Annals 在自己的域名下维护独立的 robots.txt 与 sitemap.xml。
 
 站点地图只包含真实生成且允许抓取的页面。文章的 `lastmod` 复用页面自己的修改元数据。公开书目优先用书目 `updatedAt`，其次用其站点发布日 `publishedAt`。首页、分类、书单及缺少可信日期的条目不填构建时间。修改正文或书目内容时维护其 `updatedAt`，电子书版权页的发行年份不用于网站修改日期。抓取准入和收录由站点规则与搜索服务分别决定，历史原文件索引按单独流程处理。 [Google 的 lastmod 说明](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Bing 的 lastmod 说明](https://blogs.bing.com/webmaster/february-2023/The-Importance-of-Setting-the-lastmod-Tag-in-Your-Sitemap)
+
+### 2026-12-08 补充：AI 导览、结构化数据与缓存头
+
+- 新增 `public/llms.txt` 向 AI Agent 导览 `/essays/`、`/series/`、`/resources/quintessence/`、`/rss.xml` 与 `/sitemap.xml`，同时明示二进制书库与原画禁止整库批量采集。
+- `data/seo/crawler-policy.json` 增补排除 `/api/library-catalog.json`、`/api/site-bulletin.json`、`/ebooks/search-index.json` 与 `/library/invited/`，避免非正文索引 JSON 被采集。
+- `src/lib/structuredData.ts` 补全 `/essays/`、`/library/`、`/resources/` 的 `@type: "CollectionPage"` 输出。
+- 配套 Cloudflare 控制台操作清单（关闭 Managed `robots.txt` / AI Crawl Control 拦截、对档案页关闭 Email Obfuscation、为 `library-files.telysta.com/books/*` 配置 WAF Rate Limiting）见 [Cloudflare 生产构建](cloudflare-builds.md#静态缓存头ai-抓取策略与-cloudflare-控制台核对清单)。

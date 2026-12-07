@@ -15,3 +15,17 @@ Cloudflare Pages项目 `telystablog` 已连接 `weiserTelysta/TelystaBlog`，配
 工程审阅分支由 [验证工作流](../.github/workflows/verify-frontend.yml) 检查。审阅提交使用 `[CF-Pages-Skip]`，Cloudflare Pages 跳过相应部署。[Cloudflare GitHub 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/#skipping-a-build-via-a-commit-message)
 
 发布验收核对 HTML 的 `telysta-commit` 与远端 SHA，同时检查正式首页的 canonical、RSS 和 sitemap。生产回退在 Cloudflare Pages 的 Deployments 中执行，步骤见 [部署指南](deployment.md#发布结果核对)。
+
+## 静态缓存头、AI 抓取策略与 Cloudflare 控制台核对清单
+
+仓库在静态产物中配套提供以下公开治理文件：
+
+- `public/_headers`：为 `/_astro/*` 配置 `Cache-Control: public, max-age=31536000, immutable`，为 `/patterns/*`、`/brand/*`、`/favicons/*` 配置 30 天缓存。**严禁在 `public/_headers` 中写入 `X-Robots-Tag: noindex`**（Cloudflare Pages `_headers` 无主机名条件，会导致生产主站 `telysta.com` 被整体去索引）；预览域名 `*.telystablog.pages.dev` 去索引继续依赖 Pages 默认头或针对 `http.host contains "pages.dev"` 的 Transform Rule。
+- `data/seo/crawler-policy.json` 与 `/robots.txt`：明确声明 `Content-Signal: search=yes,ai-input=yes,ai-train=yes` 与 `Crawl-delay: 5`，同时排除 `/console`、`/telysta-console`、`/api/library-catalog.json`、`/api/site-bulletin.json`、`/ebooks/search-index.json` 与 `/library/invited/`。
+- `public/llms.txt`：向 AI Agent 导览 `/essays/`、`/series/`、`/resources/quintessence/`、`/rss.xml` 与 `/sitemap.xml`，同时明示二进制书库（`library-files.telysta.com/books/*`）与高分辨率原画禁止整库批量采集。
+
+与仓库静态配置配合，Cloudflare 控制台（Zone: `telysta.com`）需保持以下三项人工配置：
+
+1. **AI Crawl Control / Managed `robots.txt`**：关闭 Zone 级「Manage robots.txt」注入与全局「Block AI Bots」拦截（改为 Allow 或仅统计），避免 Cloudflare 前置写入 `ai-train=no` 与 35+ AI 爬虫 `Disallow: /` 覆盖仓库自身的 `robots.txt`。
+2. **Scrape Shield → Email Address Obfuscation**：对 `/resources/quintessence/*` 添加 Configuration Rule 关闭 Email Address Obfuscation（或全站关闭），防止注入 `/cdn-cgi/scripts/.../email-decode.min.js` 误改档案正文中的提示词样本。
+3. **WAF Rate Limiting Rule（精准作用于书库二进制下载）**：为 `http.host eq "library-files.telysta.com" and starts_with(http.request.uri.path, "/books/")` 配置突发限流（例如按 `/24` IP 段 10 秒内超过 8 次二进制下载即阻断或延迟），在不影响主站 `telysta.com` 公开内容被搜索与 AI 正常读取的前提下，截断高频刷库流量。

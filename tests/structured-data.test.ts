@@ -24,3 +24,10 @@ test('JSON-LD 可以还原原文且不能被文章文本关闭 script', () => {
 	assert.ok(!json.includes('<'));
 	assert.deepEqual(JSON.parse(json), data);
 });
+test('新版集合页面（Essays、Library、Resources）均输出 CollectionPage 结构化数据', () => {
+	for (const pathname of ['/essays/', '/library/', '/resources/', '/series/', '/gallery/']) {
+		const graph = buildStructuredData({ ...base, pathname })['@graph'];
+		const pageNode = graph.find(node => node['@id']?.endsWith('#webpage'));
+		assert.equal(pageNode?.['@type'], 'CollectionPage', pathname);
+	}
+});

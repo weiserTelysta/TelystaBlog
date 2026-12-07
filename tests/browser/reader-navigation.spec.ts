@@ -41,7 +41,7 @@ async function openChapter(page: Page) {
  await page.locator('[data-reader-chapters]').getByRole('button', { name: 'Chapter 1', exact: true }).click();
  if (await page.locator('[data-reader-dialog]').isVisible()) await page.getByRole('button', { name: 'Close contents' }).click();
  await expect(pages(page).locator('body')).toContainText('Chapter one');
- await expect(page.locator('[data-reader-progress]')).toContainText('2 / 3');
+ await expect(page.locator('[data-reader-progress]')).toHaveText(/^(?:第 \d+ \/ \d+ 页|2 \/ 3)/);
 }
 for (const width of [390, 1440]) test('EPUB side contents keeps its close control visible: ' + width, async ({ page }, testInfo) => {
  await page.setViewportSize({ width, height: 900 }); await attach(page, await epubFixture());
@@ -72,26 +72,69 @@ for (const width of [390, 1440]) test('EPUB side contents keeps its close contro
 for (const width of [390, 1440]) test('EPUB pages respond to text taps, wheel and keyboard: ' + width, async ({ page }, testInfo) => {
  await page.setViewportSize({ width, height: 900 }); await attach(page, await epubFixture()); await openChapter(page);
  const progress = page.locator('[data-reader-progress]');
- await expect(progress).toContainText('· 1 /');
+ await expect(progress).toHaveAttribute('data-reader-unit', 'page', { timeout: 10_000 });
+ const initialProgress = (await progress.textContent())!;
  const body = pages(page).locator('body');
  const layout = await body.evaluate(node => { const style = getComputedStyle(node); return { column: parseFloat(style.columnWidth), width: 0 }; });
  layout.width = (await page.locator('[data-reader-surface]').boundingBox())!.width;
  expect(layout.column).toBeGreaterThan(100);
  if (width > 960) expect(layout.column).toBeLessThan(layout.width * .6); else expect(layout.column).toBeGreaterThan(layout.width * .6);
  const box = await page.locator('[data-reader-surface]').boundingBox();
- await page.mouse.click(box!.x + box!.width * .7, box!.y + 200); await expect(progress).not.toContainText('· 1 /');
- await page.mouse.click(box!.x + box!.width * .3, box!.y + 200); await expect(progress).toContainText('· 1 /');
- await body.press('ArrowRight'); await expect(progress).not.toContainText('· 1 /');
- await body.press('ArrowLeft'); await expect(progress).toContainText('· 1 /');
+ await page.mouse.click(box!.x + box!.width * .7, box!.y + 200); await expect(progress).not.toHaveText(initialProgress);
+ await page.mouse.click(box!.x + box!.width * .3, box!.y + 200); await expect(progress).toHaveText(initialProgress);
+ await body.press('ArrowRight'); await expect(progress).not.toHaveText(initialProgress);
+ await body.press('ArrowLeft'); await expect(progress).toHaveText(initialProgress);
  await body.evaluate(node => { const doc = node.ownerDocument, range = doc.createRange(); range.selectNodeContents(node.querySelector('p')!); doc.getSelection()!.removeAllRanges(); doc.getSelection()!.addRange(range); });
  const selected = await progress.textContent();
  await body.press('ArrowRight'); expect(await progress.textContent()).toBe(selected);
  await body.evaluate(node => node.ownerDocument.getSelection()!.removeAllRanges());
  await page.mouse.move(box!.x + box!.width * .7, box!.y + 200); await page.mouse.wheel(0, 100);
- await expect(progress).not.toContainText('· 1 /'); const afterWheel = await progress.textContent();
+ await expect(progress).not.toHaveText(initialProgress); const afterWheel = await progress.textContent();
  await body.dispatchEvent('wheel', { deltaY: 100, ctrlKey: true }); expect(await progress.textContent()).toBe(afterWheel);
  await page.screenshot({ path: testInfo.outputPath('pages-' + width + '.png') });
  expect(await page.evaluate(() => (window as unknown as { unsafe?: boolean }).unsafe)).toBeUndefined();
+});
+
+test('EPUB 阅读器支持跳页表单、越界提示、URL 进度同步、三主题切换与窄屏零溢出', async ({ page }) => {
+ await page.setViewportSize({ width: 1440, height: 900 });
+ await attach(page, await epubFixture());
+ await expect(page.locator('[data-reader-tools]')).toBeVisible();
+ // Wait for global pagination to populate page form
+ const pageForm = page.locator('[data-reader-page-form]');
+ await expect(pageForm).toBeVisible({ timeout: 10_000 });
+ await expect(page.locator('[data-reader-progress]')).toHaveAttribute('data-reader-unit', 'page', { timeout: 10_000 });
+ const prevBtn = page.locator('[data-reader-prev]');
+ await expect(prevBtn).toHaveAttribute('aria-disabled', 'true');
+ expect(await prevBtn.evaluate((b: HTMLButtonElement) => b.disabled)).toBe(false);
+ await prevBtn.focus();
+ await expect(prevBtn).toBeFocused();
+
+ // Jump to page 3
+ const pageInput = pageForm.locator('input[name="page"]');
+ await pageInput.fill('3');
+ await pageForm.locator('button[type="submit"]').click();
+ await expect(page.locator('[data-reader-progress]')).toContainText('第 3 /');
+ await expect.poll(() => new URL(page.url()).searchParams.get('page')).toBe('3');
+ await expect.poll(() => new URL(page.url()).searchParams.get('loc')).toBeTruthy();
+
+ // Out-of-range page triggers polite error text
+ await pageInput.fill('99999');
+ await pageForm.locator('button[type="submit"]').click();
+ await expect(page.locator('[data-reader-page-error]')).toContainText('1 至');
+
+ // Theme switcher updates dataset & persists to localStorage
+ await page.locator('[data-reader-theme-btn="sepia"]').click();
+ await expect(page.locator('[data-library-reader]')).toHaveAttribute('data-reader-theme', 'sepia');
+ expect(await page.evaluate(() => localStorage.getItem('vt.reader.theme'))).toBe('sepia');
+
+ // Keyboard Home navigation back to first page
+ await page.getByRole('region', { name: '电子书正文' }).focus();
+ await page.keyboard.press('Home');
+ await expect(prevBtn).toHaveAttribute('aria-disabled', 'true');
+
+ // 375px mobile toolbar wraps cleanly with zero horizontal overflow
+ await page.setViewportSize({ width: 375, height: 812 });
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 test('EPUB Calibre cover preserves aspect ratio', async ({ page }) => {
  await attach(page, await epubFixture()); await expect(page.locator('[data-reader-tools]')).toBeVisible();

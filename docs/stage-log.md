@@ -1,5 +1,20 @@
 # Stage Log
 
+## 2026-12-08：基于线上基线的全站视觉、导航、阅读器、筛选与档案精修（R1–R12）
+
+- **分支统一（R1）**：将 `redesign/design-lab` 12 月 2 日本地实验原型归档保存至 `8aed080`，切换并快进 `main` 至线上实际部署基线 `origin/main`（`a5d1368`），后续全部优化直接落地于统一 `main` 分支，保留全部既有永久链接、洛可可连续丝绸提花背景与 Astro 零新增框架架构。
+- **书室分页、在线阅读器与 SEO / Cloudflare 治理（P0 · R5 / R6 / R10）**：
+  - 将 `LIBRARY_PAGE_SIZE` 调整为 `20`（整除 5 / 4 / 2 / 1 列，消除桌面端末行缺位），书室底部 `.lib-pager` 升级为居中数字页码与页码直达表单，加固阅读器链接防 `/library/read` 404 死分支，并统一 `/resources/` 与 `/library/` 尾斜杠。
+  - 全面修复 `/ebooks/read/` 在线阅读器：接入暖纸（默认）/ 暖米 / 暗夜三主题（`vt.reader.theme` 实时同步 iframe）、后台全局页码（`book.locations.generate(1024)`）、激活可见跳页表单与越界 `aria-live` 提示、URL `?loc=&page=` 双向同步、`Promise.allSettled` 与字体 MIME 白名单、XHTML/SVG 命名空间兼容、`401/403` 登录与受邀入口恢复链接、`aria-disabled` 边界保焦、`Home`/`End`/`Space` 快捷键与横向滑动手势，以及 `375px` 窄屏零溢出换行工具栏。
+  - 移除《元素法典》卷页侧栏冗余的「文内编者注」折叠索引，保留原文编者注与 Word 原件批注；为 63 张法典图版注入原生 `width`/`height`；首页底部每日书籍改为 `loading="lazy"`，`/resources/` 首屏封面支持 `eager`；移除无用 `fonts.css`、底纹 `<link rel="preload">` 与全站误载的 `article.css`。
+  - 补全 `public/_headers`（`/_astro/*` 长效 immutable 缓存，严禁写入 `X-Robots-Tag: noindex`）、`public/llms.txt`、`data/seo/crawler-policy.json` 非正文 JSON 与受邀目录排除、`structuredData.ts` 新版集合页 `CollectionPage` 识别，并在 [Cloudflare 生产构建](cloudflare-builds.md#静态缓存头ai-抓取策略与-cloudflare-控制台核对清单) 写明控制台三项人工配合清单。
+- **全站视觉、侧栏、阅读流、面包屑、建站夜数、筛选系统与《元素法典》索引（P1–P2 · R2 / R3 / R4 / R7 / R8 / R9 / R11）**：
+  - 全量清除 `--hierarchy-wash` 半透明矩形底块，悬停与引用改为强调色、字重或极细边线；统一 `.section-label` 排版（`13.5px`、`font-weight: 400`、`font-synthesis: none`）；重构 `Resources` 为自适应密度构图（单条目跨栏编辑特写 / 2–3 条双栏 / 4+ 三栏）。
+  - 桌面侧栏收起/展开开关迁至底部并补全 `[` 快捷键，顶部 `BrandLogo` 回归首页链接，收起态恢复 `Ab`/`Rs`/`Co` 可达性；移动端顶栏分离左侧首页 Logo 与右侧 `Menu` 抽屉按钮；统一全站 `TOP ◇` 返回顶部按钮并消除 `damask-silk.css` 全部 `!important`。
+  - 文章阅读页接入 `<EditorialBreadcrumb />`、中文日期去重、Shiki 亮/暗双主题与暖纸代码块、亮色语义变量、H2/H3 字号收敛、`>= 1240px` 右侧目录（与 H1 齐平、高至 `520px` 并带边缘渐隐遮罩）及 200% 缩放防溢出；首页 `<FirstStarColophon />` 按北京时间（`+08:00`）含首日（`+1`）动态计算夜数；`Essays` / `Gallery` / `Series` 按方案 B 共享 `sectionFilter.ts`（`pushState`/`popstate`、反选复位、重置按钮、移动端零 CLS 折叠抽屉）并修复 `Gallery` 缩放残留卡片 Bug。
+  - 依据可核验史料精修《元素法典》索引页（`src/config/content/archives.ts`）的「背景与保存说明」与「参考来源」，明确区分官方确认泄露的专有软件与源代码、限定负向提示词贡献边界与 Anything V3 社群旁证，并清理 8 个孤立未引用的 `src/assets/images/series/*.webp` 文件与 `cool`/`nocturne` 调色板隔离（移至 `lab-palettes.css`）。
+- **验证（本地全绿）**：`npm run check:all`（349 文件 `astro check && tsc --noEmit` 0 错误 0 警告、177/177 单元测试、1,581 页生产构建、`verify:output` 1,613 HTML + 1,421 sitemap URL、`lab:check` 27 文件 0 错误）；`npm run test:production`（Chromium + WebKit 共 80/80 全部通过）；`npm run test:compat` 全部兼容浏览器场景（含 `reader-navigation`、`library-access-reader`、`cloud-comments`、`article-series`、`console`、`library-shelf` 等）全部通过；`design-lab/verify/verify-resources-scenario-b.mjs`（Chromium + WebKit 全部通过）；`node scripts/measure-site.mjs dist .tmp/measure-report.json --verify-budgets`（12 次冷启动测量全部满足 CLS 与资源预算）；`workers/library-gateway`（11/11 通过）；`npm run docs:check -- --strict-archive`（651 处相对链接与锚点全部有效）。
+
 ## 2026-12-01：前端空气感阅读重构、花卉精修与轻盈提速
 
 - **阶段 1（视觉止痛）**：按 `132×56` 统一比例重绘 `src/assets/images/decorations/archive-forget-me-not.svg`，降低明度与不透明度融入夜空，展开直接 `data-petal` 并在 `HomeArchive.scss` / `HomeFlowerTrail.astro` 补齐 hover 旋转舒展与碎瓣流势；重构 `/resources/` 索引页为隐藏可见大标题、无边框左侧淡线典籍陈列，移除历史遗留的「浏览画廊作品」链接；统一文章页点赞与评论图标为 15px 极细单色线性风格并与日期同行紧凑排布，SSR 预渲染 `ReactionButton` 骨架消除首屏 CLS；隐藏资源页原生滚动条；修复中屏（`<= 1359px`）文章页 `BackToTop` 与目录触发器重叠。

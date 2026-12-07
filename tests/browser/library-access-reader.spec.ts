@@ -63,7 +63,7 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await page.getByRole('link', { name: '返回首页', exact: true }).click();
   const collapsedSidebar = page.locator('html[data-sidebar="collapsed"] .sidebar');
   if (await collapsedSidebar.isVisible()) {
-   const toggle = collapsedSidebar.getByRole('button', { name: /navigation sidebar/ });
+   const toggle = collapsedSidebar.getByRole('button', { name: /展开或收起站点导航|navigation sidebar/ });
    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
    await toggle.click();
    await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'expanded');
@@ -119,9 +119,12 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await page.getByRole('button',{name:'Second chapter',exact:true}).click();
   await expect(page.locator('[data-reader-surface] iframe').last().contentFrame().locator('body')).toContainText('Second chapter content');
   await page.getByRole('button',{name:'A+ · 放大阅读字号'}).click();
-  const account=await page.context().newPage();await account.goto(host+'/console/');await account.getByRole('button',{name:'退出登录'}).click();
+  const account=await page.context().newPage();await account.goto(host+'/console/');
+  const menuTrigger=account.locator('#menu-trigger');if(await menuTrigger.isVisible())await menuTrigger.click();
+  await account.getByRole('button',{name:'退出登录'}).click();
   await expect(page.locator('[data-reader-surface] iframe')).toHaveCount(0);
   await expect(page.locator('[data-reader-title]')).not.toHaveAttribute('title',/Protected fixture/);
-  await expect(page.getByRole('link',{name:'Back to site',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'登录账户',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'返回受邀书目',exact:true})).toBeVisible();
  } finally { await fixture.mf.dispose(); }
 });

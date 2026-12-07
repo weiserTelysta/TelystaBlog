@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readPublicLibraryBooks, serializeLibraryCatalog, type LibraryBook } from '../shared/contracts/libraryCatalog';
+import { LIBRARY_PAGE_SIZE, readPublicLibraryBooks, serializeLibraryCatalog, type LibraryBook } from '../shared/contracts/libraryCatalog';
+
+test('正式书室每页条数整除 5 / 4 / 2 / 1 列网格布局', () => {
+	assert.equal(LIBRARY_PAGE_SIZE, 20);
+	for (const cols of [5, 4, 2, 1]) {
+		assert.equal(LIBRARY_PAGE_SIZE % cols, 0);
+	}
+});
 
 test('公开书目投影在跨过数据源边界时拒绝写出受限书目地址', () => {
 	const book: LibraryBook = {
