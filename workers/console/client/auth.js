@@ -470,6 +470,11 @@ export function initAuthentication({
 		},
 		async profile(container, user) {
 			container.replaceChildren();
+			const status = el('p', '', 'form-status');
+			status.setAttribute('role', 'status');
+			const grid = el('div', '', 'profile-grid');
+			const identityCard = el('section', '', 'console-panel profile-card');
+			identityCard.append(el('h2', ['账户资料', 'Profile']));
 			const form = el('form');
 			form.method = 'post';
 			form.action = './api/profile';
@@ -477,10 +482,8 @@ export function initAuthentication({
 			name.value = user.displayName || user.username || '';
 			name.maxLength = 40;
 			name.required = true;
-			const save = button(label('saveProfile'), () => {});
+			const save = button(label('saveProfile'), () => {}, 'primary');
 			save.type = 'submit';
-			const status = el('p', '', 'form-status');
-			status.setAttribute('role', 'status');
 			const details = el('dl', '', 'account-details');
 			for (const [key, value] of [
 				['username', user.username || ''],
@@ -488,11 +491,15 @@ export function initAuthentication({
 			]) {
 				details.append(el('dt', label(key)), el('dd', value));
 			}
+			const saveActions = el('div', '', 'form-actions');
+			saveActions.append(save);
 			form.append(
 				field(label('displayName'), name, label('profileHint')),
-				save
+				saveActions
 			);
-			container.append(details, form, status);
+			identityCard.append(details, form);
+			grid.append(identityCard);
+			container.append(status, grid);
 			form.addEventListener('submit', async (event) => {
 				event.preventDefault();
 				save.disabled = true;
@@ -509,6 +516,8 @@ export function initAuthentication({
 					save.disabled = false;
 				}
 			});
+			const securityCard = el('section', '', 'console-panel profile-card');
+			securityCard.append(el('h2', ['登录安全', 'Security']));
 			if (user.needsSetup) {
 				const reset = el('a', label('reset'));
 				reset.href = '?view=reset';
@@ -519,7 +528,8 @@ export function initAuthentication({
 					$('#email').value = user.email;
 					show('reset');
 				});
-				container.append(reset);
+				securityCard.append(reset);
+				grid.append(securityCard);
 				return;
 			}
 			const change = el('form', '', 'account-password-form');
@@ -553,11 +563,13 @@ export function initAuthentication({
 				next = passwordField('newPassword'),
 				submit = button(label('changePassword'), () => {});
 			submit.type = 'submit';
+			const pwActions = el('div', '', 'form-actions');
+			pwActions.append(submit);
 			change.append(
 				current.group,
 				next.group,
 				el('p', label('passwordHelp'), 'field-help'),
-				submit
+				pwActions
 			);
 			change.addEventListener('submit', async (event) => {
 				event.preventDefault();
@@ -591,7 +603,8 @@ export function initAuthentication({
 			next.input.addEventListener('input', () =>
 				next.input.setCustomValidity('')
 			);
-			container.append(change);
+			securityCard.append(change);
+			grid.append(securityCard);
 		}
 	};
 }

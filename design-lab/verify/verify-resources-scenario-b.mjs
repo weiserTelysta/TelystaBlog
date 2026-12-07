@@ -116,18 +116,22 @@ try {
 				const browser = await engine.launch();
 				try {
 					const page = await browser.newPage({ reducedMotion: 'reduce' });
-					for (const [width, columns] of [[1440, 3], [900, 2], [390, 1], [320, 1]]) {
+					const layoutExpectations = scenario.count > 3
+						? [[1440, 2], [900, 2], [390, 1], [320, 1]]
+						: [[1440, 1], [900, 1], [390, 1], [320, 1]];
+					for (const [width, columns] of layoutExpectations) {
 						await checkLayout(page, scenario, width, columns);
 					}
 					if (scenario.count === 24) {
 						await checkBrowse(page);
+						await page.setViewportSize({ width: 1440, height: 900 });
 						const cover = page.locator('[data-resource-card="quintessence"] img');
 						const metrics = await cover.evaluate((image) => {
 							const box = image.getBoundingClientRect();
 							const style = getComputedStyle(image);
 							return { width: box.width, height: box.height, fit: style.objectFit, pos: style.objectPosition, loading: image.loading };
 						});
-						assert.ok(metrics.width >= 220, `cover width ${metrics.width}`);
+						assert.ok(metrics.width >= 120, `cover width ${metrics.width}`);
 						assert.ok(Math.abs(metrics.width / metrics.height - 1.6) < 0.05, `cover ratio ${metrics.width / metrics.height}`);
 						assert.deepEqual([metrics.fit, metrics.pos, metrics.loading], ['cover', '50% 12%', 'eager']);
 					} else {

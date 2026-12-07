@@ -112,8 +112,9 @@ async function devices(c, target) {
 		target ? 'users/' + target + '/sessions' : 'sessions'
 	);
 	if (!c.current()) return;
-	if (target)
-		c.workspace.append(
+	if (target) {
+		const bar = el('div', '', 'workspace-actions');
+		bar.append(
 			button(['返回用户列表', 'Back to users'], () => c.navigate('users')),
 			button(['退出该用户全部登录', 'Sign out all devices'], async () => {
 				if (
@@ -129,6 +130,8 @@ async function devices(c, target) {
 					);
 			})
 		);
+		c.workspace.append(bar);
+	}
 	const list = el('ul', '', 'records');
 	for (const record of records) {
 		const row = el('li'),
@@ -326,10 +329,12 @@ function editUpload(c, record, metadata) {
 	}
 	const save = button(['保存资料', 'Save details'], () => {}, 'primary');
 	save.type = 'submit';
-	form.append(
+	const uploadActions = el('div', '', 'form-actions');
+	uploadActions.append(
 		save,
 		button(['返回列表', 'Back to uploads'], () => c.navigate('uploads'))
 	);
+	form.append(uploadActions);
 	form.addEventListener('submit', async (event) => {
 		event.preventDefault();
 		save.disabled = true;
@@ -408,7 +413,7 @@ function backups(c) {
 			'backup-help'
 		)
 	);
-	const list = el('ul', '', 'records');
+	const list = el('ul', '', 'records backup-list');
 	for (const [type, label] of [
 		['all', ['全部管理数据', 'All management data']],
 		['post', ['文章与版本', 'Articles & versions']],

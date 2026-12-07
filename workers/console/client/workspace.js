@@ -265,12 +265,16 @@ async function documents(kind, context) {
 		title.maxLength = 300;
 		const submit = button(['创建草稿', 'Create draft'], () => {}, 'primary');
 		submit.type = 'submit';
-		form.append(
-			field(['文章标题', 'Article title'], title),
+		const createActions = el('div', '', 'form-actions');
+		createActions.append(
 			submit,
 			button(['取消', 'Cancel'], () => {
 				createPanel.hidden = true;
 			})
+		);
+		form.append(
+			field(['文章标题', 'Article title'], title),
+			createActions
 		);
 		form.addEventListener('submit', async (event) => {
 			event.preventDefault();
