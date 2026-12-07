@@ -598,13 +598,14 @@ html[data-sidebar='collapsed'] .sidebar .nav-link__short {
 
 .sidebar__toggle-icon {
 	flex-shrink: 0;
-	width: 17px;
-	height: 17px;
+	width: 18px;
+	height: 18px;
+	transform: rotate(180deg);
 	transition: transform var(--dur-sidebar) var(--ease-editorial);
 }
 
 .sidebar__toggle:hover .sidebar__toggle-icon {
-	transform: translateX(-1.5px);
+	transform: rotate(180deg) translateX(2px);
 }
 
 .sidebar__toggle-text {
@@ -636,11 +637,11 @@ html[data-sidebar='collapsed'] .sidebar__toggle-text {
 }
 
 html[data-sidebar='collapsed'] .sidebar__toggle-icon {
-	transform: rotate(180deg);
+	transform: rotate(0deg);
 }
 
 html[data-sidebar='collapsed'] .sidebar__toggle:hover .sidebar__toggle-icon {
-	transform: rotate(180deg) translateX(-1.5px);
+	transform: translateX(2px);
 }
 
 /* MOBILE HEADER & FOCUS-TRAPPED DRAWER */
