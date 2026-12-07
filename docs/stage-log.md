@@ -1,5 +1,15 @@
 # Stage Log
 
+## 2026-12-08：二次细节精修（首页字重、Resources 精简、Essays/Series 合并、侧栏图标与 Console 空间布局）
+
+- **首页导语字重一致性与建站日期核对**：定位并修复 `Home.astro` 导语第 8–9 段因 `.is-closing` 降为 `--ink-secondary` 造成视觉字重偏轻的 Bug，统一全部 9 段为 `var(--ink)`、`font-weight: 400` 与 `font-synthesis: none`；核对 Git 全库最早提交为 `80b0ed7b`（`2026-05-25 13:32:16 +0800`），确认 `firstStarDate: '2026-05-25'` 已与首次提交日期一致并注明于 `siteContent.ts`。
+- **移动端头像导航恢复与桌面侧栏图标重绘**：还原移动端（`<= 900px`）点击左上角 `<BrandIdentity />` 打开导航抽屉的设计，彻底去除多余的 `Menu` 按钮；替换桌面侧栏底部方框线框图标与 `<kbd>[</kbd>` 徽章为极细法式双折角 `« / »` 线描图标。
+- **Resources 目录精简**：撤下偏大且带模板感的单条目跨栏特写，改为简洁克制的横向档案行（左小幅 `16:10` 缩略图、右仅保留「标题、简介、日期」三项信息；`<= 3` 项居中 `680px` 单栏，`4+` 项扩展为两栏目录并保留筛选分页）。
+- **Essays 与 Series 单页合并**：从 `PRIMARY_NAV` 移除 `Series`（主导航收敛为 `Pr / Es / Ga / Li / Re` 5 项），在 `Essays.astro` 顶部集成纯排版 `手记 / 系列` 切换器（支持 `?view=series`、`pushState`/`popstate`、WAI-ARIA `tablist` 键盘导航与零 CLS 首屏同步），同时保留 `/series/` 与 `/series/<id>/` 200 路由与面包屑无缝衔接。
+- **清除旧版受邀书目公开入口**：移除 `/library/` 底部的「受邀藏书入口」，并将 `/ebooks/read/` 与 `ProtectedBookView.astro` 中的「返回受邀书目」统一为指向 `/library/` 的「返回书室」。
+- **Console 空间布局重构**：将 `workers/console/public/style.css` 及 `auth.js`/`operations.js`/`workspace.js` 的平铺左贴布局重构为 `1040px` 居中阅读轴与暖纸半透明面板体系——修复 `.records > li` 缺失 `display: flex` 导致的垂直平铺，账户设置改为「账户资料 / 登录安全」桌面双栏、站点设置与数据备份改为双栏卡片网格、内容表格改用细线无斑马纹排版并右对齐表头操作列、系列编辑与文档编辑区统一面板层级与间距；保持 390px 与 200% 缩放零溢出及导航抽屉开合零偏移。
+- **验证（全绿）**：`npm run check:all`（349 文件 + 27 Design Lab 文件 0 错误 0 警告、177/177 单元测试、1,581 页构建、`verify:output` 通过）；`workers/console`（typecheck + 43/43 测试）；`workers/library-gateway`（11/11 测试）；`npm run test:production`（Chromium + WebKit 82/82 全通过）；`npm run test:compat`（全通过）；`tests/browser/console-quality.spec.ts`（7/7 通过）；`design-lab/verify/verify-resources-scenario-b.mjs`（Chromium + WebKit 通过）；`scripts/measure-site.mjs --verify-budgets`（12/12 通过）；`npm run docs:check -- --strict-archive` 通过。
+
 ## 2026-12-08：基于线上基线的全站视觉、导航、阅读器、筛选与档案精修（R1–R12）
 
 - **分支统一（R1）**：将 `redesign/design-lab` 12 月 2 日本地实验原型归档保存至 `8aed080`，切换并快进 `main` 至线上实际部署基线 `origin/main`（`a5d1368`），后续全部优化直接落地于统一 `main` 分支，保留全部既有永久链接、洛可可连续丝绸提花背景与 Astro 零新增框架架构。

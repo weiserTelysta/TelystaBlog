@@ -77,7 +77,8 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await expect(page.locator('.ebook-card h2')).toHaveCount(2);
   await expect(page.locator('.ebook-card h2').filter({hasText:'Protected fixture book'})).toHaveCount(1);
   await page.goto(host+'/library/');
-  await page.getByRole('link',{name:'受邀藏书入口'}).click();
+  await expect(page.getByRole('link',{name:'受邀藏书入口'})).toHaveCount(0);
+  await page.goto(host+'/library/invited/');
   await expect(page).toHaveURL(host+'/library/invited/');
   await expect(page.locator('[data-lib-list] li')).toHaveCount(1);
   await page.getByRole('button',{name:/Protected fixture book/}).click();
@@ -125,6 +126,6 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await expect(page.locator('[data-reader-surface] iframe')).toHaveCount(0);
   await expect(page.locator('[data-reader-title]')).not.toHaveAttribute('title',/Protected fixture/);
   await expect(page.getByRole('link',{name:'登录账户',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:'返回受邀书目',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'返回书室',exact:true})).toBeVisible();
  } finally { await fixture.mf.dispose(); }
 });

@@ -37,10 +37,8 @@ test('受邀入口使用正式书室，只有获得网关授权的书目才可�
 		return route.fulfill({ headers, json: [invitedBook, { ...invitedBook, id: 'public-fixture', title: '公开书目样本', access: 'public' }] });
 	});
 	await page.goto('/library/');
-	const invitation = page.getByRole('link', { name: '受邀藏书入口' });
-	await expect(invitation).toHaveAttribute('data-astro-prefetch', 'false');
-	await invitation.focus();
-	await invitation.press('Enter');
+	await expect(page.getByRole('link', { name: '受邀藏书入口' })).toHaveCount(0);
+	await page.goto('/library/invited/');
 	await expect(page).toHaveURL('/library/invited/');
 	await expect(page.getByRole('heading', { name: '受邀藏书' })).toBeVisible();
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
@@ -107,7 +105,7 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await expect(sidebar.getByRole('link', { name: 'Vademecum Telystae Home' })).toHaveAttribute('href', '/');
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
-	await expect(compactLinks.locator('.nav-link__short')).toHaveText(['Pr', 'Es', 'Se', 'Ga', 'Li', 'Re']);
+	await expect(compactLinks.locator('.nav-link__short')).toHaveText(['Pr', 'Es', 'Ga', 'Li', 'Re']);
 	for (const abbreviation of await compactLinks.locator('.nav-link__short').all()) {
 		await expect(abbreviation).toBeVisible();
 		await expect(abbreviation).toHaveCSS('opacity', '1');
@@ -133,9 +131,11 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await compactLinks.getByRole('link', { name: 'Series' }).click();
-	await expect(page).toHaveURL(/\/series\/?$/);
-	await expect(compactLinks.getByRole('link', { name: 'Series' })).toHaveAttribute('aria-current', 'page');
+	await compactLinks.getByRole('link', { name: 'Essays' }).click();
+	await expect(page).toHaveURL(/\/essays\/?$/);
+	await expect(compactLinks.getByRole('link', { name: 'Essays' })).toHaveAttribute('aria-current', 'page');
+	await page.goto('/series/');
+	await expect(compactLinks.getByRole('link', { name: 'Essays' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('新标签各自抽选 OC，刷新与站内导航保留第一次的图标', async ({ page, context }) => {
@@ -198,13 +198,13 @@ test('首页和列表的桌面导航覆盖展开，版心和当前栏目纹样�
 	}
 });
 
-test('移动端分离首页 Logo 与右侧菜单按钮，并支持 Escape 关闭', async ({ page }) => {
+test('移动端点击左上头像打开导航，不显示 Menu 按钮，并支持 Escape 关闭', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 900 });
 	await page.goto('/resources/');
-	const brand = page.getByRole('link', { name: 'Telysta 首页', exact: true });
-	await expect(brand).toHaveAttribute('href', '/');
 	const menu = page.getByRole('button', { name: '打开站点导航' });
 	await expect(menu).toBeVisible();
+	await expect(menu.locator('.site-identity__mark')).toBeVisible();
+	await expect(page.locator('.mobile-header')).not.toContainText('Menu');
 	await menu.focus();
 	await page.keyboard.press('Enter');
 	const dialog = page.locator('[data-mobile-drawer]');
@@ -674,10 +674,12 @@ test('R7 面包屑按五类场景出现或缺席，且含稳定可点击路径',
 	await page.goto(article);
 	const articleCrumb = page.locator('[data-editorial-breadcrumb]');
 	await expect(articleCrumb).toBeVisible();
-	await expect(articleCrumb.getByRole('link', { name: 'Series' })).toHaveAttribute('href', '/series/');
+	await expect(articleCrumb.getByRole('link', { name: 'Essays' })).toHaveAttribute('href', '/essays/');
 
 	await page.goto('/series/byzantine-civilization/');
-	await expect(page.locator('[data-editorial-breadcrumb]').getByRole('link', { name: 'Series' })).toHaveAttribute('href', '/series/');
+	const seriesCrumb = page.locator('[data-editorial-breadcrumb]');
+	await expect(seriesCrumb.getByRole('link', { name: 'Essays' })).toHaveAttribute('href', '/essays/');
+	await expect(seriesCrumb.getByRole('link', { name: '系列' })).toHaveAttribute('href', '/essays/?view=series');
 
 	await page.goto('/resources/quintessence/');
 	await expect(page.locator('[data-editorial-breadcrumb]').getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources/');
@@ -731,4 +733,41 @@ test('R9 Essays / Gallery / Series 筛选支持反选复位、重置按钮和浏
 	await page.locator('[data-gallery-clear]').click();
 	await expect(page).not.toHaveURL(/type=/);
 	await expect(page.locator('[data-g-type="all"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('首页导语全段字重与墨色一致、Resources 仅显示标题介绍日期、Essays 与 Series 单页切换', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+
+	await page.goto('/');
+	const letterStyles = await page.locator('.prologue-letter p').evaluateAll((nodes) =>
+		nodes.map((node) => {
+			const style = getComputedStyle(node);
+			return { color: style.color, weight: style.fontWeight };
+		}),
+	);
+	expect(letterStyles.length).toBeGreaterThanOrEqual(9);
+	for (const item of letterStyles) {
+		expect(item).toEqual(letterStyles[0]);
+		expect(item.weight).toBe('400');
+	}
+
+	await page.goto('/resources/');
+	const card = page.locator('[data-resource-card="quintessence"]');
+	await expect(card.locator('.resource-entry__title')).toHaveText('元素法典');
+	await expect(card.locator('.resource-entry__desc')).toBeVisible();
+	await expect(card.locator('.resource-entry__date')).toHaveText('2022 年');
+	await expect(card.locator('.resource-spread, .resource-spread__links, .resource-spread__subtitle')).toHaveCount(0);
+
+	await page.goto('/essays/');
+	const essaysTab = page.getByRole('tab', { name: /手记/ });
+	const seriesTab = page.getByRole('tab', { name: /系列/ });
+	await expect(essaysTab).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('[data-essay-item]').first()).toBeVisible();
+	await seriesTab.click();
+	await expect(page).toHaveURL(/\/essays\/\?view=series$/);
+	await expect(seriesTab).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('[data-series-row]').first()).toBeVisible();
+	await page.goBack();
+	await expect(essaysTab).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('[data-essay-item]').first()).toBeVisible();
 });
