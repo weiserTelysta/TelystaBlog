@@ -132,9 +132,6 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 					<span class="lib-pager__error" role="status" aria-live="polite" data-lib-jump-error></span>
 				</div>
 			</nav>
-			{publicFrontend && catalog && catalog.protectedBooks > 0 && (
-				<p class="lib-invited"><a class="section-action" href="/library/invited/" data-astro-prefetch="false">受邀藏书入口</a></p>
-			)}
 		</div>
 
 		<!-- Embedded lightweight class & folder tree metadata so folder drill-down is 0ms instant -->
@@ -170,16 +167,10 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 </EditorialLayout>
 
 <style>
-	.lib-pager,
-	.lib-invited {
+	.lib-pager {
 		color: var(--index-ink);
 		font: 400 14px/1.55 var(--index-font);
 		letter-spacing: 0.08em;
-	}
-
-	.lib-invited {
-		margin: var(--space-7) 0 0;
-		text-align: center;
 	}
 
 	.lib-wrap {

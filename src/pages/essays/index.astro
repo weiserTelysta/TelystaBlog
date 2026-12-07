@@ -1,5 +1,6 @@
 ---
 import Screen from '@site/editorial/screens/Essays.astro';
 import { getPublishedEssays } from '@site/editorial/data/loaders/essays';
+import { getPublishedSeries } from '@site/editorial/data/loaders/series';
 ---
-<Screen essays={getPublishedEssays()} />
+<Screen essays={getPublishedEssays()} seriesList={getPublishedSeries()} initialView="essays" />

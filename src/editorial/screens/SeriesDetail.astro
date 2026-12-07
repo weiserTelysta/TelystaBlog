@@ -18,7 +18,7 @@ const crossNav = relatedSeries.length > 0 ? relatedSeries : otherSeries;
 <EditorialLayout title={`${series.title} · Series`} description={series.description} initialPalette="warm" initialSection="series" initialPattern="auto">
 	<div class="lab-stage">
 		<div class="series-detail">
-			<EditorialBreadcrumb items={[{ label: 'Series', href: '/series/' }, { label: series.title }]} />
+			<EditorialBreadcrumb items={[{ label: 'Essays', href: '/essays/' }, { label: '系列', href: '/essays/?view=series' }, { label: series.title }]} />
 
 			<header class="monograph-head">
 				{cover && (

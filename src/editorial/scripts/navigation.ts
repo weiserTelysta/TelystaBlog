@@ -13,7 +13,7 @@ export function mountNavigation(root: HTMLElement) {
 	function syncSidebarControls() {
 		const collapsed = root.dataset.sidebar === 'collapsed';
 		sidebarToggle?.setAttribute('aria-expanded', String(!collapsed));
-		sidebarToggle?.setAttribute('data-tip', collapsed ? 'Expand [' : 'Collapse [');
+		sidebarToggle?.setAttribute('data-tip', collapsed ? 'Expand' : 'Collapse');
 	}
 	const observer = new MutationObserver(syncSidebarControls);
 	observer.observe(root, { attributeFilter: ['data-sidebar'] });

@@ -2,6 +2,7 @@
 export const PERSONAL_IDENTITY = {
 	siteTitle: 'Vademecum Telystae',
 	author: 'Weiser',
+	// Matches the repository's earliest Git commit: 80b0ed7b (2026-05-25 13:32:16 +0800).
 	firstStarDate: '2026-05-25',
 	bioPrimary:
 		'我是 Weiser，来自中国宁波，毕业于深圳大学。这里是我的个人网络空间，用来整理随笔、读书笔记、藏书、插画委托，以及缓慢成形的想法。',

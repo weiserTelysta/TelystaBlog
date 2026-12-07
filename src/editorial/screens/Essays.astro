@@ -3,10 +3,17 @@ import EditorialLayout from '@editorial-layout';
 import SectionSearch from '../components/SectionSearch.astro';
 import { essayHref } from '../data/publication';
 import { BLOG_CATEGORIES } from '@site/config/content/blogCategories';
-import type { EditorialEssay } from '../data/editorialContent';
+import type { EditorialEssay, EditorialSeries } from '../data/editorialContent';
 
-interface Props { essays: EditorialEssay[]; }
-const { essays } = Astro.props;
+interface Props {
+	essays: EditorialEssay[];
+	seriesList?: EditorialSeries[];
+	initialView?: 'essays' | 'series';
+}
+
+const { essays, seriesList = [], initialView = 'essays' } = Astro.props;
+const hasSeries = seriesList.length > 0;
+const resolvedInitialView: 'essays' | 'series' = hasSeries && initialView === 'series' ? 'series' : 'essays';
 
 interface MonthGroup {
 	key: string;
@@ -19,7 +26,7 @@ interface YearGroup {
 	months: MonthGroup[];
 }
 
-// Group essays by Year -> Month in reverse chronological order (matching telysta.com/blog)
+// Group essays by Year -> Month in reverse chronological order
 const yearGroups: YearGroup[] = [];
 const categoryCounts = new Map<string, number>();
 for (const essay of essays) {
@@ -36,105 +43,269 @@ for (const essay of essays) {
 	}
 	mg.items.push(essay);
 }
+
+// Series categories and initial count range
+const activeSeriesCategories = [...new Set(seriesList.map((s) => s.category))];
+const catMetaMap = new Map(BLOG_CATEGORIES.map((c) => [c.id, c]));
+const seriesCatCountMap = new Map<string, number>();
+for (const s of seriesList) {
+	seriesCatCountMap.set(s.category, (seriesCatCountMap.get(s.category) ?? 0) + 1);
+}
+const initialSeriesRange =
+	seriesList.length > 1
+		? `01 — ${String(seriesList.length).padStart(2, '0')}`
+		: String(seriesList.length).padStart(2, '0');
+
+const pageTitle = resolvedInitialView === 'series' ? 'Series' : 'Essays';
+const pageDescription =
+	resolvedInitialView === 'series'
+		? 'Weiser 的专题文章系列与合集目录。'
+		: 'Weiser 的随笔、技术笔记、专题文章与系列目录。';
+const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 ---
 
-<EditorialLayout title="Essays" description="Weiser 的随笔、技术笔记、专题文章与创作记录。" initialPalette="warm" initialSection="essays" initialPattern="auto">
-	<div class="lab-stage section-index essays-page">
-		<header class="essays-head">
-			<h1 class="lab-visually-hidden">Essays</h1>
+<EditorialLayout title={pageTitle} description={pageDescription} initialPalette="warm" initialSection={pageSection} initialPattern="auto">
+	<div class="lab-stage section-index essays-page" data-writing-root data-default-view={resolvedInitialView}>
+		<h1 class="lab-visually-hidden">{pageTitle}</h1>
 
-			<!-- Plan B Two-Tier Editorial Index: Row 1 (Summary/Years + Search), Row 2 (Relaxed Category Index / Mobile Collapsible Drawer) -->
-			<div class="essays-ledger">
-				<div class="essays-ledger__top">
-					<div class="essays-ledger__status">
-						<span class="essays-ledger__summary" data-essay-summary aria-live="polite">
-							全部 · {essays.length} 篇
-						</span>
-						<button type="button" class="section-action essays-ledger__clear" data-essay-clear hidden>重置</button>
-						{yearGroups.length > 1 && (
-							<nav class="essays-years" aria-label="年份跳转">
-								{yearGroups.map((yg) => (
-									<a href={`#year-${yg.year}`} data-year-jump={yg.year}>{yg.year}</a>
-								))}
-							</nav>
-						)}
+		{hasSeries && (
+			<div class="writing-switch" role="tablist" aria-label="手记与系列切换" data-writing-switch>
+				<button
+					type="button"
+					role="tab"
+					id="writing-tab-essays"
+					class="writing-switch__tab"
+					data-view-tab="essays"
+					aria-controls="writing-panel-essays"
+					aria-selected={resolvedInitialView === 'essays' ? 'true' : 'false'}
+					tabindex={resolvedInitialView === 'essays' ? 0 : -1}
+				>
+					<span>手记</span><sup>{essays.length}</sup>
+				</button>
+				<span class="writing-switch__sep" aria-hidden="true">/</span>
+				<button
+					type="button"
+					role="tab"
+					id="writing-tab-series"
+					class="writing-switch__tab"
+					data-view-tab="series"
+					aria-controls="writing-panel-series"
+					aria-selected={resolvedInitialView === 'series' ? 'true' : 'false'}
+					tabindex={resolvedInitialView === 'series' ? 0 : -1}
+				>
+					<span>系列</span><sup>{seriesList.length}</sup>
+				</button>
+			</div>
+		)}
+
+		<!-- Panel 1: Chronological Essays Stream -->
+		<section
+			id="writing-panel-essays"
+			class="writing-panel"
+			role={hasSeries ? 'tabpanel' : undefined}
+			aria-labelledby={hasSeries ? 'writing-tab-essays' : undefined}
+			data-view-panel="essays"
+			hidden={resolvedInitialView !== 'essays'}
+		>
+			<header class="essays-head">
+				<div class="essays-ledger">
+					<div class="essays-ledger__top">
+						<div class="essays-ledger__status">
+							<span class="essays-ledger__summary" data-essay-summary aria-live="polite">
+								全部 · {essays.length} 篇
+							</span>
+							<button type="button" class="section-action essays-ledger__clear" data-essay-clear hidden>重置</button>
+							{yearGroups.length > 1 && (
+								<nav class="essays-years" aria-label="年份跳转">
+									{yearGroups.map((yg) => (
+										<a href={`#year-${yg.year}`} data-year-jump={yg.year}>{yg.year}</a>
+									))}
+								</nav>
+							)}
+						</div>
+
+						<SectionSearch id="essays-search-input" label="搜索文章" placeholder="搜索文章" />
 					</div>
 
-					<SectionSearch id="essays-search-input" label="搜索文章" placeholder="搜索文章" />
+					<details class="essays-filter-drawer" data-essay-drawer>
+						<summary class="essays-filter-drawer__trigger section-filter">
+							<span>分类</span>
+							<strong data-essay-current>全部</strong>
+							<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+								<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+							</svg>
+						</summary>
+						<nav class="essays-ledger__cats" aria-label="文章分类筛选">
+							<button type="button" class="section-filter essays-cat-btn" data-cat-btn="all" data-cat-label="全部" aria-pressed="true">
+								<span>全部</span><sup>{essays.length}</sup>
+							</button>
+							{BLOG_CATEGORIES.map((cat) => {
+								const count = categoryCounts.get(cat.id) ?? 0;
+								return (
+									<button type="button" class="section-filter essays-cat-btn" data-cat-btn={cat.id} data-cat-label={cat.subtitle} aria-pressed="false">
+										<span>{cat.subtitle}</span>{count > 0 && <sup>{count}</sup>}
+									</button>
+								);
+							})}
+						</nav>
+					</details>
 				</div>
+			</header>
 
-				<details class="essays-filter-drawer" data-essay-drawer>
-					<summary class="essays-filter-drawer__trigger section-filter">
-						<span>分类</span>
-						<strong data-essay-current>全部</strong>
-						<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-							<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
-						</svg>
-					</summary>
-					<nav class="essays-ledger__cats" aria-label="文章分类筛选">
-						<button type="button" class="section-filter essays-cat-btn" data-cat-btn="all" data-cat-label="全部" aria-pressed="true">
-							<span>全部</span><sup>{essays.length}</sup>
-						</button>
-						{BLOG_CATEGORIES.map((cat) => {
-							const count = categoryCounts.get(cat.id) ?? 0;
-							return (
-								<button type="button" class="section-filter essays-cat-btn" data-cat-btn={cat.id} data-cat-label={cat.subtitle} aria-pressed="false">
-									<span>{cat.subtitle}</span>{count > 0 && <sup>{count}</sup>}
+			<div class="essays-timeline" data-essay-stream>
+				{yearGroups.map((yg) => {
+					const yearItems = yg.months.flatMap((mg) => mg.items);
+					return (
+						<section class="year-section" id={`year-${yg.year}`} data-year-group={yg.year} aria-labelledby={`year-title-${yg.year}`}>
+							<h2 class="year-section__heading" id={`year-title-${yg.year}`}>{yg.year}</h2>
+
+							<ol class="year-section__list">
+								{yearItems.map((essay) => (
+									<li
+										class="essay-item"
+										data-essay-item
+										data-category={essay.category}
+										data-search={`${essay.title} ${essay.titleEn || ''} ${essay.excerpt} ${essay.categorySubtitle} ${essay.tags.join(' ')}`.toLowerCase()}
+									>
+										<article class="essay-card">
+											<h3 class="essay-card__title">
+												<a class="essay-card__link" href={essayHref(essay.slug)}>
+													{essay.title}
+												</a>
+											</h3>
+
+											{essay.excerpt && <p class="essay-card__excerpt">{essay.excerpt}</p>}
+
+											<time class="essay-card__date" datetime={essay.publishedAt}>
+												{essay.displayDate}
+											</time>
+										</article>
+									</li>
+								))}
+							</ol>
+						</section>
+					);
+				})}
+
+				<div class="section-empty" data-essay-empty hidden>
+					<p role="status">未寻到相关手记。</p>
+					<button type="button" class="section-action" data-essay-reset>恢复全部</button>
+				</div>
+			</div>
+		</section>
+
+		<!-- Panel 2: Periodical Series Catalogue -->
+		{hasSeries && (
+			<section
+				id="writing-panel-series"
+				class="writing-panel"
+				role="tabpanel"
+				aria-labelledby="writing-tab-series"
+				data-view-panel="series"
+				hidden={resolvedInitialView !== 'series'}
+			>
+				<header class="series-head">
+					<div class="section-toolbar series-toolbar">
+						<details class="series-filter-drawer" data-series-drawer>
+							<summary class="series-filter-drawer__trigger section-filter">
+								<span>专题</span>
+								<strong data-series-current>全部</strong>
+								<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+									<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+								</svg>
+							</summary>
+							<nav class="section-toolbar__filters series-toolbar__filters" aria-label="按类别筛选系列">
+								<button type="button" class="section-filter series-cat-btn" data-s-cat="all" data-cat-label="全部" aria-pressed="true">
+									<span>全部</span><sup>{seriesList.length}</sup>
 								</button>
-							);
-						})}
-					</nav>
-				</details>
-				<script is:inline>
-					if (window.innerWidth > 720) {
-						const d = document.currentScript?.previousElementSibling;
+								{activeSeriesCategories.map((catId) => {
+									const meta = catMetaMap.get(catId);
+									const count = seriesCatCountMap.get(catId) ?? 0;
+									return (
+										<button type="button" class="section-filter series-cat-btn" data-s-cat={catId} data-cat-label={meta?.subtitle || catId} aria-pressed="false">
+											<span>{meta?.subtitle || catId}</span><sup>{count}</sup>
+										</button>
+									);
+								})}
+							</nav>
+						</details>
+
+						<div class="series-toolbar__meta">
+							<button type="button" class="section-action series-toolbar__clear" data-series-clear hidden>重置</button>
+							<span class="section-toolbar__aside" data-series-range aria-live="polite">{initialSeriesRange}</span>
+						</div>
+					</div>
+				</header>
+
+				<ol class="series-catalogue" data-series-grid>
+					{seriesList.map((series, idx) => {
+						const numLabel = String(idx + 1).padStart(2, '0');
+						return (
+							<li
+								class="series-row"
+								data-series-row
+								data-reveal={idx < 8 ? '' : undefined}
+								data-category={series.category}
+							>
+								<a class="series-card" href={`/series/${series.id}`}>
+									<div class="series-card__content">
+										<div class="series-card__meta">
+											<span class="series-card__num" data-series-num>{numLabel}</span>
+											<span class="series-card__sep" aria-hidden="true">·</span>
+											<span class="series-card__cat">{series.categorySubtitle}</span>
+										</div>
+
+										<h2 class="series-card__title">{series.title}</h2>
+										<p class="series-card__desc">{series.description}</p>
+										<span class="series-card__count">{series.posts.length} 篇</span>
+									</div>
+
+									{series.cover && (
+										<div class="t-media series-card__cover" data-non-naked>
+											<img
+												src={series.cover.src}
+												width={series.cover.width}
+												height={series.cover.height}
+												alt=""
+												loading={idx < 4 ? 'eager' : 'lazy'}
+												decoding="async"
+											/>
+										</div>
+									)}
+								</a>
+							</li>
+						);
+					})}
+				</ol>
+			</section>
+		)}
+
+		<!-- Pre-paint view + desktop filter drawer sync (zero flash, zero CLS) -->
+		<script is:inline>
+			(() => {
+				const root = document.currentScript?.closest('[data-writing-root]');
+				if (!root) return;
+				if (window.innerWidth > 720) {
+					root.querySelectorAll('[data-essay-drawer], [data-series-drawer]').forEach((d) => {
 						if (d instanceof HTMLDetailsElement) d.open = true;
+					});
+				}
+				const reqView = new URLSearchParams(location.search).get('view');
+				if (reqView === 'essays' || reqView === 'series') {
+					const hasTarget = root.querySelector(`[data-view-panel="${reqView}"]`);
+					if (hasTarget) {
+						root.querySelectorAll('[data-view-panel]').forEach((panel) => {
+							panel.hidden = panel.getAttribute('data-view-panel') !== reqView;
+						});
+						root.querySelectorAll('[data-view-tab]').forEach((tab) => {
+							const active = tab.getAttribute('data-view-tab') === reqView;
+							tab.setAttribute('aria-selected', String(active));
+							tab.setAttribute('tabindex', active ? '0' : '-1');
+						});
 					}
-				</script>
-			</div>
-		</header>
-
-		<!-- Chronological Manuscript Stream: Marginal Year Axis + Airy Pure-Typography Reading Column -->
-		<div class="essays-timeline" data-essay-stream>
-			{yearGroups.map((yg) => {
-				const yearItems = yg.months.flatMap((mg) => mg.items);
-				return (
-					<section class="year-section" id={`year-${yg.year}`} data-year-group={yg.year} aria-labelledby={`year-title-${yg.year}`}>
-						<h2 class="year-section__heading" id={`year-title-${yg.year}`}>{yg.year}</h2>
-
-						<ol class="year-section__list">
-							{yearItems.map((essay) => (
-								<li
-									class="essay-item"
-									data-essay-item
-									data-category={essay.category}
-									data-search={`${essay.title} ${essay.titleEn || ''} ${essay.excerpt} ${essay.categorySubtitle} ${essay.tags.join(' ')}`.toLowerCase()}
-								>
-									<article class="essay-card">
-										<h3 class="essay-card__title">
-										<a class="essay-card__link" href={essayHref(essay.slug)}>
-												{essay.title}
-											</a>
-										</h3>
-
-										{essay.excerpt && <p class="essay-card__excerpt">{essay.excerpt}</p>}
-
-										<time class="essay-card__date" datetime={essay.publishedAt}>
-											{essay.displayDate}
-										</time>
-									</article>
-								</li>
-							))}
-						</ol>
-					</section>
-				);
-			})}
-
-			<div class="section-empty" data-essay-empty hidden>
-				<p role="status">未寻到相关手记。</p>
-				<button type="button" class="section-action" data-essay-reset>恢复全部</button>
-			</div>
-		</div>
+				}
+			})();
+		</script>
 	</div>
 </EditorialLayout>
 
@@ -143,6 +314,73 @@ for (const essay of essays) {
 		width: 100%;
 	}
 
+	/* Understated Pure-Typography View Switcher (手记 / 系列) */
+	.writing-switch {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 14px;
+		margin-bottom: 22px;
+		font-family: var(--font-editorial-title);
+	}
+
+	.writing-switch__tab {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 4px;
+		min-block-size: 36px;
+		padding: 0 2px;
+		font-family: inherit;
+		font-size: 16.5px;
+		font-weight: 400;
+		letter-spacing: 0.08em;
+		color: var(--ink-muted);
+		background: transparent;
+		transition: color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.writing-switch__tab sup {
+		font-family: var(--font-sans);
+		font-size: 11px;
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+		opacity: 0.72;
+		line-height: 1;
+	}
+
+	.writing-switch__tab:hover,
+	.writing-switch__tab:focus-visible {
+		color: var(--accent);
+	}
+
+	.writing-switch__tab[aria-selected='true'] {
+		color: var(--hierarchy-current);
+		font-weight: 500;
+	}
+
+	.writing-switch__tab[aria-selected='true'] > span {
+		text-decoration: underline;
+		text-decoration-color: var(--accent);
+		text-decoration-thickness: 1.5px;
+		text-underline-offset: 8px;
+	}
+
+	.writing-switch__tab[aria-selected='true'] sup {
+		color: var(--accent);
+		opacity: 1;
+	}
+
+	.writing-switch__sep {
+		color: var(--rule-strong);
+		font-size: 14px;
+		user-select: none;
+	}
+
+	.writing-panel[hidden] {
+		display: none !important;
+	}
+
+	/* ===== ESSAYS PANEL ===== */
 	.essays-head {
 		margin-bottom: 36px;
 	}
@@ -195,7 +433,8 @@ for (const essay of essays) {
 		color: var(--accent);
 	}
 
-	.essays-filter-drawer__trigger {
+	.essays-filter-drawer__trigger,
+	.series-filter-drawer__trigger {
 		display: none;
 		list-style: none;
 		align-items: center;
@@ -205,20 +444,24 @@ for (const essay of essays) {
 		user-select: none;
 	}
 
-	.essays-filter-drawer__trigger::-webkit-details-marker {
+	.essays-filter-drawer__trigger::-webkit-details-marker,
+	.series-filter-drawer__trigger::-webkit-details-marker {
 		display: none;
 	}
 
-	.essays-filter-drawer__trigger strong {
+	.essays-filter-drawer__trigger strong,
+	.series-filter-drawer__trigger strong {
 		font-weight: 500;
 		color: var(--ink-secondary);
 	}
 
-	.essays-filter-drawer__trigger svg {
+	.essays-filter-drawer__trigger svg,
+	.series-filter-drawer__trigger svg {
 		transition: transform 200ms var(--ease-editorial);
 	}
 
-	.essays-filter-drawer[open] .essays-filter-drawer__trigger svg {
+	.essays-filter-drawer[open] .essays-filter-drawer__trigger svg,
+	.series-filter-drawer[open] .series-filter-drawer__trigger svg {
 		transform: rotate(180deg);
 	}
 
@@ -231,14 +474,16 @@ for (const essay of essays) {
 		border-top: 1px solid color-mix(in srgb, var(--rule) 58%, transparent);
 	}
 
-	.essays-cat-btn {
+	.essays-cat-btn,
+	.series-cat-btn {
 		padding-inline: 2px;
 		font-size: 13.5px;
 		gap: 3px;
 		position: relative;
 	}
 
-	.essays-cat-btn sup {
+	.essays-cat-btn sup,
+	.series-cat-btn sup {
 		font-family: var(--font-sans);
 		font-size: 10.5px;
 		font-weight: 400;
@@ -249,19 +494,20 @@ for (const essay of essays) {
 		line-height: 1;
 	}
 
-	.essays-cat-btn[aria-pressed='true'] {
+	.essays-cat-btn[aria-pressed='true'] > span,
+	.series-cat-btn[aria-pressed='true'] > span {
 		text-decoration: underline;
 		text-decoration-color: var(--accent);
 		text-decoration-thickness: 1.5px;
 		text-underline-offset: 7px;
 	}
 
-	.essays-cat-btn[aria-pressed='true'] sup {
+	.essays-cat-btn[aria-pressed='true'] sup,
+	.series-cat-btn[aria-pressed='true'] sup {
 		color: var(--accent);
 		opacity: 1;
 	}
 
-	/* Centered 680px Chronological Reading Stream: Matches Essay Detail optical axis while keeping 1040px header lock */
 	.essays-timeline {
 		display: flex;
 		flex-direction: column;
@@ -271,7 +517,9 @@ for (const essay of essays) {
 		margin-inline: auto;
 	}
 
-	.year-section[hidden] {
+	.year-section[hidden],
+	.essay-item[hidden],
+	.series-row[hidden] {
 		display: none !important;
 	}
 
@@ -300,17 +548,11 @@ for (const essay of essays) {
 		min-width: 0;
 	}
 
-	.essay-item[hidden] {
-		display: none !important;
-	}
-
-	/* Whole-Entry Clickable Island with Pure Airy Spacing */
 	.essay-card {
 		position: relative;
 		min-width: 0;
 	}
 
-	/* Tier 1: Refined Literary Serif Title */
 	.essay-card__title {
 		margin: 0;
 		min-width: 0;
@@ -329,7 +571,6 @@ for (const essay of essays) {
 		transition: color 180ms ease;
 	}
 
-	/* Stretched link covers entire entry so clicking anywhere enters the article */
 	.essay-card__link::after {
 		content: '';
 		position: absolute;
@@ -352,7 +593,6 @@ for (const essay of essays) {
 		outline-offset: 2px;
 	}
 
-	/* Tier 2: Softer 2-Line Opening Sentences from Article Body */
 	.essay-card__excerpt {
 		margin: 8px 0 0;
 		font-family: var(--font-prose);
@@ -365,7 +605,6 @@ for (const essay of essays) {
 		overflow: hidden;
 	}
 
-	/* Tier 3: Quiet Small Publication Date Only */
 	.essay-card__date {
 		display: block;
 		margin-top: 9px;
@@ -375,17 +614,228 @@ for (const essay of essays) {
 		color: var(--ink-muted);
 	}
 
+	/* ===== SERIES PANEL ===== */
+	.series-head {
+		margin-bottom: 12px;
+	}
+
+	.series-toolbar {
+		padding-bottom: 10px;
+		border-bottom: 1px solid color-mix(in srgb, var(--rule) 62%, transparent);
+	}
+
+	.series-filter-drawer {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.series-toolbar__filters {
+		gap: 4px 16px;
+	}
+
+	.series-toolbar__meta {
+		margin-inline-start: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 14px;
+	}
+
+	.series-toolbar__clear {
+		font-size: 13px;
+		color: var(--accent);
+	}
+
+	.series-catalogue {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 56px;
+		row-gap: 12px;
+	}
+
+	.series-row {
+		min-width: 0;
+	}
+
+	.series-card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 124px;
+		column-gap: 24px;
+		align-items: start;
+		height: 100%;
+		padding: 28px 0 32px;
+		background: transparent;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.series-card:focus-visible {
+		outline: 1.5px solid var(--accent);
+		outline-offset: 6px;
+	}
+
+	.series-card__content {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.series-card__meta {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 7px;
+		margin-bottom: 7px;
+		font-size: 12.5px;
+		line-height: 1.45;
+		color: var(--ink-muted);
+	}
+
+	.series-card__num {
+		font-family: var(--font-display);
+		font-size: 13px;
+		letter-spacing: 0.06em;
+		font-variant-numeric: tabular-nums;
+		color: var(--accent);
+	}
+
+	.series-card__sep {
+		opacity: 0.55;
+	}
+
+	.series-card__cat {
+		letter-spacing: 0.03em;
+		color: var(--ink-secondary);
+	}
+
+	.series-card__title {
+		margin: 0 0 8px;
+		font-family: var(--font-editorial-title);
+		font-size: 20px;
+		font-weight: 500;
+		font-synthesis: none;
+		line-height: 1.34;
+		letter-spacing: 0.01em;
+		color: var(--ink);
+		text-wrap: balance;
+		transition: color 200ms var(--ease-editorial);
+	}
+
+	.series-card:is(:hover, :focus-visible) .series-card__title {
+		color: var(--hierarchy-current);
+	}
+
+	.series-card__desc {
+		margin: 0 0 12px;
+		font-family: var(--font-prose);
+		font-size: 14.5px;
+		line-height: 1.74;
+		color: var(--ink-secondary);
+		text-wrap: pretty;
+	}
+
+	.series-card__count {
+		font-size: 12.5px;
+		line-height: 1.4;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-muted);
+	}
+
+	.series-card__cover {
+		width: 124px;
+		display: flex;
+		justify-content: center;
+		align-items: flex-start;
+		margin: 0;
+		padding: 2px 0 0;
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		flex-shrink: 0;
+	}
+
+	.series-card__cover img {
+		display: block;
+		width: auto;
+		height: auto;
+		max-width: 124px;
+		max-height: 148px;
+		object-fit: contain;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		background: transparent;
+		transition: transform 260ms var(--ease-editorial);
+	}
+
+	.series-card:hover .series-card__cover img {
+		transform: translateY(-2px);
+	}
+
+	@media (max-width: 1120px) {
+		.series-catalogue {
+			column-gap: 40px;
+		}
+		.series-card {
+			grid-template-columns: minmax(0, 1fr) 100px;
+			column-gap: 18px;
+			padding: 24px 0 28px;
+		}
+		.series-card__cover {
+			width: 100px;
+		}
+		.series-card__cover img {
+			max-width: 100px;
+			max-height: 128px;
+		}
+	}
+
 	@media (max-width: 720px), (scripting: none) {
-		.essays-filter-drawer__trigger {
+		.essays-filter-drawer__trigger,
+		.series-filter-drawer__trigger {
 			display: inline-flex;
 			min-block-size: 44px;
 		}
 	}
 
 	@media (max-width: 720px) {
+		.writing-switch {
+			margin-bottom: 18px;
+		}
+		.writing-switch__tab {
+			min-block-size: 44px;
+		}
 		.essays-ledger__cats {
 			padding: 10px 0 6px;
 			gap: 4px 16px;
+		}
+		.series-toolbar__filters {
+			padding-top: 8px;
+		}
+		.series-catalogue {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.series-card {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 16px;
+			padding: 24px 0 28px;
+		}
+		.series-card__content {
+			width: 100%;
+		}
+		.series-card__cover {
+			width: auto;
+			justify-content: flex-start;
+			padding-top: 0;
+		}
+		.series-card__cover img {
+			max-width: min(44vw, 136px);
+			max-height: 160px;
 		}
 	}
 
@@ -397,45 +847,98 @@ for (const essay of essays) {
 			gap: 32px;
 		}
 	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.series-card__title,
+		.series-card__cover img {
+			transition: none;
+		}
+	}
 </style>
 
 <script>
 	import { reveal } from '../scripts/motion';
-	import { createSectionFilter } from '../scripts/sectionFilter';
 
-	const stream = document.querySelector<HTMLElement>('[data-essay-stream]');
-	const searchInput = document.querySelector<HTMLInputElement>('#essays-search-input');
-	const catBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
-	const items = Array.from(document.querySelectorAll<HTMLElement>('[data-essay-item]'));
-	const yearSections = Array.from(document.querySelectorAll<HTMLElement>('[data-year-group]'));
-	const yearJumps = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-year-jump]'));
-	const emptyEl = document.querySelector<HTMLElement>('[data-essay-empty]');
-	const resetBtn = document.querySelector<HTMLButtonElement>('[data-essay-reset]');
-	const clearBtn = document.querySelector<HTMLButtonElement>('[data-essay-clear]');
-	const summaryEl = document.querySelector<HTMLElement>('[data-essay-summary]');
-	const currentLabelEl = document.querySelector<HTMLElement>('[data-essay-current]');
-	const drawerEl = document.querySelector<HTMLDetailsElement>('[data-essay-drawer]');
+	const root = document.querySelector<HTMLElement>('[data-writing-root]');
+	if (root) {
+		const defaultView = (root.dataset.defaultView === 'series' ? 'series' : 'essays') as 'essays' | 'series';
+		const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-view-tab]'));
+		const panels = {
+			essays: root.querySelector<HTMLElement>('[data-view-panel="essays"]'),
+			series: root.querySelector<HTMLElement>('[data-view-panel="series"]'),
+		};
 
-	const mobileQuery = window.matchMedia('(max-width: 720px)');
-	function syncDrawerForViewport() {
-		if (!drawerEl) return;
-		drawerEl.open = !mobileQuery.matches;
-	}
-	syncDrawerForViewport();
-	mobileQuery.addEventListener('change', syncDrawerForViewport);
+		// Essays elements
+		const stream = root.querySelector<HTMLElement>('[data-essay-stream]');
+		const searchInput = root.querySelector<HTMLInputElement>('#essays-search-input');
+		const essayCatBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
+		const essayItems = Array.from(root.querySelectorAll<HTMLElement>('[data-essay-item]'));
+		const yearSections = Array.from(root.querySelectorAll<HTMLElement>('[data-year-group]'));
+		const yearJumps = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-year-jump]'));
+		const essayEmptyEl = root.querySelector<HTMLElement>('[data-essay-empty]');
+		const essayResetBtn = root.querySelector<HTMLButtonElement>('[data-essay-reset]');
+		const essayClearBtn = root.querySelector<HTMLButtonElement>('[data-essay-clear]');
+		const essaySummaryEl = root.querySelector<HTMLElement>('[data-essay-summary]');
+		const essayCurrentLabelEl = root.querySelector<HTMLElement>('[data-essay-current]');
+		const essayDrawerEl = root.querySelector<HTMLDetailsElement>('[data-essay-drawer]');
 
-	createSectionFilter({
-		paramName: 'category',
-		buttons: catBtns,
-		getButtonValue: (btn) => btn.dataset.catBtn || 'all',
-		searchInput,
-		resetButtons: [resetBtn, clearBtn],
-		onChange({ value, query, source }) {
-			const lowerQuery = query.toLowerCase();
+		// Series elements
+		const seriesCatBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-s-cat]'));
+		const seriesRows = Array.from(root.querySelectorAll<HTMLElement>('[data-series-row]'));
+		const seriesGrid = root.querySelector<HTMLElement>('[data-series-grid]');
+		const seriesRangeEl = root.querySelector<HTMLElement>('[data-series-range]');
+		const seriesClearBtn = root.querySelector<HTMLButtonElement>('[data-series-clear]');
+		const seriesCurrentLabelEl = root.querySelector<HTMLElement>('[data-series-current]');
+		const seriesDrawerEl = root.querySelector<HTMLDetailsElement>('[data-series-drawer]');
+
+		const validEssayCats = new Set(essayCatBtns.map((b) => b.dataset.catBtn || 'all'));
+		const validSeriesCats = new Set(seriesCatBtns.map((b) => b.dataset.sCat || 'all'));
+
+		let activeView: 'essays' | 'series' = defaultView;
+		let essayCategory = 'all';
+		let essayQuery = '';
+		let seriesCategory = 'all';
+
+		const mobileQuery = window.matchMedia('(max-width: 720px)');
+		function syncDrawersForViewport() {
+			if (essayDrawerEl) essayDrawerEl.open = !mobileQuery.matches;
+			if (seriesDrawerEl) seriesDrawerEl.open = !mobileQuery.matches;
+		}
+		syncDrawersForViewport();
+		mobileQuery.addEventListener('change', syncDrawersForViewport);
+
+		function syncUrl(mode: 'none' | 'push' | 'replace') {
+			if (mode === 'none') return;
+			const url = new URL(window.location.href);
+			if (activeView !== defaultView) url.searchParams.set('view', activeView);
+			else url.searchParams.delete('view');
+
+			if (activeView === 'essays') {
+				if (essayCategory !== 'all') url.searchParams.set('category', essayCategory);
+				else url.searchParams.delete('category');
+				if (essayQuery) url.searchParams.set('q', essayQuery);
+				else url.searchParams.delete('q');
+			} else {
+				if (seriesCategory !== 'all') url.searchParams.set('category', seriesCategory);
+				else url.searchParams.delete('category');
+				url.searchParams.delete('q');
+			}
+
+			if (url.href !== window.location.href) {
+				if (mode === 'push') window.history.pushState(window.history.state, '', url);
+				else window.history.replaceState(window.history.state, '', url);
+			}
+		}
+
+		function applyEssays(animate = false, closeMobileDrawer = false) {
+			essayCatBtns.forEach((btn) => {
+				btn.setAttribute('aria-pressed', String((btn.dataset.catBtn || 'all') === essayCategory));
+			});
+			const lowerQuery = essayQuery.toLowerCase();
 			let visibleTotal = 0;
 
-			items.forEach((item) => {
-				const matchCat = value === 'all' || item.dataset.category === value;
+			essayItems.forEach((item) => {
+				const matchCat = essayCategory === 'all' || item.dataset.category === essayCategory;
 				const matchQuery = !lowerQuery || (item.dataset.search || '').includes(lowerQuery);
 				const show = matchCat && matchQuery;
 				item.hidden = !show;
@@ -450,21 +953,164 @@ for (const essay of essays) {
 				if (jump) jump.hidden = !hasVisible;
 			});
 
-			const activeBtn = catBtns.find((b) => (b.dataset.catBtn || 'all') === value);
+			const activeBtn = essayCatBtns.find((b) => (b.dataset.catBtn || 'all') === essayCategory);
 			const activeLabel = activeBtn?.dataset.catLabel || '全部';
-			if (currentLabelEl) currentLabelEl.textContent = activeLabel;
-			if (summaryEl) {
-				summaryEl.textContent = query
-					? `${activeLabel} · 「${query}」 · ${visibleTotal} 篇`
+			if (essayCurrentLabelEl) essayCurrentLabelEl.textContent = activeLabel;
+			if (essaySummaryEl) {
+				essaySummaryEl.textContent = essayQuery
+					? `${activeLabel} · 「${essayQuery}」 · ${visibleTotal} 篇`
 					: `${activeLabel} · ${visibleTotal} 篇`;
 			}
-			if (clearBtn) clearBtn.hidden = value === 'all' && !query;
-			if (emptyEl) emptyEl.hidden = visibleTotal > 0;
+			if (essayClearBtn) essayClearBtn.hidden = essayCategory === 'all' && !essayQuery;
+			if (essayEmptyEl) essayEmptyEl.hidden = visibleTotal > 0;
+			if (closeMobileDrawer && mobileQuery.matches && essayDrawerEl) essayDrawerEl.open = false;
+			if (animate) reveal(stream);
+		}
 
-			if (source === 'filter' && mobileQuery.matches && drawerEl) {
-				drawerEl.open = false;
+		function applySeries(animate = false, closeMobileDrawer = false) {
+			seriesCatBtns.forEach((btn) => {
+				btn.setAttribute('aria-pressed', String((btn.dataset.sCat || 'all') === seriesCategory));
+			});
+			const visible: HTMLElement[] = [];
+			seriesRows.forEach((row) => {
+				const match = seriesCategory === 'all' || row.dataset.category === seriesCategory;
+				row.hidden = !match;
+				if (match) visible.push(row);
+			});
+
+			visible.forEach((row, idx) => {
+				const numEl = row.querySelector<HTMLElement>('[data-series-num]');
+				if (numEl) numEl.textContent = String(idx + 1).padStart(2, '0');
+			});
+
+			if (seriesRangeEl) {
+				seriesRangeEl.textContent =
+					visible.length > 1
+						? `01 — ${String(visible.length).padStart(2, '0')}`
+						: String(visible.length).padStart(2, '0');
 			}
-			if (source === 'filter' || source === 'reset') reveal(stream);
-		},
-	});
+
+			const activeBtn = seriesCatBtns.find((b) => (b.dataset.sCat || 'all') === seriesCategory);
+			if (seriesCurrentLabelEl) seriesCurrentLabelEl.textContent = activeBtn?.dataset.catLabel || '全部';
+			if (seriesClearBtn) seriesClearBtn.hidden = seriesCategory === 'all';
+			if (closeMobileDrawer && mobileQuery.matches && seriesDrawerEl) seriesDrawerEl.open = false;
+			if (animate) reveal(seriesGrid);
+		}
+
+		function applyView(next: 'essays' | 'series', mode: 'none' | 'push' | 'replace', animate = false) {
+			if (!panels[next]) next = 'essays';
+			activeView = next;
+			tabs.forEach((tab) => {
+				const isCurrent = tab.dataset.viewTab === activeView;
+				tab.setAttribute('aria-selected', String(isCurrent));
+				tab.tabIndex = isCurrent ? 0 : -1;
+			});
+			if (panels.essays) panels.essays.hidden = activeView !== 'essays';
+			if (panels.series) panels.series.hidden = activeView !== 'series';
+			syncUrl(mode);
+			if (animate) reveal(activeView === 'series' ? seriesGrid : stream);
+		}
+
+		function restoreFromUrl() {
+			const params = new URLSearchParams(window.location.search);
+			const requestedView = params.get('view');
+			activeView =
+				(requestedView === 'series' || requestedView === 'essays') && panels[requestedView]
+					? requestedView
+					: defaultView;
+
+			const catParam = params.get('category') || 'all';
+			const qParam = (params.get('q') || '').trim();
+			if (activeView === 'essays') {
+				essayCategory = validEssayCats.has(catParam) ? catParam : 'all';
+				essayQuery = qParam;
+				seriesCategory = 'all';
+			} else {
+				seriesCategory = validSeriesCats.has(catParam) ? catParam : 'all';
+				essayCategory = 'all';
+				essayQuery = '';
+			}
+			if (searchInput && searchInput.value !== essayQuery) searchInput.value = essayQuery;
+			applyEssays(false, false);
+			applySeries(false, false);
+			applyView(activeView, 'none', false);
+		}
+
+		tabs.forEach((tab) => {
+			tab.addEventListener('click', () => {
+				const target = tab.dataset.viewTab === 'series' ? 'series' : 'essays';
+				if (target === activeView) return;
+				applyView(target, 'push', true);
+			});
+		});
+
+		const switchList = root.querySelector<HTMLElement>('[data-writing-switch]');
+		switchList?.addEventListener('keydown', (event) => {
+			if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || tabs.length < 2) return;
+			event.preventDefault();
+			const idx = tabs.indexOf(document.activeElement as HTMLButtonElement);
+			const nextIdx =
+				event.key === 'Home'
+					? 0
+					: event.key === 'End'
+						? tabs.length - 1
+						: (idx + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+			const targetTab = tabs[nextIdx];
+			targetTab.focus();
+			const targetView = targetTab.dataset.viewTab === 'series' ? 'series' : 'essays';
+			if (targetView !== activeView) applyView(targetView, 'push', true);
+		});
+
+		essayCatBtns.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const clicked = btn.dataset.catBtn || 'all';
+				essayCategory = clicked !== 'all' && clicked === essayCategory ? 'all' : clicked;
+				applyEssays(true, true);
+				syncUrl('push');
+			});
+		});
+
+		searchInput?.addEventListener('input', () => {
+			essayQuery = searchInput.value.trim();
+			applyEssays(false, false);
+			syncUrl('replace');
+		});
+
+		searchInput?.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && searchInput.value) {
+				searchInput.value = '';
+				essayQuery = '';
+				applyEssays(false, false);
+				syncUrl('replace');
+			}
+		});
+
+		[essayResetBtn, essayClearBtn].forEach((btn) => {
+			btn?.addEventListener('click', () => {
+				essayCategory = 'all';
+				essayQuery = '';
+				if (searchInput) searchInput.value = '';
+				applyEssays(true, true);
+				syncUrl('push');
+			});
+		});
+
+		seriesCatBtns.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const clicked = btn.dataset.sCat || 'all';
+				seriesCategory = clicked !== 'all' && clicked === seriesCategory ? 'all' : clicked;
+				applySeries(true, true);
+				syncUrl('push');
+			});
+		});
+
+		seriesClearBtn?.addEventListener('click', () => {
+			seriesCategory = 'all';
+			applySeries(true, true);
+			syncUrl('push');
+		});
+
+		window.addEventListener('popstate', restoreFromUrl);
+		restoreFromUrl();
+	}
 </script>

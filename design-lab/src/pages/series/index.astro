@@ -1,5 +1,5 @@
 ---
-import Screen from '@site/editorial/screens/Series.astro';
-import { previewSeries } from '../../data/fixtures';
+import Screen from '@site/editorial/screens/Essays.astro';
+import { previewEssays, previewSeries } from '../../data/fixtures';
 ---
-<Screen seriesList={previewSeries} />
+<Screen essays={previewEssays} seriesList={previewSeries} initialView="series" />

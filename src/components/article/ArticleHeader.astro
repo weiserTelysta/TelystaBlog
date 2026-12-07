@@ -33,7 +33,7 @@ const showUpdated = updatedIso !== publishedIso;
 const categoryMeta = BLOG_CATEGORIES.find((cat) => cat.id === post.category);
 const breadcrumbItems: BreadcrumbItem[] = series
 	? [
-		{ label: 'Series', href: '/series/' },
+		{ label: 'Essays', href: '/essays/' },
 		{ label: series.title, href: `/series/${series.id}/` },
 	]
 	: [

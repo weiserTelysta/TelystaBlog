@@ -39,10 +39,8 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 				<h1 class="lab-page-title prologue-opening__title">{PERSONAL_IDENTITY.siteTitle}</h1>
 
 				<div class="prologue-letter">
-					{SUPERFLUOUS_WORDS.lines.map((line, idx) => (
-						<p class:list={[idx >= 7 && 'is-closing']}>
-							{line}
-						</p>
+					{SUPERFLUOUS_WORDS.lines.map((line) => (
+						<p>{line}</p>
 					))}
 				</div>
 			</div>
@@ -180,6 +178,8 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 		margin: 0;
 		font-family: var(--font-prose);
 		font-size: 16px;
+		font-weight: 400;
+		font-synthesis: none;
 		line-height: 1.98;
 		text-wrap: pretty;
 		color: var(--ink);
@@ -187,10 +187,6 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 
 	.prologue-letter p + p {
 		margin-top: 11px;
-	}
-
-	.prologue-letter p.is-closing {
-		color: var(--ink-secondary);
 	}
 
 	/* Right-Side OC Stage: Sharp Subject + Softly Feathered Outer & Bottom Edges */
