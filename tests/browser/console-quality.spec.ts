@@ -43,6 +43,12 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 		await page.goto(site + '/console/');
 		const loginBrand = page.locator('body > .site-header .telysta-lockup');
 		await expect(loginBrand).toBeVisible();
+		await page.locator('#main').focus();
+		await expect(page.locator('#main')).toHaveCSS('outline-style', 'none');
+		await expect(page.getByRole('link', { name: '创建账户', exact: true })).toBeVisible();
+		await page.goto(site + '/telysta-console/');
+		await expect(page.getByRole('link', { name: '创建账户', exact: true })).toHaveAttribute('href', '/console/?view=register');
+		await page.goto(site + '/console/');
 		const wordmark = await loginBrand.locator('.telysta-lockup__word').evaluate(async node => {
 			const [font] = await document.fonts.load('26px "Telysta Wordmark"', 'Telysta');
 			return { fontReady: font?.status === 'loaded', family: getComputedStyle(node).fontFamily };

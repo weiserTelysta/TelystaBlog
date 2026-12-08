@@ -7,8 +7,8 @@
  <meta name="robots" content="noindex,nofollow">
  <title>账户空间 · Telysta</title>
  <link rel="icon" href="./icon.png?v=telysta-oc" type="image/png" sizes="192x192">
- <link rel="stylesheet" href="./style.css?v=overlay-menu">
- <script src="./app.js?v=overlay-menu" type="module"></script>
+ <link rel="stylesheet" href="./style.css?v=editorial-v2">
+ <script src="./app.js?v=editorial-v2" type="module"></script>
 </head>
 <body>
  <a class="skip-link" href="#main">跳至主要内容</a>
@@ -18,8 +18,10 @@
  <main id="main" tabindex="-1">
   <section id="login" class="login-panel" aria-labelledby="login-title" hidden>
    <div class="login-heading">
-    <h1 id="login-title">登录</h1>
-    <button id="auth-language" class="text-button" type="button" lang="en">English</button>
+    <div id="auth-switcher" class="auth-switcher">
+     <h1 id="login-title">登录</h1>
+    </div>
+    <button id="auth-language" class="text-button auth-lang-toggle" type="button" lang="en">English</button>
    </div>
    <form id="login-form" method="post" action="./api/auth/login">
     <div id="identifier-field" class="field">

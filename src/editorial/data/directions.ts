@@ -19,7 +19,7 @@ export interface NavItemSpec {
 }
 
 export interface SecondaryNavItem {
-	id: 'about' | 'rss' | 'console';
+	id: 'about' | 'console';
 	label: string;
 	shortCode: string;
 	internalRoute: string;
@@ -48,7 +48,6 @@ export const PRIMARY_NAV: NavItemSpec[] = [
 
 export const SECONDARY_NAV: SecondaryNavItem[] = [
 	{ id: 'about', label: 'About', shortCode: 'Ab', internalRoute: '/about' },
-	{ id: 'rss', label: 'RSS', shortCode: 'Rs', internalRoute: '/rss.xml' },
 	{ id: 'console', label: 'Console', shortCode: 'Co', internalRoute: '/console/' },
 ];
 

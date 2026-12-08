@@ -113,8 +113,12 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	}
 	await expect(compactLinks.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
 	const utilityLinks = sidebar.getByRole('navigation', { name: 'Utility links' });
-	await expect(utilityLinks.locator('.nav-link__short')).toHaveText(['Ab', 'Rs', 'Co']);
+	await expect(utilityLinks.getByRole('link')).toHaveCount(2);
+	await expect(utilityLinks.locator('.nav-link__short--secondary svg.nav-link__icon')).toHaveCount(2);
+	await expect(utilityLinks.getByRole('link', { name: 'RSS' })).toHaveCount(0);
+	await expect(page.locator('head link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', '/rss.xml');
 	await expect(utilityLinks.getByRole('link', { name: 'About' })).toBeVisible();
+	await expect(utilityLinks.getByRole('link', { name: 'Console' })).toBeVisible();
 	await expect(utilityLinks.getByRole('link', { name: 'About' })).toHaveCSS('pointer-events', 'auto');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -299,29 +303,14 @@ test('旧画廊查询链接和正式静态 API 继续可用', async ({ page, req
 	expect((await bulletin.json()).items).not.toHaveLength(0);
 });
 
-test('Series 筛选、详情及文章链接使用同一目录', async ({ page }) => {
+test('Series 目录不展示分类筛选，详情及文章链接使用同一目录', async ({ page }) => {
 	await page.goto('/series/');
 	const rows = page.locator('[data-series-row]');
 	const all = await rows.count();
 	expect(all).toBeGreaterThan(1);
-	await page.locator('[data-series-drawer] > summary').click();
-	const category = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
-	const idle = await category.evaluate(button => {
-		const style = getComputedStyle(button);
-		return { color: style.color, background: style.backgroundColor, weight: Number(style.fontWeight) };
-	});
-	await category.click();
-	await expect(page.locator('[data-series-drawer]')).toHaveJSProperty('open', false);
-	await page.locator('[data-series-drawer] > summary').click();
-	await expect(category).toHaveAttribute('aria-pressed', 'true');
-	await expect(category).toHaveCSS('background-color', idle.background);
-	await expect(category).not.toHaveCSS('color', idle.color);
-	expect(await category.evaluate(button => Number(getComputedStyle(button).fontWeight))).toBeGreaterThan(idle.weight);
-	await page.keyboard.press('Escape');
-	const visible = rows.filter({ visible: true });
-	expect(await visible.count()).toBeLessThan(all);
-	expect(await visible.count()).toBeGreaterThan(0);
-	await visible.first().getByRole('link').click();
+	await expect(page.locator('[data-series-drawer]')).toHaveCount(0);
+	await expect(page.locator('[data-essay-drawer]')).toBeHidden();
+	await rows.first().getByRole('link').click();
 	await expect(page).toHaveURL(/\/series\/[^/]+\/?$/);
 	await expect(page.locator('.series-detail a[href^="/blog/WEISER"]').first()).toBeVisible();
 });
@@ -720,19 +709,6 @@ test('R9 Essays / Gallery / Series 筛选支持下拉收起、反选复位、重
 	await expect(page).not.toHaveURL(/category=/);
 	await expect(page.locator('[data-cat-btn="all"]')).toHaveAttribute('aria-pressed', 'true');
 
-	await page.goto('/series/');
-	await page.locator('[data-series-drawer] > summary').click();
-	const seriesCat = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
-	const seriesCatId = (await seriesCat.getAttribute('data-s-cat'))!;
-	await seriesCat.click();
-	await expect(page).toHaveURL(new RegExp(`category=${seriesCatId}`));
-	await expect(page.locator('[data-series-clear]')).toBeVisible();
-	// Re-open dropdown and click active category to toggle back to all
-	await page.locator('[data-series-drawer] > summary').click();
-	await seriesCat.click();
-	await expect(page).not.toHaveURL(/category=/);
-	await expect(page.locator('[data-s-cat="all"]')).toHaveAttribute('aria-pressed', 'true');
-
 	await page.goto('/gallery/');
 	const galleryType = page.locator('[data-g-type="image"]');
 	await galleryType.click();
@@ -774,17 +750,19 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	await expect(page.locator('body')).not.toContainText('Yuno779');
 
 	await page.goto('/essays/');
-	const essaysTab = page.getByRole('tab', { name: /手记/ });
-	const seriesTab = page.getByRole('tab', { name: /系列/ });
+	const essaysTab = page.getByRole('tab', { name: '手记', exact: true });
+	const seriesTab = page.getByRole('tab', { name: '系列', exact: true });
 	const catTrigger = page.locator('[data-essay-drawer] > summary');
 	await expect(essaysTab).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('.writing-switch sup')).toHaveCount(0);
 	const tabBox = await essaysTab.boundingBox();
 	const catBox = await catTrigger.boundingBox();
-	expect(Math.abs(tabBox!.y - catBox!.y)).toBeLessThan(12);
+	expect(Math.abs(tabBox!.y - catBox!.y)).toBeLessThan(3);
 	await expect(page.locator('[data-essay-item]').first()).toBeVisible();
 	await seriesTab.click();
 	await expect(page).toHaveURL(/\/essays\/\?view=series$/);
 	await expect(seriesTab).toHaveAttribute('aria-selected', 'true');
+	await expect(catTrigger).toBeHidden();
 	await expect(page.locator('[data-series-row]').first()).toBeVisible();
 	await page.goBack();
 	await expect(essaysTab).toHaveAttribute('aria-selected', 'true');

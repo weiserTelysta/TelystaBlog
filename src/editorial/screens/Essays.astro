@@ -44,13 +44,7 @@ for (const essay of essays) {
 	mg.items.push(essay);
 }
 
-// Series categories and initial count range
-const activeSeriesCategories = [...new Set(seriesList.map((s) => s.category))];
-const catMetaMap = new Map(BLOG_CATEGORIES.map((c) => [c.id, c]));
-const seriesCatCountMap = new Map<string, number>();
-for (const s of seriesList) {
-	seriesCatCountMap.set(s.category, (seriesCatCountMap.get(s.category) ?? 0) + 1);
-}
+// Series initial count range
 const initialSeriesRange =
 	seriesList.length > 1
 		? `01 — ${String(seriesList.length).padStart(2, '0')}`
@@ -68,7 +62,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	<div class="lab-stage section-index essays-page" data-writing-root data-default-view={resolvedInitialView}>
 		<h1 class="lab-visually-hidden">{pageTitle}</h1>
 
-		<!-- Unified Single-Row Top Toolbar: View Switcher (手记 / 系列) + Library-style Dropdown Filter + Search/Range -->
+		<!-- Unified Single-Row Top Toolbar: View Switcher (手记 / 系列) + Compact Dropdown Filter (Essays only) + Search/Range -->
 		<header class="writing-head">
 			<div class="section-toolbar writing-toolbar">
 				<div class="writing-toolbar__left">
@@ -84,7 +78,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 								aria-selected={resolvedInitialView === 'essays' ? 'true' : 'false'}
 								tabindex={resolvedInitialView === 'essays' ? 0 : -1}
 							>
-								<span>手记</span><sup>{essays.length}</sup>
+								<span>手记</span>
 							</button>
 							<span class="writing-switch__sep" aria-hidden="true">/</span>
 							<button
@@ -97,30 +91,35 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 								aria-selected={resolvedInitialView === 'series' ? 'true' : 'false'}
 								tabindex={resolvedInitialView === 'series' ? 0 : -1}
 							>
-								<span>系列</span><sup>{seriesList.length}</sup>
+								<span>系列</span>
 							</button>
 						</div>
 					)}
 
-					<!-- Essays Category Dropdown (Library-style collapsible surface-damask panel) -->
+					{hasSeries && (
+						<span class="writing-toolbar__divider" data-view-controls="essays" hidden={resolvedInitialView !== 'essays'} aria-hidden="true"></span>
+					)}
+
+					<!-- Essays Category Dropdown (Compact soft popover; hidden on Series view) -->
 					<div class="writing-controls" data-view-controls="essays" hidden={resolvedInitialView !== 'essays'}>
 						<details class="cat-drawer" data-essay-drawer>
 							<summary class="cat-drawer__summary section-filter">
-								<span>分类</span>
+								<span class="cat-drawer__label">分类</span>
+								<span class="cat-drawer__dot" aria-hidden="true">·</span>
 								<strong data-essay-current>全部</strong>
-								<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+								<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
 									<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
 								</svg>
 							</summary>
 							<nav class="cat-drawer__panel surface-damask" aria-label="文章分类筛选">
 								<button type="button" class="cat-option section-filter" data-cat-btn="all" data-cat-label="全部" aria-pressed="true">
-									<span>全部</span><sup>{essays.length}</sup>
+									<span>全部</span><span class="cat-option__count">{essays.length}</span>
 								</button>
 								{BLOG_CATEGORIES.map((cat) => {
 									const count = categoryCounts.get(cat.id) ?? 0;
 									return (
 										<button type="button" class="cat-option section-filter" data-cat-btn={cat.id} data-cat-label={cat.subtitle} aria-pressed="false">
-											<span>{cat.subtitle}</span>{count > 0 && <sup>{count}</sup>}
+											<span>{cat.subtitle}</span>{count > 0 && <span class="cat-option__count">{count}</span>}
 										</button>
 									);
 								})}
@@ -137,37 +136,6 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 							</nav>
 						)}
 					</div>
-
-					<!-- Series Category Dropdown (Library-style collapsible surface-damask panel) -->
-					{hasSeries && (
-						<div class="writing-controls" data-view-controls="series" hidden={resolvedInitialView !== 'series'}>
-							<details class="cat-drawer" data-series-drawer>
-								<summary class="cat-drawer__summary section-filter">
-									<span>分类</span>
-									<strong data-series-current>全部</strong>
-									<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-										<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
-									</svg>
-								</summary>
-								<nav class="cat-drawer__panel surface-damask" aria-label="按类别筛选系列">
-									<button type="button" class="cat-option section-filter" data-s-cat="all" data-cat-label="全部" aria-pressed="true">
-										<span>全部</span><sup>{seriesList.length}</sup>
-									</button>
-									{activeSeriesCategories.map((catId) => {
-										const meta = catMetaMap.get(catId);
-										const count = seriesCatCountMap.get(catId) ?? 0;
-										return (
-											<button type="button" class="cat-option section-filter" data-s-cat={catId} data-cat-label={meta?.subtitle || catId} aria-pressed="false">
-												<span>{meta?.subtitle || catId}</span><sup>{count}</sup>
-											</button>
-										);
-									})}
-								</nav>
-							</details>
-
-							<button type="button" class="section-action writing-clear" data-series-clear hidden>重置</button>
-						</div>
-					)}
 				</div>
 
 				<div class="writing-toolbar__right">
@@ -317,7 +285,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		width: 100%;
 	}
 
-	/* Single-Row Unified Toolbar (Mirrors Library Header Rhythm) */
+	/* Single-Row Unified Toolbar — Strict Optical Alignment */
 	.writing-head {
 		margin-bottom: 34px;
 	}
@@ -325,14 +293,26 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	.writing-toolbar {
 		align-items: center;
 		gap: 10px 24px;
+		font-size: 14.5px;
+		line-height: 1.5;
+		letter-spacing: 0.06em;
 	}
 
 	.writing-toolbar__left {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 24px;
+		gap: 8px 18px;
 		min-width: 0;
+	}
+
+	.writing-toolbar__divider {
+		display: inline-block;
+		width: 1px;
+		height: 13px;
+		background-color: var(--rule-strong);
+		opacity: 0.72;
+		flex-shrink: 0;
 	}
 
 	.writing-toolbar__right {
@@ -347,37 +327,41 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		min-width: 0;
 	}
 
-	/* Understated Pure-Typography View Switcher (手记 / 系列) */
+	/* Understated Pure-Typography View Switcher (手记 / 系列) — Shared Baseline & Scale */
 	.writing-switch {
 		display: inline-flex;
-		align-items: baseline;
-		gap: 12px;
+		align-items: center;
+		gap: 10px;
 		font-family: var(--font-editorial-title);
 	}
 
 	.writing-switch__tab {
+		position: relative;
 		display: inline-flex;
-		align-items: baseline;
-		gap: 4px;
+		align-items: center;
 		min-block-size: 36px;
 		padding: 0 2px;
 		font-family: inherit;
-		font-size: 15.5px;
+		font-size: inherit;
+		line-height: inherit;
 		font-weight: 400;
-		letter-spacing: 0.08em;
+		letter-spacing: inherit;
 		color: var(--ink-muted);
 		background: transparent;
 		transition: color var(--dur-micro) var(--ease-editorial);
 	}
 
-	.writing-switch__tab sup {
-		font-family: var(--font-sans);
-		font-size: 10.5px;
-		font-weight: 400;
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
-		opacity: 0.72;
-		line-height: 1;
+	.writing-switch__tab::after {
+		content: '';
+		position: absolute;
+		left: 2px;
+		right: 2px;
+		bottom: 4px;
+		height: 1.5px;
+		background-color: var(--accent);
+		transform: scaleX(0);
+		transform-origin: center;
+		transition: transform 200ms var(--ease-editorial);
 	}
 
 	.writing-switch__tab:hover,
@@ -390,25 +374,21 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		font-weight: 500;
 	}
 
-	.writing-switch__tab[aria-selected='true'] > span {
-		text-decoration: underline;
-		text-decoration-color: var(--accent);
-		text-decoration-thickness: 1.5px;
-		text-underline-offset: 7px;
-	}
-
-	.writing-switch__tab[aria-selected='true'] sup {
-		color: var(--accent);
-		opacity: 1;
+	.writing-switch__tab[aria-selected='true']::after {
+		transform: scaleX(1);
 	}
 
 	.writing-switch__sep {
+		display: inline-flex;
+		align-items: center;
 		color: var(--rule-strong);
-		font-size: 13.5px;
+		font-size: 13px;
+		line-height: 1;
+		opacity: 0.85;
 		user-select: none;
 	}
 
-	/* Inline Controls + Library-style Dropdown Drawer */
+	/* Inline Controls + Compact Floating Category Popover */
 	.writing-controls {
 		display: inline-flex;
 		flex-wrap: wrap;
@@ -416,6 +396,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		gap: 4px 16px;
 	}
 
+	.writing-toolbar__divider[hidden],
 	.writing-controls[hidden],
 	.writing-toolbar__search[hidden],
 	.writing-toolbar__range[hidden],
@@ -431,10 +412,24 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		list-style: none;
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
+		gap: 6px;
+		min-block-size: 36px;
 		padding-inline: 0;
+		font-family: var(--font-editorial-title);
+		font-size: inherit;
+		line-height: inherit;
+		letter-spacing: inherit;
 		cursor: pointer;
 		user-select: none;
+	}
+
+	.cat-drawer__label {
+		color: var(--ink-muted);
+	}
+
+	.cat-drawer__dot {
+		color: var(--rule-strong);
+		opacity: 0.85;
 	}
 
 	.cat-drawer__summary > span,
@@ -452,14 +447,24 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		transition: color var(--dur-micro) var(--ease-editorial);
 	}
 
-	.cat-drawer__summary:is(:hover, :focus-visible) strong {
+	.cat-drawer__summary:is(:hover, :focus-visible) strong,
+	.cat-drawer[open] .cat-drawer__summary strong {
 		color: var(--accent);
 	}
 
 	.cat-drawer__summary svg {
 		width: 12px;
 		height: 12px;
-		transition: transform 200ms var(--ease-editorial);
+		margin-inline-start: 1px;
+		color: var(--ink-muted);
+		transition:
+			transform 200ms var(--ease-editorial),
+			color var(--dur-micro) var(--ease-editorial);
+	}
+
+	.cat-drawer__summary:is(:hover, :focus-visible) svg,
+	.cat-drawer[open] .cat-drawer__summary svg {
+		color: var(--accent);
 	}
 
 	.cat-drawer[open] .cat-drawer__summary svg {
@@ -472,39 +477,49 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 
 	.cat-drawer__panel {
 		position: absolute;
-		left: 0;
-		top: calc(100% + 10px);
+		left: -10px;
+		top: calc(100% + 8px);
 		z-index: 40;
-		width: min(440px, calc(100vw - 44px));
-		padding: 14px 18px;
-		border: 1px solid var(--rule);
+		width: max-content;
+		min-width: 268px;
+		max-width: min(332px, calc(100vw - 44px));
+		padding: 10px 14px;
+		border: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+		border-radius: 6px;
+		background-color: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
+		box-shadow:
+			0 14px 34px -12px color-mix(in srgb, var(--ink) 13%, transparent),
+			0 2px 6px color-mix(in srgb, var(--ink) 4%, transparent);
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 2px 18px;
+		grid-template-columns: repeat(2, minmax(max-content, 1fr));
+		gap: 2px 24px;
 	}
 
 	.cat-option {
 		justify-content: flex-start;
+		align-items: baseline;
 		min-inline-size: 0;
+		min-block-size: 34px;
+		padding: 4px 2px;
+		font-size: 13.5px;
+		letter-spacing: 0.04em;
 		text-align: start;
-		gap: 4px;
-		padding-inline: 0;
+		gap: 5px;
 	}
 
-	.cat-option sup {
+	.cat-option__count {
 		font-family: var(--font-sans);
-		font-size: 10.5px;
+		font-size: 11px;
 		font-weight: 400;
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-muted);
-		opacity: 0.72;
-		vertical-align: super;
+		opacity: 0.65;
 		line-height: 1;
 	}
 
-	.cat-option[aria-pressed='true'] sup {
+	.cat-option[aria-pressed='true'] .cat-option__count {
 		color: var(--accent);
-		opacity: 1;
+		opacity: 0.95;
 	}
 
 	.writing-clear {
@@ -796,8 +811,10 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			min-block-size: 44px;
 		}
 		.cat-drawer__panel {
+			left: 0;
+			min-width: 0;
 			grid-template-columns: minmax(0, 1fr);
-			width: min(280px, calc(100vw - 44px));
+			width: min(236px, calc(100vw - 44px));
 		}
 		.series-catalogue {
 			grid-template-columns: minmax(0, 1fr);
@@ -865,22 +882,14 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		const essayDrawerEl = root.querySelector<HTMLDetailsElement>('[data-essay-drawer]');
 
 		// Series elements
-		const seriesCatBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-s-cat]'));
-		const seriesRows = Array.from(root.querySelectorAll<HTMLElement>('[data-series-row]'));
 		const seriesGrid = root.querySelector<HTMLElement>('[data-series-grid]');
-		const seriesRangeEl = root.querySelector<HTMLElement>('[data-series-range]');
-		const seriesClearBtn = root.querySelector<HTMLButtonElement>('[data-series-clear]');
-		const seriesCurrentLabelEl = root.querySelector<HTMLElement>('[data-series-current]');
-		const seriesDrawerEl = root.querySelector<HTMLDetailsElement>('[data-series-drawer]');
 
-		const drawers = [essayDrawerEl, seriesDrawerEl].filter((d): d is HTMLDetailsElement => Boolean(d));
+		const drawers = [essayDrawerEl].filter((d): d is HTMLDetailsElement => Boolean(d));
 		const validEssayCats = new Set(essayCatBtns.map((b) => b.dataset.catBtn || 'all'));
-		const validSeriesCats = new Set(seriesCatBtns.map((b) => b.dataset.sCat || 'all'));
 
 		let activeView: 'essays' | 'series' = defaultView;
 		let essayCategory = 'all';
 		let essayQuery = '';
-		let seriesCategory = 'all';
 
 		function closeDrawers() {
 			for (const d of drawers) d.open = false;
@@ -914,8 +923,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 				if (essayQuery) url.searchParams.set('q', essayQuery);
 				else url.searchParams.delete('q');
 			} else {
-				if (seriesCategory !== 'all') url.searchParams.set('category', seriesCategory);
-				else url.searchParams.delete('category');
+				url.searchParams.delete('category');
 				url.searchParams.delete('q');
 			}
 
@@ -957,36 +965,6 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			if (animate) reveal(stream);
 		}
 
-		function applySeries(animate = false, closeDrawer = false) {
-			seriesCatBtns.forEach((btn) => {
-				btn.setAttribute('aria-pressed', String((btn.dataset.sCat || 'all') === seriesCategory));
-			});
-			const visible: HTMLElement[] = [];
-			seriesRows.forEach((row) => {
-				const match = seriesCategory === 'all' || row.dataset.category === seriesCategory;
-				row.hidden = !match;
-				if (match) visible.push(row);
-			});
-
-			visible.forEach((row, idx) => {
-				const numEl = row.querySelector<HTMLElement>('[data-series-num]');
-				if (numEl) numEl.textContent = String(idx + 1).padStart(2, '0');
-			});
-
-			if (seriesRangeEl) {
-				seriesRangeEl.textContent =
-					visible.length > 1
-						? `01 — ${String(visible.length).padStart(2, '0')}`
-						: String(visible.length).padStart(2, '0');
-			}
-
-			const activeBtn = seriesCatBtns.find((b) => (b.dataset.sCat || 'all') === seriesCategory);
-			if (seriesCurrentLabelEl) seriesCurrentLabelEl.textContent = activeBtn?.dataset.catLabel || '全部';
-			if (seriesClearBtn) seriesClearBtn.hidden = seriesCategory === 'all';
-			if (closeDrawer && seriesDrawerEl) seriesDrawerEl.open = false;
-			if (animate) reveal(seriesGrid);
-		}
-
 		function applyView(next: 'essays' | 'series', mode: 'none' | 'push' | 'replace', animate = false) {
 			if (!panels[next]) next = 'essays';
 			activeView = next;
@@ -1018,15 +996,12 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			if (activeView === 'essays') {
 				essayCategory = validEssayCats.has(catParam) ? catParam : 'all';
 				essayQuery = qParam;
-				seriesCategory = 'all';
 			} else {
-				seriesCategory = validSeriesCats.has(catParam) ? catParam : 'all';
 				essayCategory = 'all';
 				essayQuery = '';
 			}
 			if (searchInput && searchInput.value !== essayQuery) searchInput.value = essayQuery;
 			applyEssays(false, false);
-			applySeries(false, false);
 			applyView(activeView, 'none', false);
 		}
 
@@ -1087,21 +1062,6 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 				applyEssays(true, true);
 				syncUrl('push');
 			});
-		});
-
-		seriesCatBtns.forEach((btn) => {
-			btn.addEventListener('click', () => {
-				const clicked = btn.dataset.sCat || 'all';
-				seriesCategory = clicked !== 'all' && clicked === seriesCategory ? 'all' : clicked;
-				applySeries(true, true);
-				syncUrl('push');
-			});
-		});
-
-		seriesClearBtn?.addEventListener('click', () => {
-			seriesCategory = 'all';
-			applySeries(true, true);
-			syncUrl('push');
 		});
 
 		window.addEventListener('popstate', restoreFromUrl);
