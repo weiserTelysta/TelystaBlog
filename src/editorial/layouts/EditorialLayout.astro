@@ -207,7 +207,23 @@ const pageTitle = publicFrontend
 								aria-current={item.id === initialSection ? 'page' : undefined}
 							>
 								<span class="nav-link__full">{item.label}</span>
-								<span class="nav-link__short nav-link__short--secondary" aria-hidden="true">{item.shortCode}</span>
+								<span class="nav-link__short nav-link__short--secondary" aria-hidden="true">
+									{item.id === 'about' ? (
+										/* Adapted from Lucide `user-round` (ISC License) */
+										<svg class="nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<circle cx="12" cy="8" r="4.5" />
+											<path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+										</svg>
+									) : (
+										/* Adapted from Lucide `settings-2` (ISC License) */
+										<svg class="nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<path d="M20 7h-9" />
+											<path d="M14 17H5" />
+											<circle cx="17" cy="17" r="3" />
+											<circle cx="7" cy="7" r="3" />
+										</svg>
+									)}
+								</span>
 							</a>
 						))}
 					</nav>

@@ -220,6 +220,53 @@ export function initAuthentication({
 		eye($('#password-toggle'), $('#password'));
 		form.setAttribute('aria-busy', String(busy));
 		cooldown();
+		const switcher = $('#auth-switcher'),
+			title = $('#login-title');
+		if (switcher && title) {
+			const makeTab = (key, next, hrefOverride) => {
+				const a = el('a', text()[key], 'auth-switcher__alt');
+				if (hrefOverride) {
+					a.href = hrefOverride;
+				} else {
+					const url = new URL(location.href);
+					url.searchParams.set('view', next);
+					a.href = url.pathname + url.search;
+					a.addEventListener('click', (event) => {
+						if (
+							event.button ||
+							event.ctrlKey ||
+							event.metaKey ||
+							event.shiftKey ||
+							event.altKey
+						)
+							return;
+						event.preventDefault();
+						if (!busy) show(next);
+					});
+				}
+				a.setAttribute('aria-disabled', String(busy));
+				return a;
+			};
+			if (mode === 'login' || mode === 'register') {
+				switcher.classList.add('auth-switcher--tabs');
+				const sep = el('span', '/', 'auth-switcher__sep');
+				sep.setAttribute('aria-hidden', 'true');
+				if (mode === 'login') {
+					const registerTab = makeTab(
+						'register',
+						'register',
+						adminEntry ? '/console/?view=register' : null
+					);
+					switcher.replaceChildren(title, sep, registerTab);
+				} else {
+					const loginTab = makeTab('login', 'login', null);
+					switcher.replaceChildren(loginTab, sep, title);
+				}
+			} else {
+				switcher.classList.remove('auth-switcher--tabs');
+				switcher.replaceChildren(title);
+			}
+		}
 		const options = $('#auth-modes');
 		options.replaceChildren();
 		function link(key, next) {
@@ -243,7 +290,6 @@ export function initAuthentication({
 			options.append(a);
 		}
 		if (mode === 'login') {
-			if (!adminEntry) link('register', 'register');
 			link('reset', 'reset');
 			if (adminEntry && entry.setupRequired)
 				options.append(el('p', text().setupHint, 'field-help'));
