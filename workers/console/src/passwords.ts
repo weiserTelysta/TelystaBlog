@@ -13,8 +13,8 @@ const common = new Set([
 export function passwordInput(value: unknown, creating = true): string {
  if (typeof value !== 'string' || [...value].length > 128 || encoder.encode(value).length > 512 || value.includes('\0'))
   throw new HttpError(400, '密码最多128个字符，不能包含空字符。', 'PASSWORD_INVALID', 'password');
- if (creating && ([...value].length < 15 || common.has(value.toLowerCase())))
-  throw new HttpError(400, '请使用至少15个字符的密码，并避免常见密码。', 'PASSWORD_WEAK', 'password');
+ if (creating && ([...value].length < 6 || common.has(value.toLowerCase())))
+  throw new HttpError(400, '请使用至少6个字符的密码，并避免常见密码。', 'PASSWORD_WEAK', 'password');
  return value; // Whitespace and Unicode are intentional; never silently trim a password.
 }
 // Capacity, not request/user data: two 32 MiB derivations fit the 128 MiB isolate.
