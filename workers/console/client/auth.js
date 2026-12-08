@@ -21,7 +21,7 @@ const copy = {
 		code: '六位验证码',
 		send: '获取验证码',
 		expiry: '5 分钟内有效',
-		passwordHelp: '至少15个字符，可使用空格与中文。',
+		passwordHelp: '至少 6 个字符，可使用空格与中文。',
 		usernameHelp: '以字母开头，3–24位字母、数字、下划线或短横线。',
 		show: '显示密码',
 		hide: '隐藏密码',
@@ -61,7 +61,7 @@ const copy = {
 		code: 'Verification code',
 		send: 'Send code',
 		expiry: 'Valid for 5 minutes',
-		passwordHelp: 'At least 15 characters. Spaces and Unicode are welcome.',
+		passwordHelp: 'At least 6 characters. Spaces and Unicode are welcome.',
 		usernameHelp:
 			'3–24 letters, numbers, underscores or hyphens; start with a letter.',
 		show: 'Show password',
@@ -99,7 +99,7 @@ const errors = {
 	USERNAME_TAKEN: 'This username is unavailable. Choose another.',
 	USERNAME_REQUIRED: 'Choose a username to complete account recovery.',
 	PASSWORD_INVALID: 'Use no more than 128 characters and no null characters.',
-	PASSWORD_WEAK: 'Use at least 15 characters and avoid common passwords.',
+	PASSWORD_WEAK: 'Use at least 6 characters and avoid common passwords.',
 	EMAIL_INVALID: 'Enter a valid email address.',
 	CODE_INVALID: 'This code is incorrect or expired. Request a new one.',
 	LOGIN_INVALID: 'The username, email or password is incorrect.',
@@ -427,7 +427,7 @@ export function initAuthentication({
 		errorsOff();
 		if (
 			mode !== 'login' &&
-			([...value('password')].length < 15 ||
+			([...value('password')].length < 6 ||
 				[...value('password')].length > 128)
 		) {
 			$('#password').setCustomValidity(text().passwordHelp);
@@ -620,7 +620,7 @@ export function initAuthentication({
 			change.addEventListener('submit', async (event) => {
 				event.preventDefault();
 				if (
-					[...next.input.value].length < 15 ||
+					[...next.input.value].length < 6 ||
 					[...next.input.value].length > 128
 				) {
 					next.input.setCustomValidity(text().passwordHelp);
