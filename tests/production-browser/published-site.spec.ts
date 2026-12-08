@@ -745,7 +745,9 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	expect(cardBox!.width).toBeLessThan(400);
 
 	await page.goto('/resources/quintessence/');
-	await expect(page.getByRole('heading', { name: '历史意义与保存价值' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: '三、社群价值：一种自下而上的知识生产方式' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: '四、跨语种传播：中文技术社群与日本 AI 绘画社区的交流' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: '五、历史评价：从过时的提示词到值得保存的技术文化档案' })).toBeVisible();
 	await expect(page.locator('body')).not.toContainText('Anything V3');
 	await expect(page.locator('body')).not.toContainText('Yuno779');
 
