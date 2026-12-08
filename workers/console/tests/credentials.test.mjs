@@ -28,6 +28,13 @@ test('注册需要邮箱证明、用户名和强密码，角色由服务端决�
  assert.equal((await f.request('/api/auth/verify','POST',{email,code})).status,410);
  assert.equal((await f.request('/api/auth/register','POST',{email,username:'reader',password,code,role:'admin'})).status,400);
  assert.equal((await f.request('/api/auth/register','POST',{email,username:'reader',password:'short',code})).status,400);
+ assert.equal((await f.request('/api/auth/register','POST',{email,username:'reader',password:'123456',code})).status,400);
+ assert.equal((await f.request('/api/auth/register','POST',{email,username:'reader',password:'password',code})).status,400);
+ const httpRedirect=await f.mf.dispatchFetch('http://telysta.com/console/',{redirect:'manual'});
+ assert.equal(httpRedirect.status,308);
+ assert.equal(httpRedirect.headers.get('location'),'https://telysta.com/console/');
+ const httpsPage=await f.mf.dispatchFetch('https://telysta.com/console/');
+ assert.match(httpsPage.headers.get('strict-transport-security') || '',/max-age=31536000/);
  const response=await f.request('/api/auth/register','POST',{email,username:'Reader_Name',password,code});
  assert.equal(response.status,200,await response.clone().text());
  const view=await response.json();assert.equal(view.user.username,'reader_name');assert.equal(view.user.displayName,'reader_name');assert.equal(view.user.emailVerified,true);assert.equal(view.user.needsSetup,false);assert.equal(view.user.role,'viewer');assert.equal(view.restricted,false);

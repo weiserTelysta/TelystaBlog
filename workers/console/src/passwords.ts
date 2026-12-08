@@ -6,6 +6,10 @@ import { HttpError } from './http';
 const N = 32768, r = 8, p = 3, size = 32;
 const encoder = new TextEncoder();
 const common = new Set([
+ '123456', '1234567', '12345678', '123456789', '1234567890',
+ '000000', '111111', '666666', '888888', 'abc123', '1q2w3e4r',
+ 'password', 'password123', 'qwerty', 'qwerty123', 'admin123',
+ 'letmein', 'iloveyou', 'telysta', 'telysta123', 'weiser123',
  'passwordpassword', 'password123456789', '123456789012345', '1234567890123456',
  'qwertyuiopasdfgh', 'qwertyuiopasdfghjkl', 'iloveyouiloveyou', 'letmeinletmein123',
  'correcthorsebatterystaple', 'weiserTelysta12345'.toLowerCase(),

@@ -60,6 +60,7 @@ function errorResponse(error: unknown) {
 
 function withConsoleHeaders(response: Response, api: boolean, origin: string | null, embeddedAuth: boolean) {
 	const headers = new Headers(response.headers);
+	headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	headers.set('X-Content-Type-Options', 'nosniff');
 	headers.set('Referrer-Policy', 'no-referrer');
 	const frameAncestors = embeddedAuth ? "'self'" : "'none'";
@@ -81,6 +82,21 @@ function withConsoleHeaders(response: Response, api: boolean, origin: string | n
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
+		if (
+			url.protocol !== 'https:'
+			&& env.CONSOLE_ORIGIN.startsWith('https://')
+			&& url.hostname !== 'localhost'
+			&& url.hostname !== '127.0.0.1'
+		) {
+			url.protocol = 'https:';
+			return new Response(null, {
+				status: 308,
+				headers: {
+					Location: url.href,
+					'Cache-Control': 'no-store',
+				},
+			});
+		}
 		const origin = request.headers.get('Origin');
 		const admin = url.pathname === env.ADMIN_PATH || url.pathname.startsWith(env.ADMIN_PATH + '/');
 		const base = admin ? env.ADMIN_PATH : env.BASE_PATH;

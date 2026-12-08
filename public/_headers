@@ -1,3 +1,7 @@
+# Enforce HTTPS via HSTS across all public routes
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
 # Immutable fingerprinted Astro bundles
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
