@@ -36,10 +36,16 @@ const { resource, detail } = Astro.props;
 		<section class="prose archive-document__body" aria-labelledby="notes-heading">
 			<h2 id="notes-heading">背景与保存说明</h2>
 			{detail.notes.map(note => (
-				<section aria-labelledby={note.id}>
-					<h3 id={note.id}>{note.title}</h3>
-					{note.paragraphs.map(paragraph => <p>{paragraph}</p>)}
-				</section>
+				note.title ? (
+					<section aria-labelledby={note.id}>
+						<h3 id={note.id}>{note.title}</h3>
+						{note.paragraphs.map(paragraph => <p>{paragraph}</p>)}
+					</section>
+				) : (
+					<div class="archive-document__lead">
+						{note.paragraphs.map(paragraph => <p>{paragraph}</p>)}
+					</div>
+				)
 			))}
 		</section>
 
