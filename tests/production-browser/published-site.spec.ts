@@ -739,12 +739,16 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	const card = page.locator('[data-resource-card="quintessence"]');
 	await expect(card.locator('.resource-card__title')).toHaveText('元素法典');
 	await expect(card.locator('.resource-card__desc')).toBeVisible();
-	await expect(card.locator('.resource-card__date')).toHaveText('2022 年');
+	await expect(card.locator('.resource-card__date')).toHaveText('Nov. 30, 2026');
 	await expect(card.locator('.resource-spread, .resource-spread__links, .resource-spread__subtitle')).toHaveCount(0);
+	const cardBox = await card.boundingBox();
+	const bodyBox = await card.locator('.resource-card__body').boundingBox();
 	const titleBox = await card.locator('.resource-card__title').boundingBox();
 	const coverBox = await card.locator('[data-resource-cover]').boundingBox();
+	expect(cardBox!.width).toBeLessThan(430);
 	expect(titleBox!.x).toBeLessThan(coverBox!.x);
-	expect(coverBox!.width).toBeLessThanOrEqual(110);
+	expect(coverBox!.width).toBeLessThanOrEqual(92);
+	expect(Math.abs(bodyBox!.height - coverBox!.height)).toBeLessThanOrEqual(2);
 
 	await page.goto('/resources/quintessence/');
 	await expect(page.getByRole('heading', { name: '三、社群价值：一种自下而上的知识生产方式' })).toBeVisible();
