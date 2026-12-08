@@ -11,7 +11,17 @@ const { resource, eager = false } = Astro.props;
 const headingId = `resource-title-${resource.slug}`;
 const dateId = `resource-date-${resource.slug}`;
 const detailHref = `/resources/${resource.slug}/`;
-const dateText = resource.dateLabel ?? `${resource.year} 年`;
+const MONTHS_AP = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+function formatPublishDate(iso?: string): string | null {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso?.trim() ?? '');
+	if (!match) return null;
+	const month = Number(match[2]) - 1;
+	const day = Number(match[3]);
+	if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+	return `${MONTHS_AP[month]} ${day}, ${match[1]}`;
+}
+const dateText = formatPublishDate(resource.updatedAt) ?? resource.dateLabel ?? `${resource.year} 年`;
+const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource.updatedAt : resource.year;
 ---
 
 <article data-resource-card={resource.slug}>
@@ -21,7 +31,7 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 				<span>{resource.title}</span>
 			</h2>
 			{resource.description && <p class="resource-card__desc">{resource.description}</p>}
-			<time class="resource-card__date" id={dateId} datetime={resource.year}>{dateText}</time>
+			<time class="resource-card__date" id={dateId} datetime={dateTime}>{dateText}</time>
 		</div>
 		{resource.cover && <ResourceCover cover={resource.cover} eager={eager} />}
 	</a>
@@ -31,16 +41,16 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 	.resource-card {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-		gap: 18px;
-		padding-block: 6px 10px;
+		align-items: stretch;
+		gap: 16px;
+		padding-block: 4px;
 		color: inherit;
 		text-decoration: none;
 	}
 
 	.resource-card--with-cover {
-		grid-template-columns: minmax(0, 1fr) 96px;
-		column-gap: 20px;
+		grid-template-columns: minmax(0, 1fr) 84px;
+		column-gap: 16px;
 	}
 
 	.resource-card__body {
@@ -59,10 +69,10 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 		margin: 0;
 		color: var(--ink);
 		font-family: var(--font-editorial-title);
-		font-size: 18px;
+		font-size: 16.5px;
 		font-weight: 500;
 		font-synthesis: none;
-		line-height: 1.38;
+		line-height: 1.32;
 		letter-spacing: 0.01em;
 		transition: color var(--dur-micro) var(--ease-editorial);
 	}
@@ -76,10 +86,10 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 	}
 
 	.resource-card__desc {
-		margin: 7px 0 0;
+		margin: 5px 0 0;
 		font-family: var(--font-prose);
-		font-size: 13.5px;
-		line-height: 1.72;
+		font-size: 13px;
+		line-height: 1.6;
 		color: var(--ink-secondary);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -90,21 +100,18 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 
 	.resource-card__date {
 		display: block;
-		margin-top: 8px;
+		margin-top: auto;
+		padding-top: 6px;
 		font-family: var(--font-sans);
-		font-size: 12px;
+		font-size: 11.5px;
 		font-variant-numeric: tabular-nums;
-		line-height: 1.4;
+		line-height: 1.25;
 		color: var(--ink-muted);
-	}
-
-	.resource-card :global(.compact-cover) {
-		margin-top: 2px;
 	}
 
 	@media (max-width: 520px) {
 		.resource-card--with-cover {
-			grid-template-columns: minmax(0, 1fr) 76px;
+			grid-template-columns: minmax(0, 1fr) 78px;
 			column-gap: 14px;
 		}
 	}
