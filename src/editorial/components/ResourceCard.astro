@@ -15,33 +15,51 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 ---
 
 <article data-resource-card={resource.slug}>
-	<a class="resource-card" href={detailHref} aria-labelledby={headingId} aria-describedby={dateId}>
+	<a class:list={['resource-card', resource.cover && 'resource-card--with-cover']} href={detailHref} aria-labelledby={headingId} aria-describedby={dateId}>
+		<div class="resource-card__body">
+			<h2 class="resource-card__title" id={headingId}>
+				<span>{resource.title}</span>
+			</h2>
+			{resource.description && <p class="resource-card__desc">{resource.description}</p>}
+			<time class="resource-card__date" id={dateId} datetime={resource.year}>{dateText}</time>
+		</div>
 		{resource.cover && <ResourceCover cover={resource.cover} eager={eager} />}
-		<h2 class="resource-card__title" id={headingId}>
-			<span>{resource.title}</span>
-		</h2>
-		{resource.description && <p class="resource-card__desc">{resource.description}</p>}
-		<time class="resource-card__date" id={dateId} datetime={resource.year}>{dateText}</time>
 	</a>
 </article>
 
 <style>
 	.resource-card {
-		display: block;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 18px;
+		padding-block: 6px 10px;
 		color: inherit;
 		text-decoration: none;
 	}
 
+	.resource-card--with-cover {
+		grid-template-columns: minmax(0, 1fr) 96px;
+		column-gap: 20px;
+	}
+
+	.resource-card__body {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
 	.resource-card:focus-visible {
 		outline: 1px solid var(--accent);
-		outline-offset: 4px;
+		outline-offset: 6px;
 	}
 
 	.resource-card__title {
 		margin: 0;
 		color: var(--ink);
 		font-family: var(--font-editorial-title);
-		font-size: 17px;
+		font-size: 18px;
 		font-weight: 500;
 		font-synthesis: none;
 		line-height: 1.38;
@@ -57,15 +75,11 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 		overflow-wrap: anywhere;
 	}
 
-	.resource-card :global(.compact-cover) + .resource-card__title {
-		margin-block-start: 11px;
-	}
-
 	.resource-card__desc {
-		margin: 6px 0 0;
+		margin: 7px 0 0;
 		font-family: var(--font-prose);
 		font-size: 13.5px;
-		line-height: 1.7;
+		line-height: 1.72;
 		color: var(--ink-secondary);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -76,12 +90,23 @@ const dateText = resource.dateLabel ?? `${resource.year} 年`;
 
 	.resource-card__date {
 		display: block;
-		margin-top: 7px;
+		margin-top: 8px;
 		font-family: var(--font-sans);
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 		line-height: 1.4;
 		color: var(--ink-muted);
+	}
+
+	.resource-card :global(.compact-cover) {
+		margin-top: 2px;
+	}
+
+	@media (max-width: 520px) {
+		.resource-card--with-cover {
+			grid-template-columns: minmax(0, 1fr) 76px;
+			column-gap: 14px;
+		}
 	}
 
 	@media (hover: hover) and (pointer: fine) {
