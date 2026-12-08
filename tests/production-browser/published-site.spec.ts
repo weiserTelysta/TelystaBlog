@@ -741,8 +741,10 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	await expect(card.locator('.resource-card__desc')).toBeVisible();
 	await expect(card.locator('.resource-card__date')).toHaveText('2022 年');
 	await expect(card.locator('.resource-spread, .resource-spread__links, .resource-spread__subtitle')).toHaveCount(0);
-	const cardBox = await card.boundingBox();
-	expect(cardBox!.width).toBeLessThan(400);
+	const titleBox = await card.locator('.resource-card__title').boundingBox();
+	const coverBox = await card.locator('[data-resource-cover]').boundingBox();
+	expect(titleBox!.x).toBeLessThan(coverBox!.x);
+	expect(coverBox!.width).toBeLessThanOrEqual(110);
 
 	await page.goto('/resources/quintessence/');
 	await expect(page.getByRole('heading', { name: '三、社群价值：一种自下而上的知识生产方式' })).toBeVisible();

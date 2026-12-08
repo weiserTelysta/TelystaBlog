@@ -116,7 +116,7 @@ try {
 				const browser = await engine.launch();
 				try {
 					const page = await browser.newPage({ reducedMotion: 'reduce' });
-					for (const [width, columns] of [[1440, 3], [900, 2], [390, 1], [320, 1]]) {
+					for (const [width, columns] of [[1440, 2], [900, 2], [390, 1], [320, 1]]) {
 						await checkLayout(page, scenario, width, columns);
 					}
 					if (scenario.count === 24) {
@@ -128,8 +128,8 @@ try {
 							const style = getComputedStyle(image);
 							return { width: box.width, height: box.height, fit: style.objectFit, pos: style.objectPosition, loading: image.loading };
 						});
-						assert.ok(metrics.width >= 220, `cover width ${metrics.width}`);
-						assert.ok(Math.abs(metrics.width / metrics.height - 1.6) < 0.05, `cover ratio ${metrics.width / metrics.height}`);
+						assert.ok(metrics.width >= 80 && metrics.width <= 110, `cover width ${metrics.width}`);
+						assert.ok(Math.abs(metrics.width / metrics.height - 4 / 3) < 0.05, `cover ratio ${metrics.width / metrics.height}`);
 						assert.deepEqual([metrics.fit, metrics.pos, metrics.loading], ['cover', '50% 12%', 'eager']);
 					} else {
 						const coverless = page.locator('[data-resource-card="vocaloid"]');
