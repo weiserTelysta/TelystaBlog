@@ -304,16 +304,20 @@ test('Series 筛选、详情及文章链接使用同一目录', async ({ page })
 	const rows = page.locator('[data-series-row]');
 	const all = await rows.count();
 	expect(all).toBeGreaterThan(1);
+	await page.locator('[data-series-drawer] > summary').click();
 	const category = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
 	const idle = await category.evaluate(button => {
 		const style = getComputedStyle(button);
 		return { color: style.color, background: style.backgroundColor, weight: Number(style.fontWeight) };
 	});
 	await category.click();
+	await expect(page.locator('[data-series-drawer]')).toHaveJSProperty('open', false);
+	await page.locator('[data-series-drawer] > summary').click();
 	await expect(category).toHaveAttribute('aria-pressed', 'true');
 	await expect(category).toHaveCSS('background-color', idle.background);
 	await expect(category).not.toHaveCSS('color', idle.color);
 	expect(await category.evaluate(button => Number(getComputedStyle(button).fontWeight))).toBeGreaterThan(idle.weight);
+	await page.keyboard.press('Escape');
 	const visible = rows.filter({ visible: true });
 	expect(await visible.count()).toBeLessThan(all);
 	expect(await visible.count()).toBeGreaterThan(0);
@@ -701,26 +705,30 @@ test('R8 首页建站夜数按北京时间动态计算并随跨零点递增', as
 	await expect(age).toHaveAttribute('datetime', 'P197D');
 });
 
-test('R9 Essays / Gallery / Series 筛选支持反选复位、重置按钮和浏览器后退', async ({ page }) => {
+test('R9 Essays / Gallery / Series 筛选支持下拉收起、反选复位、重置按钮和浏览器后退', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 
 	await page.goto('/essays/');
+	await page.locator('[data-essay-drawer] > summary').click();
 	const essayCat = page.locator('[data-cat-btn]:not([data-cat-btn="all"])').first();
 	const essayCatId = (await essayCat.getAttribute('data-cat-btn'))!;
 	await essayCat.click();
 	await expect(page).toHaveURL(new RegExp(`category=${essayCatId}`));
+	await expect(page.locator('[data-essay-drawer]')).toHaveJSProperty('open', false);
 	await expect(page.locator('[data-essay-clear]')).toBeVisible();
 	await page.goBack();
 	await expect(page).not.toHaveURL(/category=/);
 	await expect(page.locator('[data-cat-btn="all"]')).toHaveAttribute('aria-pressed', 'true');
 
 	await page.goto('/series/');
+	await page.locator('[data-series-drawer] > summary').click();
 	const seriesCat = page.locator('[data-s-cat]:not([data-s-cat="all"])').first();
 	const seriesCatId = (await seriesCat.getAttribute('data-s-cat'))!;
 	await seriesCat.click();
 	await expect(page).toHaveURL(new RegExp(`category=${seriesCatId}`));
 	await expect(page.locator('[data-series-clear]')).toBeVisible();
-	// Clicking active category toggles back to all
+	// Re-open dropdown and click active category to toggle back to all
+	await page.locator('[data-series-drawer] > summary').click();
 	await seriesCat.click();
 	await expect(page).not.toHaveURL(/category=/);
 	await expect(page.locator('[data-s-cat="all"]')).toHaveAttribute('aria-pressed', 'true');
@@ -735,7 +743,7 @@ test('R9 Essays / Gallery / Series 筛选支持反选复位、重置按钮和浏
 	await expect(page.locator('[data-g-type="all"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('首页导语全段字重与墨色一致、Resources 仅显示标题介绍日期、Essays 与 Series 单页切换', async ({ page }) => {
+test('首页导语字重一致、Resources 精简、Essays/Series 单行整合、阅读页去分割线并下移章节目录、法典聚焦历史意义', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 
 	await page.goto('/');
@@ -760,10 +768,19 @@ test('首页导语全段字重与墨色一致、Resources 仅显示标题介绍�
 	const cardBox = await card.boundingBox();
 	expect(cardBox!.width).toBeLessThan(400);
 
+	await page.goto('/resources/quintessence/');
+	await expect(page.getByRole('heading', { name: '历史意义与保存价值' })).toBeVisible();
+	await expect(page.locator('body')).not.toContainText('Anything V3');
+	await expect(page.locator('body')).not.toContainText('Yuno779');
+
 	await page.goto('/essays/');
 	const essaysTab = page.getByRole('tab', { name: /手记/ });
 	const seriesTab = page.getByRole('tab', { name: /系列/ });
+	const catTrigger = page.locator('[data-essay-drawer] > summary');
 	await expect(essaysTab).toHaveAttribute('aria-selected', 'true');
+	const tabBox = await essaysTab.boundingBox();
+	const catBox = await catTrigger.boundingBox();
+	expect(Math.abs(tabBox!.y - catBox!.y)).toBeLessThan(12);
 	await expect(page.locator('[data-essay-item]').first()).toBeVisible();
 	await seriesTab.click();
 	await expect(page).toHaveURL(/\/essays\/\?view=series$/);
@@ -772,4 +789,9 @@ test('首页导语全段字重与墨色一致、Resources 仅显示标题介绍�
 	await page.goBack();
 	await expect(essaysTab).toHaveAttribute('aria-selected', 'true');
 	await expect(page.locator('[data-essay-item]').first()).toBeVisible();
+
+	await page.goto(article);
+	await expect(page.locator('.article-header__meta')).toHaveCSS('border-bottom-width', '0px');
+	const asideBox = await page.locator('[data-article-aside]').boundingBox();
+	expect(asideBox!.y).toBeGreaterThanOrEqual(160);
 });
