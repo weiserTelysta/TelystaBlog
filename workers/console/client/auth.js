@@ -47,7 +47,14 @@ const copy = {
 		currentPassword: '当前密码',
 		newPassword: '新密码',
 		changePassword: '修改密码',
-		changedPassword: '密码已修改，其他设备已退出。'
+		changedPassword: '密码已修改，其他设备已退出。',
+		remember: '保持登录（90 天）',
+		avatar: '个人头像',
+		uploadAvatar: '上传并裁切头像',
+		removeAvatar: '移除头像',
+		avatarHint: '支持 PNG、JPEG、WebP（上限 2 MB），站内直传并自动覆盖旧头像。',
+		savedAvatar: '头像已更新。',
+		removedAvatar: '头像已移除。'
 	},
 	en: {
 		login: 'Sign in',
@@ -90,10 +97,18 @@ const copy = {
 		currentPassword: 'Current password',
 		newPassword: 'New password',
 		changePassword: 'Change password',
-		changedPassword: 'Password changed. Other devices are signed out.'
+		changedPassword: 'Password changed. Other devices are signed out.',
+		remember: 'Stay signed in for 90 days',
+		avatar: 'Avatar',
+		uploadAvatar: 'Upload & crop avatar',
+		removeAvatar: 'Remove avatar',
+		avatarHint: 'PNG, JPEG or WebP up to 2 MB. Stored on-site and automatically replaces your previous avatar.',
+		savedAvatar: 'Avatar updated.',
+		removedAvatar: 'Avatar removed.'
 	}
 };
 const errors = {
+	AVATAR_FORMAT_INVALID: 'Only PNG, JPEG or WebP images are supported.',
 	USERNAME_INVALID:
 		'Use 3–24 letters, numbers, underscores or hyphens, starting with a letter.',
 	USERNAME_TAKEN: 'This username is unavailable. Choose another.',
@@ -213,6 +228,14 @@ export function initAuthentication({
 		$('#password-help').textContent = text().passwordHelp;
 		$('#username-help').textContent = text().usernameHelp;
 		$('#code-expiry').textContent = text().expiry;
+		const rememberField = $('#remember-field'),
+			rememberBox = $('#remember'),
+			rememberText = $('#remember-text');
+		if (rememberField && rememberBox && rememberText) {
+			rememberField.hidden = mode !== 'login';
+			rememberBox.disabled = mode !== 'login' || busy;
+			rememberText.textContent = text().remember;
+		}
 		$('#sign-in').textContent =
 			mode === 'login' ? text().login : text()[mode + 'Submit'];
 		$('#sign-in').disabled = busy;
@@ -448,7 +471,11 @@ export function initAuthentication({
 						: 'login';
 		const payload =
 			mode === 'login'
-				? { identifier: value('identifier'), password }
+				? {
+						identifier: value('identifier'),
+						password,
+						remember: $('#remember') ? $('#remember').checked : true
+					}
 				: mode === 'owner'
 					? { username, password, ...(setupToken ? { token: setupToken } : {}) }
 					: {
@@ -521,6 +548,95 @@ export function initAuthentication({
 			const grid = el('div', '', 'profile-grid');
 			const identityCard = el('section', '', 'console-panel profile-card');
 			identityCard.append(el('h2', ['账户资料', 'Profile']));
+
+			let currentAvatarUrl = user.avatarUrl || null;
+			const avatarBlock = el('div', '', 'profile-avatar-block');
+			const avatarThumb = el('div', '', 'profile-avatar-thumb');
+			const renderAvatarThumb = () => {
+				avatarThumb.replaceChildren();
+				if (currentAvatarUrl) {
+					const img = document.createElement('img');
+					img.src = currentAvatarUrl;
+					img.alt = user.displayName || user.username || '';
+					img.addEventListener('error', () => {
+						currentAvatarUrl = null;
+						renderAvatarThumb();
+					});
+					avatarThumb.append(img);
+				} else {
+					const initial = [...(user.displayName || user.username || '·').trim()][0] || '·';
+					avatarThumb.append(el('span', initial.toUpperCase(), 'profile-avatar-initial'));
+				}
+			};
+			renderAvatarThumb();
+
+			const avatarControls = el('div', '', 'profile-avatar-controls');
+			const avatarInput = document.createElement('input');
+			avatarInput.type = 'file';
+			avatarInput.accept = 'image/png,image/jpeg,image/webp';
+			avatarInput.hidden = true;
+			const uploadAvatarBtn = button(label('uploadAvatar'), () => {
+				avatarInput.value = '';
+				avatarInput.click();
+			});
+			const removeAvatarBtn = button(label('removeAvatar'), async () => {
+				removeAvatarBtn.disabled = true;
+				uploadAvatarBtn.disabled = true;
+				try {
+					const res = await api('profile/avatar', { method: 'DELETE' });
+					currentAvatarUrl = res.avatarUrl || null;
+					user.avatarUrl = currentAvatarUrl;
+					renderAvatarThumb();
+					removeAvatarBtn.hidden = !currentAvatarUrl;
+					profileUpdated({ ...user, avatarUrl: currentAvatarUrl }, user.id);
+					bind(status, label('removedAvatar'));
+				} catch (error) {
+					status.textContent = authError(error);
+				} finally {
+					removeAvatarBtn.disabled = false;
+					uploadAvatarBtn.disabled = false;
+				}
+			}, 'text-button');
+			removeAvatarBtn.hidden = !currentAvatarUrl;
+
+			avatarInput.addEventListener('change', async () => {
+				const selected = avatarInput.files?.[0];
+				if (!selected) return;
+				status.textContent = '';
+				try {
+					const { openAvatarCropper } = await import('./avatar-cropper.js');
+					const uploaded = await openAvatarCropper(selected, {
+						onUpload: async (blob) => {
+							const res = await api('profile/avatar', {
+								method: 'PUT',
+								headers: { 'Content-Type': blob.type || 'image/webp' },
+								body: blob
+							});
+							return res;
+						}
+					});
+					if (uploaded && 'avatarUrl' in uploaded) {
+						currentAvatarUrl = uploaded.avatarUrl || null;
+						user.avatarUrl = currentAvatarUrl;
+						renderAvatarThumb();
+						removeAvatarBtn.hidden = !currentAvatarUrl;
+						profileUpdated({ ...user, avatarUrl: currentAvatarUrl }, user.id);
+						bind(status, label('savedAvatar'));
+					}
+				} catch (error) {
+					status.textContent = authError(error);
+				}
+			});
+
+			const avatarButtons = el('div', '', 'profile-avatar-actions');
+			avatarButtons.append(uploadAvatarBtn, removeAvatarBtn);
+			avatarControls.append(
+				avatarButtons,
+				el('p', label('avatarHint'), 'field-help'),
+				avatarInput
+			);
+			avatarBlock.append(avatarThumb, avatarControls);
+
 			const form = el('form');
 			form.method = 'post';
 			form.action = './api/profile';
@@ -543,7 +659,7 @@ export function initAuthentication({
 				field(label('displayName'), name, label('profileHint')),
 				saveActions
 			);
-			identityCard.append(details, form);
+			identityCard.append(avatarBlock, details, form);
 			grid.append(identityCard);
 			container.append(status, grid);
 			form.addEventListener('submit', async (event) => {

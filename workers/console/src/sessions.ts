@@ -7,8 +7,16 @@ export async function handleSessions(request: Request, env: ConsoleEnv, user: Us
  const owner=target||user.id;
  if((url.pathname==='/api/sessions'||target)&&request.method==='GET'){
   const token=sessionToken(request.headers.get('Cookie')),current=token?await tokenHash(token):null;
-  const records=await env.DB.prepare('SELECT id,created_at,expires_at,user_agent,ip_hint,token_hash FROM sessions WHERE user_id=?1 AND expires_at>?2 ORDER BY created_at DESC LIMIT 100').bind(owner,nowSeconds()).all<{id:string;created_at:number;expires_at:number;user_agent:string;ip_hint:string;token_hash:string}>();
-  return json(records.results.map(({token_hash,...record})=>({...record,current:token_hash===current})));
+  const records=await env.DB.prepare('SELECT id,created_at,expires_at,user_agent,ip_hint,token_hash,persistent FROM sessions WHERE user_id=?1 AND expires_at>?2 ORDER BY created_at DESC LIMIT 100').bind(owner,nowSeconds()).all<{id:string;created_at:number;expires_at:number;user_agent:string;ip_hint:string;token_hash:string;persistent:number}>();
+  return json(records.results.map(({token_hash,persistent,...record})=>({...record,persistent:persistent!==0,current:token_hash===current})));
+ }
+ if(url.pathname==='/api/sessions'&&request.method==='DELETE'){
+  const token=sessionToken(request.headers.get('Cookie')),current=token?await tokenHash(token):null;
+  const result=current
+   ? await env.DB.prepare('DELETE FROM sessions WHERE user_id=?1 AND token_hash<>?2').bind(user.id,current).run()
+   : await env.DB.prepare('DELETE FROM sessions WHERE user_id=?1').bind(user.id).run();
+  await audit(env,user.id,'sessions.revoke_others',user.id);
+  return json({ok:true,revoked:result.meta.changes});
  }
  if(target&&request.method==='DELETE'){
   const result=await env.DB.prepare('DELETE FROM sessions WHERE user_id=?1').bind(target).run();

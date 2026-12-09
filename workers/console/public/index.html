@@ -7,8 +7,8 @@
  <meta name="robots" content="noindex,nofollow">
  <title>账户空间 · Telysta</title>
  <link rel="icon" href="./icon.png?v=telysta-oc" type="image/png" sizes="192x192">
- <link rel="stylesheet" href="./style.css?v=editorial-v3">
- <script src="./app.js?v=editorial-v3" type="module"></script>
+ <link rel="stylesheet" href="./style.css?v=editorial-v4">
+ <script src="./app.js?v=editorial-v4" type="module"></script>
 </head>
 <body>
  <a class="skip-link" href="#main">跳至主要内容</a>
@@ -57,6 +57,9 @@
      <div class="field-caption"><label for="code">六位验证码</label><span id="code-expiry">5 分钟内有效</span></div>
      <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-describedby="code-expiry code-error" disabled>
      <span id="code-error" class="field-error"></span>
+    </div>
+    <div id="remember-field" class="remember-field">
+     <label class="remember-label"><input id="remember" name="remember" type="checkbox" checked><span id="remember-text">保持登录（90 天）</span></label>
     </div>
     <button id="sign-in" type="submit" class="primary login-submit">登录</button>
    </form>

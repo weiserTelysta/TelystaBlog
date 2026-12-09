@@ -1,6 +1,7 @@
 /// <reference path="../worker-configuration.d.ts" />
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { handleAuth, sessionUser, sessionView, cleanupAuth } from './auth';
+import { handleAuth, resolveSession, sessionUser, sessionView, cleanupAuth } from './auth';
+import { handleAvatarPublic, handleProfileAvatar } from './avatars';
 import { handleManagement } from './content';
 import { HttpError, json } from './http';
 import { handleUploads } from './uploads';
@@ -26,27 +27,39 @@ async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionCont
 	if (!safeMethods.has(request.method) && !request.headers.get('Origin')) {
 		throw new HttpError(403, '请求缺少来源。');
 	}
+	if (pathname.startsWith('/api/avatars/')) {
+		return handleAvatarPublic(request, env, url);
+	}
 	if (pathname.startsWith('/api/auth/')) {
 		const response = await handleAuth(request, env, pathname, admin);
 		if (pathname === '/api/auth/code' && response.ok) ctx.waitUntil(cleanupAuth(env));
 		return response;
 	}
 	if (pathname === '/api/reactions') return handleReactions(request, env, url);
-	const user = await sessionUser(env, request.headers.get('Cookie'));
+	const { user, refreshedCookie } = await resolveSession(env, request.headers.get('Cookie'));
+	const attachRefreshed = (response: Response) => {
+		if (!refreshedCookie) return response;
+		const next = new Response(response.body, response);
+		next.headers.append('Set-Cookie', refreshedCookie);
+		return next;
+	};
 	if (pathname === '/api/comments' || pathname.startsWith('/api/comments/')) {
-		return handleComments(request, env, user, url);
+		return attachRefreshed(await handleComments(request, env, user, url));
 	}
 
 	if (!user) throw new HttpError(401, '请先登录。');
+	if (pathname === '/api/profile/avatar') {
+		return attachRefreshed(await handleProfileAvatar(request, env, user));
+	}
 	if (pathname.startsWith('/api/sessions') || userSessions.test(pathname)) {
-		return handleSessions(request, env, user, url);
+		return attachRefreshed(await handleSessions(request, env, user, url));
 	}
 	if (pathname === '/api/profile' || pathname.startsWith('/api/users')) {
-		return handleUsers(request, env, user, url);
+		return attachRefreshed(await handleUsers(request, env, user, url));
 	}
-	if (pathname.startsWith('/api/uploads')) return handleUploads(request, env, user, url);
-	if (documentHistory.test(pathname)) return handleHistory(request, env, user, url);
-	return handleManagement(request, env, user, url);
+	if (pathname.startsWith('/api/uploads')) return attachRefreshed(await handleUploads(request, env, user, url));
+	if (documentHistory.test(pathname)) return attachRefreshed(await handleHistory(request, env, user, url));
+	return attachRefreshed(await handleManagement(request, env, user, url));
 }
 
 function errorResponse(error: unknown) {
@@ -58,22 +71,24 @@ function errorResponse(error: unknown) {
 	return json({ error: '服务暂时不可用。' }, 503);
 }
 
-function withConsoleHeaders(response: Response, api: boolean, origin: string | null, embeddedAuth: boolean) {
+function withConsoleHeaders(response: Response, api: boolean, origin: string | null, embeddedAuth: boolean, publicAvatar = false) {
 	const headers = new Headers(response.headers);
 	headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	headers.set('X-Content-Type-Options', 'nosniff');
 	headers.set('Referrer-Policy', 'no-referrer');
-	const frameAncestors = embeddedAuth ? "'self'" : "'none'";
-	headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://assets.telysta.com https://library-files.telysta.com; connect-src 'self'; frame-ancestors ${frameAncestors}; base-uri 'none'; form-action 'self'`);
-	headers.set('X-Frame-Options', embeddedAuth ? 'SAMEORIGIN' : 'DENY');
-	headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-	headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
-	if (api || embeddedAuth) headers.set('Cache-Control', 'no-store');
+	if (!publicAvatar) {
+		const frameAncestors = embeddedAuth ? "'self'" : "'none'";
+		headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://assets.telysta.com https://library-files.telysta.com; connect-src 'self'; frame-ancestors ${frameAncestors}; base-uri 'none'; form-action 'self'`);
+		headers.set('X-Frame-Options', embeddedAuth ? 'SAMEORIGIN' : 'DENY');
+		headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+		headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+		if (api || embeddedAuth) headers.set('Cache-Control', 'no-store');
+	}
 	if (origin) {
 		headers.set('Access-Control-Allow-Origin', origin);
 		headers.set('Access-Control-Allow-Credentials', 'true');
 		headers.set('Vary', 'Origin, Cookie');
-		headers.set('Access-Control-Allow-Methods', 'GET, HEAD, POST, PATCH, DELETE, OPTIONS');
+		headers.set('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
 		headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Telysta-Reaction');
 	}
 	return new Response(response.body, { status: response.status, headers });
@@ -128,6 +143,7 @@ export default {
 		} catch (error) {
 			response = errorResponse(error);
 		}
-		return withConsoleHeaders(response, api, trustedOrigin, embeddedAuth && response.ok);
+		const publicAvatar = url.pathname.startsWith('/api/avatars/');
+		return withConsoleHeaders(response, api, trustedOrigin, embeddedAuth && response.ok, publicAvatar && response.ok);
 	},
 } satisfies ExportedHandler<ConsoleEnv>;

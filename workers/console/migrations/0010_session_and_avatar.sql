@@ -1,0 +1,3 @@
+ALTER TABLE users ADD COLUMN avatar_key TEXT;
+ALTER TABLE sessions ADD COLUMN last_rotated_at INTEGER;
+ALTER TABLE sessions ADD COLUMN persistent INTEGER NOT NULL DEFAULT 1;

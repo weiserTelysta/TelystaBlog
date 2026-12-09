@@ -98,6 +98,25 @@ function display() {
 		$('#navigation').replaceChildren();
 		return;
 	}
+	const identityBox = $('#identity');
+	if (identityBox) {
+		const existingAvatar = identityBox.previousElementSibling?.classList.contains('sidebar-avatar')
+			? identityBox.previousElementSibling
+			: null;
+		if (existingAvatar) existingAvatar.remove();
+		const avatarWrap = el('span', '', 'sidebar-avatar');
+		avatarWrap.setAttribute('aria-hidden', 'true');
+		if (user.avatarUrl) {
+			const img = document.createElement('img');
+			img.src = user.avatarUrl;
+			img.alt = '';
+			avatarWrap.append(img);
+		} else {
+			const initial = [...(user.displayName || user.username || '·').trim()][0] || '·';
+			avatarWrap.append(el('span', initial.toUpperCase()));
+		}
+		identityBox.before(avatarWrap);
+	}
 	bind(
 		$('#identity'),
 		() =>

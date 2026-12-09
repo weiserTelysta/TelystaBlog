@@ -131,11 +131,35 @@ async function devices(c, target) {
 			})
 		);
 		c.workspace.append(bar);
+	} else if (records.length > 1) {
+		const bar = el('div', '', 'workspace-actions');
+		bar.append(
+			button(['退出其他全部设备', 'Sign out all other devices'], async () => {
+				if (
+					await ask([
+						'确定退出除当前设备外的全部登录？',
+						'Sign out of every other device?'
+					])
+				)
+					await run(
+						c,
+						() => c.api('sessions', { method: 'DELETE' }),
+						'sessions'
+					);
+			})
+		);
+		c.workspace.append(bar);
 	}
 	const list = el('ul', '', 'records');
 	for (const record of records) {
 		const row = el('li'),
 			copy = el('div');
+		const expiry = record.expires_at
+			? new Date(record.expires_at * 1000).toLocaleDateString()
+			: '';
+		const kindLabel = record.persistent === false
+			? ['本次会话', 'Browser session']
+			: ['保持登录', '90-day session'];
 		copy.append(
 			el(
 				'span',
@@ -146,7 +170,8 @@ async function devices(c, target) {
 			),
 			el(
 				'span',
-				`${record.user_agent || ''} · ${new Date(record.created_at * 1000).toLocaleString()}`,
+				() =>
+					`${record.user_agent || ''} · ${word(kindLabel)} · ${word(['有效期至', 'Expires'])} ${expiry}`,
 				'record-meta'
 			)
 		);

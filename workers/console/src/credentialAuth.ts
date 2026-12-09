@@ -1,6 +1,6 @@
 import { HttpError, json } from './http';
 import { ADMIN_EMAIL, normalizeEmail, type User } from './permissions';
-import { authenticatedResponse, authAudit, cookie, nowSeconds, sessionInsert, sessionToken, sessionUser, tokenHash, USER_FIELDS } from './authTokens';
+import { authenticatedResponse, authAudit, cookie, nowSeconds, pruneUserSessions, sessionInsert, sessionToken, sessionUser, tokenHash, USER_FIELDS } from './authTokens';
 import { challengeError, checkChallenge, liveChallenge } from './emailChallenges';
 import { hashPassword, passwordInput, verifyPassword } from './passwords';
 import { usernameInput } from './usernames';
@@ -66,14 +66,16 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   return authenticatedResponse(env, await readAfterWrite(env,id), session.token);
  }
  if (path === '/api/auth/login') {
-  only(input, ['identifier','password']);
+  only(input, ['identifier','password','remember']);
   if (typeof input.identifier !== 'string' || !input.identifier.trim() || input.identifier.length > 254) throw invalidLogin();
+  if (input.remember !== undefined && typeof input.remember !== 'boolean') throw new HttpError(400, '账户参数无效。');
+  const persistent = input.remember !== false;
   const identifier = input.identifier.trim().toLowerCase(), password = passwordInput(input.password, false);
   await identityLimit(env, identifier);
   const user = await env.DB.prepare(`${SELECT} WHERE email=?1 OR username=?1`).bind(identifier).first<Account>();
   const valid = await verifyPassword(password, user?.password_hash || null, env.AUTH_PEPPER);
   if (!valid || !user || user.status !== 'active' || user.email_verified_at == null || adminEntry && user.email !== ADMIN_EMAIL) throw invalidLogin();
-  const session = await sessionInsert(env, request, user.id, user.credential_version, null, user.password_hash!);
+  const session = await sessionInsert(env, request, user.id, user.credential_version, null, user.password_hash!, undefined, persistent);
   // An old password verified immediately before a reset must not create a valid new session.
   const result = await env.DB.batch([
    session.statement,
@@ -81,7 +83,8 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
    authAudit(env,user.id,'auth.login.password',{sessionHash:await tokenHash(session.token)}),
   ]);
   if (result[0].meta.changes !== 1) throw invalidLogin();
-  return authenticatedResponse(env, await readAfterWrite(env,user.id), session.token);
+  await pruneUserSessions(env, user.id);
+  return authenticatedResponse(env, await readAfterWrite(env,user.id), session.token, persistent);
  }
  if (path === '/api/auth/setup') {
   throw new HttpError(410,'请使用密码重置完成账户设置。','PASSWORD_LOGIN_REQUIRED');
