@@ -4,7 +4,7 @@ import type { LightboxEntry } from '../../src/editorial/features/lightbox/types'
 import { HOME_PROFILES } from '../../src/config/pages/homeProfiles';
 
 const article = permalinkFor('/blog/reading/history/2026-11-3-拜占庭的赠礼/');
-const sections = ['/', '/about/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/'];
+const sections = ['/', '/about/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/', '/links/'];
 const routes = [...sections, '/resources/quintessence/', '/resources/quintessence/1/', '/ebooks/', '/ebooks/read/', article];
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -105,7 +105,7 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await expect(sidebar.getByRole('link', { name: 'Vademecum Telystae Home' })).toHaveAttribute('href', '/');
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
-	await expect(compactLinks.locator('.nav-link__short')).toHaveText(['Pr', 'Es', 'Ga', 'Li', 'Re']);
+	await expect(compactLinks.locator('.nav-link__short')).toHaveText(['Pr', 'Es', 'Ga', 'Li', 'Re', 'Ln']);
 	for (const abbreviation of await compactLinks.locator('.nav-link__short').all()) {
 		await expect(abbreviation).toBeVisible();
 		await expect(abbreviation).toHaveCSS('opacity', '1');
@@ -780,4 +780,13 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	await expect(page.locator('.article-header__meta')).toHaveCSS('border-bottom-width', '0px');
 	const asideBox = await page.locator('[data-article-aside]').boundingBox();
 	expect(asideBox!.y).toBeGreaterThanOrEqual(160);
+
+	await page.goto('/links/');
+	await expect(page.getByRole('heading', { name: '索引与外链' })).toBeVisible();
+	await expect(page.locator('[data-link-own="annals"]')).toHaveAttribute('href', 'https://annals.telysta.com/');
+	await expect(page.locator('[data-link-own="obsidian-notes"]')).toHaveAttribute('href', 'https://weisertelysta.github.io/ObsedianVaultWeiser/');
+	await expect(page.locator('[data-link-friend="linus-torvalds"]')).toHaveAttribute('href', 'http://torvalds-family.blogspot.com/');
+	await expect(page.locator('[data-curated-item="acgjc-symphony"] a')).toHaveAttribute('href', 'https://www.acgjc.com/symphony/');
+	await expect(page.locator('[data-link-own="annals"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await expect(page.locator('[data-copy-site-card]')).toBeVisible();
 });
