@@ -10,6 +10,7 @@ type Comment = {
 	parentId: string | null;
 	parentAuthorName: string | null;
 	authorName: string;
+	authorAvatarUrl?: string | null;
 	createdAt: number;
 	updatedAt: number;
 	canEdit: boolean;
@@ -266,9 +267,22 @@ function initDiscussion(root: HTMLElement) {
 		const article = node('article', '', 'cloud-comment');
 		const metadata = node('div', '', 'cloud-comment__meta');
 		const initial = [...record.authorName.trim()][0] ?? '·';
-		const avatar = node('span', initial, 'cloud-comment__avatar');
+		const avatar = node('span', '', 'cloud-comment__avatar');
 		avatar.setAttribute('aria-hidden', 'true');
 		avatar.dataset.tint = ['iris', 'moss', 'clay'][initial.codePointAt(0)! % 3];
+		if (record.authorAvatarUrl && record.authorAvatarUrl.startsWith('/console/api/avatars/')) {
+			const img = document.createElement('img');
+			img.src = record.authorAvatarUrl;
+			img.alt = '';
+			img.loading = 'lazy';
+			img.decoding = 'async';
+			img.addEventListener('error', () => {
+				avatar.replaceChildren(initial);
+			}, { once: true });
+			avatar.append(img);
+		} else {
+			avatar.textContent = initial;
+		}
 		const text = node('p', record.body, 'cloud-comment__body');
 		const controls = node('div', '', 'cloud-comment__actions');
 		const feedback = node('p', '', 'cloud-comment__feedback');

@@ -18,6 +18,7 @@ await Promise.all([
 	writeFile(target('tokens.css'), tokens.join('\n')),
 	copyFile(new URL('../public/index.html', import.meta.url), target('index.html')),
 	copyFile(new URL('../public/style.css', import.meta.url), target('style.css')),
+	copyFile(new URL('../node_modules/cropperjs/dist/cropper.min.css', import.meta.url), target('cropper.css')),
 	copyFile(source('public/brand/telysta-silhouette-clean.png'), target('brand.png')),
 	copyFile(source('public/brand/telysta-wordmark.woff2'), target('wordmark.woff2')),
 	copyFile(source('public/fonts/OFL-MonteCarlo.txt'), target('OFL-MonteCarlo.txt')),

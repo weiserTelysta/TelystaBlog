@@ -1,10 +1,11 @@
 import { readQuote } from '../../../shared/contracts/quoteSelector';
 import { nowSeconds } from './auth';
+import { avatarUrlFor } from './avatars';
 import { body, HttpError, json } from './http';
 import { can, publicDisplayName, type User } from './permissions';
 
 type Thread = { id: string; kind: 'post'|'ebook'; title: string; access: string; state: string; base_hash: string | null };
-type CommentRow = { id: string; document_id: string; author_id: string; parent_id: string | null; body: string; quote_selector: string | null; state: 'visible'|'hidden'|'deleted'; created_at: number; updated_at: number; display_name: string | null; username: string | null; parent_username?: string | null; parent_author_id?: string | null; parent_display_name?: string | null };
+type CommentRow = { id: string; document_id: string; author_id: string; parent_id: string | null; body: string; quote_selector: string | null; state: 'visible'|'hidden'|'deleted'; created_at: number; updated_at: number; display_name: string | null; username: string | null; avatar_key?: string | null; parent_username?: string | null; parent_author_id?: string | null; parent_display_name?: string | null };
 function moderationAudit(env: ConsoleEnv, actor: string, action: string, target: string) {
  return env.DB.prepare('INSERT INTO audit_events(id,actor_id,action,target_id,created_at) VALUES(?1,?2,?3,?4,?5)').bind(crypto.randomUUID(),actor,action,target,nowSeconds());
 }
@@ -35,6 +36,7 @@ function publicComment(row: CommentRow, user: User | null) {
   quote: row.quote_selector ? readQuote(JSON.parse(row.quote_selector)) : null,
   parentAuthorName: row.parent_author_id ? publicDisplayName({ id: row.parent_author_id, display_name: row.parent_display_name, username: row.parent_username }) : null,
   authorName: publicDisplayName({ id: row.author_id, display_name: row.display_name, username: row.username }),
+  authorAvatarUrl: avatarUrlFor(row.avatar_key),
   createdAt: row.created_at, updatedAt: row.updated_at,
   canEdit: user?.id === row.author_id && row.state === 'visible',
   canDelete: user?.id === row.author_id || can(user, 'content:review'),
@@ -42,7 +44,7 @@ function publicComment(row: CommentRow, user: User | null) {
 }
 const publicWhere = "c.document_id=?1 AND c.state='visible' AND (c.parent_id IS NULL OR p.state='visible')";
 const joined = 'comments c JOIN users u ON u.id=c.author_id LEFT JOIN comments p ON p.id=c.parent_id LEFT JOIN users pu ON pu.id=p.author_id';
-const selected = 'c.*,u.display_name,u.username,p.author_id AS parent_author_id,pu.display_name AS parent_display_name,pu.username AS parent_username';
+const selected = 'c.*,u.display_name,u.username,u.avatar_key,p.author_id AS parent_author_id,pu.display_name AS parent_display_name,pu.username AS parent_username';
 
 export async function handleComments(request: Request, env: ConsoleEnv, user: User | null, url: URL) {
  if (request.method !== 'GET') writeOrigin(request, env);
@@ -69,7 +71,7 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
    const before = match ? Number(match[1]) : Number.MAX_SAFE_INTEGER, beforeId = match?.[2] || 'z';
    const records = await env.DB.prepare(`SELECT ${selected} FROM ${joined} WHERE ${publicWhere} AND (c.created_at<?2 OR (c.created_at=?2 AND c.id<?3)) ORDER BY c.created_at DESC,c.id DESC LIMIT 21`).bind(document.id, before, beforeId).all<CommentRow>();
    const page = records.results.slice(0,20), last = page.at(-1);
-   return json({ records: page.map(row => publicComment(row,user)), nextCursor: records.results.length > 20 && last ? `${last.created_at}.${last.id}` : null, viewer: user ? { id: user.id, displayName: publicDisplayName(user) } : null });
+   return json({ records: page.map(row => publicComment(row,user)), nextCursor: records.results.length > 20 && last ? `${last.created_at}.${last.id}` : null, viewer: user ? { id: user.id, displayName: publicDisplayName(user), avatarUrl: avatarUrlFor(user.avatar_key) } : null });
   }
   if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
   signedIn(user);

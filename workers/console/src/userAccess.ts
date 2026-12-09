@@ -1,4 +1,5 @@
 import { audit, nowSeconds } from './auth';
+import { avatarUrlFor } from './avatars';
 import { body, HttpError, json } from './http';
 import { ADMIN_EMAIL, can, publicDisplayName, ROLES, type User } from './permissions';
 import { displayNameInput } from './usernames';
@@ -7,7 +8,7 @@ type UserRow = User & { created_at: number; last_login_at: number | null };
 function view(user: UserRow | User) {
  return {
   id: user.id, email: user.email, username: user.username || null, role: user.role, status: user.status,
-  displayName: publicDisplayName(user), restrictedAccess: can(user, 'restricted:read'),
+  displayName: publicDisplayName(user), avatarUrl: avatarUrlFor(user.avatar_key), restrictedAccess: can(user, 'restricted:read'),
   ...('created_at' in user ? { createdAt: user.created_at, lastLoginAt: user.last_login_at } : {}),
  };
 }
@@ -30,7 +31,7 @@ export async function handleUsers(request: Request, env: ConsoleEnv, user: User,
   const role = url.searchParams.get('role') || '', status = url.searchParams.get('status') || '';
   if (role && !(ROLES as readonly string[]).includes(role) || status && !['active','suspended'].includes(status)) throw new HttpError(400, '筛选条件无效。');
   const clause = "(instr(lower(email),lower(?1))>0 OR instr(lower(coalesce(username,'')),lower(?1))>0 OR instr(lower(coalesce(display_name,'')),lower(?1))>0) AND (?2='' OR role=?2) AND (?3='' OR status=?3)";
-  const rows = await env.DB.prepare(`SELECT id,email,role,status,restricted_access,display_name,username,created_at,last_login_at FROM users WHERE ${clause} ORDER BY created_at DESC,id LIMIT 25 OFFSET ?4`).bind(query, role, status, (pageValue - 1) * 25).all<UserRow>();
+  const rows = await env.DB.prepare(`SELECT id,email,role,status,restricted_access,display_name,username,avatar_key,created_at,last_login_at FROM users WHERE ${clause} ORDER BY created_at DESC,id LIMIT 25 OFFSET ?4`).bind(query, role, status, (pageValue - 1) * 25).all<UserRow>();
   const count = await env.DB.prepare(`SELECT count(*) AS count FROM users WHERE ${clause}`).bind(query, role, status).first<{count:number}>();
   return json({ records: rows.results.map(view), total: count?.count || 0, page: pageValue, pageSize: 25 });
  }

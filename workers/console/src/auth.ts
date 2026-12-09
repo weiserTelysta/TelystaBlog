@@ -1,9 +1,9 @@
 import { HttpError, body, json } from './http';
 import { initializeOwner, ownerEntry } from './ownerSetup';
-import { cookie, nowSeconds, sessionToken, sessionUser, sessionView, tokenHash } from './authTokens';
+import { cookie, nowSeconds, resolveSession, sessionToken, sessionUser, sessionView, tokenHash } from './authTokens';
 import { sendChallenge } from './emailChallenges';
 import { handleCredentials, usernameAvailability } from './credentialAuth';
-export { SESSION_COOKIE, sessionUser, sessionView, audit, nowSeconds, sessionToken, tokenHash, randomToken } from './authTokens';
+export { SESSION_COOKIE, resolveSession, sessionUser, sessionView, audit, nowSeconds, sessionToken, tokenHash, randomToken } from './authTokens';
 
 export async function cleanupAuth(env: ConsoleEnv) {
  const now = nowSeconds();
@@ -15,7 +15,12 @@ export async function cleanupAuth(env: ConsoleEnv) {
  ]);
 }
 export async function handleAuth(request: Request, env: ConsoleEnv, path: string, adminEntry = false) {
- if (path === '/api/auth/session' && request.method === 'GET') return json({ ...sessionView(await sessionUser(env, request.headers.get('Cookie'))), entry: adminEntry ? await ownerEntry(env) : {admin:false} });
+ if (path === '/api/auth/session' && request.method === 'GET') {
+  const { user, refreshedCookie } = await resolveSession(env, request.headers.get('Cookie'));
+  const response = json({ ...sessionView(user), entry: adminEntry ? await ownerEntry(env) : {admin:false} });
+  if (refreshedCookie) response.headers.set('Set-Cookie', refreshedCookie);
+  return response;
+ }
  if (path === '/api/auth/username' && request.method === 'GET') return usernameAvailability(request,env,new URL(request.url).searchParams.get('value') || '',adminEntry);
  if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
  if (path === '/api/auth/logout') {
