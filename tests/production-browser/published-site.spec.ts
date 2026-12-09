@@ -782,10 +782,14 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	expect(asideBox!.y).toBeGreaterThanOrEqual(160);
 
 	await page.goto('/links/');
-	await expect(page.getByRole('heading', { name: '索引与外链' })).toBeVisible();
+	await expect(page.locator('.links-head')).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: '本站关联' })).toBeVisible();
 	await expect(page.locator('[data-link-own="annals"]')).toHaveAttribute('href', 'https://annals.telysta.com/');
+	await expect(page.locator('[data-link-own="annals"]')).not.toContainText('annals.telysta.com');
 	await expect(page.locator('[data-link-own="obsidian-notes"]')).toHaveAttribute('href', 'https://weisertelysta.github.io/ObsedianVaultWeiser/');
+	await expect(page.locator('[data-link-own="obsidian-notes"]')).not.toContainText('github.io');
 	await expect(page.locator('[data-link-friend="linus-torvalds"]')).toHaveAttribute('href', 'http://torvalds-family.blogspot.com/');
+	await expect(page.locator('[data-link-friend="linus-torvalds"]')).not.toContainText('blogspot.com');
 	await expect(page.locator('[data-curated-item="acgjc-symphony"] a')).toHaveAttribute('href', 'https://www.acgjc.com/symphony/');
 	await expect(page.locator('[data-link-own="annals"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	await expect(page.locator('[data-copy-site-card]')).toBeVisible();

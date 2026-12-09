@@ -25,12 +25,7 @@ const copyCardText = [
 	initialPattern="auto"
 >
 	<div class="lab-stage section-index links-page" data-links-root>
-		<header class="links-head">
-			<h1 class="links-head__title">索引与外链</h1>
-			<p class="links-head__lead">
-				收录本站关联分馆、往来友人的居所，以及日常拾遗的音律、典籍与工具资源。
-			</p>
-		</header>
+		<h1 class="lab-visually-hidden">Links</h1>
 
 		<!-- I. 本站关联 -->
 		<section class="links-section" aria-labelledby="links-sec-own">
@@ -55,9 +50,8 @@ const copyCardText = [
 								<span class="own-row__name">{item.name}</span>
 								<p class="own-row__desc">{item.description}</p>
 							</div>
-							<span class="own-row__meta" lang="en">
-								<span class="own-row__domain">{item.domain}</span>
-								<span class="ext-arrow" aria-hidden="true">↗</span>
+							<span class="own-row__arrow" aria-hidden="true">
+								<span class="ext-arrow">↗</span>
 							</span>
 						</a>
 					</li>
@@ -96,10 +90,7 @@ const copyCardText = [
 								<div class="friend-row__body">
 									<div class="friend-row__top">
 										<span class="friend-row__name">{item.name}</span>
-										<span class="friend-row__domain" lang="en">
-											<span>{item.domain}</span>
-											<span class="ext-arrow" aria-hidden="true">↗</span>
-										</span>
+										<span class="ext-arrow" aria-hidden="true">↗</span>
 									</div>
 									<p class="friend-row__desc">{item.description}</p>
 								</div>
@@ -196,33 +187,6 @@ const copyCardText = [
 		width: 100%;
 		max-width: 780px;
 		margin-inline: auto;
-	}
-
-	.links-head {
-		margin-bottom: 48px;
-		padding-bottom: 24px;
-		border-bottom: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
-	}
-
-	.links-head__title {
-		margin: 0 0 10px;
-		font-family: var(--font-editorial-title);
-		font-size: clamp(24px, 2.4vw, 28px);
-		font-weight: 500;
-		font-synthesis: none;
-		letter-spacing: 0.06em;
-		line-height: 1.35;
-		color: var(--ink);
-	}
-
-	.links-head__lead {
-		margin: 0;
-		max-width: 540px;
-		font-family: var(--font-prose);
-		font-size: 14.5px;
-		line-height: 1.85;
-		color: var(--ink-secondary);
-		text-wrap: pretty;
 	}
 
 	.links-section {
@@ -357,15 +321,9 @@ const copyCardText = [
 		text-wrap: pretty;
 	}
 
-	.own-row__meta {
+	.own-row__arrow {
 		flex-shrink: 0;
-		display: inline-flex;
-		align-items: baseline;
-		gap: 6px;
-		font-family: var(--font-sans);
-		font-size: 12px;
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
+		padding-inline-start: 12px;
 	}
 
 	/* II. 友人名录 — 无框双栏 + 古典方章 / 降饱和头像 */
@@ -462,23 +420,6 @@ const copyCardText = [
 
 	.friend-row:is(:hover, :focus-visible) .friend-row__name {
 		color: var(--accent);
-	}
-
-	.friend-row__domain {
-		display: inline-flex;
-		align-items: baseline;
-		gap: 4px;
-		flex-shrink: 0;
-		max-width: 52%;
-		font-family: var(--font-sans);
-		font-size: 11.5px;
-		color: var(--ink-muted);
-	}
-
-	.friend-row__domain > span:first-child {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 
 	.friend-row__desc {
