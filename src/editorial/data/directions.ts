@@ -44,6 +44,7 @@ export const PRIMARY_NAV: NavItemSpec[] = [
 	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', href: '/gallery' },
 	{ id: 'library', label: 'Library', shortCode: 'Li', href: '/library' },
 	{ id: 'resources', label: 'Resources', shortCode: 'Re', href: '/resources' },
+	{ id: 'links', label: 'Links', shortCode: 'Ln', href: '/links' },
 ];
 
 export const SECONDARY_NAV: SecondaryNavItem[] = [

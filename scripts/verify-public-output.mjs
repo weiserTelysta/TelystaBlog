@@ -89,7 +89,7 @@ async function verify(directory) {
 		}
 	}
 	assert.equal(missing.size, 0, [...missing].sort().slice(0, 20).join('\n'));
-	for (const file of ['index.html', 'about/index.html', 'essays/index.html', 'gallery/index.html', 'library/index.html', 'resources/index.html', 'series/index.html']) {
+	for (const file of ['index.html', 'about/index.html', 'essays/index.html', 'gallery/index.html', 'library/index.html', 'resources/index.html', 'links/index.html', 'series/index.html']) {
 		assert.equal(metadata[file]?.canonical, publicOrigin + '/' + file.replace(/index\.html$/, ''), file);
 		assert.doesNotMatch(metadata[file].robots ?? '', /noindex/i, file);
 	}
