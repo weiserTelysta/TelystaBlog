@@ -8,16 +8,17 @@ const books=JSON.parse(await readFile(new URL('./catalog.fixture.json',import.me
 const publicBook=books.find(book=>book.access==='public'),privateBook=books.find(book=>book.access==='protected');
 const origin='https://telysta.com',base='https://library.test';
 const quotaSecret='test-only-secret-not-a-production-key';
+const sessionCookie = name => '__Secure-telysta-library=' + ({viewer:'a',member:'b',unavailable:'c',forged:'d'}[name] || 'e').repeat(64);
 const GIB=1024**3;
 async function fixture(t){
- const mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'library-test',modules:true,scriptPath:fileURLToPath(new URL('../.tmp/test-build/index.js',import.meta.url)),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{CATALOG_KEY:'fixture-v1',ALLOWED_ORIGINS:origin,ANONYMOUS_QUOTA_SECRET:quotaSecret},serviceBindings:{AUTH_SERVICE:{name:'account-test',entrypoint:'AuthService'}}},{name:'account-test',modules:true,compatibilityDate:'2026-11-14',script:`import {WorkerEntrypoint} from 'cloudflare:workers'; export class AuthService extends WorkerEntrypoint { async session(cookie){ if(cookie.includes('unavailable')) throw new Error('Unavailable'); return {user:/__Secure-telysta-session=(viewer|member)(;|$)/.test(cookie)?{id:'fixture'}:null,restricted:cookie.includes('__Secure-telysta-session=member')}; } } export default {fetch(){return new Response('fixture')}};`}]}));
+ const mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'library-test',modules:true,scriptPath:fileURLToPath(new URL('../.tmp/test-build/index.js',import.meta.url)),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{CATALOG_KEY:'fixture-v1',ALLOWED_ORIGINS:origin,ANONYMOUS_QUOTA_SECRET:quotaSecret},serviceBindings:{AUTH_SERVICE:{name:'account-test',entrypoint:'AuthService'}}},{name:'account-test',modules:true,compatibilityDate:'2026-11-14',script:`import {WorkerEntrypoint} from 'cloudflare:workers'; export class AuthService extends WorkerEntrypoint { async session(cookie){ if(cookie===${JSON.stringify(sessionCookie('unavailable'))}) throw new Error('Unavailable'); return {user:[${JSON.stringify(sessionCookie('viewer'))},${JSON.stringify(sessionCookie('member'))}].includes(cookie)?{id:'fixture'}:null,restricted:cookie===${JSON.stringify(sessionCookie('member'))}}; } } export default {fetch(){return new Response('fixture')}};`}]}));
  t.after(()=>mf.dispose());const bucket=await mf.getR2Bucket('LIBRARY_BUCKET','library-test'),content=new TextEncoder().encode('0123456789abcdefghijklmnopqrstuvwxyz');
  for(const book of books){for(const file of book.files)await bucket.put(decodeURIComponent(new URL(file.href).pathname.slice(1)),content,{httpMetadata:{contentType:'application/pdf'}});if(book.cover)await bucket.put(decodeURIComponent(new URL(book.cover).pathname.slice(1)),content,{httpMetadata:{contentType:'image/webp'}});}
  return{mf,content,bucket};
 }
 test('匿名和普通用户目录不包含受保护资料，未知对象不透传',async t=>{
  const{mf}=await fixture(t);
- for(const cookie of ['', '__Secure-telysta-session=viewer']){
+ for(const cookie of ['', sessionCookie('viewer'), '__Host-telysta-session=' + 'b'.repeat(64), '__Host-telysta-refresh=' + 'b'.repeat(64)]){
   const data=await(await mf.dispatchFetch(base+'/api/catalog',{headers:{Cookie:cookie}})).json();assert.equal(data.length,1);assert.equal(data[0].id,publicBook.id);
   for(const method of ['GET','HEAD'])assert.equal((await mf.dispatchFetch(base+new URL(privateBook.files[0].href).pathname,{method,headers:{Cookie:cookie,Range:'bytes=0-4'}})).status,401);
  }
@@ -25,7 +26,7 @@ test('匿名和普通用户目录不包含受保护资料，未知对象不透�
  assert.equal((await mf.dispatchFetch(base+'/books/not-listed.pdf')).status,404);
 });
 test('正式用户权限来自内部认证服务，受保护Range保持字节且不缓存',async t=>{
- const{mf,content}=await fixture(t),headers={Cookie:'__Secure-telysta-session=member',Origin:origin,Range:'bytes=2-8'};
+ const{mf,content}=await fixture(t),headers={Cookie:sessionCookie('member'),Origin:origin,Range:'bytes=2-8'};
  const data=await(await mf.dispatchFetch(base+'/api/catalog',{headers})).json();assert.equal(data.length,2);
  const url=base+new URL(privateBook.files[0].href).pathname;
  const response=await mf.dispatchFetch(url,{headers});assert.equal(response.status,206);assert.equal(await response.text(),'2345678');assert.equal(response.headers.get('Content-Range'),`bytes 2-8/${content.length}`);assert.equal(response.headers.get('Cache-Control'),'private, no-store');assert.equal(response.headers.get('Access-Control-Allow-Credentials'),'true');
@@ -35,7 +36,7 @@ test('正式用户权限来自内部认证服务，受保护Range保持字节且
  assert.equal(anonymous.headers.get('Cache-Control'),'no-store');
 });
 test('认证服务失败时保持受保护状态，旧公共密码接口不再授予权限',async t=>{
- const{mf}=await fixture(t);const response=await mf.dispatchFetch(base+'/api/catalog',{headers:{Cookie:'__Secure-telysta-session=unavailable'}});assert.equal((await response.json()).length,1);
+ const{mf}=await fixture(t);const response=await mf.dispatchFetch(base+'/api/catalog',{headers:{Cookie:sessionCookie('unavailable')}});assert.equal((await response.json()).length,1);
  assert.equal((await mf.dispatchFetch(base+'/api/unlock',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({password:'legacy-password'})})).status,405);
 });
 test('异源请求被拒绝，公开文件支持Range与416',async t=>{
@@ -58,10 +59,10 @@ test('匿名每天十个不同文件，续传/重复下载不扣次，换IP独�
  const reset=new Date(Number(limited.headers.get('X-Download-Reset'))*1000+8*3600000);assert.equal(reset.getUTCHours(),0);assert.equal(reset.getUTCMinutes(),0);
  assert.equal((await get(blocked,{'CF-Connecting-IP':'192.0.2.11'})).status,200);
  // Arbitrary forwarding headers and an invalid session do not bypass the real edge IP quota.
- assert.equal((await get(blocked,{'X-Forwarded-For':'192.0.2.99',Cookie:'__Secure-telysta-session=forged'})).status,429);
+ assert.equal((await get(blocked,{'X-Forwarded-For':'192.0.2.99',Cookie:sessionCookie('forged')})).status,429);
  // A valid ordinary account is distinct from permission to read protected material.
- assert.equal((await get(blocked,{Cookie:'__Secure-telysta-session=viewer'})).status,200);
- assert.equal((await mf.dispatchFetch(base+new URL(privateBook.files[0].href).pathname,{headers:{'CF-Connecting-IP':ip,Cookie:'__Secure-telysta-session=viewer'}})).status,401);
+ assert.equal((await get(blocked,{Cookie:sessionCookie('viewer')})).status,200);
+ assert.equal((await mf.dispatchFetch(base+new URL(privateBook.files[0].href).pathname,{headers:{'CF-Connecting-IP':ip,Cookie:sessionCookie('viewer')}})).status,401);
 });
 test('HEAD、304、416、封面和不存在对象不消耗下载额度',async t=>{
  const{mf}=await fixture(t),paths=publicBook.files.map(file=>new URL(file.href).pathname),headers={'CF-Connecting-IP':'2001:db8::10'};
@@ -104,7 +105,7 @@ test('同一文件的重复下载和 Range 计入字节额度，账号与匿名�
  assert.equal((await blocked.json()).code,'library_transfer_limit');
  assert.equal((await request('')).status,429);
 
- const cookie={Cookie:'__Secure-telysta-session=viewer'};
+ const cookie={Cookie:sessionCookie('viewer')};
  assert.equal((await request('',cookie)).status,200);
  await quota(day+':account:fixture').acquire(key,resetAt,4*GIB-36,true);
  const accountBlocked=await request('',{...cookie,'CF-Connecting-IP':'192.0.2.56'});

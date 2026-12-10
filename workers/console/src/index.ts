@@ -1,7 +1,8 @@
 /// <reference path="../worker-configuration.d.ts" />
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { handleAuth, resolveSession, sessionUser, sessionView, cleanupAuth } from './auth';
+import { authenticatedSession, handleAuth, sessionUser, cleanupAuth } from './auth';
 import { handleAvatarPublic, handleProfileAvatar } from './avatars';
+import { can } from './permissions';
 import { handleManagement } from './content';
 import { HttpError, json } from './http';
 import { handleUploads } from './uploads';
@@ -14,7 +15,12 @@ import { DISCUSSION_AUTH_PARAM } from '../../../shared/contracts/discussionAuth'
 
 export class AuthService extends WorkerEntrypoint<ConsoleEnv> {
 	async session(cookies: string) {
-		return sessionView(await sessionUser(this.env, cookies));
+		const session = await authenticatedSession(this.env, cookies, 'library');
+		return {
+			user: session ? { id: session.user.id } : null,
+			restricted: can(session?.user ?? null, 'restricted:read'),
+			accessExpiresAt: session?.accessExpiresAt ?? null,
+		};
 	}
 }
 
@@ -36,30 +42,19 @@ async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionCont
 		return response;
 	}
 	if (pathname === '/api/reactions') return handleReactions(request, env, url);
-	const { user, refreshedCookie } = await resolveSession(env, request.headers.get('Cookie'));
-	const attachRefreshed = (response: Response) => {
-		if (!refreshedCookie) return response;
-		const next = new Response(response.body, response);
-		next.headers.append('Set-Cookie', refreshedCookie);
-		return next;
-	};
+	const session = await authenticatedSession(env, request.headers.get('Cookie'));
+	const user = session?.user ?? null;
 	if (pathname === '/api/comments' || pathname.startsWith('/api/comments/')) {
-		return attachRefreshed(await handleComments(request, env, user, url));
+		return handleComments(request, env, user, url);
 	}
 
-	if (!user) throw new HttpError(401, '请先登录。');
-	if (pathname === '/api/profile/avatar') {
-		return attachRefreshed(await handleProfileAvatar(request, env, user));
-	}
-	if (pathname.startsWith('/api/sessions') || userSessions.test(pathname)) {
-		return attachRefreshed(await handleSessions(request, env, user, url));
-	}
-	if (pathname === '/api/profile' || pathname.startsWith('/api/users')) {
-		return attachRefreshed(await handleUsers(request, env, user, url));
-	}
-	if (pathname.startsWith('/api/uploads')) return attachRefreshed(await handleUploads(request, env, user, url));
-	if (documentHistory.test(pathname)) return attachRefreshed(await handleHistory(request, env, user, url));
-	return attachRefreshed(await handleManagement(request, env, user, url));
+	if (!session) throw new HttpError(401, '请先登录。', 'SESSION_REQUIRED');
+	if (pathname === '/api/profile/avatar') return handleProfileAvatar(request, env, session.user);
+	if (pathname.startsWith('/api/sessions') || userSessions.test(pathname)) return handleSessions(request, env, session.user, url, session.id);
+	if (pathname === '/api/profile' || pathname.startsWith('/api/users')) return handleUsers(request, env, session.user, url);
+	if (pathname.startsWith('/api/uploads')) return handleUploads(request, env, session.user, url);
+	if (documentHistory.test(pathname)) return handleHistory(request, env, session.user, url);
+	return handleManagement(request, env, session.user, url);
 }
 
 function errorResponse(error: unknown) {

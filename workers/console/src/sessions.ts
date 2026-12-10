@@ -1,20 +1,18 @@
 import { HttpError, json } from './http';
-import { audit, nowSeconds, sessionToken, tokenHash } from './auth';
+import { audit, nowSeconds } from './auth';
 import { can, type User } from './permissions';
-export async function handleSessions(request: Request, env: ConsoleEnv, user: User, url: URL) {
+export async function handleSessions(request: Request, env: ConsoleEnv, user: User, url: URL, sessionId: string) {
  const target=/^\/api\/users\/([a-f0-9-]{36})\/sessions$/.exec(url.pathname)?.[1];
  if(target&&!can(user,'users:manage'))throw new HttpError(403,'需要管理员权限。');
  const owner=target||user.id;
  if((url.pathname==='/api/sessions'||target)&&request.method==='GET'){
-  const token=sessionToken(request.headers.get('Cookie')),current=token?await tokenHash(token):null;
-  const records=await env.DB.prepare('SELECT id,created_at,expires_at,user_agent,ip_hint,token_hash,persistent FROM sessions WHERE user_id=?1 AND expires_at>?2 ORDER BY created_at DESC LIMIT 100').bind(owner,nowSeconds()).all<{id:string;created_at:number;expires_at:number;user_agent:string;ip_hint:string;token_hash:string;persistent:number}>();
-  return json(records.results.map(({token_hash,persistent,...record})=>({...record,persistent:persistent!==0,current:token_hash===current})));
+  const records=await env.DB.prepare('SELECT id,created_at,absolute_expires_at AS expires_at,user_agent,ip_hint,persistent FROM sessions WHERE user_id=?1 AND absolute_expires_at>?2 ORDER BY created_at DESC LIMIT 100').bind(owner,nowSeconds()).all<{id:string;created_at:number;expires_at:number;user_agent:string;ip_hint:string;persistent:number}>();
+  return json(records.results.map(({persistent,...record})=>({...record,persistent:persistent!==0,current:record.id===sessionId})));
  }
  if(url.pathname==='/api/sessions'&&request.method==='DELETE'){
-  const token=sessionToken(request.headers.get('Cookie')),current=token?await tokenHash(token):null;
-  const result=current
-   ? await env.DB.prepare('DELETE FROM sessions WHERE user_id=?1 AND token_hash<>?2').bind(user.id,current).run()
-   : await env.DB.prepare('DELETE FROM sessions WHERE user_id=?1').bind(user.id).run();
+  const result = await env.DB.prepare(`DELETE FROM sessions WHERE user_id=?1 AND id<>?2
+   AND EXISTS(SELECT 1 FROM sessions WHERE user_id=?1 AND id=?2 AND absolute_expires_at>?3)`)
+   .bind(user.id, sessionId, nowSeconds()).run();
   await audit(env,user.id,'sessions.revoke_others',user.id);
   return json({ok:true,revoked:result.meta.changes});
  }

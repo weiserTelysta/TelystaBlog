@@ -1,3 +1,4 @@
+import { LIBRARY_SESSION_COOKIE, readSessionCookie } from '../../../shared/contracts/sessionCookies';
 import { readCatalog } from './catalog';
 import { reserveDownload, ANONYMOUS_DOWNLOAD_LIMIT } from './downloadQuota';
 export { AnonymousDownloads } from './downloadQuota';
@@ -9,13 +10,18 @@ const FILE_ROBOTS = [
   'Disallow: /api/',
   '',
 ].join('\n');
+const anonymous = { accountId: null, restricted: false, renew: false };
 async function authenticated(request: Request, env: LibraryGatewayEnv) {
-  const cookie = request.headers.get('Cookie');
-  if (!cookie?.includes('__Secure-telysta-session=')) return { accountId: null, restricted: false };
+  const token = readSessionCookie(request.headers.get('Cookie'), LIBRARY_SESSION_COOKIE);
+  if (!token) return anonymous;
   try {
-    const session = await env.AUTH_SERVICE.session(cookie);
-    return { accountId: session.user?.id ?? null, restricted: session.restricted === true };
-  } catch { return { accountId: null, restricted: false }; }
+    const session = await env.AUTH_SERVICE.session(`${LIBRARY_SESSION_COOKIE}=${token}`);
+    return {
+      accountId: session.user?.id ?? null,
+      restricted: session.restricted === true,
+      renew: typeof session.accessExpiresAt === 'number' && session.accessExpiresAt <= Math.floor(Date.now() / 1000) + 60,
+    };
+  } catch { return anonymous; }
 }
 function byteRange(value: string, size: number): { offset: number; length: number } | null {
   const match = /^bytes=(\d*)-(\d*)$/.exec(value);
@@ -56,7 +62,7 @@ export default {
         return new Response(request.method === 'HEAD' ? null : 'Not found', { status: 404, headers });
       }
       const session = await authenticated(request, env), unlocked = session.restricted;
-      if (url.pathname === '/api/session' && request.method === 'GET') return json({ authenticated: unlocked });
+      if (url.pathname === '/api/session' && request.method === 'GET') return json({ authenticated: unlocked, signedIn: session.accountId !== null, renew: session.renew });
       const manifest = readCatalog(env.CATALOG_KEY);
       if (url.pathname === '/api/catalog') return json(manifest.books.filter(book => unlocked || book.access === 'public'));
       let key; try { key = decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null, { status: 400, headers }); }
