@@ -1,0 +1,109 @@
+.ebook-detail-page {
+	// Shared discussion and reaction controls inherit the Library palette.
+	--color-background: var(--bg);
+	--color-background-soft: var(--bg-elevated);
+	--color-text: var(--ink);
+	--color-text-strong: var(--ink);
+	--color-text-muted: var(--ink-muted);
+	--color-accent: var(--accent);
+	--color-accent-soft: var(--accent);
+	--color-accent-rgb: var(--accent-rgb);
+	--color-focus: var(--accent);
+	--color-border: var(--rule);
+	--type-body-size: var(--text-body);
+	--type-control-size: var(--text-sm);
+	--type-label-size: var(--text-sm);
+	--type-meta-size: var(--text-meta);
+	--radius-control: var(--control-radius);
+	--radius-panel: var(--control-radius);
+	--motion-fast: var(--dur-micro);
+	--reading-measure: var(--measure);
+	--site-header-block-size: var(--control-size);
+	color-scheme: light;
+
+	h1 {
+		margin: 0;
+		font: 500 var(--text-h1)/1.32 var(--font-editorial-title);
+		overflow-wrap: anywhere;
+	}
+
+	.ebook-detail {
+		display: grid;
+		grid-template-columns: 240px minmax(0, 1fr);
+		align-items: start;
+		gap: clamp(24px, 4vw, 48px);
+	}
+
+	.ebook-detail__cover {
+		display: block;
+		width: 100%;
+		height: auto;
+		max-height: 420px;
+		object-fit: contain;
+		object-position: top left;
+	}
+
+	.ebook-cover-placeholder {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 2 / 3;
+		padding: var(--space-4);
+		background: var(--mat-bg);
+		color: var(--ink-muted);
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+
+	.ebook-detail dl {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--space-2) var(--space-4);
+		margin: var(--space-5) 0;
+		font: var(--text-sm)/1.65 var(--font-sans);
+	}
+
+	.ebook-detail dt,
+	.ebook-detail__note,
+	[data-book-state] {
+		color: var(--ink-muted);
+	}
+
+	.ebook-detail dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.ebook-detail h2,
+	.ebook-body h2 {
+		margin: var(--space-5) 0 var(--space-2);
+		font: 500 var(--text-h2)/1.4 var(--font-editorial-title);
+	}
+
+	.ebook-reading-links,
+	.ebook-formats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	[data-library-access-help][hidden] { display: none; }
+
+	.ebook-formats {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.ebook-body {
+		max-width: var(--measure);
+		margin-top: var(--space-7);
+		font: var(--text-body)/var(--prose-leading) var(--font-prose);
+		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 540px) {
+		.ebook-detail { grid-template-columns: minmax(0, 1fr); }
+		.ebook-detail__cover { max-width: 200px; }
+	}
+}

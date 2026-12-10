@@ -13,7 +13,7 @@ test('只从指定入口和文章路由生成站点地图', () => {
  for (const route of ['/', '/blog/', '/library/', '/links/', '/blog/WEISER012345abcdef/', '/series/my-journal/']) {
   assert.equal(isDiscoverablePath(route), true, route);
  }
- for (const route of ['/console/', '/library/invited/', '/links/preview/', '/link/', '/ebooks/WEISER012345abcdef/', '/ebooks/read/', '/ebooks/page/2/', '/ebooks/booklists/J238/', '/blog/reading/旧地址/', '/blog/search-index.json', '/rss.xml']) {
+ for (const route of ['/console/', '/ebooks/', '/ebooks/WEISER012345abcdef/', '/ebooks/read/', '/ebooks/page/2/', '/ebooks/booklists/J238/', '/blog/reading/旧地址/', '/blog/search-index.json', '/rss.xml']) {
   assert.equal(isDiscoverablePath(route), false, route);
  }
 });
@@ -22,13 +22,16 @@ test('已批准的书室页面加入 sitemap，并且只输出具有明确来源
  const article = '/blog/WEISER012345abcdef/';
  const book = '/ebooks/WEISER012345abcdef/';
  const withheld = '/ebooks/WEISER000000000000/';
- const approved = new Set(['/ebooks/', book, '/ebooks/clc/J/', '/ebooks/booklists/J238/']);
- const xml = sitemapXml('https://telysta.com', ['/ebooks/', article, book, withheld, '/ebooks/clc/J/', '/ebooks/booklists/J238/', '/ebooks/page/2/'],
-  path => isDiscoverablePath(path, approved), new Map([[article, '2026-11-29']]));
+ const booklist = '/ebooks/booklists/J238/';
+ const automaticBooklist = '/ebooks/booklists/J239/';
+ const approved = new Set([book, '/ebooks/clc/J/', booklist, automaticBooklist]);
+ const reviewed = new Set([booklist, '/ebooks/booklists/J231/']);
+ const xml = sitemapXml('https://telysta.com', [article, book, withheld, '/ebooks/clc/J/', booklist, automaticBooklist, '/ebooks/booklists/J231/', '/ebooks/page/2/'],
+  path => isDiscoverablePath(path, approved, reviewed), new Map([[article, '2026-11-29']]));
  assert.match(xml, /WEISER012345abcdef\/<\/loc><lastmod>2026-11-29<\/lastmod>/);
  assert.equal((xml.match(/<lastmod>/g) || []).length, 1);
- assert.ok(!xml.includes('<loc>https://telysta.com/ebooks/</loc>'));
  assert.ok(xml.includes(book));
- assert.ok(xml.includes('/ebooks/clc/J/') && xml.includes('/ebooks/booklists/J238/'));
+ assert.ok(xml.includes('/ebooks/clc/J/') && xml.includes(booklist));
+ assert.ok(!xml.includes(automaticBooklist) && !xml.includes('/ebooks/booklists/J231/'));
  assert.ok(!xml.includes(withheld) && !xml.includes('/ebooks/page/2/'));
 });

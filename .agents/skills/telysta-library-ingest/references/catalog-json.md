@@ -1,6 +1,6 @@
 # 按中图法维护 JSON
 
-一级文件名表示基本大类，如 `K.json` 为历史、地理；文件内的 `booklists` 按核实的细分类号分组。网站分类页再进入Booklist，因此导航有两层，实际类号可以细到多位。基本大类名称见 `_classes.json`，现有细类映射见 [clc.md](clc.md)。
+一级文件名表示基本大类，如 `K.json` 为历史、地理。文件内的 `booklists` 按核实的细分类号分组。网站分类页再进入 Booklist，因此导航有两层，实际类号可以细到多位。基本大类名称见 `src/config/library-classes.json`。 [现有细类映射](clc.md)
 
 ```json
 {

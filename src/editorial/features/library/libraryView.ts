@@ -337,7 +337,7 @@ export function mountLibrary(root: HTMLElement) {
 				} else {
 					readLink.href = usesLabReader
 						? `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`
-						: `${readerHref(book.id, file.format)}${invited ? '&from=invited' : ''}`;
+						: readerHref(book.id, file.format, invited ? 'invited' : undefined);
 					readLink.textContent = `在线阅读 ${file.format}`;
 				}
 

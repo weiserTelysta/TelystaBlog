@@ -21,7 +21,7 @@ description: 为 Telysta 书室添加或修订电子书，核对书目与中图�
 | --- | --- |
 | 作者的原书 | Windows `C:\Users\weise\Desktop\Books`；WSL `/mnt/c/Users/weise/Desktop/Books` |
 | 公开网站书目 | `src/content/ebooks/catalog/A.json` 至 `Z.json`，按大类分文件，再按细类分 `booklists[].books`；固定ID不随文件变化 |
-| 大类名称 | `src/content/ebooks/catalog/_classes.json`；Booklist按分组的 `clcCode`／`clcName` 自动生成，书籍继承分类 |
+| 大类名称 | `src/config/library-classes.json`；Booklist按分组的 `clcCode`／`clcName` 自动生成，书籍继承分类 |
 | 受保护完整书目 | `.library-private/catalog/<大类>.json`，忽略于Git；公开JSON只留 `privateStub` 占位 |
 | 新条目模板 | `src/content/ebooks/template.json`，不是网站集合的一部分 |
 | R2 bucket | `telysta-library`，不是画廊图片 bucket |

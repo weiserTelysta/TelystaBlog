@@ -1,10 +1,10 @@
 # 书室维护
 
-书室入口 `/ebooks/`。桌面四列、左封面右书名／作者／格式，无外框；封面100px，详情240px，手机分别104px和200px。标题、作者固定两行，超出省略，鼠标悬停可读完整文本。分类默认关闭，支持书名／作者搜索、格式组合、数字分页和跳页。列表不预取书籍正文。
+正式书室入口为 `/library/`，支持中图分类、细类书单、按书名／作者／出版社搜索、数字分页与跳页。书架不预取书籍正文。Cloudflare Pages 将旧书架入口 `/ebooks/` 永久重定向到 `/library/`，原分类、书单、详情、阅读器和索引的独立链接继续提供服务。
 
 ## JSON与中图法
 
-正式数据在 `src/content/ebooks/catalog/<大类>.json`，大类名称在 `_classes.json`。不再逐书import或创建Markdown。`imported/`已完成迁移，原稿备份只留本地 `.tmp/`；此前暂不发布的新书保留为JSON草稿。
+正式书目在 `src/content/ebooks/catalog/<大类>.json`，大类导航名称由 `src/config/library-classes.json` 提供。`imported/` 已完成迁移，原稿备份只留本地 `.tmp/`，暂缓发布的书目仍采用 JSON 草稿。
 
 ```json
 {
@@ -41,7 +41,7 @@ npm run library:access -- --id WEISERxxxxxxxxxxxx --access protected
 
 超级管理员有权展示、下载和阅览受保护内容。其他账户需要独立的`restricted_access`授权，成为正式用户或超级用户不会自动取得该权限。首页头像进入 `/console/`，原公共密码锁由[账户系统](console.md)替代。受保护条目在授权后可参与全部藏书、分类、Booklist与搜索。
 
-公开书室底部已移除旧版「受邀藏书入口」链接；受保护书目仍可通过 `/library/invited/`（未公开列示、`noindex`）在网关会话确认授权后加载，支持搜索、分页、打开详情并阅读或下载。阅读器与受保护书页的返回链接统一指向 `/library/`。旧 `/ebooks/` 地址保留兼容。
+受保护书目通过 `/library/invited/` 在网关确认授权后加载，支持搜索、分页、打开详情并阅读或下载。该入口不在公开书室列示，并声明 `noindex`。永久书页 `/ebooks/<ID>/` 使用新版书室布局，公开书页与未授权的占位页链接到 `/library/`，受保护详情在获得授权后链接到 `/library/invited/`。由受保护详情打开的在线阅读器也可返回受邀书室。
 
 PDF在新标签页使用浏览器查看器并保留Range。EPUB／MOBI／AZW3按需载入整窗阅读器，宽屏双页、窄屏单页，支持键盘和工具栏翻页。Kindle 在书页两侧提供可聚焦的翻页按键，Chromium 也保留正文内点击和滚轮操作。目录停靠侧边，关闭头固定；手机外部点击及Escape关闭。书内HTML清理、CSP及无脚本iframe同时启用，正文不在书架预加载。退出登录会清除页面中的受保护内容并停止阅览，服务器仍独立检查每次文件请求。
 
