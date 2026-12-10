@@ -1,13 +1,13 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import Layout from '../../layouts/Layout.astro';
+import EditorialLayout from '@editorial-layout';
+import EditorialBreadcrumb from '../../editorial/components/EditorialBreadcrumb.astro';
 import CloudComments from '../../components/CloudComments.astro';
 import ReactionButton from '../../components/ReactionButton.astro';
 import DiscussionLink from '../../components/DiscussionLink.astro';
 import { EBOOK_PAGE_CONFIG as copy } from '../../config/pages/ebooks';
-import { SITE_CONFIG } from '../../config/site';
 import { getPublishedEbookEntries } from '../../lib/ebooks/ebooks';
-import '../../styles/ebooks.scss';
+import '../../styles/editorial-ebook.scss';
 import ProtectedBookView from '../../components/ebooks/ProtectedBookView.astro';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from '../../lib/ebooks/readerLinks';
 export async function getStaticPaths() {
@@ -16,11 +16,13 @@ export async function getStaticPaths() {
 type Props = { entry: CollectionEntry<'ebooks'> };
 const { entry } = Astro.props;
 const book = entry.data;
+const restricted = book.access === 'protected';
+const title = restricted ? '受保护书籍' : book.title;
 ---
-<Layout title={`${book.title} - ${SITE_CONFIG.name}`} description={book.description} shareImage={book.cover} shareImageAlt={book.title} starfieldVariant="subtle" noIndex={book.access === 'protected'}>
-	<main class="ebook-page" data-book-lastmod={book.access === 'public' ? (book.updatedAt ?? book.publishedAt)?.toISOString() : undefined}>
-		<a class="ebook-back" href="/ebooks/">← {copy.backLabel}</a>
-		{book.access === 'protected' ? <ProtectedBookView id={book.id} /> : <div class="ebook-detail">
+<EditorialLayout title={title} description={restricted ? '请使用受邀账户查看书目。' : book.description} shareImage={restricted ? undefined : book.cover} shareImageAlt={title} initialSection="library" noIndex={restricted}>
+	<article class="lab-stage ebook-detail-page" data-book-lastmod={restricted ? undefined : (book.updatedAt ?? book.publishedAt)?.toISOString()}>
+		<EditorialBreadcrumb items={[{ label: '书室', href: '/library/' }]} class="ebook-detail-page__crumb" />
+		{restricted ? <ProtectedBookView id={book.id} /> : <div class="ebook-detail">
 			{book.cover ? <img class="ebook-detail__cover" src={book.cover} alt={`${book.title}封面`} width="240" height="360" loading="eager" fetchpriority="high" decoding="async" /> : <div class="ebook-cover-placeholder ebook-detail__cover">{book.title}</div>}
 			<div>
 				<header class="ebook-header"><h1>{book.title}</h1></header>
@@ -33,15 +35,15 @@ const book = entry.data;
 				</dl>
 				{book.authorStatus === 'partial-collection' && <p class="ebook-detail__note">合集含多位作者，此处列出已核实的署名。</p>}
 				<div class="ebook-reading-links">
-					{book.files.map(file => { const link = readingLink(book.id, file); return <a href={link.href} target={link.target} rel={link.rel}>{link.label}</a>; })}
+					{book.files.map(file => { const link = readingLink(book.id, file); return <a class="ui-control ui-control--primary" href={link.href} target={link.target} rel={link.rel}>{link.label}</a>; })}
 					<DiscussionLink />
 					<ReactionButton kind="ebook" id={book.id} />
 				</div>
 				<h2>{copy.downloadLabel}</h2>
-				<ul class="ebook-formats">{book.files.map(file => <li><a href={fileDownloadHref(file.href)} target="_blank" rel={BOOK_FILE_LINK_REL} download aria-label={`下载 ${book.title}（${file.format}）`}>{file.format}{file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</a></li>)}</ul>
+				<ul class="ebook-formats">{book.files.map(file => <li><a class="ui-control ui-control--surface" href={fileDownloadHref(file.href)} target="_blank" rel={BOOK_FILE_LINK_REL} download aria-label={`下载 ${book.title}（${file.format}）`}>{file.format}{file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</a></li>)}</ul>
 			</div>
 		</div>}
-		{book.notes && <section class="prose ebook-body"><h2>书籍介绍</h2><p>{book.notes}</p></section>}
-		<CloudComments kind="ebook" id={book.id} restricted={book.access === 'protected'} />
-	</main>
-</Layout>
+		{!restricted && book.notes && <section class="ebook-body"><h2>书籍介绍</h2><p>{book.notes}</p></section>}
+		<CloudComments kind="ebook" id={book.id} restricted={restricted} />
+	</article>
+</EditorialLayout>

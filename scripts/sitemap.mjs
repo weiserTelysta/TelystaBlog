@@ -1,18 +1,21 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import submittedBooklists from '../data/seo/sitemap-booklists.json' with { type: 'json' };
 
-const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/essays/', '/library/', '/gallery/', '/links/', '/resources/', '/series/']);
+const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/essays/', '/library/', '/gallery/', '/resources/', '/series/', '/links/']);
 const ARTICLE_PATH = /^\/blog\/WEISER[0-9a-f]{12}\/$/;
 const BOOK_PATH = /^\/ebooks\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/$/;
+const CATEGORY_PATH = /^\/ebooks\/clc\/[A-Z]\/$/;
+const BOOKLIST_PATH = /^\/ebooks\/booklists\/[^/]+\/$/;
+const editorialBooklists = new Set(submittedBooklists);
 
-/** @param {string} pathname @param {ReadonlySet<string>} [publicLibraryPaths] */
-export function isDiscoverablePath(pathname, publicLibraryPaths) {
- // The legacy shelf is crawlable so crawlers can read its canonical link to /library/.
- if (pathname === '/ebooks/') return false;
+/** @param {string} pathname @param {ReadonlySet<string>} [publicLibraryPaths] @param {ReadonlySet<string>} [booklists] */
+export function isDiscoverablePath(pathname, publicLibraryPaths, booklists = editorialBooklists) {
  return PUBLIC_ENTRY_POINTS.has(pathname)
   || ARTICLE_PATH.test(pathname)
   || /^\/resources(?:\/[a-z0-9-]+){1,2}\/$/.test(pathname)
   || /^\/(?:blog\/category|series)\/[a-z0-9-]+\/$/.test(pathname)
-  || (pathname.startsWith('/ebooks/') && publicLibraryPaths?.has(pathname) === true);
+  || (publicLibraryPaths?.has(pathname) === true
+   && (BOOK_PATH.test(pathname) || CATEGORY_PATH.test(pathname) || booklists.has(pathname)));
 }
 
 /** @param {string} value */
@@ -37,7 +40,7 @@ async function contentDates(dir, paths) {
   const html = await readFile(new URL(path.slice(1) + 'index.html', dir), 'utf8');
   const date = article
    ? html.match(/<meta property="article:modified_time" content="([^"]+)">/)?.[1]
-   : html.match(/<main [^>]*data-book-lastmod="([^"]+)"/)?.[1];
+  : html.match(/<article [^>]*data-book-lastmod="([^"]+)"/)?.[1];
   if (date) dates.set(path, date.replace(/T00:00:00\.000Z$/, ''));
  }
  return dates;
@@ -53,8 +56,13 @@ export default function singleSitemap(include) {
    if (!site) throw new Error('A canonical site URL is required for sitemap.');
    const paths = pages.map(page => '/' + page.pathname.replace(/^\/+/, ''));
    const robots = await readFile(new URL('robots.txt', dir), 'utf8');
-   // The crawler allowlist supplies the public book detail, category and booklist routes.
-   const publicLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]*)\$$/gm)].map(match => match[1]));
+   // The crawler allowlist and sitemap must agree on which library routes are public.
+   const publicLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]+)\$$/gm)].map(match => match[1]));
+   for (const booklist of editorialBooklists) {
+    if (!BOOKLIST_PATH.test(booklist) || !publicLibraryPaths.has(booklist) || !paths.includes(booklist)) {
+     throw new Error('Sitemap booklist must be a generated, public booklist: ' + booklist);
+    }
+   }
    const discoverable = path => include(path, publicLibraryPaths);
    const dates = await contentDates(dir, paths.filter(discoverable));
    await writeFile(new URL('sitemap.xml', dir), sitemapXml(site, paths, discoverable, dates));

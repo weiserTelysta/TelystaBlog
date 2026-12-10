@@ -3,12 +3,11 @@ type Props = { id: string };
 const { id } = Astro.props;
 ---
 <section data-library-book={id}>
-	<h1 class="ebook-locked-title" data-book-lock-title>受保护书籍</h1>
-	<p data-book-state>这份书目暂未向访客开放。</p>
-	<div class="ebook-locked-actions" data-library-access-help>
-		<a class="library-inline-button" href="/console/">登录账户</a>
-		<a class="library-inline-button" href="/library/">返回书室</a>
-		<a class="library-inline-button" href="/">返回首页</a>
+	<h1 data-book-lock-title>受保护书籍</h1>
+	<p role="status" data-book-state>这份书目暂未向访客开放。</p>
+	<div class="ebook-reading-links" data-library-access-help>
+		<a class="ui-control ui-control--primary" href="/console/">登录账户</a>
+		<a class="ui-control ui-control--text" href="/">返回首页</a>
 	</div>
 	<div data-book-content hidden></div>
 </section>

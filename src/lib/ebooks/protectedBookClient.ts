@@ -5,12 +5,18 @@ export function initProtectedBookView() {
 	const root = document.querySelector<HTMLElement>('[data-library-book]'); if (!root) return;
 	const content = root.querySelector<HTMLElement>('[data-book-content]')!, state = root.querySelector<HTMLElement>('[data-book-state]')!, unlock = root.querySelector<HTMLElement>('[data-library-access-help]')!;
 	const lockedTitle = root.querySelector<HTMLElement>('[data-book-lock-title]')!;
+	const breadcrumb = root.closest('.ebook-detail-page')?.querySelector<HTMLAnchorElement>('.ebook-detail-page__crumb a');
 	const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') => { const node = document.createElement(tag); node.textContent = text; node.className = className; return node; };
 	let revision = 0;
 	async function render() {
 		const request = ++revision;
 		content.replaceChildren(); content.hidden = true; state.hidden = false; unlock.hidden = false; lockedTitle.hidden = false;
-		if (!isLibraryUnlocked()) { state.textContent = '这份书目暂未向访客开放。'; return; }
+		const invited = isLibraryUnlocked();
+		if (breadcrumb) {
+			breadcrumb.href = invited ? '/library/invited/' : '/library/';
+			breadcrumb.textContent = invited ? '受邀藏书' : '书室';
+		}
+		if (!invited) { state.textContent = '这份书目暂未向访客开放。'; return; }
 		state.textContent = '正在读取书目…';
 		try {
 			const book = (await getLibraryCatalog()).find(book => book.id === root!.dataset.libraryBook);
@@ -26,7 +32,7 @@ export function initProtectedBookView() {
 			const files = el('ul', '', 'ebook-formats');
 			for (const file of book.files) {
 				const item = el('li');
-				const link = el('a', `${file.format}${file.bytes ? ` · ${(file.bytes / 1048576).toFixed(1)} MB` : ''}`);
+				const link = el('a', `${file.format}${file.bytes ? ` · ${(file.bytes / 1048576).toFixed(1)} MB` : ''}`, 'ui-control ui-control--surface');
 				link.href = fileDownloadHref(file.href);
 				link.target = '_blank';
 				link.rel = BOOK_FILE_LINK_REL;
@@ -36,7 +42,9 @@ export function initProtectedBookView() {
 			}
 			const reading = el('div', '', 'ebook-reading-links');
 			for (const file of book.files) {
-				const link = readingLink(book.id, file), a = el('a', link.label); a.href = link.href;
+				const link = readingLink(book.id, file, 'invited');
+				const a = el('a', link.label, 'ui-control ui-control--primary');
+				a.href = link.href;
 				if (link.target) { a.target = link.target; a.rel = link.rel; }
 				reading.append(a);
 			}

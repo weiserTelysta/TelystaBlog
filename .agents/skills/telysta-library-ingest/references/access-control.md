@@ -2,7 +2,7 @@
 
 ## 元信息在哪里
 
-- `src/content/ebooks/catalog/_classes.json`：22个中图法基本大类的导航名称。
+- `src/config/library-classes.json` 保存 22 个中图法基本大类的导航名称。
 - `src/content/ebooks/catalog/<大类>.json`：普通书目和受保护占位。结构为 `{"category":"K","booklists":[{"clcCode":"K27","clcName":"中华人民共和国史","books":[...]}]}`。修改标题、作者、格式或细类时在相应条目中编辑，固定 `id` 不变。
 - `.library-private/catalog/<大类>.json`：受保护完整书目，只存在本地与授权备份，不加入公开Git。恢复／部署Worker需要它，不能用公开占位冒充完整资料。
 - Booklist分组的 `clcCode`／`clcName` 由组内每本书继承。`access` 控制服务端权限，`draft` 控制是否发布；二者独立。
