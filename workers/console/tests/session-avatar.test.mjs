@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { fixture } from './fixture.mjs';
 
 const base = 'https://telysta.com/console';
@@ -17,60 +18,96 @@ const VALID_WEBP = new Uint8Array([
 	0x0c, 0x00, 0x00, 0x00, 0x30, 0x01, 0x00, 0x9d,
 ]);
 
-test('默认登录保持 90 天，取消保持登录则下发浏览器会话 Cookie，满 7 天自动轮换令牌并支持退出其他设备', async (t) => {
+const mainCookie = '__Host-telysta-session';
+const refreshCookie = '__Host-telysta-refresh';
+const libraryCookie = '__Secure-telysta-library';
+const cookieHeaders = (response) => response.headers.getSetCookie();
+const header = (response, name) => cookieHeaders(response).find(value => value.startsWith(name + '='));
+const cookie = (response, name) => header(response, name).split(';')[0];
+const hash = (value) => createHash('sha256').update(value).digest('hex');
+const token = (pair) => pair.split('=')[1];
+
+test('保持登录有效期固定 30 天，临时会话固定 12 小时，书库和主站令牌不可通用', async (t) => {
 	const { db, request, login } = await fixture(t);
-	const user = await login('persist@example.com');
-	const password = 'Fixture library passphrase 2026!';
-
-	// 1. Default persistent login -> 90 days Max-Age
-	const persistentRes = await request('/api/auth/login', 'POST', {
-		identifier: 'persist@example.com',
-		password,
-		remember: true,
+	const email = 'persist@example.com';
+	const { body } = await login(email);
+	const signIn = (remember) => request('/api/auth/login', 'POST', {
+		identifier: email, password: 'Fixture library passphrase 2026!', remember,
 	});
-	assert.equal(persistentRes.status, 200);
-	const setCookie = persistentRes.headers.get('Set-Cookie') || '';
-	assert.match(setCookie, /Max-Age=7776000/);
-	assert.match(setCookie, /HttpOnly/);
-	assert.match(setCookie, /Secure/);
-	assert.match(setCookie, /SameSite=Lax/);
-	const persistentCookie = setCookie.split(';')[0];
 
-	// 2. Non-persistent login -> no Max-Age (browser session) & ~12h server TTL
-	const ephemeralRes = await request('/api/auth/login', 'POST', {
-		identifier: 'persist@example.com',
-		password,
-		remember: false,
+	const persistent = await signIn(true);
+	assert.equal(persistent.status, 200);
+	assert.match(header(persistent, mainCookie), /Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=900$/);
+	assert.match(header(persistent, refreshCookie), /Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000$/);
+	assert.match(header(persistent, libraryCookie), /Path=\/; Secure; HttpOnly; SameSite=Strict; Domain=telysta.com; Max-Age=900$/);
+
+	const ephemeral = await signIn(false);
+	assert.equal(ephemeral.status, 200);
+	for (const name of [mainCookie, refreshCookie, libraryCookie]) {
+		assert.doesNotMatch(header(ephemeral, name), /Max-Age=/);
+	}
+	const absolute = await db.prepare('SELECT expires_at,absolute_expires_at,created_at FROM sessions WHERE token_hash=?1')
+		.bind(hash(token(cookie(ephemeral, mainCookie)))).first();
+	assert.equal(absolute.expires_at - absolute.created_at, 900);
+	assert.equal(absolute.absolute_expires_at - absolute.created_at, 43200);
+
+	const persistentMain = cookie(persistent, mainCookie);
+	const persistentRefresh = cookie(persistent, refreshCookie);
+	const forgedMain = mainCookie + '=' + token(cookie(persistent, libraryCookie));
+	for (const invalid of [forgedMain, persistentRefresh, '__Secure-telysta-session=' + token(persistentMain)]) {
+		assert.equal((await (await request('/api/auth/session', 'GET', undefined, invalid)).json()).user, null);
+	}
+	const devices = await (await request('/api/sessions', 'GET', undefined, persistentMain)).json();
+	const device = devices.find(record => record.current);
+	assert.ok(device);
+	assert.equal(device.expires_at - device.created_at, 2592000);
+
+	await db.prepare('UPDATE sessions SET expires_at=0, absolute_expires_at=?1 WHERE id=?2')
+		.bind(Math.floor(Date.now() / 1000) + 180, device.id).run();
+	const expired = await request('/api/auth/session', 'GET', undefined, persistentMain + '; ' + persistentRefresh);
+	assert.equal(expired.headers.get('Set-Cookie'), null);
+	assert.equal((await expired.json()).refreshAvailable, true);
+
+	const [first, second] = await Promise.all([
+		request('/api/auth/refresh', 'POST', undefined, persistentRefresh),
+		request('/api/auth/refresh', 'POST', undefined, persistentRefresh),
+	]);
+	assert.deepEqual([first.status, second.status].sort(), [200, 409]);
+	const [renewed, concurrent] = first.ok ? [first, second] : [second, first];
+	assert.equal((await concurrent.json()).code, 'SESSION_REFRESH_IN_PROGRESS');
+	assert.equal(concurrent.headers.get('Set-Cookie'), null);
+	const renewedMain = cookie(renewed, mainCookie);
+	assert.notEqual(renewedMain, persistentMain);
+	assert.match(header(renewed, refreshCookie), /Max-Age=1[78][0-9]$/);
+	assert.equal((await (await request('/api/auth/session', 'GET', undefined, renewedMain)).json()).user.id, body.user.id);
+	assert.equal((await (await request('/api/sessions', 'GET', undefined, renewedMain)).json()).find(record => record.current).id, device.id);
+
+	const revoked = await request('/api/sessions', 'DELETE', undefined, renewedMain);
+	assert.equal(revoked.status, 200);
+	assert.ok((await revoked.json()).revoked >= 1);
+	assert.equal((await request('/api/auth/refresh', 'POST', undefined, cookie(ephemeral, refreshCookie))).status, 401);
+	assert.equal((await (await request('/api/auth/session', 'GET', undefined, renewedMain)).json()).user.id, body.user.id);
+
+	await db.prepare('UPDATE used_session_refreshes SET used_at=0 WHERE session_id=?1').bind(device.id).run();
+	assert.equal((await request('/api/auth/refresh', 'POST', undefined, persistentRefresh)).status, 401);
+	assert.equal((await request('/api/auth/refresh', 'POST', undefined, cookie(renewed, refreshCookie))).status, 401);
+	assert.equal((await (await request('/api/auth/session', 'GET', undefined, renewedMain)).json()).user, null);
+});
+
+test('主站退出只凭长令牌仍可撤销设备，并清除会话 Cookie', async (t) => {
+	const { db, request, login } = await fixture(t);
+	const email = 'logout@example.com';
+	await login(email);
+	const loginResponse = await request('/api/auth/login', 'POST', {
+		identifier: email, password: 'Fixture library passphrase 2026!',
 	});
-	assert.equal(ephemeralRes.status, 200);
-	const ephHeader = ephemeralRes.headers.get('Set-Cookie') || '';
-	assert.ok(!ephHeader.includes('Max-Age='));
-	const ephemeralCookie = ephHeader.split(';')[0];
+	const refresh = cookie(loginResponse, refreshCookie);
 
-	// 3. Sliding session + token rotation after 8 days of inactivity
-	const eightDaysAgo = Math.floor(Date.now() / 1000) - 8 * 86400;
-	await db.prepare('UPDATE sessions SET last_rotated_at=?1, expires_at=?2 WHERE user_id=?3 AND persistent=1')
-		.bind(eightDaysAgo, eightDaysAgo + 90 * 86400, user.body.user.id)
-		.run();
-	const rotatedRes = await request('/api/auth/session', 'GET', undefined, persistentCookie);
-	assert.equal(rotatedRes.status, 200);
-	const rotatedHeader = rotatedRes.headers.get('Set-Cookie') || '';
-	assert.match(rotatedHeader, /Max-Age=7776000/);
-	const newCookie = rotatedHeader.split(';')[0];
-	assert.notEqual(newCookie, persistentCookie);
-
-	// Old token must immediately become invalid after rotation
-	assert.equal((await (await request('/api/auth/session', 'GET', undefined, persistentCookie)).json()).user, null);
-	// New rotated token works
-	assert.equal((await (await request('/api/auth/session', 'GET', undefined, newCookie)).json()).user.id, user.body.user.id);
-
-	// 4. Revoke all other devices keeps current session alive and kills ephemeral session
-	const revokeOthers = await request('/api/sessions', 'DELETE', undefined, newCookie);
-	assert.equal(revokeOthers.status, 200);
-	const revokedBody = await revokeOthers.json();
-	assert.ok(revokedBody.revoked >= 1);
-	assert.equal((await (await request('/api/auth/session', 'GET', undefined, ephemeralCookie)).json()).user, null);
-	assert.equal((await (await request('/api/auth/session', 'GET', undefined, newCookie)).json()).user.id, user.body.user.id);
+	await db.prepare('UPDATE sessions SET expires_at=0 WHERE token_hash=?1').bind(hash(token(cookie(loginResponse, mainCookie)))).run();
+	const response = await request('/api/auth/logout', 'POST', undefined, refresh);
+	assert.equal(response.status, 200);
+	for (const name of [mainCookie, refreshCookie, libraryCookie]) assert.match(header(response, name), /Max-Age=0$/);
+	assert.equal((await request('/api/auth/refresh', 'POST', undefined, refresh)).status, 401);
 });
 
 test('头像站内直传 R2：拦截 SVG/脚本/超限文件，自动覆盖并删除旧头像，严格安全头分发与每日限流', async (t) => {

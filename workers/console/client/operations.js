@@ -159,7 +159,7 @@ async function devices(c, target) {
 			: '';
 		const kindLabel = record.persistent === false
 			? ['本次会话', 'Browser session']
-			: ['保持登录', '90-day session'];
+			: ['保持登录', '30-day session'];
 		copy.append(
 			el(
 				'span',

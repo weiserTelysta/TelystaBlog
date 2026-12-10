@@ -1,6 +1,6 @@
 import { HttpError, json } from './http';
 import { ADMIN_EMAIL, normalizeEmail, type User } from './permissions';
-import { authenticatedResponse, authAudit, cookie, nowSeconds, pruneUserSessions, sessionInsert, sessionToken, sessionUser, tokenHash, USER_FIELDS } from './authTokens';
+import { authenticatedResponse, authenticatedSession, authAudit, clearSessionCookies, nowSeconds, pruneUserSessions, sessionInsert, tokenHash, USER_FIELDS } from './authTokens';
 import { challengeError, checkChallenge, liveChallenge } from './emailChallenges';
 import { hashPassword, passwordInput, verifyPassword } from './passwords';
 import { usernameInput } from './usernames';
@@ -63,7 +63,7 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   ]);
   if (!result[0].results.length) throw new HttpError(409, '用户名、邮箱或验证码状态已改变，请检查后重试。');
   if (result[2].meta.changes !== 1) throw new HttpError(409, '登录状态已改变，请重新登录。');
-  return authenticatedResponse(env, await readAfterWrite(env,id), session.token);
+  return authenticatedResponse(env, await readAfterWrite(env,id), session);
  }
  if (path === '/api/auth/login') {
   only(input, ['identifier','password','remember']);
@@ -84,7 +84,7 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   ]);
   if (result[0].meta.changes !== 1) throw invalidLogin();
   await pruneUserSessions(env, user.id);
-  return authenticatedResponse(env, await readAfterWrite(env,user.id), session.token, persistent);
+  return authenticatedResponse(env, await readAfterWrite(env,user.id), session);
  }
  if (path === '/api/auth/setup') {
   throw new HttpError(410,'请使用密码重置完成账户设置。','PASSWORD_LOGIN_REQUIRED');
@@ -109,23 +109,24 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
    authAudit(env,old.id,'auth.password.reset',{passwordHash:hash}),
   ]);
   if (!result[0].results.length) throw challengeError();
-  const response = json({ok:true}); response.headers.set('Set-Cookie',cookie(env,'',0)); return response;
+  return clearSessionCookies(env, json({ok:true}));
  }
  if (path === '/api/auth/password') {
   only(input, ['currentPassword','password']);
-  const user = await sessionUser(env,request.headers.get('Cookie'));
-  if (!user) throw new HttpError(401,'请先登录。');
+  const current = await authenticatedSession(env, request.headers.get('Cookie'));
+  if (!current) throw new HttpError(401, '请先登录。', 'SESSION_REQUIRED');
+  const { user } = current;
   const old = await account(env,'id',user.id), password = passwordInput(input.password);
   if (!old || !await verifyPassword(passwordInput(input.currentPassword,false),old.password_hash,env.AUTH_PEPPER)) throw new HttpError(401,'当前密码不正确。','CURRENT_PASSWORD_INVALID','currentPassword');
   const hash = await hashPassword(password,env.AUTH_PEPPER), version = old.credential_version+1;
-  const next = await sessionInsert(env,request,user.id,version,null,hash);
+  const next = await sessionInsert(env, request, user.id, version, null, hash, undefined, current.remember);
   const result = await env.DB.batch([
-   env.DB.prepare('UPDATE users SET password_hash=?1,credential_version=?2,updated_at=?3 WHERE id=?4 AND credential_version=?5 AND password_hash=?6 AND status=\'active\' AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=?7 AND user_id=?4 AND expires_at>?3 AND credential_version=?5) RETURNING id').bind(hash,version,now,user.id,old.credential_version,old.password_hash,await tokenHash(sessionToken(request.headers.get('Cookie'))!)),
+   env.DB.prepare('UPDATE users SET password_hash=?1,credential_version=?2,updated_at=?3 WHERE id=?4 AND credential_version=?5 AND password_hash=?6 AND status=\'active\' AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=?7 AND user_id=?4 AND expires_at>?3 AND credential_version=?5) RETURNING id').bind(hash,version,now,user.id,old.credential_version,old.password_hash,current.accessHash),
    env.DB.prepare('DELETE FROM sessions WHERE user_id=?1 AND EXISTS(SELECT 1 FROM users WHERE id=?1 AND password_hash=?2)').bind(user.id,hash),next.statement,
    authAudit(env,user.id,'auth.password.change',{sessionHash:await tokenHash(next.token)}),
   ]);
   if (!result[0].results.length || result[2].meta.changes !== 1) throw new HttpError(409,'账户状态已改变，请重新登录。');
-  return authenticatedResponse(env,await readAfterWrite(env,user.id),next.token);
+  return authenticatedResponse(env,await readAfterWrite(env,user.id),next);
  }
  throw new HttpError(404,'未找到接口。');
 }

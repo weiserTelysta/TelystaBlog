@@ -1,11 +1,16 @@
 import { ADMIN_EMAIL, can, publicDisplayName, type User } from './permissions';
-import { json } from './http';
+import { HttpError, json } from './http';
 import { avatarUrlFor } from './avatars';
 
-export const SESSION_COOKIE = '__Secure-telysta-session';
-export const SESSION_SECONDS = 90 * 24 * 60 * 60;
-export const EPHEMERAL_SESSION_SECONDS = 12 * 60 * 60;
-export const SESSION_ROTATE_SECONDS = 7 * 24 * 60 * 60;
+import {
+	LIBRARY_SESSION_COOKIE, readSessionCookie, REFRESH_COOKIE, SESSION_COOKIE,
+} from '../../../shared/contracts/sessionCookies';
+
+export { SESSION_COOKIE };
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
+const EPHEMERAL_SESSION_SECONDS = 12 * 60 * 60;
+const ACCESS_SECONDS = 15 * 60;
+const REFRESH_OVERLAP_SECONDS = 10;
 export const MAX_USER_SESSIONS = 10;
 
 export const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -13,73 +18,58 @@ export const hex = (data: ArrayBuffer | Uint8Array) => Array.from(new Uint8Array
 export const randomToken = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 export async function tokenHash(token: string) { return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))); }
 
-export function cookie(env: ConsoleEnv, token: string, age: number | null = SESSION_SECONDS) {
-	const parts = [
-		`${SESSION_COOKIE}=${token}`,
-		'Path=/',
-		`Domain=${env.COOKIE_DOMAIN}`,
-		'Secure',
-		'HttpOnly',
-		'SameSite=Lax',
-	];
+function cookie(name: string, token: string, age: number | null, sameSite: 'Lax' | 'Strict', domain?: string) {
+	const parts = [`${name}=${token}`, 'Path=/', 'Secure', 'HttpOnly', `SameSite=${sameSite}`];
+	if (domain) parts.push(`Domain=${domain}`);
 	if (age !== null) parts.push(`Max-Age=${age}`);
 	return parts.join('; ');
 }
 
-export function sessionToken(headers: string | null) {
-	const token = headers?.split(';').map(value => value.trim()).find(value => value.startsWith(SESSION_COOKIE + '='))?.slice(SESSION_COOKIE.length + 1);
-	return token && /^[a-f0-9]{64}$/.test(token) ? token : null;
-}
+export const sessionToken = (headers: string | null) => readSessionCookie(headers, SESSION_COOKIE);
+export const refreshToken = (headers: string | null) => readSessionCookie(headers, REFRESH_COOKIE);
+const libraryToken = (headers: string | null) => readSessionCookie(headers, LIBRARY_SESSION_COOKIE);
+const libraryHash = (token: string) => tokenHash(`library:${token}`);
+const refreshHash = (token: string) => tokenHash(`refresh:${token}`);
 
 export const USER_FIELDS = 'id,email,role,status,restricted_access,display_name,username,email_verified_at,credential_version,avatar_key';
+const sessionUserFields = USER_FIELDS.split(',').map(field => 'u.' + field).join(',');
 
-type SessionLookupRow = User & {
-	session_id: string;
-	session_created_at: number;
-	session_last_rotated_at: number | null;
-	session_persistent: number;
-};
-
-function normalizeAuthenticatedUser(row: SessionLookupRow | null): User | null {
-	if (!row || row.status !== 'active' || row.email_verified_at == null) return null;
-	const { session_id: _sid, session_created_at: _sc, session_last_rotated_at: _sr, session_persistent: _sp, ...user } = row;
+function normalizeAuthenticatedUser(user: User): User | null {
+	if (user.status !== 'active' || user.email_verified_at == null) return null;
 	if (user.email === ADMIN_EMAIL) return { ...user, role: 'admin' };
 	return ['viewer', 'member', 'superuser'].includes(user.role) ? user : null;
 }
 
-export async function resolveSession(env: ConsoleEnv, cookies: string | null): Promise<{ user: User | null; refreshedCookie: string | null }> {
-	const token = sessionToken(cookies);
-	if (!token) return { user: null, refreshedCookie: null };
-	const now = nowSeconds();
-	const currentHash = await tokenHash(token);
-	const fields = USER_FIELDS.split(',').map(field => 'u.' + field).join(',');
+export async function authenticatedSession(env: ConsoleEnv, cookies: string | null, audience: 'site' | 'library' = 'site') {
+	const isSite = audience === 'site';
+	const token = isSite ? sessionToken(cookies) : libraryToken(cookies);
+	if (!token) return null;
+	const accessHash = await (isSite ? tokenHash(token) : libraryHash(token));
 	const row = await env.DB.prepare(
-		`SELECT ${fields},(u.password_hash IS NOT NULL) AS has_password,
-		 s.id AS session_id,s.created_at AS session_created_at,s.last_rotated_at AS session_last_rotated_at,s.persistent AS session_persistent
-		 FROM sessions s JOIN users u ON u.id=s.user_id
-		 WHERE s.token_hash=?1 AND s.expires_at>?2 AND s.credential_version=u.credential_version`,
-	).bind(currentHash, now).first<SessionLookupRow>();
-	const user = normalizeAuthenticatedUser(row);
-	if (!user || !row) return { user: null, refreshedCookie: null };
-
-	let refreshedCookie: string | null = null;
-	const lastRotated = row.session_last_rotated_at ?? row.session_created_at;
-	if (row.session_persistent === 1 && (now - lastRotated) >= SESSION_ROTATE_SECONDS) {
-		const nextToken = randomToken();
-		const nextHash = await tokenHash(nextToken);
-		const rotated = await env.DB.prepare(
-			'UPDATE sessions SET token_hash=?1,expires_at=?2,last_rotated_at=?3 WHERE id=?4 AND token_hash=?5',
-		).bind(nextHash, now + SESSION_SECONDS, now, row.session_id, currentHash).run();
-		if (rotated.meta.changes === 1) {
-			refreshedCookie = cookie(env, nextToken, SESSION_SECONDS);
-		}
-	}
-	return { user, refreshedCookie };
+		`SELECT ${sessionUserFields},(u.password_hash IS NOT NULL) AS has_password,
+		  s.id AS session_id,s.expires_at AS access_expires_at,s.absolute_expires_at,s.persistent
+		  FROM sessions s JOIN users u ON u.id=s.user_id
+		  WHERE s.${isSite ? 'token_hash' : 'library_hash'}=?1 AND s.expires_at>?2 AND s.absolute_expires_at>?2
+		  AND s.credential_version=u.credential_version`,
+	).bind(accessHash, nowSeconds()).first<User & {
+		credential_version: number;
+		session_id: string;
+		access_expires_at: number;
+		absolute_expires_at: number;
+		persistent: number;
+	}>();
+	if (!row) return null;
+	const { session_id, access_expires_at, absolute_expires_at, persistent, ...account } = row;
+	const user = normalizeAuthenticatedUser(account);
+	if (!user) return null;
+	return {
+		user, id: session_id, accessHash, accessExpiresAt: access_expires_at, expiresAt: absolute_expires_at,
+		credentialVersion: account.credential_version, remember: persistent === 1,
+	};
 }
 
-export async function sessionUser(env: ConsoleEnv, cookies: string | null): Promise<User | null> {
-	const { user } = await resolveSession(env, cookies);
-	return user;
+export async function sessionUser(env: ConsoleEnv, cookies: string | null, audience: 'site' | 'library' = 'site'): Promise<User | null> {
+	return (await authenticatedSession(env, cookies, audience))?.user ?? null;
 }
 
 export function sessionView(user: User | null) {
@@ -103,6 +93,16 @@ function ipHint(value: string) {
 	return !value ? '' : value.includes(':') ? value.split(':').slice(0, 3).join(':') + '::' : value.split('.').slice(0, 3).join('.') + '.x';
 }
 
+type IssuedSession = {
+	token: string;
+	refresh: string;
+	library: string;
+	expiresAt: number;
+	accessExpiresAt: number;
+	remember: boolean;
+};
+const sessionCredentials = () => ({ token: randomToken(), refresh: randomToken(), library: randomToken() });
+
 /** Build a guarded session insert for the SAME D1 transaction as a credential write. */
 export async function sessionInsert(
 	env: ConsoleEnv,
@@ -114,41 +114,123 @@ export async function sessionInsert(
 	proofUse?: string,
 	persistent = true,
 ) {
-	const token = randomToken(), now = nowSeconds();
-	const ttl = persistent ? SESSION_SECONDS : EPHEMERAL_SESSION_SECONDS;
-	const statement = env.DB.prepare(`INSERT INTO sessions(token_hash,user_id,created_at,expires_at,id,user_agent,ip_hint,credential_version,verified_at,last_rotated_at,persistent)
-	 SELECT ?1,id,?3,?4,?5,?6,?7,credential_version,?9,?3,?12 FROM users
+	const now = nowSeconds();
+	const session: IssuedSession = {
+		...sessionCredentials(),
+		accessExpiresAt: now + ACCESS_SECONDS,
+		expiresAt: now + (persistent ? SESSION_SECONDS : EPHEMERAL_SESSION_SECONDS),
+		remember: persistent,
+	};
+	const [siteHash, nextRefreshHash, nextLibraryHash] = await Promise.all([
+		tokenHash(session.token), refreshHash(session.refresh), libraryHash(session.library),
+	]);
+	const statement = env.DB.prepare(`INSERT INTO sessions(
+		token_hash,user_id,created_at,expires_at,id,user_agent,ip_hint,credential_version,verified_at,last_rotated_at,persistent,
+		absolute_expires_at,refresh_hash,library_hash)
+	 SELECT ?1,id,?3,?4,?5,?6,?7,credential_version,?9,?3,?12,?13,?14,?15 FROM users
 	 WHERE id=?2 AND credential_version=?8 AND status='active' AND email_verified_at IS NOT NULL AND (?10 IS NULL OR password_hash=?10)
 	 AND (?11 IS NULL OR EXISTS(SELECT 1 FROM email_codes WHERE consumed_by=?11 AND email=users.email))`)
 		.bind(
-			await tokenHash(token),
-			userId,
-			now,
-			now + ttl,
-			crypto.randomUUID(),
+			siteHash, userId, now, session.accessExpiresAt, crypto.randomUUID(),
 			(request.headers.get('User-Agent') || '').slice(0, 240),
 			ipHint(request.headers.get('CF-Connecting-IP') || '').slice(0, 64),
-			version,
-			verifiedAt,
-			guardHash ?? null,
-			proofUse ?? null,
-			persistent ? 1 : 0,
+			version, verifiedAt, guardHash ?? null, proofUse ?? null, persistent ? 1 : 0,
+			session.expiresAt, nextRefreshHash, nextLibraryHash,
 		);
-	return { token, statement, persistent };
+	return { ...session, statement };
 }
 
 export async function pruneUserSessions(env: ConsoleEnv, userId: string) {
 	await env.DB.prepare(
-		`DELETE FROM sessions WHERE user_id=?1 AND token_hash NOT IN (
-		 SELECT token_hash FROM sessions WHERE user_id=?1 ORDER BY created_at DESC LIMIT ?2
-		)`,
-	).bind(userId, MAX_USER_SESSIONS).run();
+		`DELETE FROM sessions WHERE user_id=?1 AND (absolute_expires_at IS NULL OR absolute_expires_at<=?2 OR id NOT IN (
+		 SELECT id FROM sessions WHERE user_id=?1 AND absolute_expires_at>?2 ORDER BY created_at DESC,rowid DESC LIMIT ?3
+		))`,
+	).bind(userId, nowSeconds(), MAX_USER_SESSIONS).run();
 }
 
-export function authenticatedResponse(env: ConsoleEnv, user: User, token: string, persistent = true) {
+function removeLegacyCookie(env: ConsoleEnv, headers: Headers) {
+	headers.append('Set-Cookie', cookie('__Secure-telysta-session', '', 0, 'Lax', env.COOKIE_DOMAIN));
+}
+
+export function authenticatedResponse(env: ConsoleEnv, user: User, session: IssuedSession) {
 	const response = json(sessionView(user));
-	response.headers.set('Set-Cookie', cookie(env, token, persistent ? SESSION_SECONDS : null));
+	const now = nowSeconds();
+	const shortAge = session.remember ? Math.max(0, session.accessExpiresAt - now) : null;
+	const longAge = session.remember ? Math.max(0, session.expiresAt - now) : null;
+	response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, session.token, shortAge, 'Lax'));
+	response.headers.append('Set-Cookie', cookie(REFRESH_COOKIE, session.refresh, longAge, 'Strict'));
+	response.headers.append('Set-Cookie', cookie(LIBRARY_SESSION_COOKIE, session.library, shortAge, 'Strict', env.COOKIE_DOMAIN));
+	removeLegacyCookie(env, response.headers);
 	return response;
+}
+
+export function clearSessionCookies(env: ConsoleEnv, response: Response) {
+	response.headers.append('Set-Cookie', cookie(SESSION_COOKIE, '', 0, 'Lax'));
+	response.headers.append('Set-Cookie', cookie(REFRESH_COOKIE, '', 0, 'Strict'));
+	response.headers.append('Set-Cookie', cookie(LIBRARY_SESSION_COOKIE, '', 0, 'Strict', env.COOKIE_DOMAIN));
+	removeLegacyCookie(env, response.headers);
+	return response;
+}
+
+export async function revokeCookieSession(env: ConsoleEnv, cookies: string | null) {
+	const access = sessionToken(cookies), refresh = refreshToken(cookies);
+	if (!access && !refresh) return;
+	const [accessHash, currentRefreshHash] = await Promise.all([
+		access ? tokenHash(access) : null, refresh ? refreshHash(refresh) : null,
+	]);
+	await env.DB.prepare(`DELETE FROM sessions WHERE token_hash=?1 OR refresh_hash=?2 OR
+		id IN (SELECT session_id FROM used_session_refreshes WHERE refresh_hash=?2)`)
+		.bind(accessHash, currentRefreshHash).run();
+}
+
+export async function rotateSession(env: ConsoleEnv, cookies: string | null) {
+	const token = refreshToken(cookies);
+	const expired = () => new HttpError(401, '请重新登录。', 'SESSION_REQUIRED');
+	if (!token) throw expired();
+	const previousHash = await refreshHash(token);
+	const now = nowSeconds();
+	const next = sessionCredentials();
+	const [accessHash, nextRefreshHash, nextLibraryHash] = await Promise.all([
+		tokenHash(next.token), refreshHash(next.refresh), libraryHash(next.library),
+	]);
+
+	const [rotation] = await env.DB.batch<{
+		id: string;
+		expires_at: number;
+		absolute_expires_at: number;
+		persistent: number;
+	}>([
+		env.DB.prepare(`UPDATE sessions
+			SET token_hash=?1, refresh_hash=?2, library_hash=?3, last_rotated_at=?4, expires_at=min(?5,absolute_expires_at)
+			WHERE refresh_hash=?6 AND absolute_expires_at>?4
+			AND EXISTS(SELECT 1 FROM users u WHERE u.id=sessions.user_id AND u.status='active'
+				AND u.email_verified_at IS NOT NULL AND u.credential_version=sessions.credential_version)
+			RETURNING id,expires_at,absolute_expires_at,persistent`)
+			.bind(accessHash, nextRefreshHash, nextLibraryHash, now, now + ACCESS_SECONDS, previousHash),
+		env.DB.prepare(`INSERT INTO used_session_refreshes(refresh_hash,session_id,used_at)
+			SELECT ?1,id,?2 FROM sessions WHERE refresh_hash=?3`)
+			.bind(previousHash, now, nextRefreshHash),
+	]);
+	const rotated = rotation.results[0];
+	if (!rotated) {
+		const replay = await env.DB.prepare('SELECT used_at FROM used_session_refreshes WHERE refresh_hash=?1')
+			.bind(previousHash).first<{ used_at: number }>();
+		if (replay && now - replay.used_at < REFRESH_OVERLAP_SECONDS) {
+			throw new HttpError(409, '登录正在另一请求续期。', 'SESSION_REFRESH_IN_PROGRESS');
+		}
+		if (replay) {
+			await env.DB.prepare(`DELETE FROM sessions WHERE id IN (
+				SELECT session_id FROM used_session_refreshes WHERE refresh_hash=?1 AND used_at<=?2
+			)`).bind(previousHash, now - REFRESH_OVERLAP_SECONDS).run();
+		}
+		throw expired();
+	}
+	const session = await authenticatedSession(env, `${SESSION_COOKIE}=${next.token}`);
+	if (!session || session.id !== rotated.id) throw expired();
+	return authenticatedResponse(env, session.user, {
+		...next, accessExpiresAt: rotated.expires_at, expiresAt: rotated.absolute_expires_at,
+		remember: rotated.persistent === 1,
+	});
 }
 
 export async function audit(env: ConsoleEnv, actor: string | null, action: string, target: string | null = null) {

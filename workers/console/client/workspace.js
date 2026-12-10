@@ -569,7 +569,7 @@ async function updateSession() {
 	try {
 		const data = await api('auth/session');
 		if (user !== session) return;
-		if (!data.user) {
+		if (!data.user || data.user.id !== session.id) {
 			endSession(true);
 		} else if (data.user.role !== user.role) {
 			user = data.user;

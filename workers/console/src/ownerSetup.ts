@@ -117,7 +117,7 @@ export async function initializeOwner(
 	)
 		.bind(owner.id)
 		.first<User>();
-	return authenticatedResponse(env, fresh!, next.token);
+	return authenticatedResponse(env, fresh!, next);
 }
 export async function ownerEntry(env: ConsoleEnv) {
 	const row = await env.DB.prepare(

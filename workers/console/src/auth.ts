@@ -1,32 +1,41 @@
 import { HttpError, body, json } from './http';
 import { initializeOwner, ownerEntry } from './ownerSetup';
-import { cookie, nowSeconds, resolveSession, sessionToken, sessionUser, sessionView, tokenHash } from './authTokens';
+import { authenticatedSession, clearSessionCookies, nowSeconds, refreshToken, revokeCookieSession, rotateSession, sessionView } from './authTokens';
 import { sendChallenge } from './emailChallenges';
 import { handleCredentials, usernameAvailability } from './credentialAuth';
-export { SESSION_COOKIE, resolveSession, sessionUser, sessionView, audit, nowSeconds, sessionToken, tokenHash, randomToken } from './authTokens';
+export { SESSION_COOKIE, authenticatedSession, sessionUser, sessionView, audit, nowSeconds, sessionToken, tokenHash, randomToken } from './authTokens';
 
 export async function cleanupAuth(env: ConsoleEnv) {
  const now = nowSeconds();
  await env.DB.batch([
   env.DB.prepare('DELETE FROM email_codes WHERE expires_at<?1').bind(now-3600),
-  env.DB.prepare('DELETE FROM sessions WHERE expires_at<?1').bind(now),
+  env.DB.prepare('DELETE FROM sessions WHERE absolute_expires_at IS NULL OR absolute_expires_at<=?1').bind(now),
   env.DB.prepare('DELETE FROM auth_limits WHERE expires_at<?1').bind(now),
   env.DB.prepare('DELETE FROM upload_limits WHERE expires_at<?1').bind(now),
  ]);
 }
 export async function handleAuth(request: Request, env: ConsoleEnv, path: string, adminEntry = false) {
+ const cookies = request.headers.get('Cookie');
  if (path === '/api/auth/session' && request.method === 'GET') {
-  const { user, refreshedCookie } = await resolveSession(env, request.headers.get('Cookie'));
-  const response = json({ ...sessionView(user), entry: adminEntry ? await ownerEntry(env) : {admin:false} });
-  if (refreshedCookie) response.headers.set('Set-Cookie', refreshedCookie);
-  return response;
+  const session = await authenticatedSession(env, cookies);
+  return json({
+   ...sessionView(session?.user ?? null),
+   refreshAvailable: !!refreshToken(cookies) && (!session || session.accessExpiresAt <= nowSeconds() + 60),
+   entry: adminEntry ? await ownerEntry(env) : {admin:false}
+  });
  }
  if (path === '/api/auth/username' && request.method === 'GET') return usernameAvailability(request,env,new URL(request.url).searchParams.get('value') || '',adminEntry);
  if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
+ if (path === '/api/auth/refresh') {
+  if (refreshToken(cookies)) {
+   const limited = await env.AUTH_LIMITER.limit({ key: 'refresh:' + (request.headers.get('CF-Connecting-IP') || 'unknown') });
+   if (!limited.success) throw new HttpError(429, '尝试较多，请稍后重试。');
+  }
+  return rotateSession(env, cookies);
+ }
  if (path === '/api/auth/logout') {
-  const token = sessionToken(request.headers.get('Cookie'));
-  if (token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?1').bind(await tokenHash(token)).run();
-  const response = json({ok:true}); response.headers.set('Set-Cookie',cookie(env,'',0)); return response;
+  await revokeCookieSession(env, cookies);
+  return clearSessionCookies(env, json({ok:true}));
  }
  const limited = await env.AUTH_LIMITER.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'});
  if (!limited.success) throw new HttpError(429, '尝试较多，请稍后重试。');

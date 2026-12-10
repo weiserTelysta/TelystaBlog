@@ -5,6 +5,30 @@ import {createHash,randomBytes} from 'node:crypto';
 import { browserTestOrigin } from '../../scripts/browser-test-address.mjs';
 const require=createRequire(path.resolve('workers/console/package.json'));
 const {Miniflare,convertV4MiniflareOptions}=require('miniflare');
+async function applySessionCookies(context, headers, requestUrl) {
+ const url = new URL(requestUrl);
+ for (const raw of headers.getSetCookie()) {
+  const [pair, ...attributes] = raw.split('; ');
+  const delimiter = pair.indexOf('=');
+  const name = pair.slice(0, delimiter), value = pair.slice(delimiter + 1);
+  const attr = new Map(attributes.map(part => {
+   const [key, setting] = part.split('=');
+   return [key.toLowerCase(), setting];
+  }));
+  const domain = attr.get('domain');
+  const age = Number(attr.get('max-age'));
+  const target = domain ? { domain: '.' + domain.replace(/^\./, ''), path: attr.get('path') || '/' } : { url: url.origin + '/' };
+  if (age === 0) {
+   await context.clearCookies({ name, domain: target.domain || url.hostname, path: '/' });
+  } else {
+   await context.addCookies([{
+    name, value, ...target, httpOnly: attr.has('httponly'), secure: attr.has('secure'),
+    sameSite: attr.get('samesite'),
+    ...(Number.isFinite(age) ? { expires: Math.floor(Date.now() / 1000) + age } : {}),
+   }]);
+  }
+ }
+}
 export async function createPlatformFixture(){
  const seededContexts = new WeakSet();
  const assetFiles={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/app.css':'app.css','/style.css':'style.css','/tokens.css':'tokens.css','/cinzel.woff2':'cinzel.woff2','/brand.png':'brand.png','/wordmark.woff2':'wordmark.woff2','/icon.png':'icon.png','/rococo-filigree.webp':'rococo-filigree.webp'};
@@ -25,7 +49,7 @@ export async function createPlatformFixture(){
  return{mf,db,async attach(context,{beforeDispatch}={}){
   const handle=async route=>{
    const req=route.request(),headers=await req.allHeaders();
-   if(seededContexts.has(context)&&!headers.cookie&&new URL(req.url()).hostname==='telysta.com'){
+   if(seededContexts.has(context)&&!headers.cookie){
     // WebKit omits cookies from intercepted requests even when the cookie
     // was installed in this context. Use only the opt-in fixture session.
     const cookies=await context.cookies(req.url());
@@ -33,7 +57,11 @@ export async function createPlatformFixture(){
    }
    await beforeDispatch?.(req);
    const response=await mf.dispatchFetch(req.url(),{method:req.method(),headers,body:req.postDataBuffer()||undefined});
-   await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+   // route.fulfill accepts one value per header name. Preserve each cookie independently.
+   await applySessionCookies(context, response.headers, req.url());
+   const responseHeaders=Object.fromEntries(response.headers);
+   delete responseHeaders['set-cookie'];
+   await route.fulfill({status:response.status,headers:responseHeaders,body:Buffer.from(await response.arrayBuffer())});
   };
   await context.route('https://telysta.com/**',async route=>{const url=new URL(route.request().url());if(/^\/(?:telysta-)?console(?:\/|$)/.test(url.pathname)){await handle(route);return;}const response=await route.fetch({url:browserTestOrigin+url.pathname+url.search});await route.fulfill({response});});
   await context.route('https://library-files.telysta.com/**',handle);
@@ -66,10 +94,7 @@ export async function createPlatformFixture(){
    body:JSON.stringify({token,username:'fixture_owner',password:'Browser fixture owner passphrase 2026!'})
   });
   if(!response.ok)throw new Error('Local owner fixture could not start a session ('+response.status+')');
-  const cookie=response.headers.get('Set-Cookie')?.split(';')[0];
-  const delimiter=cookie?.indexOf('=')??-1;
-  if(!cookie||delimiter<0)throw new Error('Local owner fixture returned no session cookie');
-  await context.addCookies([{name:cookie.slice(0,delimiter),value:cookie.slice(delimiter+1),domain:url.hostname,path:'/',secure:true,httpOnly:true,sameSite:'Strict'}]);
+  await applySessionCookies(context, response.headers, url.href);
   seededContexts.add(context);
  }};
 }

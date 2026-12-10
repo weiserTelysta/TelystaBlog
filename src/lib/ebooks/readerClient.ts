@@ -223,7 +223,13 @@ function mountReader(root: HTMLElement) {
 				},
 				outline: items => { if (current()) outline.set(items); },
 			};
-			const response = await fetch(file.href, { credentials: 'include', signal });
+			const fetchBook = () => fetch(file.href, { credentials: 'include', signal });
+			let response = await fetchBook();
+			if (response.status === 401 && current() && await checkLibrarySession()) {
+				await response.body?.cancel();
+				if (!current()) return;
+				response = await fetchBook();
+			}
 			if (!current()) return;
 			if (response.status === 429) {
 				surface.hidden = true;
