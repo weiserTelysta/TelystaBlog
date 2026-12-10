@@ -1,11 +1,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
-const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/essays/', '/library/', '/ebooks/', '/gallery/', '/resources/', '/series/']);
+const PUBLIC_ENTRY_POINTS = new Set(['/', '/about/', '/blog/', '/essays/', '/library/', '/gallery/', '/links/', '/resources/', '/series/']);
 const ARTICLE_PATH = /^\/blog\/WEISER[0-9a-f]{12}\/$/;
 const BOOK_PATH = /^\/ebooks\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/$/;
 
 /** @param {string} pathname @param {ReadonlySet<string>} [publicLibraryPaths] */
 export function isDiscoverablePath(pathname, publicLibraryPaths) {
+ // The legacy shelf is crawlable so crawlers can read its canonical link to /library/.
+ if (pathname === '/ebooks/') return false;
  return PUBLIC_ENTRY_POINTS.has(pathname)
   || ARTICLE_PATH.test(pathname)
   || /^\/resources(?:\/[a-z0-9-]+){1,2}\/$/.test(pathname)
@@ -51,7 +53,7 @@ export default function singleSitemap(include) {
    if (!site) throw new Error('A canonical site URL is required for sitemap.');
    const paths = pages.map(page => '/' + page.pathname.replace(/^\/+/, ''));
    const robots = await readFile(new URL('robots.txt', dir), 'utf8');
-   // The crawler allowlist and sitemap must agree on which library routes are public.
+   // The crawler allowlist supplies the public book detail, category and booklist routes.
    const publicLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]*)\$$/gm)].map(match => match[1]));
    const discoverable = path => include(path, publicLibraryPaths);
    const dates = await contentDates(dir, paths.filter(discoverable));

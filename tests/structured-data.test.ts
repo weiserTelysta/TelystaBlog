@@ -7,6 +7,8 @@ const base = { site: new URL('https://telysta.com'), pathname: '/about/', title:
 test('canonical 统一尾斜杠并清除查询与片段，不要求路由强制拒绝旧链接', () => {
 	assert.equal(resolveCanonicalUrl('/blog?from=share#records', base.site), 'https://telysta.com/blog/');
 	assert.equal(resolveCanonicalUrl('/', base.site), 'https://telysta.com/');
+	assert.equal(resolveCanonicalUrl('/ebooks?q=history', base.site), 'https://telysta.com/library/');
+	assert.equal(resolveCanonicalUrl('/ebooks/WEISER012345abcdef/', base.site), 'https://telysta.com/ebooks/WEISER012345abcdef/');
 });
 test('About 与文章结构化数据连接真实作者、正文标题和日期', () => {
 	const about = buildStructuredData(base)['@graph'];

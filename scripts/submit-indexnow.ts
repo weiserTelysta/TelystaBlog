@@ -4,7 +4,7 @@ const config=JSON.parse(fs.readFileSync('data/seo/indexnow.json','utf8')) as {ho
 const sitemap=fs.readFileSync('dist/sitemap.xml','utf8');
 const published=new Set([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1].replaceAll('&amp;','&')));
 const requested=process.argv.slice(2).filter(arg=>arg!=='--submit');
-const defaults=['/','/blog/','/about/','/gallery/','/ebooks/','/series/'].map(value=>'https://'+config.host+value);
+const defaults=['/','/blog/','/about/','/gallery/','/library/','/links/','/series/'].map(value=>'https://'+config.host+value);
 defaults.push(...[...published].filter(value=>new URL(value).pathname.startsWith('/blog/WEISER')).slice(0,14));
 const urls=[...new Set(requested.length?requested:defaults)];
 if(!urls.length||urls.length>50||urls.some(value=>new URL(value).origin!=='https://'+config.host||!published.has(value)))throw new Error('只提交站点地图中的公开URL，单批最多50条。');

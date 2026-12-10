@@ -85,7 +85,8 @@ for (const width of [390, 900, 1440]) {
 		for (const route of routes) {
 			const response = await page.goto(route);
 			expect(response?.status(), route).toBe(200);
-			await expect(page.locator('link[rel="canonical"]'), route).toHaveAttribute('href', 'https://telysta.com' + route);
+			const canonicalPath = route === '/ebooks/' ? '/library/' : route;
+			await expect(page.locator('link[rel="canonical"]'), route).toHaveAttribute('href', 'https://telysta.com' + canonicalPath);
 			expect(await response!.text(), route).toContain('href="/favicon-192x192.png?v=telysta-oc"');
 			await expect(page.locator('link[rel="icon"][sizes="48x48"]'), route).toHaveAttribute('href', /^\/favicons\/[a-z0-9-]+-48\.png$/);
 			await expect(page.locator('link[rel="apple-touch-icon"]'), route).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-oc');
