@@ -100,16 +100,33 @@ async function verify(directory) {
 
 	const sitemap = await readFile(path.join(directory, 'sitemap.xml'), 'utf8');
 	const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-	assert(sitemapUrls.length > 0, 'Empty sitemap');
+	const sitemapUrlSet = new Set(sitemapUrls);
+	assert.equal(sitemapUrlSet.size, sitemapUrls.length, 'Duplicate sitemap URLs');
+	for (const entry of ['/library/', '/links/']) {
+		assert(sitemapUrlSet.has(publicOrigin + entry), 'Missing public section in sitemap: ' + entry);
+	}
+	const librarySitemapPaths = new Set();
 	for (const url of sitemapUrls) {
 		const href = resolveHref(url, '/');
-		assert(href && exists(href, fileNames), 'Sitemap points to missing URL ' + url);
+		assert(href?.endsWith('/'), 'Sitemap URL must point to a canonical HTML route: ' + url);
+		const page = metadata[href.slice(1) + 'index.html'];
+		assert(page, 'Sitemap points to missing HTML: ' + url);
+		assert.equal(page.canonical, url, 'Sitemap and canonical URL disagree: ' + url);
+		assert(!page.refresh, 'Sitemap points to a redirect: ' + url);
+		assert.doesNotMatch(page.robots ?? '', /noindex/i, 'Sitemap points to a noindex page: ' + url);
+		if (href.startsWith('/ebooks/')) librarySitemapPaths.add(href);
+	}
+	const robots = await readFile(path.join(directory, 'robots.txt'), 'utf8');
+	assert(robots.split(/\r?\n/).includes('Sitemap: ' + publicOrigin + '/sitemap.xml'), 'Missing sitemap directive');
+	const allowedLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]+)\$$/gm)].map(match => match[1]));
+	for (const href of librarySitemapPaths) {
+		assert(allowedLibraryPaths.has(href), 'Sitemap book, category or booklist is blocked by robots.txt: ' + href);
 	}
 	const library = JSON.parse(await readFile(path.join(directory, 'api/library-catalog.json'), 'utf8'));
 	assert.equal(library.books.length, library.publicBooks);
 	assert.equal(library.protectedBooks + library.publicBooks, library.totalBooks);
 	assert.equal(new Set(library.books.map((book) => book.id)).size, library.books.length);
-	assert(library.books.every((book) => book.ac === 'public' && exists('/ebooks/' + book.id + '/', fileNames)));
+	assert(library.books.every((book) => book.ac === 'public' && librarySitemapPaths.has('/ebooks/' + book.id + '/')), 'Missing public book in sitemap');
 
 	return { metadata, fileNames, sitemapUrls, references };
 }

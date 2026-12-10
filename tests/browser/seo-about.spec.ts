@@ -22,13 +22,16 @@ test('robots 与 sitemap 指向可抓取的正式页面，元信息与 JSON-LD �
 	const publicIndex = await (await request.get('/ebooks/search-index.json')).json() as Array<{ href: string }>;
 	expect(urls).toContain('https://telysta.com/about/');
 	expect(urls).not.toContain('https://telysta.com/blog/search-index.json');
-	expect(libraryUrls.map(url => new URL(url).pathname).sort()).toEqual(libraryRulePaths.sort());
+	expect(urls).toContain('https://telysta.com/library/');
+	expect(urls).toContain('https://telysta.com/links/');
+	expect(libraryUrls.map(url => new URL(url).pathname).sort()).toEqual(libraryRulePaths.filter(path => path !== '/ebooks/').sort());
+	expect(await (await request.get('/ebooks/')).text()).toContain('rel="canonical" href="https://telysta.com/library/"');
 	expect(new Set(libraryRulePaths).size).toBe(libraryRulePaths.length);
 	const allowed = new Set(libraryRulePaths);
 	expect(publicIndex.every(book => allowed.has(book.href))).toBe(true);
 	expect(allowed.has('/ebooks/WEISER2c9bb8942cfd/')).toBe(false);
 	expect(libraryRulePaths.some(path => /\/(?:page|read)\//.test(path))).toBe(false);
-	const sampledLibraryUrls = [/\/ebooks\/$/, /\/ebooks\/WEISER/, /\/ebooks\/clc\//, /\/ebooks\/booklists\//]
+	const sampledLibraryUrls = [/\/ebooks\/WEISER/, /\/ebooks\/clc\//, /\/ebooks\/booklists\//]
 		.map(pattern => libraryUrls.find(url => pattern.test(url)));
 	expect(sampledLibraryUrls.every(Boolean)).toBe(true);
 	expect(new Set(urls).size).toBe(urls.length);

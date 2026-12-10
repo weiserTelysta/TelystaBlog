@@ -7,6 +7,7 @@ export function resolveCanonicalUrl(pathname: string, site: URL): string {
 	url.search = '';
 	url.hash = '';
 	if (!url.pathname.endsWith('/')) url.pathname += '/';
+	if (url.pathname === '/ebooks/') url.pathname = '/library/';
 	return url.href;
 }
 

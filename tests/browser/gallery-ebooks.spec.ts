@@ -6,7 +6,7 @@ test('旧资源地址保留筛选参数与片段，正式画廊静态可访问',
 	const sitemap = await request.get('/sitemap.xml');
 	expect(sitemap.status()).toBe(200);
 	const xml = await sitemap.text();
-	expect(xml).toContain('https://telysta.com/gallery/'); expect(xml).toContain('https://telysta.com/ebooks/'); expect(xml).toContain('https://telysta.com/resources/quintessence/');
+	expect(xml).toContain('https://telysta.com/gallery/'); expect(xml).toContain('https://telysta.com/library/'); expect(xml).toContain('https://telysta.com/resources/quintessence/');
 });
 test('无脚本访问画廊和真实书架，书目模板不公开', async ({ browser, baseURL }) => {
 	const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
