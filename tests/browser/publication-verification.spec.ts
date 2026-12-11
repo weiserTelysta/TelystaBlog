@@ -13,7 +13,6 @@ for (const width of [390, 1440]) {
 			await context.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
 				contentType: 'text/javascript',
 				body: `let currentWidget; window.turnstile = {
-					ready: callback => callback(),
 					render(element, options) {
 						const control = document.createElement('button');
 						control.type = 'button';
