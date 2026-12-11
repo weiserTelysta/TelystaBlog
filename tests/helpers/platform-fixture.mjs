@@ -34,7 +34,19 @@ export async function createPlatformFixture({publicationEnabled=false}={}){
  const assetFiles={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/app.css':'app.css','/style.css':'style.css','/tokens.css':'tokens.css','/cinzel.woff2':'cinzel.woff2','/brand.png':'brand.png','/wordmark.woff2':'wordmark.woff2','/icon.png':'icon.png','/rococo-filigree.webp':'rococo-filigree.webp'};
  const mf=new Miniflare(convertV4MiniflareOptions({workers:[
   {name:'library-fixture',routes:['library-files.telysta.com/*'],modules:true,scriptPath:path.resolve('workers/library-gateway/.tmp/test-build/index.js'),compatibilityDate:'2026-11-14',r2Buckets:['LIBRARY_BUCKET'],durableObjects:{ANONYMOUS_DOWNLOADS:{className:'AnonymousDownloads',useSQLite:true}},bindings:{ANONYMOUS_QUOTA_SECRET:'browser-test-only-key',CATALOG_KEY:'fixture-browser',ALLOWED_ORIGINS:'https://telysta.com'},serviceBindings:{AUTH_SERVICE:{name:'console-fixture',entrypoint:'AuthService'}}},
-  {name:'console-fixture',routes:['telysta.com/console*','telysta.com/telysta-console*'],modules:true,scriptPath:path.resolve('workers/console/.tmp/test-build/index.js'),compatibilityDate:'2026-11-14',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['LIBRARY_BUCKET','MEDIA_BUCKET'],bindings:{CONSOLE_ORIGIN:'https://telysta.com',SITE_ORIGIN:'https://telysta.com',BASE_PATH:'/console',ADMIN_PATH:'/telysta-console',COOKIE_DOMAIN:'telysta.com',SMTP_HOST:'smtp.fixture',SMTP_USER:'weiser@telysta.com',SMTP_PASSWORD:'fixture-only',AUTH_PEPPER:'browser-fixture-auth-pepper-more-than-32-bytes',PUBLISH_ENABLED:String(publicationEnabled)},ratelimits:{REACTION_LIMITER:{namespace_id:'831415121',simple:{limit:100,period:60}},AUTH_LIMITER:{namespace_id:'831415120',simple:{limit:100,period:60}}},serviceBindings:{ASSETS:async request=>{
+  {name:'console-fixture',routes:['telysta.com/console*','telysta.com/telysta-console*'],modules:true,scriptPath:path.resolve('workers/console/.tmp/test-build/index.js'),compatibilityDate:'2026-11-14',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['LIBRARY_BUCKET','MEDIA_BUCKET'],bindings:{CONSOLE_ORIGIN:'https://telysta.com',SITE_ORIGIN:'https://telysta.com',BASE_PATH:'/console',ADMIN_PATH:'/telysta-console',COOKIE_DOMAIN:'telysta.com',SMTP_HOST:'smtp.fixture',SMTP_USER:'weiser@telysta.com',SMTP_PASSWORD:'fixture-only',AUTH_PEPPER:'browser-fixture-auth-pepper-more-than-32-bytes',PUBLISH_ENABLED:String(publicationEnabled),
+   TURNSTILE_PUBLICATION_SITE_KEY:publicationEnabled?'fixture-site-key':'',TURNSTILE_PUBLICATION_SECRET:publicationEnabled?'fixture-server-secret':''},
+   outboundService:publicationEnabled ? async request => {
+    const endpoint=new URL(request.url);
+    if(endpoint.href!=='https://challenges.cloudflare.com/turnstile/v0/siteverify'||request.method!=='POST')return new Response(null,{status:404});
+    const input=new URLSearchParams(await request.text());
+    const response=input.get('response');
+    return Response.json({
+     success:input.get('secret')==='fixture-server-secret' && ['fixture-challenge','fixture-wrong-host','fixture-wrong-action'].includes(response),
+     hostname:response==='fixture-wrong-host'?'other.example.com':'telysta.com',
+     action:response==='fixture-wrong-action'?'login':'publication',
+    });
+   } : undefined,ratelimits:{REACTION_LIMITER:{namespace_id:'831415121',simple:{limit:100,period:60}},AUTH_LIMITER:{namespace_id:'831415120',simple:{limit:100,period:60}}},serviceBindings:{ASSETS:async request=>{
    const pathname=new URL(request.url).pathname;
    const file=assetFiles[pathname]||(/^\/chunks\/[\w-]+\.js$/.test(pathname)?pathname.slice(1):null);
    if(!file)return new Response('Not found',{status:404});

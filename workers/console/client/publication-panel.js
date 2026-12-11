@@ -1,4 +1,4 @@
-import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import { loadTurnstile } from './turnstile.js';
 import { authError } from './auth.js';
 import { ask, bind, button, el, field } from './ui.js';
 
@@ -21,35 +21,28 @@ const failures = {
 	GITHUB_BRANCH_RULES: ['GitHub 分支保护尚未就绪。配置后可重试。', 'GitHub branch protection is incomplete. Configure it before retrying.'],
 };
 const errors = {
-	PASSKEY_REQUIRED: ['请先登记发布通行密钥。', 'Register a publication passkey first.'],
-	PASSKEY_CHALLENGE: ['验证已失效，请重新验证。', 'Verification expired. Try again.'],
-	PASSKEY_RECOVERY: ['登记凭证无效或已过期。', 'The enrollment code is invalid or expired.'],
-	PASSKEY_LAST_KEY: ['请先登记备用密钥。', 'Register a backup passkey first.'],
-	PASSKEY_LIMIT: ['最多可登记十把通行密钥。', 'You can register up to ten passkeys.'],
-	PASSKEY_LABEL: ['请输入设备名称。', 'Enter a device name.'],
+	PUBLICATION_VERIFICATION_REQUIRED: ['请先完成发稿验证。', 'Complete publication verification first.'],
+	PUBLICATION_TURNSTILE: ['请重新完成人机验证。', 'Complete the human verification again.'],
+	PUBLICATION_TURNSTILE_UNAVAILABLE: ['人机验证暂时不可用，请重试。', 'Human verification is unavailable. Try again.'],
+	PUBLICATION_EMAIL_UNAVAILABLE: ['验证码暂时无法发送，请稍后重试。', 'The email code could not be sent. Try again shortly.'],
+	PUBLICATION_EMAIL_RATE: ['发送较频繁，请稍后再试。', 'Please wait before requesting another email code.'],
 	GIT_SOURCE_CONFLICT: ['Git 有更新，请先处理版本冲突。', 'Git has changed. Resolve the version conflict first.'],
 	PUBLICATION_PAUSED: ['网页发布暂未开启。', 'Web publication is currently paused.'],
 };
 
 function copyError(error) {
-	return errors[error.code] || (error.name === 'NotAllowedError'
-		? ['通行密钥验证已取消或超时。', 'Passkey verification was cancelled or timed out.']
-		: authError(error));
+	return errors[error.code] || authError(error);
 }
 
 export function mountPublicationPanel(panel, { id, api, current, record, hasUnsavedChanges, tell, reload, manual }) {
 	const endpoint = 'documents/' + encodeURIComponent(id) + '/publication';
-	const keyEndpoint = 'publication/keys';
+	const verificationEndpoint = 'publication/verification';
 	const post = (path, data) => api(path, { method: 'POST', body: JSON.stringify(data) });
 	const valid = () => current() && panel.isConnected && !panel.hidden;
-	const verify = async (path, data) => {
-		const { challengeId, options } = await post(path, data);
-		const response = await startAuthentication({ optionsJSON: options });
-		return { ...data, challengeId, response };
-	};
 
-	let running = false, timer, loadCount = 0, job, conflict, enabled = false, loadedKeys = false;
-	let pendingRegistration;
+	let running = false, timer, loadCount = 0, job, conflict, enabled = false;
+	let widget, turnstile, token, resendTimer;
+
 	const publication = el('div', '', 'field'),
 		status = el('p', '', 'field-help'),
 		link = el('a', ['查看 GitHub 检查', 'View GitHub checks']),
@@ -60,41 +53,41 @@ export function mountPublicationPanel(panel, { id, api, current, record, hasUnsa
 	link.rel = 'noopener noreferrer';
 	link.hidden = true;
 	publication.append(el('p', [
-		'发布已保存的版本。设备验证后稿件进入公开 Git，检查通过后自动上线。',
-		'Publish the saved revision. Device verification sends it to public Git, where it deploys after checks pass.',
+		'发布已保存的版本。稿件进入公开 Git，检查通过后自动上线。',
+		'Publish the saved revision. It enters public Git and deploys after checks pass.',
 	], 'field-help'), publish, status, link);
 	const conflictPanel = el('div', '', 'field');
 	conflictPanel.hidden = true;
-	const methods = el('details');
-	methods.append(el('summary', ['通行密钥', 'Passkeys']));
-	const devices = el('ul', '', 'audit-list');
-	const name = el('input'), code = el('input');
-	name.type = 'text';
-	name.maxLength = 64;
-	code.type = 'password';
-	code.maxLength = 64;
-	code.autocomplete = 'off';
-	const recovery = el('details');
-	recovery.append(el('summary', ['使用运维登记凭证', 'Use an enrollment code']),
-		field(['一次性登记凭证', 'One-time enrollment code'], code, [
-			'用于首次登记或所有密钥丢失时恢复。恢复成功后会撤销之前的发布密钥。',
-			'Use for first enrollment or if all keys are lost. Successful recovery revokes the previous publishing keys.',
-		]));
-	const registerKey = button(['登记通行密钥', 'Register passkey'], () => run(register), 'quiet-button');
-	methods.append(devices, field(['设备名称', 'Device name'], name), recovery, registerKey);
-	function cancelRegistration() {
-		pendingRegistration = undefined;
-		bind(registerKey, ['登记通行密钥', 'Register passkey']);
-	}
-	name.addEventListener('input', cancelRegistration);
-	methods.addEventListener('toggle', () => {
-		if (methods.open && !loadedKeys) void listKeys().catch(error => tell(copyError(error)));
-		if (!methods.open) {
-			code.value = '';
-			cancelRegistration();
-		}
+	const verification = el('div', '', 'field');
+	verification.hidden = true;
+	verification.tabIndex = -1;
+	const challenge = el('div'), verificationStatus = el('p', '', 'field-help');
+	verificationStatus.setAttribute('role', 'status');
+	const controls = el('div', '', 'editor-actions');
+	const send = button(['发送验证码', 'Send email code'], () => run(sendCode), 'quiet-button');
+	const cancel = button(['取消验证', 'Cancel verification'], () => closeVerification(true), 'quiet-button');
+	controls.append(send, cancel);
+
+	const codeForm = el('form', '', 'field'), code = el('input');
+	codeForm.hidden = true;
+	code.type = 'text';
+	code.inputMode = 'numeric';
+	code.autocomplete = 'one-time-code';
+	code.maxLength = 6;
+	code.pattern = '[0-9]{6}';
+	code.required = true;
+	const verify = el('button', ['验证', 'Verify'], 'quiet-button');
+	verify.type = 'submit';
+	codeForm.append(field(['六位验证码', 'Six-digit code'], code), verify);
+	codeForm.addEventListener('submit', event => {
+		event.preventDefault();
+		void run(confirmCode);
 	});
-	panel.append(publication, conflictPanel, methods, manual);
+	verification.append(el('p', [
+		'验证通过后，本次会话可以在 15 分钟内连续发稿。',
+		'Verification allows publication for 15 minutes in this session.',
+	], 'field-help'), challenge, controls, verificationStatus, codeForm);
+	panel.append(publication, verification, conflictPanel, manual);
 
 	async function run(action) {
 		if (running || !valid()) return;
@@ -102,13 +95,22 @@ export function mountPublicationPanel(panel, { id, api, current, record, hasUnsa
 		update();
 		try { await action(); }
 		catch (error) { if (valid()) tell(copyError(error)); }
-		finally { running = false; update(); }
+		finally {
+			running = false;
+			update();
+			if (valid() && verification.hidden && !publication.hidden && document.activeElement === document.body) {
+				publish.focus();
+			}
+		}
 	}
 
 	function update() {
 		const currentJob = job?.revision === record().revision;
 		const canRetry = currentJob && job.state === 'failed' && retryable.has(job.errorCode);
 		publish.disabled = running || Boolean(conflict) || (currentJob && !canRetry);
+		send.disabled = running || !token || Boolean(resendTimer);
+		verify.disabled = running;
+		cancel.disabled = running;
 		bind(publish, canRetry ? ['重试发布', 'Retry publication'] : ['发布', 'Publish']);
 		publication.hidden = !enabled && !job;
 		publish.hidden = !enabled;
@@ -128,58 +130,94 @@ export function mountPublicationPanel(panel, { id, api, current, record, hasUnsa
 	async function start() {
 		if (hasUnsavedChanges()) return tell(['请先保存当前修改。', 'Save your changes first.']);
 		const revision = record().revision;
-		const proof = await verify(endpoint + '/challenge', { revision });
-		const result = await post(endpoint + '/start', proof);
+		const gate = await api(endpoint + '/status');
 		if (!valid()) return;
-		job = result.job;
-		update();
-		await refresh();
+		if (!gate.enabled) return tell(errors.PUBLICATION_PAUSED);
+		if (!gate.verifiedUntil) return openVerification(gate.siteKey);
+		closeVerification();
+		const approved = await ask([
+			`确认发布已保存的第 ${revision} 版？稿件将进入公开 Git。`,
+			`Publish saved revision ${revision}? The article will enter public Git.`,
+		]);
+		if (!approved || !valid()) return;
+		if (record().revision !== revision || hasUnsavedChanges()) {
+			return tell(['版本已改变，请核对后重新发布。', 'The revision changed. Review it before publishing again.']);
+		}
+		try {
+			const result = await post(endpoint + '/start', { revision });
+			if (!valid()) return;
+			job = result.job;
+			update();
+			await refresh();
+		} catch (error) {
+			if (error.code !== 'PUBLICATION_VERIFICATION_REQUIRED' || !valid()) throw error;
+			await openVerification(gate.siteKey);
+		}
 	}
 
-	async function listKeys() {
-		const { keys } = await api(keyEndpoint);
-		if (!valid()) return;
-		loadedKeys = true;
-		devices.replaceChildren();
-		for (const item of keys) {
-			const row = el('li');
-			row.append(el('span', item.label));
-			if (keys.length > 1) row.append(button(['撤销', 'Revoke'], () => run(async () => {
-				const proof = await verify(keyEndpoint + '/remove-options', { id: item.id });
-				await post(keyEndpoint + '/remove', proof);
-				await listKeys();
-			}), 'quiet-button'));
-			devices.append(row);
+	async function openVerification(siteKey) {
+		if (!verification.hidden && widget !== undefined) return verification.focus();
+		verification.hidden = false;
+		verification.focus();
+		try {
+			turnstile = await loadTurnstile();
+			if (!valid() || verification.hidden) return;
+			widget = turnstile.render(challenge, {
+				sitekey: siteKey, action: 'publication', appearance: 'interaction-only',
+				size: challenge.clientWidth < 300 ? 'compact' : 'flexible',
+				callback: value => { token = value; update(); },
+				'expired-callback': () => { token = undefined; update(); },
+				'error-callback': () => {
+					token = undefined;
+					update();
+					if (valid() && !verification.hidden) tell(errors.PUBLICATION_TURNSTILE_UNAVAILABLE);
+				},
+			});
+		} catch (error) {
+			if (valid()) closeVerification(true);
+			throw error;
 		}
-		if (!keys.length) devices.append(el('li', ['尚未登记通行密钥。', 'No passkeys registered.']));
 	}
 
-	async function register() {
-		const label = name.value.trim();
-		if (!label) {
-			name.focus();
-			return tell(errors.PASSKEY_LABEL);
-		}
-		const recoveryCode = code.value.trim();
+	function closeVerification(restoreFocus = false) {
+		if (verification.hidden) return;
+		if (widget !== undefined) turnstile.remove(widget);
+		widget = token = undefined;
+		verification.hidden = codeForm.hidden = true;
 		code.value = '';
-		const offer = pendingRegistration ?? await post(keyEndpoint + '/add-options', { label, ...(recoveryCode ? { recoveryCode } : {}) });
-		if (offer.verifyExisting) {
-			const response = await startAuthentication({ optionsJSON: offer.options });
-			const registration = await post(keyEndpoint + '/add-authorize', { label, challengeId: offer.challengeId, response });
-			if (!valid() || name.value.trim() !== label || !methods.open) return;
-			pendingRegistration = registration;
-			bind(registerKey, ['继续登记新设备', 'Continue enrolling the new device']);
-			tell(['已验证现有密钥。请继续登记新设备。', 'Existing passkey verified. Continue enrolling the new device.']);
+		bind(verificationStatus, ['', '']);
+		if (restoreFocus) publish.focus();
+	}
+
+	async function sendCode() {
+		if (!token) return;
+		let result;
+		try {
+			result = await post(verificationEndpoint + '/send', { token });
+		} finally {
+			token = undefined;
+			if (widget !== undefined && valid()) turnstile.reset(widget);
+		}
+		if (!valid()) return;
+		if (result.verifiedUntil) {
+			closeVerification();
+			tell(['发稿验证仍有效，可以发布。', 'Publication verification is still active.']);
 			return;
 		}
-		cancelRegistration();
-		const response = await startRegistration({ optionsJSON: offer.options });
-		await post(keyEndpoint + '/register', { label, challengeId: offer.challengeId, response });
+		codeForm.hidden = false;
+		bind(verificationStatus, ['验证码已发送至站主邮箱，五分钟内有效。', 'A code was sent to the owner email. It expires in five minutes.']);
+		code.focus();
+		resendTimer = setTimeout(() => {
+			resendTimer = undefined;
+			if (valid()) update();
+		}, result.retryAfter * 1000);
+	}
+
+	async function confirmCode() {
+		await post(verificationEndpoint + '/confirm', { code: code.value.trim() });
 		if (!valid()) return;
-		name.value = '';
-		recovery.open = false;
-		tell(['通行密钥已登记。', 'Passkey registered.']);
-		await listKeys();
+		closeVerification();
+		tell(['验证通过，15 分钟内可以发稿。', 'Verified. You can publish for 15 minutes.']);
 	}
 
 	function showConflict(next) {

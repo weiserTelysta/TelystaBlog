@@ -39,7 +39,8 @@
     "SMTP_USER": "weiser@telysta.com",
     "BASE_PATH": "/console",
     "ADMIN_PATH": "/telysta-console",
-    "PUBLISH_ENABLED": "false"
+    "PUBLISH_ENABLED": "false",
+    "TURNSTILE_PUBLICATION_SITE_KEY": ""
   },
   "services": [
     {
@@ -54,7 +55,8 @@
   "secrets": {
     "required": [
       "SMTP_PASSWORD",
-      "AUTH_PEPPER"
+      "AUTH_PEPPER",
+      "TURNSTILE_PUBLICATION_SECRET"
     ]
   },
   "ratelimits": [

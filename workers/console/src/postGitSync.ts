@@ -3,7 +3,7 @@ import { nowSeconds, tokenHash } from './authTokens';
 import type { User } from './permissions';
 import { ADMIN_EMAIL } from './permissions';
 import { body, HttpError, json } from './http';
-import { publicationOwner, requirePublicationOrigin } from './publicationKeys';
+import { publicationOwner, requirePublicationOrigin } from './publicationVerification';
 import { describeGitPost } from './documentEditor';
 
 type GitArticle = {
