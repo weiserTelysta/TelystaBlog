@@ -1,0 +1,214 @@
+---
+import { SITE_EXCHANGE_CARD } from '@site/config/content/links';
+import { LINK_EXCHANGE_LIMITS } from '../../../shared/contracts/linkExchange';
+
+const fields = [
+	{ label: '站点名称', value: SITE_EXCHANGE_CARD.name },
+	{ label: '站点网址', value: SITE_EXCHANGE_CARD.url },
+	{ label: '站点简介', value: SITE_EXCHANGE_CARD.description },
+	{ label: '头像地址', value: SITE_EXCHANGE_CARD.avatar },
+	{ label: '联系邮箱', value: SITE_EXCHANGE_CARD.contactEmail },
+];
+---
+
+<footer class="links-exchange" data-link-exchange>
+	<div class="links-exchange__entrances" role="group" aria-label="站点交换">
+		<button type="button" class="ui-control ui-control--text" data-open-link-dialog="link-site-card" aria-haspopup="dialog" aria-controls="link-site-card" hidden>复制我的名片</button>
+		<button type="button" class="ui-control ui-control--text" data-open-link-dialog="link-exchange-form" aria-haspopup="dialog" aria-controls="link-exchange-form" hidden>交换友情链接</button>
+	</div>
+	<noscript><a class="section-action" href={`mailto:${SITE_EXCHANGE_CARD.contactEmail}`}>通过邮件交换友情链接</a></noscript>
+
+	<dialog class="link-dialog surface-damask" id="link-site-card" aria-labelledby="link-site-card-title" aria-describedby="link-site-card-help">
+		<header class="link-dialog__head">
+			<h2 id="link-site-card-title" tabindex="-1">本站名片</h2>
+			<form method="dialog">
+				<button type="submit" class="ui-control ui-control--text">关闭</button>
+			</form>
+		</header>
+		<p class="link-dialog__hint" id="link-site-card-help">点任意一项即可复制。</p>
+		<ul class="link-card-fields" role="list">
+			{fields.map(({ label, value }) => (
+				<li>
+					<button type="button" class="link-card-fields__row" data-copy-link-field={value} data-copy-link-label={label} aria-label={`复制${label}，${value}`}>
+						<span>{label}</span><span>{value}</span>
+					</button>
+				</li>
+			))}
+		</ul>
+		<p class="link-dialog__status" role="status" data-link-copy-status></p>
+	</dialog>
+
+	<dialog class="link-dialog surface-damask" id="link-exchange-form" aria-labelledby="link-exchange-title">
+		<header class="link-dialog__head">
+			<h2 id="link-exchange-title" tabindex="-1">交换友情链接</h2>
+			<form method="dialog">
+				<button type="submit" class="ui-control ui-control--text">关闭</button>
+			</form>
+		</header>
+		<form class="link-request" data-link-request>
+			<label>站点名称 <input name="siteName" maxlength={LINK_EXCHANGE_LIMITS.siteName} required /></label>
+			<label>站点网址 <input name="siteUrl" type="url" inputmode="url" placeholder="https://" maxlength={LINK_EXCHANGE_LIMITS.siteUrl} required /></label>
+			<label>站点简介 <textarea name="description" rows="3" maxlength={LINK_EXCHANGE_LIMITS.description} required></textarea></label>
+			<label>头像地址（选填） <input name="avatarUrl" type="url" inputmode="url" maxlength={LINK_EXCHANGE_LIMITS.avatarUrl} /></label>
+			<label>联系邮箱（选填） <input name="email" type="email" autocomplete="email" maxlength={LINK_EXCHANGE_LIMITS.email} /></label>
+			<button type="submit" class="ui-control ui-control--primary">提交申请</button>
+		</form>
+		<p class="link-dialog__status" role="status" tabindex="-1" data-link-request-status></p>
+	</dialog>
+</footer>
+
+<style>
+	.links-exchange {
+		margin-block-start: clamp(56px, 9vw, 88px);
+		text-align: center;
+	}
+
+	.links-exchange__entrances {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-1) var(--space-5);
+	}
+
+	.links-exchange__entrances button {
+		color: var(--ink-secondary);
+		font: inherit;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.link-dialog {
+		position: fixed;
+		inset: 0;
+		margin: auto;
+		box-sizing: border-box;
+		inline-size: min(32rem, calc(100% - 2rem));
+		max-block-size: calc(100dvh - 2rem);
+		padding: var(--space-4) clamp(16px, 4vw, 28px) var(--space-5);
+		overflow: auto;
+		overscroll-behavior: contain;
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--control-radius);
+		color: var(--ink);
+		text-align: start;
+	}
+
+	.link-dialog::backdrop {
+		background: color-mix(in srgb, var(--ink) 26%, transparent);
+	}
+
+	:global(html):has(.link-dialog[open]) {
+		overflow: hidden;
+	}
+
+	.link-dialog__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-2);
+		margin-block-end: var(--space-3);
+	}
+
+	.link-dialog__head h2 {
+		margin: 0;
+		font-size: 1.25rem;
+		font-weight: 400;
+		line-height: 1.45;
+	}
+
+	.link-dialog__head h2:focus {
+		outline: none;
+	}
+
+	.link-dialog__hint {
+		margin: 0 0 var(--space-2);
+		color: var(--ink-muted);
+		font-size: 0.875rem;
+	}
+
+	.link-card-fields {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.link-card-fields li + li {
+		border-block-start: 1px solid var(--rule);
+	}
+
+	.link-card-fields__row {
+		display: grid;
+		grid-template-columns: 5em minmax(0, 1fr);
+		gap: var(--space-2);
+		align-items: baseline;
+		inline-size: 100%;
+		min-block-size: 44px;
+		padding: var(--space-2) var(--space-1);
+		overflow-wrap: anywhere;
+		text-align: start;
+	}
+
+	.link-card-fields__row span:first-child {
+		color: var(--ink-muted);
+		font-size: 0.875rem;
+	}
+
+	.link-card-fields__row:is(:hover, :focus-visible) span:last-child {
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.link-request {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.link-request label {
+		display: grid;
+		gap: var(--space-1);
+		font-size: 0.9375rem;
+		line-height: 1.55;
+	}
+
+	.link-request :is(input, textarea) {
+		min-inline-size: 0;
+		min-block-size: 44px;
+		padding: 0.4em 0.6em;
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--control-radius);
+		background: var(--bg-elevated);
+		color: var(--ink);
+		font: 1rem/1.5 var(--font-prose);
+	}
+
+	.link-request textarea {
+		resize: vertical;
+	}
+
+	.link-request button {
+		justify-self: end;
+	}
+
+	.link-dialog__status {
+		margin: 0;
+		color: var(--accent);
+		font-size: 0.875rem;
+		line-height: 1.55;
+	}
+
+	.link-dialog__status:not(:empty) {
+		margin-block-start: var(--space-3);
+	}
+
+	@media (max-width: 350px) {
+		.link-card-fields__row {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+		}
+	}
+</style>
+
+<script>
+	import { mountLinkExchange } from '../features/linkExchange';
+	mountLinkExchange(document.querySelector<HTMLElement>('[data-link-exchange]'));
+</script>

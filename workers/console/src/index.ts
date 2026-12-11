@@ -12,6 +12,8 @@ import { handleHistory } from './history';
 import { handleUsers } from './userAccess';
 import { handleReactions } from './reactions';
 import { handleComments } from './comments';
+import { handleLinkExchangeInbox, submitLinkExchange } from './linkExchange';
+import { LINK_EXCHANGE_RESOURCE } from '../../../shared/contracts/linkExchange';
 import { DISCUSSION_AUTH_PARAM } from '../../../shared/contracts/discussionAuth';
 
 export class AuthService extends WorkerEntrypoint<ConsoleEnv> {
@@ -29,6 +31,8 @@ const safeMethods = new Set(['GET', 'HEAD']);
 const userSessions = /^\/api\/users\/[a-f0-9-]+\/sessions$/;
 const documentHistory = /^\/api\/documents\/[^/]+\/revisions(?:\/|$)/;
 
+const linkExchangePath = `/api/${LINK_EXCHANGE_RESOURCE}`;
+
 async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionContext, url: URL, admin: boolean) {
 	const { pathname } = url;
 	if (!safeMethods.has(request.method) && !request.headers.get('Origin')) {
@@ -43,6 +47,7 @@ async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionCont
 		return response;
 	}
 	if (pathname === '/api/reactions') return handleReactions(request, env, url);
+	if (pathname === linkExchangePath && request.method === 'POST' && !admin) return submitLinkExchange(request, env);
 	const session = await authenticatedSession(env, request.headers.get('Cookie'));
 	const user = session?.user ?? null;
 	if (pathname === '/api/comments' || pathname.startsWith('/api/comments/')) {
@@ -50,6 +55,9 @@ async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionCont
 	}
 
 	if (!session) throw new HttpError(401, '请先登录。', 'SESSION_REQUIRED');
+	if (pathname === linkExchangePath || pathname.startsWith(linkExchangePath + '/')) {
+		return handleLinkExchangeInbox(request, env, session.user, url, pathname.slice(linkExchangePath.length + 1) || undefined);
+	}
 	if (pathname === '/api/profile/avatar') return handleProfileAvatar(request, env, session.user);
 	if (pathname.startsWith('/api/sessions') || userSessions.test(pathname)) return handleSessions(request, env, session.user, url, session.id);
 	if (pathname === '/api/profile' || pathname.startsWith('/api/users')) return handleUsers(request, env, session.user, url);
