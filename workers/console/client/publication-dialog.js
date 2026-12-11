@@ -292,8 +292,8 @@ export function mountPublicationDialog(dialog, {
 				applyingConflict = close.disabled = false;
 			}
 		}), 'primary'));
-		conflictPanel.replaceChildren(el('p', ['确认按所选方式处理冲突？旧稿仍可在版本记录中查看。',
-			'Resolve the conflict as selected? Previous drafts are retained in version history.']), controls);
+		conflictPanel.replaceChildren(el('p', ['确认按所选方式处理冲突？',
+			'Resolve the conflict as selected?']), controls);
 		back.focus();
 	}
 
