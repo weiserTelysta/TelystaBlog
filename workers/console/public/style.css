@@ -647,6 +647,26 @@ td .record-link { padding: 4px 0; border: 0; max-width: 100%; text-align: left; 
 
 /* Document Editor */
 .document-editor .editor-actions { margin: 0 0 22px; }
+.document-editor .editor-toolbar { margin-bottom: 6px; }
+.editor-task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-inline-start: auto; }
+.publication-status-row { display: flex; align-items: center; block-size: 2rem; margin-bottom: 14px; }
+.publication-status-button {
+	max-inline-size: 100%;
+	min-block-size: 0;
+	padding: 2px 0;
+	border: 0;
+	text-align: start;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--muted);
+	font-size: var(--type-meta-size);
+}
+.publication-status-button:hover { color: var(--accent); text-decoration: underline; }
+@media (max-width: 560px) {
+	.editor-task-actions { flex-basis: 100%; margin-inline-start: 0; }
+}
+
 .editor-panels { min-width: 0; }
 .editor-panel {
 	max-width: 820px;
@@ -998,6 +1018,22 @@ input:-webkit-autofill:focus {
 .console-confirm h2 { font-size: var(--type-task-title-size); margin-bottom: 16px; }
 .console-confirm p { font-size: var(--type-control-size); line-height: 1.8; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.publication-dialog {
+	width: min(520px, calc(100vw - 32px));
+	max-height: calc(100dvh - 32px);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.publication-dialog .publication-article { margin: 0 0 14px; color: var(--muted); }
+.publication-dialog .publication-notice { color: var(--accent); }
+.publication-dialog .publication-verification { margin-block: 14px; }
+.publication-dialog .publication-code-form { margin-block-start: 12px; }
+.publication-dialog .publication-code-form input { max-inline-size: 12rem; }
+.publication-dialog .publication-code-form > button { margin-block-start: 8px; }
+.publication-dialog .publication-manual { margin-block-start: 16px; }
+.publication-dialog .editor-actions { margin: 10px 0 0; }
+.publication-dialog .publication-conflict textarea { inline-size: 100%; box-sizing: border-box; }
+
 
 /* Comment Moderation Cards */
 .comment-review-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; margin: 12px 0 0; color: var(--text); }

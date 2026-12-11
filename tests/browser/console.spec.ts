@@ -70,7 +70,9 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
   const record=await fixture.db.prepare("SELECT source,revision FROM documents WHERE id='post_WEISER012345abcdef'").first();expect(record.source).toContain('custom: retained');expect(record.source).toContain('# Fixture article');expect(record.source).toContain('Edited cloud draft');expect(record.revision).toBe(2);
   await page.getByRole('button',{name:'版本记录',exact:true}).click();await page.getByRole('button',{name:'载入此版本'}).click();await page.getByRole('button',{name:'继续',exact:true}).click();await page.getByRole('button',{name:'保存草稿',exact:true}).click();await expect(page.locator('#notice')).toContainText('草稿已保存');
   const restored=await fixture.db.prepare("SELECT revision,source FROM documents WHERE id='post_WEISER012345abcdef'").first();expect(restored.revision).toBe(3);expect(restored.source).toContain('Original text');
-  await page.getByRole('tab',{name:'发布',exact:true}).click();
+  await page.getByRole('button',{name:'发布',exact:true}).click();
+  const publication=page.getByRole('dialog',{name:'发布文章',exact:true});
+  await publication.getByText('快照与线上核对',{exact:true}).click();
   const downloadPromise=page.waitForEvent('download');
   await page.getByRole('button',{name:'下载发布快照',exact:true}).click();
   const download=await downloadPromise;
@@ -78,6 +80,7 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
   const snapshot=JSON.parse(await readFile((await download.path())!,'utf8'));
   expect(snapshot.source).toContain('Original text');
   expect(snapshot.author).toEqual({name:'custom_owner',username:'custom_owner'});
+  await publication.getByRole('button',{name:'关闭',exact:true}).click();
   await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeVisible();await expect(page.getByRole('tab',{name:'Details',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const workbench = page.locator('.console-main');

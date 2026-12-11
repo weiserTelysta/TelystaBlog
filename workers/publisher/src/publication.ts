@@ -111,9 +111,10 @@ async function merge(git: GitHub, job: Job, snapshot: Snapshot, author: AuthorEn
 		return { state: 'deploying', merged_sha: pull.merge_commit_sha };
 	}
 	if (pull.mergeable === false) throw new PublicationError('GIT_SOURCE_CONFLICT', 'conflict');
-	if (pull.mergeable !== true || !pull.merge_commit_sha) return { state: 'checking' };
+	if (pull.mergeable !== true) return { state: 'checking' };
 
-	const testMerge = githubChecks(await git.checks(pull.merge_commit_sha), pull.merge_commit_sha);
+	const testMerge = pull.merge_commit_sha
+		? githubChecks(await git.checks(pull.merge_commit_sha), pull.merge_commit_sha) : [];
 	const runs = testMerge.length ? testMerge : githubChecks(await git.checks(job.commit_sha), job.commit_sha);
 	if (runs.some(run => run.status === 'completed' && run.conclusion !== 'success')) throw new PublicationError('PUBLICATION_CHECK_FAILED');
 	if (REQUIRED_PUBLICATION_CHECKS.some(name => !runs.some(run => run.name === name && run.status === 'completed' && run.conclusion === 'success'))) {
