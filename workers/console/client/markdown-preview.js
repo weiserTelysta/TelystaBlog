@@ -1,5 +1,6 @@
 import createDOMPurify from 'dompurify';
 import { marked } from 'marked';
+import { button, el } from './ui.js';
 
 const purifier = createDOMPurify(window);
 purifier.addHook('uponSanitizeAttribute', (node, attribute) => {
@@ -54,22 +55,33 @@ function render(source, target) {
 	}
 }
 
-export function mountMarkdownPreview(input, target, trigger) {
-	let frame = 0;
-	target.id = 'editor-markdown-preview';
-	trigger.setAttribute('aria-controls', target.id);
-	trigger.setAttribute('aria-expanded', 'false');
-	trigger.addEventListener('click', () => {
-		target.hidden = !target.hidden;
-		trigger.setAttribute('aria-expanded', String(!target.hidden));
-		cancelAnimationFrame(frame);
-		if (!target.hidden) render(input.value, target);
+export function mountMarkdownPreview(input, container) {
+	const label = ['预览正文', 'Preview content'];
+	const dialog = el('dialog', '', 'console-confirm markdown-preview-dialog');
+	const heading = el('h2', label);
+	const close = button(['关闭', 'Close'], () => dialog.close(), 'quiet-button');
+	const header = el('div', '', 'markdown-preview-header');
+	const content = el('div', '', 'content-preview');
+	const trigger = button(label, () => {
+		if (input.value.trim()) render(input.value, content);
+		else content.replaceChildren(el('p', ['正文为空。', 'The content is empty.'], 'empty'));
+		dialog.showModal();
+		close.focus({ preventScroll: true });
+		content.scrollTop = 0;
 	});
-	input.addEventListener('input', () => {
-		if (target.hidden) return;
-		cancelAnimationFrame(frame);
-		frame = requestAnimationFrame(() => {
-			if (target.isConnected && !target.hidden) render(input.value, target);
-		});
+	heading.id = 'editor-preview-heading';
+	dialog.id = 'editor-markdown-preview';
+	dialog.setAttribute('aria-labelledby', heading.id);
+	content.setAttribute('role', 'region');
+	content.setAttribute('aria-labelledby', heading.id);
+	content.tabIndex = 0;
+	trigger.setAttribute('aria-haspopup', 'dialog');
+	trigger.setAttribute('aria-controls', dialog.id);
+	dialog.addEventListener('close', () => {
+		if (trigger.isConnected) trigger.focus({ preventScroll: true });
 	});
+	header.append(heading, close);
+	dialog.append(header, content);
+	container.append(dialog);
+	return trigger;
 }

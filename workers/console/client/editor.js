@@ -1,5 +1,5 @@
 import { mountMarkdownPreview } from './markdown-preview.js';
-import { ask, bind, button, el, field, locale, word } from './ui.js';
+import { bind, button, el, field, locale, word } from './ui.js';
 import { authError } from './auth.js';
 import { renderSettings } from './settings.js';
 import { mountPublicationDialog } from './publication-dialog.js';
@@ -154,9 +154,7 @@ export async function editDocument({
 			section
 		});
 	}
-	let restoring,
-		rawMode = false,
-		busy = false,
+	let busy = false,
 		hasUnsavedChanges = false,
 		editVersion = 0,
 		activeSection = 'details',
@@ -174,22 +172,28 @@ export async function editDocument({
 	};
 	const stateLabel = () => record.kind === 'post' && record.state === 'published'
 		? ['已上线', 'Live'] : ['云端草稿', 'Cloud draft'];
-	function render() {
+	function render(saveMessage) {
 		container.replaceChildren();
 		getters.clear();
 		controls.clear();
+		const rawMode = editor.format === 'advanced';
 		const head = el('div', '', 'task-heading'),
 			title = el('h1', fields.title || record.title),
 			state = el('span', stateLabel, 'status-label');
 		head.append(title, state);
 		const actions = el('div', '', 'editor-actions'),
+			taskActions = el('div', '', 'editor-task-actions'),
 			save = button(['保存草稿', 'Save draft'], saveRecord, 'primary');
+		taskActions.append(save);
 		actions.append(
 			button(['返回列表', 'Back to list'], back, 'quiet-button'),
-			button(['版本记录', 'Version history'], showHistory, 'quiet-button'),
-			save
+			taskActions
 		);
-		container.append(head, actions);
+		const feedback = el('div', '', 'editor-feedback');
+		const saveStatus = el('p', saveMessage, 'editor-save-status');
+		saveStatus.setAttribute('role', 'status');
+		feedback.append(saveStatus);
+		container.append(head, actions, feedback);
 		const form = el('form', '', 'document-form');
 		form.method = 'post';
 		form.action = './api/documents/' + encodeURIComponent(id) + '/editor';
@@ -214,23 +218,7 @@ export async function editDocument({
 			panels.append(panel);
 			return panel;
 		};
-		const meta = section('details', ['基本信息', 'Details']),
-			content =
-				record.kind === 'post' ||
-				record.kind === 'gallery' ||
-				record.kind === 'score'
-					? section('content', ['正文', 'Content'])
-					: null;
-		const resources = ['ebook', 'gallery'].includes(record.kind)
-			? section('resources', ['图片与文件', 'Images & files'])
-			: null;
-		const publish = section('visibility', [
-			'分类与访问',
-			'Classification & access'
-		]);
-		if (record.kind === 'post') {
-			actions.classList.add('editor-toolbar');
-			const taskActions = el('div', '', 'editor-task-actions');
+		if (record.kind === 'post' && !rawMode) {
 			const dialog = el('dialog');
 			container.append(dialog);
 			const publication = mountPublicationDialog(dialog, {
@@ -246,17 +234,45 @@ export async function editDocument({
 					fields = structuredClone(editor.fields || {});
 					body = editor.body || '';
 					raw = record.source;
-					restoring = undefined;
 					markDirty(false);
 					render();
 					container.querySelector('.editor-publish')?.focus({ preventScroll: true });
 				},
 			});
-			taskActions.append(save, publication.trigger);
-			actions.append(taskActions);
-			container.append(publication.progress);
+			taskActions.append(publication.trigger);
+			feedback.prepend(publication.progress);
 			void publication.refresh();
 		}
+		if (rawMode) {
+			const source = el('textarea', '', 'markdown-editor');
+			source.rows = 22;
+			source.value = raw;
+			source.spellcheck = false;
+			source.addEventListener('input', () => {
+				raw = source.value;
+				markDirty(true);
+			});
+			form.append(field(['内容原文', 'Source text'], source, [
+				'此文件使用原文编辑。',
+				'Edit this file as source text.'
+			]));
+			container.append(form);
+			return save;
+		}
+		const meta = section('details', ['基本信息', 'Details']),
+			content =
+				record.kind === 'post' ||
+				record.kind === 'gallery' ||
+				record.kind === 'score'
+					? section('content', ['正文', 'Content'])
+					: null;
+		const resources = ['ebook', 'gallery'].includes(record.kind)
+			? section('resources', ['图片与文件', 'Images & files'])
+			: null;
+		const publish = section('visibility', [
+			'分类与访问',
+			'Classification & access'
+		]);
 		function activate(key) {
 			activeSection = key;
 			for (const tab of tabs.children) {
@@ -425,18 +441,17 @@ export async function editDocument({
 			text.value = body;
 			text.spellcheck = false;
 			controls.set('body', text);
-			const preview = el('div', '', 'content-preview');
-			preview.hidden = true;
-			const previewButton = el('button', ['预览正文', 'Preview content']);
-			previewButton.type = 'button';
-			mountMarkdownPreview(text, preview, previewButton);
+			const previewButton = mountMarkdownPreview(text, container);
 			const toolbar = el('div', '', 'markdown-tools');
+			const formatting = el('div', '', 'markdown-formatting');
+			formatting.setAttribute('role', 'group');
+			bind(formatting, ['正文格式', 'Content formatting'], 'aria-label');
 			for (const [label, token] of [
 				[['加粗', 'Bold'], '**'],
 				[['斜体', 'Italic'], '*'],
 				[['代码', 'Code'], '`']
 			])
-				toolbar.append(
+				formatting.append(
 					button(label, () => {
 						const start = text.selectionStart,
 							end = text.selectionEnd,
@@ -447,7 +462,7 @@ export async function editDocument({
 						text.focus();
 					})
 				);
-			toolbar.append(previewButton);
+			toolbar.append(formatting, previewButton);
 			text.addEventListener('input', () => {
 				body = text.value;
 				markDirty(true);
@@ -459,8 +474,7 @@ export async function editDocument({
 						? ['简谱正文', 'Score notation']
 						: ['正文（Markdown）', 'Content (Markdown)'],
 					text
-				),
-				preview
+				)
 			);
 		}
 		if (record.kind === 'post') {
@@ -521,49 +535,8 @@ export async function editDocument({
 				: ['gallery', 'credits', 'actions'])
 				resources.append(rows(key, fields[key] || []));
 		}
-		const advanced = el('details', '', 'advanced-editor'),
-			summary = el('summary', [
-				'高级：原文与恢复',
-				'Advanced: source & recovery'
-			]),
-			source = el('textarea');
-		source.value = raw;
-		source.readOnly = true;
-		source.rows = 12;
-		bind(source, ['内容原文', 'Source text'], 'aria-label');
-		const enable = el('input');
-		enable.type = 'checkbox';
-		enable.addEventListener('change', async () => {
-			if (
-				enable.checked &&
-				(await ask([
-					'使用原文编辑将以原文内容保存，请先确认字段表单中的改动已经保存。',
-					'Source editing saves the source text. Save field changes first.'
-				]))
-			) {
-				rawMode = true;
-				source.readOnly = false;
-				form.hidden = true;
-			} else {
-				enable.checked = false;
-				rawMode = false;
-				source.readOnly = true;
-				form.hidden = false;
-			}
-		});
-		source.addEventListener('input', () => {
-			raw = source.value;
-			markDirty(true);
-		});
-		advanced.append(
-			summary,
-			field(['启用原文恢复编辑', 'Enable source recovery editing'], enable),
-			field(['内容原文', 'Source text'], source)
-		);
-		if (record.source_path)
-			advanced.append(el('p', record.source_path, 'record-meta'));
 		form.append(tabs, panels);
-		container.append(form, advanced);
+		container.append(form);
 		activate(activeSection);
 		function rows(key, data) {
 			const box = el('section', '', 'attachment-fields');
@@ -675,8 +648,8 @@ export async function editDocument({
 			const submittedVersion = editVersion;
 			busy = true;
 			save.disabled = true;
-			enable.disabled = true;
-			tell(['正在保存…', 'Saving…']);
+			tell('');
+			bind(saveStatus, ['正在保存…', 'Saving…']);
 			for (const control of controls.values())
 				control.removeAttribute('aria-invalid');
 			try {
@@ -686,8 +659,8 @@ export async function editDocument({
 						method: 'PUT',
 						body: JSON.stringify({
 							source: raw,
-							title: fields.title || record.title,
-							access: controls.get('access')?.value || record.access,
+							title: record.title,
+							access: record.access,
 							revision: record.revision
 						})
 					});
@@ -703,15 +676,13 @@ export async function editDocument({
 								fields: patch,
 								body,
 								access: controls.get('access')?.value || record.access,
-								revision: record.revision,
-								...(restoring ? { restoreRevision: restoring } : {})
+								revision: record.revision
 							})
 						}
 					);
 				}
 				if (!current()) return;
 				record.revision = result.revision;
-				restoring = undefined;
 				const saved = result.record ? result : await api(
 					'documents/' + encodeURIComponent(id) + '/editor'
 				);
@@ -720,9 +691,9 @@ export async function editDocument({
 				editor = saved.editor;
 				if (editVersion !== submittedVersion) {
 					bind(state, stateLabel);
-					tell([
-						'提交的草稿已保存。之后的修改仍未保存。',
-						'The submitted draft was saved. Later edits are still unsaved.'
+					bind(saveStatus, [
+						'已保存。之后的修改仍未保存。',
+						'Saved. Later edits are unsaved.'
 					]);
 					return;
 				}
@@ -730,16 +701,12 @@ export async function editDocument({
 				raw = record.source;
 				fields = structuredClone(editor.fields || {});
 				body = editor.body || '';
-				rawMode = false;
 				const restoreFocus = document.activeElement === save;
-				const nextSave = render();
+				const nextSave = render(['草稿已保存。', 'Draft saved.']);
 				if (restoreFocus) nextSave.focus({ preventScroll: true });
-				tell([
-					'草稿已保存，公开网站尚未更新。',
-					'Draft saved. The public site has not changed.'
-				]);
 			} catch (error) {
 				if (!current()) return;
+				bind(saveStatus, '');
 				tell(
 					error.code === 'VERSION_CONFLICT'
 						? [
@@ -759,10 +726,7 @@ export async function editDocument({
 				}
 			} finally {
 				busy = false;
-				if (current()) {
-					save.disabled = false;
-					enable.disabled = false;
-				}
+				if (current()) save.disabled = false;
 			}
 		}
 		return save;
@@ -821,79 +785,5 @@ export async function editDocument({
 		}
 	}
 
-	async function showHistory() {
-		if (busy) return;
-		let panel = container.querySelector('.history-panel');
-		if (panel) {
-			panel.remove();
-			return;
-		}
-		panel = el('section', '', 'history-panel');
-		container.append(panel);
-		panel.append(el('h2', ['版本记录', 'Version history']));
-		try {
-			const result = await api(
-				'documents/' + encodeURIComponent(id) + '/revisions'
-			);
-			if (!current() || !panel.isConnected) return;
-			if (!result.records.length) {
-				panel.append(
-					el('p', ['还没有历史版本。', 'No earlier versions yet.'], 'empty')
-				);
-				return;
-			}
-			for (const version of result.records) {
-				const row = el('div', '', 'history-row');
-				row.append(
-					el('span', () => word(['版本 ', 'Version ']) + version.revision),
-					button(['载入此版本', 'Load version'], async () => {
-						if (busy || !current()) return;
-						if (
-							!(await ask([
-								'载入旧版本会替换编辑区内容，保存后才会生效。继续吗？',
-								'Load this version into the editor? It takes effect only after saving.'
-							]))
-						)
-							return;
-						if (busy || !current() || !panel.isConnected) return;
-						const requestedVersion = editVersion;
-						try {
-							const old = await api(
-								'documents/' +
-									encodeURIComponent(id) +
-									'/revisions/' +
-									version.revision
-							);
-							if (!current() || !panel.isConnected || busy) return;
-							if (editVersion !== requestedVersion) {
-								tell([
-									'读取旧版本时检测到新的编辑。请确认后重新载入。',
-									'The draft was edited while loading the earlier version. Confirm and load it again.'
-								]);
-								return;
-							}
-							editor = old.editor;
-							fields = structuredClone(editor.fields || {});
-							body = editor.body || '';
-							raw = old.source;
-							restoring = version.revision;
-							rawMode = false;
-							markDirty(true);
-							render();
-							tell([
-								'旧版本已载入，尚未保存。',
-								'Earlier version loaded, not saved yet.'
-							]);
-						} catch (error) {
-							tell(authError(error));
-						}
-					})
-				);
-				panel.append(row);
-			}
-		} catch (error) {
-			tell(authError(error));
-		}
-	}
 	render();
 }
