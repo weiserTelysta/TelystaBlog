@@ -2,7 +2,7 @@ import { mountMarkdownPreview } from './markdown-preview.js';
 import { ask, bind, button, el, field, locale, word } from './ui.js';
 import { authError } from './auth.js';
 import { renderSettings } from './settings.js';
-import { mountPublicationPanel } from './publication-panel.js';
+import { mountPublicationDialog } from './publication-dialog.js';
 const labels = {
 	title: ['标题', 'Title'],
 	titleEn: ['英文标题', 'English title'],
@@ -228,23 +228,19 @@ export async function editDocument({
 			'分类与访问',
 			'Classification & access'
 		]);
-		let refreshPublication;
 		if (record.kind === 'post') {
-			const publication = section('publication', ['发布', 'Publication']);
-			const manual = el('details');
-			manual.open = true;
-			manual.append(
-				el('summary', ['快照与线上核对', 'Snapshot and live check']),
-				button(['下载发布快照', 'Download publication snapshot'], downloadPublication, 'quiet-button'),
-				button(['核对线上版本', 'Check live revision'], checkPublication, 'quiet-button')
-			);
-			refreshPublication = mountPublicationPanel(publication, {
-				id, api, current, tell, manual,
+			actions.classList.add('editor-toolbar');
+			const taskActions = el('div', '', 'editor-task-actions');
+			const dialog = el('dialog');
+			container.append(dialog);
+			const publication = mountPublicationDialog(dialog, {
+				id, api, current, downloadPublication, checkPublication,
 				record: () => record,
 				hasUnsavedChanges: () => hasUnsavedChanges,
 				async reload() {
 					const next = await api('documents/' + encodeURIComponent(id) + '/editor');
 					if (!current()) return;
+					dialog.close();
 					record = next.record;
 					editor = next.editor;
 					fields = structuredClone(editor.fields || {});
@@ -253,9 +249,13 @@ export async function editDocument({
 					restoring = undefined;
 					markDirty(false);
 					render();
-					container.querySelector('#editor-tab-publication')?.focus();
+					container.querySelector('.editor-publish')?.focus({ preventScroll: true });
 				},
 			});
+			taskActions.append(save, publication.trigger);
+			actions.append(taskActions);
+			container.append(publication.progress);
+			void publication.refresh();
 		}
 		function activate(key) {
 			activeSection = key;
@@ -266,7 +266,6 @@ export async function editDocument({
 			}
 			for (const panel of panels.children)
 				panel.hidden = panel.id !== 'editor-panel-' + key;
-			if (key === 'publication') void refreshPublication?.();
 		}
 		tabs.addEventListener('keydown', (event) => {
 			if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
@@ -768,9 +767,9 @@ export async function editDocument({
 		}
 		return save;
 	}
-	async function downloadPublication(event) {
+	async function downloadPublication(event, notify) {
 		if (hasUnsavedChanges) {
-			tell(['请先保存当前修改。', 'Save your changes first.']);
+			notify(['请先保存当前修改。', 'Save your changes first.']);
 			return;
 		}
 		const control = event.currentTarget;
@@ -787,18 +786,18 @@ export async function editDocument({
 			link.download = `${snapshot.documentId}-r${snapshot.revision}.json`;
 			link.click();
 			setTimeout(() => URL.revokeObjectURL(url), 1_000);
-			tell(['快照已下载，等待 Git 构建。', 'Snapshot downloaded. Awaiting a Git build.']);
+			notify(['快照已下载，等待 Git 构建。', 'Snapshot downloaded. Awaiting a Git build.']);
 		} catch (error) {
-			if (current()) tell(authError(error));
+			if (current()) notify(authError(error));
 		} finally {
 			if (current()) control.disabled = false;
 		}
 	}
 
-	async function checkPublication(event) {
+	async function checkPublication(event, notify) {
 		const control = event.currentTarget;
 		control.disabled = true;
-		tell(['正在核对线上版本…', 'Checking the live revision…']);
+		notify(['正在核对线上版本…', 'Checking the live revision…']);
 		try {
 			const result = await api('documents/' + encodeURIComponent(id) + '/publication/check', { method: 'POST' });
 			if (!current()) return;
@@ -807,15 +806,15 @@ export async function editDocument({
 					record.state = result.currentState;
 					bind(container.querySelector('.status-label'), stateLabel);
 				}
-				tell(result.currentState === 'published' ?
+				notify(result.currentState === 'published' ?
 					[`第 ${result.revision} 版已上线。`, `Revision ${result.revision} is live.`] :
 					[`线上为第 ${result.revision} 版。第 ${result.currentRevision} 版仍是草稿。`, `Revision ${result.revision} is live. Revision ${result.currentRevision} is still a draft.`]);
-			} else if (result.status === 'awaiting') tell([
+			} else if (result.status === 'awaiting') notify([
 				`线上尚未显示第 ${result.latestPrepared} 版。请检查 Git 和 Pages 构建状态。`,
 				`Revision ${result.latestPrepared} is not live yet. Check Git and the Pages build status.`]);
-			else tell(['此文尚未准备发布快照。', 'No publication snapshot has been prepared for this article.']);
+			else notify(['此文尚未准备发布快照。', 'No publication snapshot has been prepared for this article.']);
 		} catch (error) {
-			if (current()) tell(error.code === 'PUBLICATION_UNAVAILABLE' ?
+			if (current()) notify(error.code === 'PUBLICATION_UNAVAILABLE' ?
 				['暂时无法核对公开文章，请稍后重试。', 'The public article could not be checked. Try again shortly.'] : authError(error));
 		} finally {
 			if (current()) control.disabled = false;

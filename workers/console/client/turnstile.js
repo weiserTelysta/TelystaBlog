@@ -2,7 +2,7 @@ const scriptUrl = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=
 let loading;
 
 export function loadTurnstile() {
-	if (window.turnstile) return Promise.resolve(window.turnstile);
+	if (window.turnstile?.render) return Promise.resolve(window.turnstile);
 	if (!loading) {
 		loading = new Promise((resolve, reject) => {
 			const script = document.createElement('script');
@@ -15,11 +15,10 @@ export function loadTurnstile() {
 			script.src = scriptUrl;
 			script.addEventListener('error', fail, { once: true });
 			script.addEventListener('load', () => {
-				if (window.turnstile) window.turnstile.ready(() => {
-					clearTimeout(timeout);
-					resolve(window.turnstile);
-				});
-				else fail();
+				if (!window.turnstile?.render) return fail();
+				// The SDK rejects ready() for scripts loaded dynamically.
+				clearTimeout(timeout);
+				resolve(window.turnstile);
 			}, { once: true });
 			document.head.append(script);
 		}).catch(error => {

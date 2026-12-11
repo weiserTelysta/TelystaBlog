@@ -13,7 +13,6 @@ for (const width of [390, 1440]) {
 			await context.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
 				contentType: 'text/javascript',
 				body: `let currentWidget; window.turnstile = {
-					ready: callback => callback(),
 					render(element, options) {
 						const control = document.createElement('button');
 						control.type = 'button';
@@ -55,11 +54,16 @@ for (const width of [390, 1440]) {
 			expect((await fixture.db.prepare('SELECT count(*) AS count FROM test_outbox').first())?.count).toBe(0);
 
 			await page.getByRole('row').filter({ hasText: 'Fixture 0' }).getByRole('button', { name: '编辑' }).click();
-			await page.getByRole('tab', { name: '发布', exact: true }).click();
-			const publish = page.getByRole('button', { name: '发布', exact: true });
-			const codeInput = page.getByRole('tabpanel', { name: '发布' }).getByLabel('六位验证码');
-			await publish.focus();
-			await publish.press('Enter');
+			const section = page.locator('#editor-panel-details');
+			const before = await section.boundingBox();
+			const trigger = page.getByRole('button', { name: '发布', exact: true });
+			const dialog = page.getByRole('dialog', { name: '发布文章', exact: true });
+			const codeInput = dialog.getByLabel('六位验证码');
+			await trigger.focus();
+			await trigger.press('Enter');
+			await expect(dialog).toBeVisible();
+			await expect(section).toBeVisible();
+			expect(await section.boundingBox()).toEqual(before);
 			await expect(page.getByRole('button', { name: '发送验证码' })).toBeDisabled();
 			await page.getByRole('button', { name: '完成测试人机验证' }).click();
 			await page.getByRole('button', { name: '发送验证码' }).click();
@@ -70,7 +74,7 @@ for (const width of [390, 1440]) {
 			const firstVerification = Math.floor(Date.now() / 1000);
 			await codeInput.fill(mail!.code);
 			await codeInput.press('Enter');
-			await expect(page.locator('#notice')).toContainText('验证通过');
+			await expect(dialog.getByRole('button', { name: '发布第 1 版', exact: true })).toBeEnabled();
 			const gate = await fixture.db.prepare('SELECT digest,verified_until FROM publication_verifications')
 				.first();
 			expect(gate?.digest).toBeNull();
@@ -95,9 +99,17 @@ for (const width of [390, 1440]) {
 			expect(otherPublication.status).toBe(403);
 			expect(await otherPublication.json()).toMatchObject({ code: 'PUBLICATION_VERIFICATION_REQUIRED' });
 
-			await publish.click();
-			await page.getByRole('dialog').getByRole('button', { name: '继续' }).click();
-			await expect(page.getByRole('status').filter({ hasText: '第 1 版 · 已排队发布' })).toBeVisible();
+			await dialog.getByRole('button', { name: '发布第 1 版', exact: true }).click();
+			await expect(dialog).not.toBeVisible();
+			const progress = page.getByRole('button', { name: '第 1 版 · 已排队发布。', exact: true });
+			await expect(progress).toBeVisible();
+			expect(await section.boundingBox()).toEqual(before);
+			await expect(trigger).toBeFocused();
+			await progress.click();
+			await expect(dialog).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(dialog).not.toBeVisible();
+			await expect(progress).toBeFocused();
 			expect(await post(start(entries[1]), { revision: 1 })).toMatchObject({ status: 202 });
 			expect((await fixture.db.prepare('SELECT count(*) AS count FROM post_publication_jobs').first())?.count).toBe(2);
 			expect((await fixture.db.prepare('SELECT count(*) AS count FROM test_outbox').first())?.count).toBe(1);
