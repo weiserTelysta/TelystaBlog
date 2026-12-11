@@ -310,7 +310,7 @@ test('Console 工作台空状态、未保存保护与延迟请求不覆盖当前
 		await expect(page.getByRole('dialog', { name: '账户导航' })).not.toBeVisible();
 		await expect(page.getByLabel('标题', { exact: true })).toHaveValue('尚未保存');
 		await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-		await expect(page.locator('#notice')).toContainText('草稿已保存');
+		await expect(page.locator('.editor-save-status')).toContainText('草稿已保存');
 		await page.route('**/telysta-console/api/documents?*', async route => {
 			await pending;
 			try {
@@ -348,13 +348,13 @@ test('Console 草稿保存途中继续输入时保留后续修改和表单焦点
 		await pause.started;
 		await title.fill('提交后继续写的标题');
 		pause.release();
-		await expect(page.locator('#notice')).toContainText('之后的修改仍未保存');
+		await expect(page.locator('.editor-save-status')).toContainText('之后的修改仍未保存');
 		await expect(title).toHaveValue('提交后继续写的标题');
 		await expect(title).toBeFocused();
 		await (await openAccountMenu(page)).getByRole('link', { name: '账户设置', exact: true }).click();
 		await page.getByRole('dialog', { name: '确认操作' }).getByRole('button', { name: '取消', exact: true }).click();
 		await save.click();
-		await expect(page.locator('#notice')).toContainText('草稿已保存');
+		await expect(page.locator('.editor-save-status')).toContainText('草稿已保存');
 		const persisted = await fixture.db.prepare("SELECT source FROM documents WHERE kind='post'").first();
 		expect(persisted?.source).toContain('提交后继续写的标题');
 	} finally {

@@ -47,7 +47,7 @@ test('站主新建系列、上传裁好的封面并把文章排入系列', async
   await page.getByLabel('文章系列', { exact: true }).selectOption('test-bloom');
   await page.getByLabel('系列顺序').fill('1');
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect(page.locator('#notice')).toContainText('草稿已保存');
+  await expect(page.locator('.editor-save-status')).toContainText('草稿已保存');
   stored = await fixture.db.prepare("SELECT source FROM documents WHERE id='post_WEISER012345abcdef'").first();
   expect(stored.source).toContain('series: test-bloom');
   expect(stored.source).toContain('seriesOrder: 1');
@@ -56,30 +56,79 @@ test('站主新建系列、上传裁好的封面并把文章排入系列', async
   await fixture.mf.dispose();
  }
 });
-for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流：${width}px`,async({page},testInfo)=>{
+for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流：${width}px`,async({page,browserName},testInfo)=>{
  test.setTimeout(60_000);const fixture=await createPlatformFixture();
  try{
   await fixture.db.prepare("INSERT INTO documents(id,kind,title,source_path,source,updated_at,imported_at) VALUES('post_WEISER012345abcdef','post','Fixture article','src/content/weiser-posts/notes/fixture.md',?1,0,0)").bind('---\nuuid: 012345abcdef\ntitle: Meta title\ntitleEn: Fixture\ndescription: Fixture\ndescriptionEn: Fixture\ncategory: notes\npublishedAt: 2026-11-16\nupdatedAt: 2026-11-16\ntags: []\ndraft: false\ncustom: retained\n---\n\n# Fixture article\n\nOriginal text').run();
-  await fixture.attach(page.context());await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto(await fixture.ownerLink());await expect(page.locator('#login-title')).toHaveText('设置站主账户');await expect(page.locator('#email')).toHaveValue('weiser@telysta.com');await expect(page.locator('#email')).toHaveAttribute('readonly','');
-  await expect(page.getByRole('button',{name:'获取验证码',exact:true})).not.toBeVisible();await expect(page.locator('#login-description')).toHaveCount(0);expect(page.url()).not.toContain('setup=');
-  await page.getByLabel('用户名',{exact:true}).fill('custom_owner');await page.getByLabel('密码',{exact:true}).fill('An owner browser passphrase 2026!');await page.getByRole('button',{name:'显示密码',exact:true}).click();await expect(page.getByRole('button',{name:'隐藏密码',exact:true}).locator('svg')).toHaveCount(1);await page.getByRole('button',{name:'保存并进入控制台'}).click();
+  await fixture.attach(page.context());await page.setViewportSize({width,height:width === 390 ? 844 : 1000});await page.emulateMedia({reducedMotion:'reduce'});
+  const ownerName = browserName === 'webkit' ? 'fixture_owner' : 'custom_owner';
+  if (browserName === 'webkit') {
+   await fixture.startOwnerSession(page.context());
+   await page.goto('https://telysta.com/telysta-console/');
+  } else {
+   await page.goto(await fixture.ownerLink());await expect(page.locator('#login-title')).toHaveText('设置站主账户');await expect(page.locator('#email')).toHaveValue('weiser@telysta.com');await expect(page.locator('#email')).toHaveAttribute('readonly','');
+   await expect(page.getByRole('button',{name:'获取验证码',exact:true})).not.toBeVisible();await expect(page.locator('#login-description')).toHaveCount(0);expect(page.url()).not.toContain('setup=');
+   await page.getByLabel('用户名',{exact:true}).fill(ownerName);await page.getByLabel('密码',{exact:true}).fill('An owner browser passphrase 2026!');await page.getByRole('button',{name:'显示密码',exact:true}).click();await expect(page.getByRole('button',{name:'隐藏密码',exact:true}).locator('svg')).toHaveCount(1);await page.getByRole('button',{name:'保存并进入控制台'}).click();
+  }
   await expect(page.locator('#workspace h1')).toHaveText('文章');await expect(page.locator('.summary-grid')).toHaveCount(0);
-  await page.getByRole('button',{name:'编辑',exact:true}).click();await expect(page.getByLabel('标题',{exact:true})).toHaveValue('Fixture article');await expect(page.getByLabel('内容原文',{exact:true})).not.toBeVisible();
-  await page.getByRole('tab',{name:'正文',exact:true}).click();await page.getByLabel('正文（Markdown）',{exact:true}).fill('Edited cloud draft\n\n<script>window.unsafeEditor=true</script>');await page.getByRole('button',{name:'预览正文'}).click();expect(await page.evaluate(()=>(window as unknown as Record<string,unknown>).unsafeEditor)).toBeUndefined();await page.getByRole('button',{name:'保存草稿',exact:true}).click();await expect(page.locator('#notice')).toContainText('草稿已保存');
+  await page.getByRole('button',{name:'编辑',exact:true}).click();
+  await expect(page.getByLabel('标题',{exact:true})).toHaveValue('Fixture article');
+  await expect(page.getByLabel('内容原文',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'版本记录',exact:true})).toHaveCount(0);
+  await expect(page.getByText('高级：原文与恢复',{exact:true})).toHaveCount(0);
+  const taskActions = page.locator('.editor-task-actions');
+  await expect(taskActions.getByRole('button')).toHaveText(['保存草稿', '发布']);
+  await page.getByRole('tab',{name:'正文',exact:true}).click();
+  const markdown = page.getByLabel('正文（Markdown）',{exact:true});
+  const source = '## Edited cloud draft\n\n' + 'A paragraph in the preview.\n\n'.repeat(40) +
+   '<script>window.unsafeEditor=true</script>';
+  await markdown.fill(source);
+  const previewButton = page.getByRole('button',{name:'预览正文',exact:true});
+  await previewButton.scrollIntoViewIfNeeded();
+  const editorPanel = page.locator('#editor-panel-content');
+  const beforePreview = await editorPanel.boundingBox();
+  await previewButton.click();
+  const preview = page.getByRole('dialog',{name:'预览正文',exact:true});
+  const closePreview = preview.getByRole('button',{name:'关闭',exact:true});
+  const previewContent = preview.getByRole('region');
+  await expect(preview.getByRole('heading',{name:'Edited cloud draft'})).toBeVisible();
+  await expect(closePreview).toBeFocused();
+  await expect(preview.locator('script')).toHaveCount(0);
+  expect(await page.evaluate(()=>(window as unknown as Record<string,unknown>).unsafeEditor)).toBeUndefined();
+  expect(await editorPanel.boundingBox()).toEqual(beforePreview);
+  expect(await previewContent.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+  await previewContent.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  await expect(closePreview).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(preview).not.toBeVisible();
+  await expect(previewButton).toBeFocused();
+  await expect(markdown).toHaveValue(source);
+  expect(await editorPanel.boundingBox()).toEqual(beforePreview);
+  await previewButton.click();
+  expect(await previewContent.evaluate(node => node.scrollTop)).toBe(0);
+  await page.screenshot({path:testInfo.outputPath(`console-preview-${width}.png`)});
+  await closePreview.click();
+  await expect(previewButton).toBeFocused();
+  const save = taskActions.getByRole('button',{name:'保存草稿',exact:true});
+  await save.scrollIntoViewIfNeeded();
+  const beforeSave = await editorPanel.boundingBox();
+  await save.click();
+  await expect(page.locator('.editor-save-status')).toContainText('草稿已保存');
+  await expect(page.locator('#notice')).toBeEmpty();
+  expect(await editorPanel.boundingBox()).toEqual(beforeSave);
   const record=await fixture.db.prepare("SELECT source,revision FROM documents WHERE id='post_WEISER012345abcdef'").first();expect(record.source).toContain('custom: retained');expect(record.source).toContain('# Fixture article');expect(record.source).toContain('Edited cloud draft');expect(record.revision).toBe(2);
-  await page.getByRole('button',{name:'版本记录',exact:true}).click();await page.getByRole('button',{name:'载入此版本'}).click();await page.getByRole('button',{name:'继续',exact:true}).click();await page.getByRole('button',{name:'保存草稿',exact:true}).click();await expect(page.locator('#notice')).toContainText('草稿已保存');
-  const restored=await fixture.db.prepare("SELECT revision,source FROM documents WHERE id='post_WEISER012345abcdef'").first();expect(restored.revision).toBe(3);expect(restored.source).toContain('Original text');
-  await page.getByRole('button',{name:'发布',exact:true}).click();
+  const previous = await fixture.db.prepare("SELECT source FROM document_revisions WHERE document_id='post_WEISER012345abcdef' AND revision=1").first();
+  expect(previous.source).toContain('Original text');
+  await taskActions.getByRole('button',{name:'发布',exact:true}).click();
   const publication=page.getByRole('dialog',{name:'发布文章',exact:true});
   await publication.getByText('快照与线上核对',{exact:true}).click();
   const downloadPromise=page.waitForEvent('download');
   await page.getByRole('button',{name:'下载发布快照',exact:true}).click();
   const download=await downloadPromise;
-  expect(download.suggestedFilename()).toBe('post_WEISER012345abcdef-r3.json');
+  expect(download.suggestedFilename()).toBe('post_WEISER012345abcdef-r2.json');
   const snapshot=JSON.parse(await readFile((await download.path())!,'utf8'));
-  expect(snapshot.source).toContain('Original text');
-  expect(snapshot.author).toEqual({name:'custom_owner',username:'custom_owner'});
+  expect(snapshot.source).toContain('Edited cloud draft');
+  expect(snapshot.author).toEqual({name:ownerName,username:ownerName});
   await publication.getByRole('button',{name:'关闭',exact:true}).click();
   await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeVisible();await expect(page.getByRole('tab',{name:'Details',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -94,6 +143,28 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
   await expect(drawer).not.toBeVisible();
   await page.screenshot({path:testInfo.outputPath(`console-editor-${width}.png`)});
  }finally{await page.context().unrouteAll({behavior:'wait'});await fixture.mf.dispose();}
+});
+test('格式无效的旧稿可修正原文并回到普通编辑', async ({ page }) => {
+ const fixture = await createPlatformFixture();
+ try {
+  const id = 'post_WEISER012345abcdef';
+  const malformed = '---\nuuid: 012345abcdef\ntitle: [Invalid\n---\n\n# Fixture article\n\nOriginal text';
+  await fixture.db.prepare("INSERT INTO documents(id,kind,title,source,updated_at,imported_at) VALUES(?1,'post','Fixture article',?2,0,0)").bind(id, malformed).run();
+  await fixture.attach(page.context());
+  await fixture.startOwnerSession(page.context());
+  await page.goto('https://telysta.com/telysta-console/');
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  const raw = page.getByLabel('内容原文', { exact: true });
+  await expect(raw).toHaveValue(malformed);
+  await raw.fill('---\nuuid: 012345abcdef\ntitle: Fixture article\ntitleEn: Fixture\ndescription: Fixture\ndescriptionEn: Fixture\ncategory: notes\npublishedAt: 2026-11-16\nupdatedAt: 2026-11-16\n---\n\n# Fixture article\n\nOriginal text');
+  await page.getByRole('button', { name: '保存草稿', exact: true }).click();
+  await expect(page.getByLabel('标题', { exact: true })).toHaveValue('Fixture article');
+  await expect(raw).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '发布', exact: true })).toBeVisible();
+ } finally {
+  await page.context().unrouteAll({ behavior: 'wait' });
+  await fixture.mf.dispose();
+ }
 });
 test('具名站点设置表单保留未知代码并可切换语言，默认不暴露源码',async({page},testInfo)=>{
  test.setTimeout(60_000);const fixture=await createPlatformFixture();
