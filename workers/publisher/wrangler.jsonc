@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "telysta-publisher",
+  "main": "src/index.ts",
+  "account_id": "c3a43d4042720d333a0dbb0afdf986fb",
+  "compatibility_date": "2026-11-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "PUBLISH_ENABLED": "false" },
+  "secrets": {
+    "required": ["GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID", "GITHUB_APP_PRIVATE_KEY"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "telysta-console",
+    "database_id": "c1e358b5-d39c-4d5f-9bd6-3bcfe3edd8b9",
+    "migrations_dir": "../console/migrations"
+  }]
+}

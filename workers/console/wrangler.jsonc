@@ -38,7 +38,18 @@
     "SMTP_HOST": "smtp.exmail.qq.com",
     "SMTP_USER": "weiser@telysta.com",
     "BASE_PATH": "/console",
-    "ADMIN_PATH": "/telysta-console"
+    "ADMIN_PATH": "/telysta-console",
+    "PUBLISH_ENABLED": "false"
+  },
+  "services": [
+    {
+      "binding": "PUBLISHER",
+      "service": "telysta-publisher",
+      "entrypoint": "PublisherService"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/2 * * * *"]
   },
   "secrets": {
     "required": [

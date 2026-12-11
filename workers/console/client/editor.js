@@ -2,6 +2,7 @@ import { mountMarkdownPreview } from './markdown-preview.js';
 import { ask, bind, button, el, field, locale, word } from './ui.js';
 import { authError } from './auth.js';
 import { renderSettings } from './settings.js';
+import { mountPublicationPanel } from './publication-panel.js';
 const labels = {
 	title: ['标题', 'Title'],
 	titleEn: ['英文标题', 'English title'],
@@ -227,13 +228,34 @@ export async function editDocument({
 			'分类与访问',
 			'Classification & access'
 		]);
+		let refreshPublication;
 		if (record.kind === 'post') {
 			const publication = section('publication', ['发布', 'Publication']);
-			publication.append(
-				el('p', ['下载已保存版本，供 Git 构建发布。', 'Download the saved revision for a Git build.'], 'field-help'),
+			const manual = el('details');
+			manual.open = true;
+			manual.append(
+				el('summary', ['快照与线上核对', 'Snapshot and live check']),
 				button(['下载发布快照', 'Download publication snapshot'], downloadPublication, 'quiet-button'),
 				button(['核对线上版本', 'Check live revision'], checkPublication, 'quiet-button')
 			);
+			refreshPublication = mountPublicationPanel(publication, {
+				id, api, current, tell, manual,
+				record: () => record,
+				hasUnsavedChanges: () => hasUnsavedChanges,
+				async reload() {
+					const next = await api('documents/' + encodeURIComponent(id) + '/editor');
+					if (!current()) return;
+					record = next.record;
+					editor = next.editor;
+					fields = structuredClone(editor.fields || {});
+					body = editor.body || '';
+					raw = record.source;
+					restoring = undefined;
+					markDirty(false);
+					render();
+					container.querySelector('#editor-tab-publication')?.focus();
+				},
+			});
 		}
 		function activate(key) {
 			activeSection = key;
@@ -244,6 +266,7 @@ export async function editDocument({
 			}
 			for (const panel of panels.children)
 				panel.hidden = panel.id !== 'editor-panel-' + key;
+			if (key === 'publication') void refreshPublication?.();
 		}
 		tabs.addEventListener('keydown', (event) => {
 			if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))

@@ -85,6 +85,9 @@ if (publish) {
 	}
 }
 
+const publicationBranch = `codex/manual-publish/WEISER${uuid}/r${snapshot.revision}`;
+if (publish) git('switch', '-c', publicationBranch);
+
 const temp = path.join(path.dirname(target), `.${randomUUID()}.publication`);
 const authorsTemp = path.join(path.dirname(authorsPath), `.${randomUUID()}.publication`);
 let written = false;
@@ -119,6 +122,6 @@ if (publish) {
 	git('add', '--', relative, authorsFile);
 	git('commit', '--only', '-m', `Publish ${uuid} revision ${snapshot.revision}`, '--', relative, authorsFile);
 	console.log(`发布提交 ${git('rev-parse', '--short', 'HEAD')}。推送失败时重新推送这个提交。`);
-	git('push', 'origin', 'HEAD:refs/heads/main');
-	console.log('已推送，等待 Cloudflare Pages 构建。');
+	git('push', '--set-upstream', 'origin', publicationBranch);
+	console.log('待审分支已推送。通过 PR 合入 main 后，Cloudflare Pages 会构建。');
 } else console.log(`已导入 ${relative}；通过内容检查，等待 Git 评审和构建。`);
