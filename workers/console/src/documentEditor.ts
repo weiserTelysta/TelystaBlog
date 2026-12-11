@@ -114,6 +114,13 @@ function firstHeading(body: string) {
 			.trim()
 	};
 }
+
+export function describeGitPost(source: string) {
+	const { value, body } = split(source);
+	const title = firstHeading(body)?.title || (typeof value.title === 'string' ? value.title.trim() : '');
+	return { title: title.slice(0, 300), public: value.draft !== true };
+}
+
 export function describeDocument(record: DocumentRecord) {
 	try {
 		if (record.kind === 'config')
