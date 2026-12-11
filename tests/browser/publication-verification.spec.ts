@@ -16,6 +16,7 @@ for (const width of [390, 1440]) {
 					ready: callback => callback(),
 					render(element, options) {
 						const control = document.createElement('button');
+						control.type = 'button';
 						control.textContent = '完成测试人机验证';
 						control.onclick = () => options.callback('fixture-challenge');
 						element.replaceChildren(control);
