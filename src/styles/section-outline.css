@@ -67,20 +67,22 @@ html {
 	min-width: 0;
 	padding: 6px 5px 8px;
 	opacity: 0;
+	visibility: hidden;
 }
 
 .article-aside__drawer[open]:not([data-toc-position='pending']) .article-aside__panel {
 	opacity: 1;
+	visibility: visible;
 	pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
 	.article-aside__drawer::details-content {
-		transition: content-visibility var(--motion-medium) allow-discrete;
+		content-visibility: visible;
 	}
 
 	.article-aside__panel {
-		transition: opacity var(--motion-medium) ease;
+		transition: opacity var(--motion-medium) ease, visibility var(--motion-medium);
 	}
 }
 
