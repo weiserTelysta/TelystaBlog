@@ -195,6 +195,19 @@ test('pins both genuine CI checks before automatic merge', async () => {
 	assert.equal(log.filter(event => event === 'merge').length, 1);
 });
 
+test('uses the verified PR head when GitHub omits its test-merge SHA', async () => {
+	const { snapshot, git, github, log, runs } = fixture();
+	const started = await advancePublication(git, queued, snapshot, noProduction);
+	const originalPull = await github.pull();
+	github.pull = async () => ({ ...originalPull, merge_commit_sha: null });
+	const checking: Job = { ...queued, ...started, state: 'checking' };
+	runs.set(branchCommit, [success('Publication policy', branchCommit)]);
+	assert.equal((await advancePublication(git, checking, snapshot, noProduction)).state, 'checking');
+	assert.equal(log.includes('merge'), false);
+	runs.set(branchCommit, [success('Publication policy', branchCommit), success('production', branchCommit)]);
+	assert.deepEqual(await advancePublication(git, checking, snapshot, noProduction), { state: 'deploying', merged_sha: mergedCommit });
+});
+
 test('rejects an extra path when it appears in a previously approved publication PR', async () => {
 	const { snapshot, git, github, log, runs } = fixture();
 	const started = await advancePublication(git, queued, snapshot, noProduction);
