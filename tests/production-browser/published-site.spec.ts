@@ -536,8 +536,11 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await expect(image).toHaveRole('link');
 		await expect(image).toHaveAccessibleName(`放大查看《${entry.title}》`);
 		await expect(image).toHaveAttribute('href', entry.plates[0].src);
-		await expect(image.locator('img')).toHaveAttribute('src', entry.coverSrc);
-		// The suite blocks CDN images. Safari limits the broken image box height.
+		const thumbnail = image.locator('img');
+		await expect(image.locator('picture source')).toHaveAttribute('type', 'image/avif');
+		await expect(thumbnail).toHaveAttribute('src', /^\/_astro\/.*\.webp$/);
+		await expect(thumbnail).toHaveAttribute('srcset', /360w,.*540w/);
+		await expect.poll(() => thumbnail.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
 		const offset = await image.evaluate((link) => {
 			const box = link.getBoundingClientRect();
 			const thumbnail = link.querySelector('img')!.getBoundingClientRect();
@@ -553,7 +556,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		const fallback = page.locator('[data-mobile-navigation-fallback]');
 		await fallback.locator('summary').press('Enter');
 		await fallback.getByRole('link', { name: 'About' }).press('Enter');
-		await expect(page).toHaveURL('/about');
+		await expect(page).toHaveURL('/about/');
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://telysta.com/about/');
 	});
 
@@ -614,7 +617,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 			await page.keyboard.press('Space');
 			await gallery.focus();
 			await page.keyboard.press('Enter');
-			await expect(page).toHaveURL(/\/gallery\/?$/);
+			await expect(page).toHaveURL('/gallery/');
 		});
 	}
 });

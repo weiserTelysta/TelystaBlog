@@ -1,15 +1,24 @@
 ---
+import { Picture } from 'astro:assets';
 import type { GalleryItem } from '../../data/loaders/gallery';
 
 interface Props {
 	item: GalleryItem;
 	eager?: boolean;
+	priority?: boolean;
+	responsiveSizes?: string;
 	showCaption?: boolean;
 	flexByAspect?: boolean;
 	class?: string;
 }
 
-const { item, eager = false, showCaption = false, flexByAspect = false, class: className } = Astro.props;
+const { item, eager = false, priority = false, responsiveSizes, showCaption = false, flexByAspect = false, class: className } = Astro.props;
+const loading = eager ? 'eager' : 'lazy';
+const fetchpriority = priority ? 'high' : undefined;
+const width = Math.min(item.width, 720);
+const widths = [...[360, 540].filter((size) => size < width), width];
+const canResize = responsiveSizes && !item.pixelArt && item.width > 360
+	&& /^https:\/\/assets\.telysta\.com\/covers\/[^?#]+\.webp$/i.test(item.coverSrc);
 ---
 
 <a
@@ -19,15 +28,33 @@ const { item, eager = false, showCaption = false, flexByAspect = false, class: c
 	data-open-lightbox={item.id}
 	aria-label={`放大查看《${item.title}》`}
 >
-	<img
-		src={item.coverSrc}
-		width={item.width}
-		height={item.height}
-		class:list={[item.pixelArt && 'is-pixel']}
-		alt={item.title}
-		loading={eager ? 'eager' : 'lazy'}
-		decoding="async"
-	/>
+	{canResize ? (
+		<Picture
+			src={item.coverSrc}
+			width={width}
+			height={Math.round(item.height * width / item.width)}
+			{widths}
+			sizes={responsiveSizes}
+			formats={['avif']}
+			fallbackFormat="webp"
+			quality={50}
+			alt={item.title}
+			{loading}
+			{fetchpriority}
+			decoding="async"
+		/>
+	) : (
+		<img
+			src={item.coverSrc}
+			width={item.width}
+			height={item.height}
+			class:list={[item.pixelArt && 'is-pixel']}
+			alt={item.title}
+			{loading}
+			{fetchpriority}
+			decoding="async"
+		/>
+	)}
 	{showCaption && (
 		<span class="gallery-caption" aria-hidden="true">
 			<span class="gallery-caption__title">{item.title}</span>
