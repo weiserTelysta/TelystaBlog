@@ -1,5 +1,14 @@
 # Stage Log
 
+## 2026-12-11 · Links、友链申请与导航发布
+
+- 首页每次进入时收起桌面侧栏。Resources 的单条资源占一列，标题与说明采用简洁的无衬线排版。
+- Links 采用文楷与原有提花纹样，本站关联、友人名录、精选分享各自扩展。友链支持头像和首字回退。页尾居中放置「复制我的名片」和「交换友情链接」，名片逐项点击复制。
+- 访客表单提交至 D1。站主可在 [Console 友链申请](console.md#友链申请)中查看、标记已处理或恢复待处理。发布前导出 D1 并在本地恢复成功，SQLite 完整性检查通过。生产应用 `0013_link_exchange.sql`，随后部署 Console Worker `b7316e59-4927-4abc-a23f-609bffb29b6e`。
+- 验收通过 `npm run check`（177 项单测、1,582 页构建），静态站浏览器测试 96 项，Console Worker 测试 47 项，Console 浏览器测试 16 项，Library Gateway 测试 11 项，性能预算检查 12 项。名片为旧浏览器保留的复制回退产生一条弃用提示，类型检查无错误或警告。
+- 上线代码为 [`a7bdb89`](https://github.com/weiserTelysta/TelystaBlog/commit/a7bdb898c5d0ef874508aff5097241bc2e4b941e)，Pages 生产部署为 `1d222cf3-b7d7-42ab-9d24-428ecebcd20e`。正式域名的首页、Links、Resources 均返回对应提交，RSS 与网站地图可读。Chromium 1440px 与 WebKit 390px 核对了线上的两个弹窗、关闭后的焦点与首页侧栏，Chromium 实测名片网址复制成功。线上确认匿名收件区返回 401、无效网址返回 400。有效提交及站主处理流程已在本地端到端验证。
+- 回退时可用 Pages 部署 `70702fe8-1010-4ebf-959a-449f2ba196dc` 和 Console Worker `c5042341-60c8-4fde-9b7a-9ed78f8ca4a1`。此次 D1 迁移为新增表与索引，回退代码时保留已收到的申请。
+
 ## 2026-12-08：二次细节精修（首页字重、Resources 精简、Essays/Series 合并、侧栏图标与 Console 空间布局）
 
 - **首页导语字重一致性与建站日期核对**：定位并修复 `Home.astro` 导语第 8–9 段因 `.is-closing` 降为 `--ink-secondary` 造成视觉字重偏轻的 Bug，统一全部 9 段为 `var(--ink)`、`font-weight: 400` 与 `font-synthesis: none`；核对 Git 全库最早提交为 `80b0ed7b`（`2026-05-25 13:32:16 +0800`），确认 `firstStarDate: '2026-05-25'` 已与首次提交日期一致并注明于 `siteContent.ts`。
