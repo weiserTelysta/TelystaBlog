@@ -4,6 +4,7 @@ import { authenticatedSession, handleAuth, sessionUser, cleanupAuth } from './au
 import { handleAvatarPublic, handleProfileAvatar } from './avatars';
 import { can } from './permissions';
 import { handleManagement } from './content';
+import { syncGitPostBatch } from './postGitSync';
 import { HttpError, json } from './http';
 import { handleUploads } from './uploads';
 import { handleSessions } from './sessions';
@@ -98,6 +99,9 @@ function withConsoleHeaders(response: Response, api: boolean, origin: string | n
 }
 
 export default {
+	async scheduled(_event, env) {
+		if (String(env.PUBLISH_ENABLED) === 'true') await syncGitPostBatch(env);
+	},
 	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
 		if (

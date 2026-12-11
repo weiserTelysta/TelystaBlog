@@ -8,15 +8,26 @@ import { exportBackup } from './backup';
 import { describeDocument, editorOptions, patchDocument, type DocumentRecord } from './documentEditor';
 import { CONFIG_DEFINITIONS } from './configEditor';
 import { editSeries, readSeries, seriesRecord } from './seriesEditor';
-import { checkPostPublication, preparePostPublication } from './postPublication';
+import { checkPostPublication, preparePostPublication, webPostPublication } from './postPublication';
+import { managePublicationKeys } from './publicationKeys';
+import { manageGitConflict } from './postGitSync';
 const KINDS = ['post','ebook','gallery','score','config'];
 function requireOwner(user: User) { if (!can(user, 'site:manage')) throw new HttpError(403, '需要超级管理员权限。'); }
 export async function handleManagement(request: Request, env: ConsoleEnv, user: User, url: URL) {
  const path = url.pathname;
- const postPublication = /^\/api\/documents\/(post_WEISER[a-f0-9]{12})\/publication(\/check)?$/.exec(path);
+ const passkeys = /^\/api\/publication\/keys(?:\/(add-options|add-authorize|register|remove-options|remove))?$/.exec(path);
+ if (passkeys) {
+  requireOwner(user);
+  return managePublicationKeys(request, env, user, passkeys[1]);
+ }
+ const postPublication = /^\/api\/documents\/(post_WEISER[a-f0-9]{12})\/publication(?:\/(check|challenge|start|status|git))?$/.exec(path);
  if (postPublication) {
   requireOwner(user);
-  return postPublication[2] ? checkPostPublication(request, env, user, postPublication[1]) : preparePostPublication(request, env, user, postPublication[1]);
+  const [, id, action] = postPublication;
+  if (!action) return preparePostPublication(request, env, user, id);
+  if (action === 'check') return checkPostPublication(request, env, user, id);
+  if (action === 'git') return manageGitConflict(request, env, user, id);
+  return webPostPublication(request, env, user, id, action);
  }
  if (path === '/api/dashboard' && request.method === 'GET') {
   if (!can(user, 'site:manage')) return json({ role: user.role, uploads: await env.DB.prepare('SELECT count(*) AS count FROM uploads WHERE owner_id=?1 AND state=\'ready\'').bind(user.id).first() });

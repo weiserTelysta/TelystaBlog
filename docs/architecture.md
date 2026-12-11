@@ -42,7 +42,7 @@ flowchart LR
 - `src/content` 是文章、Gallery 元数据、书目与简谱的源。`src/config/content` 和 `src/config/library.ts` 保留稳定的登记文件位置，供 Astro、作者工具和 Console 编辑契约使用。`src/generated` 维护交付清单和生成简谱。
 - `shared/contracts` 容纳前端、运维工具和 Worker 都需要的纯数据规则。`shared/browser` 保存共用视觉变量、历史星空运行时和模态焦点隔离，只供浏览器构建。Console 打包选用共享暖色变量和公开品牌图形。Worker 服务端不依赖 Astro 视图或浏览器模块。
 - `scripts` 管理构建、索引、离线素材、专用本地预览和编辑后台。内容维护脚本不会进入浏览器包。实验路由、控制面板、样稿、书目和归档排版在 `design-lab`。正式和实验字体使用独立输出，Lab 构建无需正式内容数据。生产的展示层只解析根布局。Lab 将共享栏目接入自己的 `LabLayout.astro`，通过具名插槽加入实验控制面板。
-- `workers/console` 的入口负责请求分发、CORS 和响应头，业务处理器各自验证会话、权限与输入。`client` 单独打包账户和工作台，编辑器、系列、管理工具按需加载。`workers/library-gateway` 分离编目索引、授权、下载额度与 R2 传输。Git 是正式文章发布来源。在线草稿通过已选快照导入 Git。D1 数据与 R2 二进制继续独立备份和授权。
+- `workers/console` 负责账户、草稿和发布授权。`workers/library-gateway` 独立处理访问控制、下载额度与 R2 传输。`workers/publisher` 通过内部服务绑定执行已授权的文章发布，并核对 Git 和生产部署。Git 是正式文章源码，D1 保存草稿、历史和发布记录。D1 与 R2 二进制继续独立备份和授权。
 
 ## 固定契约
 

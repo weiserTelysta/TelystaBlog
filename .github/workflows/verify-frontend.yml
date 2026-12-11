@@ -10,7 +10,76 @@ permissions:
   contents: read
 
 jobs:
+  publication-policy:
+    name: Publication policy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Verify automated publication changes
+        if: github.event_name == 'pull_request'
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+          PUBLISHER_APP: ${{ vars.TELYSTA_PUBLISHER_APP_SLUG }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+
+          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH));
+          const pr = event.pull_request;
+          const publisher = process.env.PUBLISHER_APP || 'telysta-publisher';
+          if (pr.user.login !== publisher + '[bot]' && !pr.head.ref.startsWith('codex/publish/')) process.exit(0);
+          const branch = /^codex\/publish\/(WEISER[a-f0-9]{12})\/r([1-9][0-9]*)$/.exec(pr.head.ref);
+          assert(branch && pr.user.login === publisher + '[bot]' && pr.base.ref === 'main');
+          assert.equal(pr.head.repo.full_name, process.env.GITHUB_REPOSITORY);
+          const repo = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}`;
+          const read = async (path) => {
+            const response = await fetch(repo + path, { headers: {
+              Authorization: 'Bearer ' + process.env.GH_READ_TOKEN, Accept: 'application/vnd.github+json',
+            }, signal: AbortSignal.timeout(15_000) });
+            assert(response.ok, 'GitHub API returned ' + response.status);
+            return response.json();
+          };
+          const diff = await read(`/compare/${pr.base.sha}...${pr.head.sha}?per_page=1`);
+          const files = diff.files;
+          const authorsPath = 'data/post-authors.json';
+          assert(diff.status === 'ahead' && Array.isArray(files) && files.length >= 1 && files.length <= 2);
+          assert(files.every(({ filename, status, previous_filename }) => !previous_filename &&
+            ['added', 'modified'].includes(status) &&
+            (filename === authorsPath || /^src\/content\/weiser-posts\/(?:[^/]+\/)*[^/]+\.md$/u.test(filename))));
+          assert(files.some(file => file.filename === authorsPath && file.status === 'modified'));
+          assert(files.filter(file => file.filename !== authorsPath).length <= 1);
+          const source = async (file, sha) => {
+            const path = file.split('/').map(encodeURIComponent).join('/');
+            const entry = await read(`/contents/${path}?ref=${encodeURIComponent(sha)}`);
+            assert(entry.type === 'file' && entry.encoding === 'base64');
+            return Buffer.from(entry.content, 'base64').toString('utf8');
+          };
+          const oldAuthors = JSON.parse(await source(authorsPath, pr.base.sha));
+          const newAuthors = JSON.parse(await source(authorsPath, pr.head.sha));
+          const next = newAuthors[branch[1]];
+          assert.equal(next?.revision, Number(branch[2]));
+          assert(Number.isSafeInteger(next.revision) && /^[a-f0-9]{64}$/.test(next.sha256));
+          assert.deepEqual(Object.keys(next).sort(), ['author', 'revision', 'sha256']);
+          assert(next.author && typeof next.author.name === 'string' && next.author.name.length <= 80);
+          assert.deepEqual(Object.keys(next.author).sort(), ['name', 'username']);
+          delete oldAuthors[branch[1]];
+          delete newAuthors[branch[1]];
+          assert.deepEqual(newAuthors, oldAuthors);
+          const article = files.find(file => file.filename !== authorsPath);
+          if (article) {
+            const markdown = (await source(article.filename, pr.head.sha)).replaceAll('\r\n', '\n');
+            assert.equal(createHash('sha256').update(markdown).digest('hex'), next.sha256);
+            const frontmatter = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(markdown)?.[1];
+            assert(frontmatter?.split('\n').some(line => new RegExp('^uuid: *["\x27]?' + branch[1].slice(6) + '["\x27]? *$').test(line)));
+          }
+          NODE
+
   production:
+    needs: publication-policy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -29,6 +98,7 @@ jobs:
       - run: node design-lab/verify/verify-resources-scenario-b.mjs
 
   compatibility:
+    needs: publication-policy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
