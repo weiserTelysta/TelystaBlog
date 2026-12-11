@@ -35,6 +35,8 @@ flowchart LR
 | `/rss.xml`、`/sitemap.xml`、`/robots.txt`、搜索索引和 `/api/*.json` | 根应用从现行路由和内容政策生成，公开书目接口继续只返回公开条目 |
 | `/console/`、`/telysta-console/`、书库文件域 | 独立 Workers 路由。静态预览不挂载线上 Worker |
 
+首页 Updates 由 Astro 在构建时从已发表文章、书室入库批次、画廊与资源归档中生成五条消息。首页 HTML 与公开的 `/api/site-bulletin.json` 共用同一份聚合规则。Console 的首页设置可编辑导语和导航入口。Updates 条目随相关内容进入 Git 并完成 Pages 构建后更新。
+
 ## 源码分区
 
 - `src/pages` 负责 URL 和正式数据装配。`src/editorial/screens` 和 `src/editorial/layouts` 负责当前产品视图。`src/editorial/data/loaders` 读取正式内容索引，仅生成展示摘要与关系。正文由 Astro Markdown 管线渲染。导航、背景与回顶脚本在 `src/editorial/scripts`，书室与看图器在 `src/editorial/features`。
