@@ -23,17 +23,23 @@ const sql = path.join(directory, 'issue.sql');
 await writeFile(sql, `INSERT INTO publication_key_recovery(user_id,token_hash,expires_at,used_at)
 SELECT id,'${digest}',${expires},NULL FROM users WHERE email='weiser@telysta.com'
 AND role='admin' AND status='active' AND email_verified_at IS NOT NULL
-ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,used_at=NULL
-RETURNING expires_at;`, { mode: 0o600 });
+ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,used_at=NULL;`, { mode: 0o600 });
+
+const wrangler = path.join(consoleDirectory, 'node_modules/wrangler/bin/wrangler.js');
+function execute(option, sql) {
+	return execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'DB', args[0], option, sql, '--json'], {
+		cwd: consoleDirectory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+	});
+}
 
 try {
-	const stdout = execFileSync(process.execPath, [
-		path.join(consoleDirectory, 'node_modules/wrangler/bin/wrangler.js'),
-		'd1', 'execute', 'DB', args[0], '--file', sql, '--json',
-	], { cwd: consoleDirectory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+	execute('--file', sql);
+	// Wrangler can omit result rows for SQL loaded from a file.
+	const stdout = execute('--command', `SELECT expires_at FROM publication_key_recovery
+		WHERE token_hash='${digest}' AND expires_at=${expires} AND used_at IS NULL;`);
 	const rows = JSON.parse(stdout.slice(stdout.indexOf('[')));
 	if (!rows.some(row => row.results?.some(value => value.expires_at === expires))) {
-		throw new Error('The active owner account was not found.');
+		throw new Error('Could not verify the enrollment code for the active owner account.');
 	}
 	const file = path.join(directory, 'enrollment-code.txt');
 	await writeFile(file, token + '\n', { mode: 0o600, flag: 'wx' });
