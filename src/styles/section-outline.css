@@ -74,6 +74,16 @@ html {
 	pointer-events: auto;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+	.article-aside__drawer::details-content {
+		transition: content-visibility var(--motion-medium) allow-discrete;
+	}
+
+	.article-aside__panel {
+		transition: opacity var(--motion-medium) ease;
+	}
+}
+
 .article-aside__toc-list {
 	min-height: 0;
 	max-height: var(--article-toc-list-height);
