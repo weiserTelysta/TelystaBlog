@@ -125,7 +125,7 @@ test('limits App credentials and pins the graph commit to its branch and expecte
 	const mockHttp: typeof fetch = async (input, init) => {
 		const url = new URL(String(input));
 		assert.equal(url.hostname, 'api.github.com');
-		assert.equal(init?.redirect, 'error');
+		assert.equal(init?.redirect, 'manual');
 		const payload = init?.body && JSON.parse(String(init.body));
 		if (url.pathname === '/app/installations/5678/access_tokens') {
 			assert.deepEqual(payload, { repository_ids: [1249343201], permissions: { contents: 'write', pull_requests: 'write', checks: 'read' } });

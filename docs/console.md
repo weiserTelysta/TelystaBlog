@@ -62,9 +62,9 @@ D1 保存云端草稿、私有正文预览、版本历史和发布任务。Git �
 
 ### 网页发布公开文章
 
-站主保存公开文章后，在「发布」面板点击「发布」并验证通行密钥。**通过设备验证后，已保存的文章会进入公开 Git 分支。** 内部发布 Worker 创建 PR，检查通过后自动合入 `main`。控制台显示排队、检查、部署和上线状态。核对上线需要 Pages 成功回执与公开页面上的版本和正文指纹。任务按文章和修订保存，关闭标签页后继续。检查或部署失败时，修复相应服务后可重试同一任务。
+站主保存公开文章后，在「发布」面板点击「发布」。首次发稿先通过 Cloudflare Turnstile 人机验证，再输入发往站主邮箱的六位验证码。同一站主会话自验证成功起 15 分钟内可连续发稿。验证码五分钟内有效，限试五次，只能消费一次，与注册和找回密码的验证码独立。退出、撤销会话或更改登录凭据会使发稿授权失效。
 
-在「发布 → 通行密钥」登记设备。首次登记或全部密钥遗失时，有 D1 运维权限的站主运行 `node scripts/prepare-publication-key.mjs --remote`，从命令输出的私有文件读取 15 分钟一次性凭证。站主登录后台，在「使用运维登记凭证」中完成设备验证。成功恢复会撤销之前登记的发布密钥。已有密钥可验证登记新设备或撤销旧设备，可同时登记手机和备用安全密钥。
+确认发布时，已保存的文章进入公开 Git 分支。内部发布 Worker 创建 PR，检查通过后自动合入 `main`。控制台显示排队、检查、部署和上线状态。核对上线需要 Pages 成功回执与公开页面上的版本和正文指纹。任务按文章和修订保存，关闭标签页后继续。检查或部署失败时，修复相应服务后可重试同一任务。
 
 网页合入后，本地用 `git pull --ff-only` 取得 Markdown。由本地合入 `main` 的文章修改会回到控制台。若云端另有修改，发布面板保留 Git 原文和云端稿，可采用 Git 版，或借助原文在编辑器合并、保存并选择「保留已保存的合并稿」。版本历史保留先前原文。Git 同步基线与实际生产状态分别记录。
 
@@ -76,7 +76,8 @@ D1 保存云端草稿、私有正文预览、版本历史和发布任务。Git �
 
 1. 为 `weiserTelysta/TelystaBlog` 创建仅安装在该仓库的 GitHub App。仓库权限为 Contents 和 Pull requests 的读写，以及 Checks 的读取。把 App ID、安装 ID 和私钥分别存入发布 Worker 的 `GITHUB_APP_ID`、`GITHUB_APP_INSTALLATION_ID`、`GITHUB_APP_PRIVATE_KEY` Secrets。GitHub 仓库变量 `TELYSTA_PUBLISHER_APP_SLUG` 应为该 App 的实际 slug。
 2. 先按现有代码发布流程合入这套实现，确认 PR 已产生两个检查。然后在 GitHub 为 `main` 启用生效的分支规则集，要求 PR 和最新基线上的 `Publication policy`、`production` 两项检查，来源选 GitHub Actions。发布 App 不加入绕过名单。仓库允许 squash merge。普通本地修改采用 PR 流程。
-3. 发布前备份 D1，部署默认暂停的 `telysta-publisher` 服务，再执行 D1 迁移 `0011` 与 `0012`。在同一窗口更新 Console 和书库网关，验证旧会话重新登录、书库文件权限和发布密钥登记。将 Console 和 Publisher 的部署变量 `PUBLISH_ENABLED` 都设为 `true` 后，用一篇站主选定的公开文章验证 GitHub 检查、Pages 生产回执和回写。之后部署时核对该变量的实际值，仓库配置的默认值为 `false`。紧急停止时先关闭 Publisher，再关闭 Console 的同名变量。
+3. 发布前备份 D1，部署默认暂停的 `telysta-publisher`，按顺序应用 Console 的 D1 迁移。为 `telysta.com` 配置 Managed Turnstile 小组件，Console 的部署变量 `TURNSTILE_PUBLICATION_SITE_KEY` 保存站点密钥，`TURNSTILE_PUBLICATION_SECRET` 通过 Worker Secret 配置。服务器校验精确主机名和 `publication` 动作。Console 继续使用现有 SMTP 发送站主验证码。
+4. 将 Console 和 Publisher 的部署变量 `PUBLISH_ENABLED` 都设为 `true`，用站主选定的公开文章验证人机校验、邮件送达、GitHub 检查、Pages 生产回执和回写。随后部署时核对开关和 Turnstile 站点密钥，仓库中的默认开关为 `false`。紧急停止时先关闭 Publisher，再关闭 Console 的同名变量。
 
 ### 文章系列
 

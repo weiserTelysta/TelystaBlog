@@ -9,18 +9,18 @@ import { describeDocument, editorOptions, patchDocument, type DocumentRecord } f
 import { CONFIG_DEFINITIONS } from './configEditor';
 import { editSeries, readSeries, seriesRecord } from './seriesEditor';
 import { checkPostPublication, preparePostPublication, webPostPublication } from './postPublication';
-import { managePublicationKeys } from './publicationKeys';
+import { managePublicationVerification } from './publicationVerification';
 import { manageGitConflict } from './postGitSync';
 const KINDS = ['post','ebook','gallery','score','config'];
 function requireOwner(user: User) { if (!can(user, 'site:manage')) throw new HttpError(403, '需要超级管理员权限。'); }
 export async function handleManagement(request: Request, env: ConsoleEnv, user: User, url: URL) {
  const path = url.pathname;
- const passkeys = /^\/api\/publication\/keys(?:\/(add-options|add-authorize|register|remove-options|remove))?$/.exec(path);
- if (passkeys) {
+ const verification = /^\/api\/publication\/verification\/(send|confirm)$/.exec(path);
+ if (verification) {
   requireOwner(user);
-  return managePublicationKeys(request, env, user, passkeys[1]);
+  return managePublicationVerification(request, env, user, verification[1]);
  }
- const postPublication = /^\/api\/documents\/(post_WEISER[a-f0-9]{12})\/publication(?:\/(check|challenge|start|status|git))?$/.exec(path);
+ const postPublication = /^\/api\/documents\/(post_WEISER[a-f0-9]{12})\/publication(?:\/(check|start|status|git))?$/.exec(path);
  if (postPublication) {
   requireOwner(user);
   const [, id, action] = postPublication;

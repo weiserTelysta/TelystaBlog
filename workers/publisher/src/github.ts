@@ -103,7 +103,8 @@ export class GitHub {
 	private async send<T>(path: string, token: string, method: string, payload: unknown, success: HttpStatus) {
 		let response: Response;
 		try {
-			response = await this.request(API + path, {
+			const request = this.request;
+			response = await request(API + path, {
 				method,
 				headers: {
 					Accept: 'application/vnd.github+json',
@@ -113,7 +114,8 @@ export class GitHub {
 					'X-GitHub-Api-Version': API_VERSION,
 				},
 				body: payload === undefined ? undefined : JSON.stringify(payload),
-				redirect: 'error',
+				// Workerd supports manual redirects. Reject them through the status check without forwarding credentials.
+				redirect: 'manual',
 				signal: AbortSignal.timeout(8000),
 			});
 		} catch {

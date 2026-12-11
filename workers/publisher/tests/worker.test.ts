@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { build } from 'esbuild';
@@ -80,4 +81,66 @@ test('runs the internal Worker in Workerd and preserves its D1 lease on concurre
 	assert.equal((await runtime.dispatchFetch(base + '/test-tick')).status, 204);
 	assert.deepEqual(await state(id), { state: 'conflict', error_code: 'POST_ACCESS_CHANGED' });
 	assert.deepEqual(await state(laterId), { state: 'queued', error_code: null });
+});
+
+test('GitHub installation and repository requests work in Workerd and reject redirects', async t => {
+	const { privateKey } = generateKeyPairSync('rsa', {
+		modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+		publicKeyEncoding: { type: 'spki', format: 'pem' },
+	});
+	const bundle = await build({
+		stdin: {
+			contents: `
+				import { GitHub } from './src/github.ts';
+				export default { async fetch(_request, env) {
+					const read = await new GitHub(env).mainCommit();
+					const write = await new GitHub(env, fetch, true).mainCommit();
+					return Response.json({ read, write });
+				} };
+			`,
+			loader: 'ts',
+			resolveDir: process.cwd(),
+		},
+		bundle: true,
+		write: false,
+		format: 'esm',
+		platform: 'browser',
+		conditions: ['workerd'],
+		external: ['node:*', 'cloudflare:*'],
+	});
+	const sha = 'c'.repeat(40);
+	let refRequests = 0;
+	let followed = false;
+	const runtime = new Miniflare(convertV4MiniflareOptions({
+		name: 'publisher-github-test',
+		modules: true,
+		script: bundle.outputFiles[0].text,
+		compatibilityDate: '2026-11-14',
+		compatibilityFlags: ['nodejs_compat'],
+		bindings: { GITHUB_APP_ID: '1', GITHUB_APP_INSTALLATION_ID: '2', GITHUB_APP_PRIVATE_KEY: privateKey },
+		outboundService(request: Request) {
+			const url = new URL(request.url);
+			if (url.origin !== 'https://api.github.com') {
+				followed = true;
+				return new Response(null, { status: 404 });
+			}
+			if (url.pathname === '/app/installations/2/access_tokens' && request.method === 'POST') {
+				return Response.json({ token: 'fixture', expires_at: new Date(Date.now() + 3600_000).toISOString() }, { status: 201 });
+			}
+			if (url.pathname.endsWith('/git/ref/heads/main') && request.headers.get('Authorization') === 'Bearer fixture') {
+				refRequests++;
+				if (refRequests > 2) return Response.redirect('https://redirect.test/path', 302);
+				return Response.json({ object: { sha } });
+			}
+			return new Response(null, { status: 404 });
+		},
+	}));
+	t.after(() => runtime.dispose());
+	const response = await runtime.dispatchFetch('https://publisher.test/');
+	assert.equal(response.status, 200, await response.clone().text());
+	assert.deepEqual(await response.json(), { read: sha, write: sha });
+	const redirected = await runtime.dispatchFetch('https://publisher.test/');
+	assert.equal(redirected.status, 500);
+	assert.match(await redirected.text(), /GITHUB_REQUEST_FAILED/);
+	assert.equal(followed, false);
 });
