@@ -1,1 +1,10 @@
-{}
+{
+  "WEISER190b0e73295e": {
+    "sha256": "ba08cdd1fbe8dfdb6164f49c5dc6fe4c2325ade0418c8d3393c5e00f4e90a326",
+    "revision": 3,
+    "author": {
+      "name": "Weiser",
+      "username": "telysta"
+    }
+  }
+}
