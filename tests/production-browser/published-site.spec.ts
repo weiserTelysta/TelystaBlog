@@ -143,6 +143,45 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(compactLinks.getByRole('link', { name: 'Essays' })).toHaveAttribute('aria-current', 'page');
 });
 
+test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
+	const toggle = sidebar.locator('[data-sidebar-toggle]');
+	const homeLink = sidebar.getByRole('link', { name: 'Vademecum Telystae Home' });
+	await page.goto('/resources/');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await homeLink.click();
+	await expect(page).toHaveURL('/');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+	await toggle.press('Enter');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await page.reload();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await page.evaluate(() => {
+		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+		window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+	});
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await sidebar.getByRole('link', { name: 'Resources', exact: true }).click();
+	await expect(page).toHaveURL(/\/resources\/?$/);
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await page.goBack();
+	await expect(page).toHaveURL('/');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('新标签各自抽选 OC，刷新与站内导航保留第一次的图标', async ({ page, context }) => {
 	const profiles = HOME_PROFILES.filter(({ enabled }) => enabled !== false);
 	const second = await context.newPage();
@@ -507,9 +546,10 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		expect(offset).toBeLessThanOrEqual(2);
 	});
 
-	test('桌面关闭 JavaScript 后可直接访问侧栏的辅助链接', async ({ page }) => {
+	test('桌面关闭 JavaScript 后首页侧栏仍收起，且可以访问辅助链接', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/resources/');
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'collapsed');
 		const fallback = page.locator('[data-mobile-navigation-fallback]');
 		await fallback.locator('summary').press('Enter');
 		await fallback.getByRole('link', { name: 'About' }).press('Enter');
@@ -746,7 +786,9 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	const bodyBox = await card.locator('.resource-card__body').boundingBox();
 	const titleBox = await card.locator('.resource-card__title').boundingBox();
 	const coverBox = await card.locator('[data-resource-cover]').boundingBox();
-	expect(cardBox!.width).toBeLessThan(430);
+	const canvasBox = await page.locator('#lab-main').boundingBox();
+	expect(cardBox!.width).toBeLessThanOrEqual(320);
+	expect(cardBox!.x + cardBox!.width / 2).toBeCloseTo(canvasBox!.x + canvasBox!.width / 2);
 	expect(titleBox!.x).toBeLessThan(coverBox!.x);
 	expect(coverBox!.width).toBeLessThanOrEqual(92);
 	expect(Math.abs(bodyBox!.height - coverBox!.height)).toBeLessThanOrEqual(2);
@@ -793,5 +835,73 @@ test('首页导语字重一致、Resources 精简、Essays/Series 单行整合�
 	await expect(page.locator('[data-link-friend="linus-torvalds"]')).not.toContainText('blogspot.com');
 	await expect(page.locator('[data-curated-item="acgjc-symphony"] a')).toHaveAttribute('href', 'https://www.acgjc.com/symphony/');
 	await expect(page.locator('[data-link-own="annals"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-	await expect(page.locator('[data-copy-site-card]')).toBeVisible();
+	await expect(page.getByRole('button', { name: '复制我的名片' })).toBeVisible();
+});
+
+test('Links 各分类独立扩展，友链预留头像，页末居中', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/links/');
+	const directory = page.locator('.links-directory');
+	const [own, friends, curated] = await directory.getByRole('heading').all();
+	const annals = directory.getByRole('link', { name: 'Telysta Annals', exact: true });
+	const notes = directory.getByRole('link', { name: 'Weiser 笔记馆', exact: true });
+	const friend = directory.getByRole('link', { name: "Linus' blog", exact: true });
+	await expect(page.getByRole('heading', { name: 'Links', exact: true, level: 1 })).toHaveCSS('clip-path', 'inset(50%)');
+	await expect(annals).toHaveAccessibleDescription(/龙冠枯荣/);
+	await expect(annals).toHaveCSS('font-family', /LXGW WenKai Lite/);
+	await expect(friend.locator('.link-avatar')).toHaveText('L');
+	await expect(friend.locator('.link-avatar')).toHaveCSS('width', '40px');
+	const [ownWide, friendsWide, curatedWide] = await Promise.all([own.boundingBox(), friends.boundingBox(), curated.boundingBox()]);
+	const [annalsWide, notesWide] = await Promise.all([annals.boundingBox(), notes.boundingBox()]);
+	expect((await directory.boundingBox())!.width).toBeLessThanOrEqual(704);
+	expect(annalsWide!.x).toBeCloseTo(ownWide!.x);
+	expect(annalsWide!.x).toBeCloseTo(friendsWide!.x);
+	expect(annalsWide!.x).toBeCloseTo(curatedWide!.x);
+	expect(notesWide!.x).toBeGreaterThan(annalsWide!.x);
+	expect(annalsWide!.y).toBeCloseTo(notesWide!.y);
+	expect(annalsWide!.y).toBeLessThan(friendsWide!.y);
+	expect(friendsWide!.y).toBeLessThan(curatedWide!.y);
+	expect((await friend.boundingBox())!.width).toBeCloseTo(annalsWide!.width);
+	const footer = page.locator('.links-exchange');
+	await expect(footer).toHaveCSS('text-align', 'center');
+	await expect(footer.getByRole('button')).toHaveCount(2);
+
+	await page.setViewportSize({ width: 320, height: 800 });
+	const [ownNarrow, friendsNarrow, curatedNarrow] = await Promise.all([own.boundingBox(), friends.boundingBox(), curated.boundingBox()]);
+	const [annalsNarrow, notesNarrow] = await Promise.all([annals.boundingBox(), notes.boundingBox()]);
+	expect(annalsNarrow!.x).toBeCloseTo(ownNarrow!.x);
+	expect(notesNarrow!.x).toBeCloseTo(annalsNarrow!.x);
+	expect(annalsNarrow!.y).toBeLessThan(notesNarrow!.y);
+	expect(ownNarrow!.x).toBeCloseTo(friendsNarrow!.x);
+	expect(friendsNarrow!.x).toBeCloseTo(curatedNarrow!.x);
+	expect(ownNarrow!.y).toBeLessThan(friendsNarrow!.y);
+	expect(friendsNarrow!.y).toBeLessThan(curatedNarrow!.y);
+	await expect(footer.getByRole('button', { name: '交换友情链接' })).toBeVisible();
+});
+
+test('无脚本时友情链接可以使用邮件入口', async ({ browser, baseURL }) => {
+	const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+	try {
+		await page.goto('/links/');
+		await expect(page.getByRole('link', { name: '通过邮件交换友情链接' })).toHaveAttribute('href', 'mailto:weiser@telysta.com');
+	} finally {
+		await page.close();
+	}
+});
+
+test('名片复制失败时显示正确结果并保留键盘焦点', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', { value: undefined });
+		Object.defineProperty(document, 'execCommand', { value: () => false });
+	});
+	await page.goto('/links/');
+	const trigger = page.getByRole('button', { name: '复制我的名片' });
+	await trigger.press('Enter');
+	const card = page.getByRole('dialog', { name: '本站名片' });
+	const copy = card.getByRole('button', { name: /^复制站点网址/ });
+	await copy.press('Enter');
+	await expect(card.getByRole('status')).toHaveText('复制失败，请重试。');
+	await expect(copy).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(trigger).toBeFocused();
 });

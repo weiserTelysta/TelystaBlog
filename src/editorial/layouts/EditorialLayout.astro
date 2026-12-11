@@ -70,8 +70,9 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const navActiveSection: SectionId = initialSection === 'series' ? 'essays' : initialSection;
 const useOverlaySidebar = publicFrontend || readingNavigation;
 const sidebarWideQuery = '(min-width: 1440px)';
+const isPublicHome = publicFrontend && Astro.url.pathname === '/';
 const pageTitle = publicFrontend
-	? Astro.url.pathname === '/' ? 'Vademecum Telystae' : `${title} · Telysta`
+	? isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`
 	: `${title} · Telysta Design Lab`;
 ---
 
@@ -83,7 +84,8 @@ const pageTitle = publicFrontend
 	data-logo={initialLogo}
 	data-pattern={initialPattern}
 	data-active-pattern={ssrPatternKey}
-	data-sidebar="expanded"
+	data-sidebar={isPublicHome ? 'collapsed' : 'expanded'}
+	data-sidebar-reset-on-entry={isPublicHome ? '' : undefined}
 	data-fullscreen={fullscreenMode ? '1' : undefined}
 	data-overlay-sidebar={useOverlaySidebar ? '' : undefined}
 	data-editorial-article={article ? '' : undefined}
@@ -102,7 +104,7 @@ const pageTitle = publicFrontend
 			<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
 			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
 		</>}
-		<script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
+		{!isPublicHome && <script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
 			(() => {
 				const params = new URLSearchParams(location.search);
 				const root = document.documentElement;
@@ -120,7 +122,7 @@ const pageTitle = publicFrontend
 				applySidebarPreference();
 				wideSidebar.addEventListener('change', applySidebarPreference);
 			})();
-		</script>
+		</script>}
 		<slot name="head" />
 	</head>
 	<body>

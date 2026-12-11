@@ -45,6 +45,7 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 		gap: 16px;
 		padding-block: 4px;
 		color: inherit;
+		font-family: var(--font-sans);
 		text-decoration: none;
 	}
 
@@ -68,10 +69,8 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 	.resource-card__title {
 		margin: 0;
 		color: var(--ink);
-		font-family: var(--font-editorial-title);
-		font-size: 16.5px;
-		font-weight: 500;
-		font-synthesis: none;
+		font-size: 1rem;
+		font-weight: 600;
 		line-height: 1.32;
 		letter-spacing: 0.01em;
 		transition: color var(--dur-micro) var(--ease-editorial);
@@ -87,8 +86,7 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 
 	.resource-card__desc {
 		margin: 5px 0 0;
-		font-family: var(--font-prose);
-		font-size: 13px;
+		font-size: 0.875rem;
 		line-height: 1.6;
 		color: var(--ink-secondary);
 		display: -webkit-box;
@@ -102,8 +100,7 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 		display: block;
 		margin-top: auto;
 		padding-top: 6px;
-		font-family: var(--font-sans);
-		font-size: 11.5px;
+		font-size: 0.75rem;
 		font-variant-numeric: tabular-nums;
 		line-height: 1.25;
 		color: var(--ink-muted);

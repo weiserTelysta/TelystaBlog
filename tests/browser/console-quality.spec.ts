@@ -37,6 +37,53 @@ function pauseFirstSave() {
 	};
 }
 
+test('Links 表单可重试，提交后进入站主友链收件区', async ({ page }, info) => {
+	const fixture = await fixtureFor(page);
+	try {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const draftIds: string[] = [];
+		await page.route(site + '/console/api/link-exchange', async route => {
+			if (route.request().method() !== 'POST') return route.fallback();
+			draftIds.push(route.request().postDataJSON().id);
+			if (draftIds.length === 1) return route.fulfill({ status: 503, json: { error: '测试网络故障，请重试。' } });
+			return route.fallback();
+		});
+		await page.goto(site + '/links/');
+		const trigger = page.getByRole('button', { name: '交换友情链接' });
+		await trigger.click();
+		const dialog = page.getByRole('dialog', { name: '交换友情链接' });
+		await dialog.getByLabel('站点名称').fill('独立书斋');
+		await dialog.getByLabel('站点网址').fill('https://example.org/');
+		await dialog.getByLabel('站点简介').fill('独立站的测试简介。');
+		await dialog.getByLabel('头像地址（选填）').fill('https://example.org/avatar.png');
+		await dialog.getByLabel('联系邮箱（选填）').fill('hello@example.org');
+		await page.screenshot({ path: info.outputPath('link-request-mobile.png') });
+		await dialog.getByRole('button', { name: '提交申请' }).click();
+		await expect(dialog.getByRole('status')).toHaveText('测试网络故障，请重试。');
+		await expect(dialog.getByLabel('站点名称')).toHaveValue('独立书斋');
+		await dialog.getByRole('button', { name: '提交申请' }).click();
+		await expect(dialog.getByRole('status')).toHaveText('已收到你的友链申请。');
+		expect(draftIds).toHaveLength(2);
+		expect(draftIds[0]).toBe(draftIds[1]);
+		await dialog.getByRole('button', { name: '关闭' }).click();
+		await expect(trigger).toBeFocused();
+
+		await fixture.startOwnerSession(page.context());
+		await page.goto(site + '/telysta-console/#link-exchange');
+		await expect(page.getByRole('heading', { name: '友链申请' })).toBeVisible();
+		const record = page.locator('.records > li').filter({ hasText: '独立书斋' });
+		await expect(record.getByRole('link', { name: '独立书斋' })).toHaveAttribute('href', 'https://example.org/');
+		await expect(record.getByRole('link', { name: 'hello@example.org' })).toHaveAttribute('href', 'mailto:hello@example.org');
+		await record.getByRole('button', { name: '标记已处理' }).click();
+		await expect(record.getByRole('button', { name: '恢复待处理' })).toBeVisible();
+		await page.reload();
+		await expect(record.getByRole('button', { name: '恢复待处理' })).toBeVisible();
+		await page.screenshot({ path: info.outputPath('link-request-console.png') });
+	} finally {
+		await fixture.close();
+	}
+});
+
 test('登录页与工作台使用相同的站点字标和独立打包字体', async ({ page }, info) => {
 	const fixture = await fixtureFor(page);
 	try {

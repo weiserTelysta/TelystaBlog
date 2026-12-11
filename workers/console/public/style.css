@@ -542,6 +542,7 @@ td .record-link { padding: 4px 0; border: 0; max-width: 100%; text-align: left; 
 .records > li > div:first-child { flex: 1; min-width: 0; }
 .record-title { display: block; font-size: var(--type-control-size); font-weight: 500; line-height: 1.45; }
 .record-meta { display: block; margin: 4px 0 0; font-size: var(--type-label-size); color: var(--muted); line-height: 1.55; }
+.link-exchange-records { overflow-wrap: anywhere; }
 .record-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .record-actions .field { margin: 0; }
 .record-actions label { font-size: var(--type-meta-size); margin-bottom: 4px; }
