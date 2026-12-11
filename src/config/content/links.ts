@@ -56,7 +56,7 @@ export const OWN_LINKS: OwnSiteLink[] = [
 
 /**
  * II. 友人名录（Neighbors）
- * 如有头像图片可填写 `avatar` URL（悬停时由低饱和暖灰平滑显色）；留空则自动渲染古典首字母方章。
+ * 可配置 `avatar` URL。缺少图片或图片加载失败时，使用 `monogram` 或站名首字。
  */
 export const FRIEND_LINKS: FriendLink[] = [
 	{
@@ -71,7 +71,7 @@ export const FRIEND_LINKS: FriendLink[] = [
 
 /**
  * III. 精选分享（Directory）
- * 当 `category` 达到两类及以上时，页面会自动在区块标题右侧展开纯文字分类筛选。
+ * 当 `category` 达到两类及以上时，在条目上方显示文字筛选。
  */
 export const CURATED_LINKS: CuratedResourceLink[] = [
 	{

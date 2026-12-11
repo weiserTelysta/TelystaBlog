@@ -99,8 +99,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		align-items: center;
 		gap: 8px 20px;
 		color: var(--index-ink);
-		font: 400 13.5px/1.55 var(--font-editorial-title);
-		letter-spacing: 0.06em;
+		font: 400 0.875rem/1.55 var(--font-sans);
 	}
 
 	.compact-toolbar {
@@ -134,7 +133,6 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 	.compact-toolbar input:focus-visible,
 	.compact-toolbar select:focus-visible {
-		outline: none;
 		border-bottom-color: var(--accent);
 	}
 
@@ -165,10 +163,6 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		list-style: none;
 	}
 
-	.resources-compact [hidden] {
-		display: none !important;
-	}
-
 	.resources-compact :focus-visible {
 		outline: 1px solid var(--accent);
 		outline-offset: 4px;
@@ -181,7 +175,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 	.compact-empty {
 		color: var(--ink-muted);
-		font: 400 14px/1.55 var(--font-editorial-title);
+		font: 400 0.875rem/1.55 var(--font-sans);
 	}
 
 	.resources-compact button {
@@ -216,6 +210,12 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 			grid-template-columns: minmax(0, 1fr);
 			gap: 24px;
 		}
+	}
+
+	.compact-grid:has(> li:only-child) {
+		grid-template-columns: minmax(0, 1fr);
+		max-inline-size: 20rem;
+		margin-inline: auto;
 	}
 
 	@media (any-pointer: coarse) {

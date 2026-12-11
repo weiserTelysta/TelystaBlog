@@ -36,7 +36,8 @@ const names = {
 	uploads: ['上传资料', 'Uploads'],
 	audit: ['操作记录', 'Activity'],
 	backup: ['数据备份', 'Backups'],
-	comments: ['评论管理', 'Comments']
+	comments: ['评论管理', 'Comments'],
+	'link-exchange': ['友链申请', 'Link exchange requests'],
 };
 const roleNames = {
 	viewer: ['普通用户', 'Reader'],
@@ -135,7 +136,9 @@ function display() {
 			['站点管理', 'Site management'],
 			['config', 'users', 'audit', 'backup']
 		]);
-	if (['admin','superuser'].includes(user.role)) groups.push([['社区','Community'],['comments']]);
+	if (['admin','superuser'].includes(user.role)) {
+		groups.push([['社区', 'Community'], user.role === 'admin' ? ['comments', 'link-exchange'] : ['comments']]);
+	}
 	groups.push([
 		['个人账户', 'Account'],
 		['profile', 'sessions']
@@ -207,6 +210,10 @@ async function navigate(key, force = false, focus = false) {
 					workspace.appendChild(el('section', '', 'profile-panel')),
 					user
 				);
+			else if (active === 'link-exchange') {
+				const { renderLinkExchange } = await import('./link-exchange.js');
+				if (current()) await renderLinkExchange(context);
+			}
 			else {
 				const { operations } = await import('./operations.js');
 				if (current()) await operations(active, context);

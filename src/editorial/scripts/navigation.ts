@@ -73,7 +73,8 @@ export function mountNavigation(root: HTMLElement) {
 	}
 	mounts.set(root, destroy);
 	win?.addEventListener('pagehide', (event) => {
-		// Return from the browser's page cache with the drawer closed.
+		// Cache the home page and mobile drawer in their closed state.
+		if (event.persisted && root.hasAttribute('data-sidebar-reset-on-entry')) setSidebar(true);
 		mobileMotion.dismiss();
 		mobileOpen?.setAttribute('aria-expanded', 'false');
 		if (!event.persisted) destroy();
