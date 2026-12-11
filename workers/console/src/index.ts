@@ -5,6 +5,7 @@ import { handleAvatarPublic, handleProfileAvatar } from './avatars';
 import { can } from './permissions';
 import { handleManagement } from './content';
 import { syncGitPostBatch } from './postGitSync';
+import { publicationEnabled, TURNSTILE_ORIGIN } from './publicationVerification';
 import { HttpError, json } from './http';
 import { handleUploads } from './uploads';
 import { handleSessions } from './sessions';
@@ -75,14 +76,16 @@ function errorResponse(error: unknown) {
 	return json({ error: '服务暂时不可用。' }, 503);
 }
 
-function withConsoleHeaders(response: Response, api: boolean, origin: string | null, embeddedAuth: boolean, publicAvatar = false) {
+function withConsoleHeaders(response: Response, api: boolean, origin: string | null, embeddedAuth: boolean, publicAvatar: boolean, publicationDocument: boolean) {
 	const headers = new Headers(response.headers);
 	headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	headers.set('X-Content-Type-Options', 'nosniff');
 	headers.set('Referrer-Policy', 'no-referrer');
 	if (!publicAvatar) {
 		const frameAncestors = embeddedAuth ? "'self'" : "'none'";
-		headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://assets.telysta.com https://library-files.telysta.com; connect-src 'self'; frame-ancestors ${frameAncestors}; base-uri 'none'; form-action 'self'`);
+		const turnstileScript = publicationDocument ? ' ' + TURNSTILE_ORIGIN : '';
+		const turnstileFrame = publicationDocument ? `frame-src ${TURNSTILE_ORIGIN}; ` : '';
+		headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'${turnstileScript}; ${turnstileFrame}style-src 'self'; img-src 'self' data: blob: https://assets.telysta.com https://library-files.telysta.com; connect-src 'self'; frame-ancestors ${frameAncestors}; base-uri 'none'; form-action 'self'`);
 		headers.set('X-Frame-Options', embeddedAuth ? 'SAMEORIGIN' : 'DENY');
 		headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 		headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
@@ -151,6 +154,7 @@ export default {
 			response = errorResponse(error);
 		}
 		const publicAvatar = url.pathname.startsWith('/api/avatars/');
-		return withConsoleHeaders(response, api, trustedOrigin, embeddedAuth && response.ok, publicAvatar && response.ok);
+		const publicationDocument = admin && (url.pathname === '/' || url.pathname === '/index.html') && publicationEnabled(env);
+		return withConsoleHeaders(response, api, trustedOrigin, embeddedAuth && response.ok, publicAvatar && response.ok, publicationDocument);
 	},
 } satisfies ExportedHandler<ConsoleEnv>;

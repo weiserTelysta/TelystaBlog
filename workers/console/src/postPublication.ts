@@ -4,7 +4,10 @@ import { body, HttpError, json } from './http';
 import { nowSeconds, sessionToken, tokenHash } from './auth';
 import type { User } from './permissions';
 import { isPublishedPostAuthor, normalizePublicationSource } from '../../../shared/contracts/postPublicationSource';
-import { authenticationOptions, publicationOwner, requirePublicationOrigin, verifyPublicationKey } from './publicationKeys';
+import {
+	livePublicationGrant, publicationEnabled, publicationGrant, publicationOwner, publicationSessionArgs,
+	requirePublicationOrigin, verificationRequired,
+} from './publicationVerification';
 
 type PostSnapshot = {
 	document_id: string;
@@ -78,50 +81,47 @@ async function prepareSnapshot(request: Request, env: ConsoleEnv, user: User, id
 
 export async function webPostPublication(request: Request, env: ConsoleEnv, user: User, id: string, action: string) {
 	const owner = await publicationOwner(request, env, user);
-	const enabled = String(env.PUBLISH_ENABLED) === 'true';
+	const enabled = publicationEnabled(env);
 	if (action === 'status' && request.method === 'GET') {
 		const job = await env.DB.prepare(`SELECT revision,state,error_code AS errorCode,pr_number AS pullRequest,
 			merged_sha AS mergeCommit,updated_at AS updatedAt FROM post_publication_jobs
 			WHERE document_id=?1 ORDER BY revision DESC LIMIT 1`).bind(id).first();
-		return json({ enabled, job });
+		const verifiedUntil = enabled ? await publicationGrant(env, owner) : null;
+		return json({ enabled, job, verifiedUntil, siteKey: enabled ? env.TURNSTILE_PUBLICATION_SITE_KEY : null });
 	}
-	if (request.method !== 'POST' || !['challenge', 'start'].includes(action)) throw new HttpError(405, '方法不支持。');
+	if (request.method !== 'POST' || action !== 'start') throw new HttpError(405, '方法不支持。');
 	requirePublicationOrigin(request, env);
 	if (!enabled) throw new HttpError(503, '网页发布暂未开启。', 'PUBLICATION_PAUSED');
-	const input = await body(request, 64_000);
+	if (!await publicationGrant(env, owner)) throw verificationRequired();
+	const input = await body(request, 4096);
 	const snapshot = await prepareSnapshot(request, env, user, id, input.revision);
 	if (await env.DB.prepare('SELECT 1 FROM post_git_conflicts WHERE document_id=?1').bind(id).first()) {
 		throw new HttpError(409, 'Git 有更新，请先处理版本冲突。', 'GIT_SOURCE_CONFLICT');
 	}
-	if (action === 'challenge') {
-		return json(await authenticationOptions(env, owner, 'publish', id, snapshot.revision));
-	}
-	const verified = await verifyPublicationKey(env, owner, 'publish', id, snapshot.revision, input);
 	const now = nowSeconds();
-	const [claim, , job] = await env.DB.batch([
-		verified.claim, verified.updateCounter,
+	const [job] = await env.DB.batch([
 		env.DB.prepare(`INSERT INTO post_publication_jobs(document_id,revision,state,next_attempt_at,updated_at)
-			SELECT s.document_id,s.revision,'queued',?3,?3 FROM post_publication_snapshots s
+			SELECT s.document_id,s.revision,'queued',?5,?5 FROM post_publication_snapshots s
 			JOIN documents d ON d.id=s.document_id AND d.revision=s.revision
-			WHERE s.document_id=?1 AND s.revision=?2 AND d.access='public'
+			WHERE s.document_id=?7 AND s.revision=?8 AND d.access='public'
 			AND (s.base_hash IS d.base_hash OR EXISTS(
 				SELECT 1 FROM post_publication_jobs j WHERE j.document_id=s.document_id AND j.revision=s.revision
 				AND j.merged_sha IS NOT NULL AND d.base_hash=s.source_hash))
 			AND s.source=replace(d.source,char(13)||char(10),char(10))
 			AND NOT EXISTS(SELECT 1 FROM post_git_conflicts WHERE document_id=d.id)
-			AND EXISTS(SELECT 1 FROM publication_challenges WHERE consumed_by=?4)
+			AND ${livePublicationGrant}
 			ON CONFLICT(document_id,revision) DO UPDATE SET state=CASE
 				WHEN post_publication_jobs.merged_sha IS NOT NULL THEN 'deploying'
 				WHEN post_publication_jobs.pr_number IS NOT NULL THEN 'checking' ELSE 'queued' END,
 				attempts=0,next_attempt_at=excluded.next_attempt_at,updated_at=excluded.updated_at,error_code=NULL
 			WHERE post_publication_jobs.state='failed' AND post_publication_jobs.error_code
 				IN ('PUBLICATION_TIMEOUT','PUBLICATION_CHECK_FAILED','PAGES_BUILD_FAILED','GITHUB_BRANCH_RULES')`)
-			.bind(id, snapshot.revision, now, verified.nonce),
+			.bind(...publicationSessionArgs(owner, now), id, snapshot.revision),
 		env.DB.prepare(`INSERT INTO audit_events(id,actor_id,action,target_id,created_at)
 			SELECT ?1,?2,'publication.start',?3,?4 WHERE changes()=1`)
 			.bind(crypto.randomUUID(), user.id, id, now),
 	]);
-	if (!claim.meta.changes) throw new HttpError(409, '通行密钥验证已失效，请重试。', 'PASSKEY_CHALLENGE');
+	if (!job.meta.changes && !await publicationGrant(env, owner)) throw verificationRequired();
 	const stored = await env.DB.prepare('SELECT revision,state FROM post_publication_jobs WHERE document_id=?1 AND revision=?2')
 		.bind(id, snapshot.revision).first();
 	if (!stored) throw new HttpError(409, '草稿或基线已更改，请重试。', 'VERSION_CONFLICT');
