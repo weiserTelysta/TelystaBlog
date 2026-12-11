@@ -68,18 +68,16 @@ export function mountPublicationPanel(panel, { id, api, current, record, hasUnsa
 	const cancel = button(['取消验证', 'Cancel verification'], () => closeVerification(true), 'quiet-button');
 	controls.append(send, cancel);
 
-	const codeForm = el('form', '', 'field'), code = el('input');
+	const codeForm = el('div', '', 'field'), code = el('input');
 	codeForm.hidden = true;
 	code.type = 'text';
 	code.inputMode = 'numeric';
 	code.autocomplete = 'one-time-code';
 	code.maxLength = 6;
-	code.pattern = '[0-9]{6}';
-	code.required = true;
-	const verify = el('button', ['验证', 'Verify'], 'quiet-button');
-	verify.type = 'submit';
+	const verify = button(['验证', 'Verify'], () => run(confirmCode), 'quiet-button');
 	codeForm.append(field(['六位验证码', 'Six-digit code'], code), verify);
-	codeForm.addEventListener('submit', event => {
+	code.addEventListener('keydown', event => {
+		if (event.key !== 'Enter') return;
 		event.preventDefault();
 		void run(confirmCode);
 	});

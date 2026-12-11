@@ -81,7 +81,7 @@ for (const width of [390, 1440]) {
 			expect((await fixture.db.prepare('SELECT count(*) AS count FROM post_publication_jobs').first())?.count).toBe(0);
 
 
-			const otherSession = await fixture.mf.dispatchFetch('https://telysta.com/telysta-console/api/auth/login', {
+			const otherSession: Response = await fixture.mf.dispatchFetch('https://telysta.com/telysta-console/api/auth/login', {
 				method: 'POST', headers: { Origin: 'https://telysta.com', 'Content-Type': 'application/json' },
 				body: JSON.stringify({ identifier: 'fixture_owner', password: 'Browser fixture owner passphrase 2026!' }),
 			});
