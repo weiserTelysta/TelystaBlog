@@ -142,6 +142,7 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 		}
 		const texture = await fixture.mf.dispatchFetch(site + '/console/rococo-filigree.webp');
 		expect(texture.headers.get('content-type')).toBe('image/webp');
+		expect((await texture.arrayBuffer()).byteLength).toBeGreaterThan(0);
 		await page.screenshot({ path: info.outputPath('workspace-brand.png') });
 		await page.mouse.click(baseline.main!.width - 10, 200);
 		await expect(workspaceBrand).not.toBeVisible();
