@@ -161,6 +161,7 @@ test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好',
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
+	await expect(toggle).toBeEnabled();
 	await toggle.press('Enter');
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await page.reload();
@@ -588,6 +589,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'collapsed');
+		await expect(page.locator('[data-sidebar-toggle]')).toBeDisabled();
 		const fallback = page.locator('[data-mobile-navigation-fallback]');
 		await fallback.locator('summary').press('Enter');
 		await fallback.getByRole('link', { name: 'About' }).press('Enter');
