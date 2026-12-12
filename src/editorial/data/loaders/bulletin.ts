@@ -84,7 +84,7 @@ function loadCoalescedLibraryMilestones(): BulletinItem[] {
 			id: `lib-${b.date}`,
 			kind: 'library' as const,
 			title: `书室新增收录 ${b.count} 册藏书`,
-			href: '/library',
+			href: '/library/',
 			date: b.date,
 			shortDate: toShortDate(b.date),
 		}));
@@ -121,7 +121,7 @@ function loadCoalescedGalleryMilestones(): BulletinItem[] {
 		id: `gal-${g.date}`,
 		kind: 'gallery' as const,
 		title: g.count === 1 ? `画廊新增《${g.leadTitle}》` : `画廊新增《${g.leadTitle}》等 ${g.count} 幅作品`,
-		href: g.count === 1 ? `/gallery#${g.leadId}` : '/gallery',
+		href: g.count === 1 ? `/gallery/#${g.leadId}` : '/gallery/',
 		date: g.date,
 		shortDate: toShortDate(g.date),
 	}));

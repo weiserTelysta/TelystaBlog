@@ -28,6 +28,9 @@ export default defineConfig({
   site: 'https://telysta.com',
   redirects,
   compressHTML: true,
+  image: {
+    remotePatterns: [{ protocol: 'https', hostname: 'assets.telysta.com', pathname: '/covers/**' }],
+  },
   prefetch: {
     prefetchAll: true,
     defaultStrategy: 'hover',

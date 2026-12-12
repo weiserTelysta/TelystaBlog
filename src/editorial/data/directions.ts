@@ -40,15 +40,15 @@ export interface PatternSpec {
 
 export const PRIMARY_NAV: NavItemSpec[] = [
 	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', href: '/' },
-	{ id: 'essays', label: 'Essays', shortCode: 'Es', href: '/essays' },
-	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', href: '/gallery' },
-	{ id: 'library', label: 'Library', shortCode: 'Li', href: '/library' },
-	{ id: 'resources', label: 'Resources', shortCode: 'Re', href: '/resources' },
-	{ id: 'links', label: 'Links', shortCode: 'Ln', href: '/links' },
+	{ id: 'essays', label: 'Essays', shortCode: 'Es', href: '/essays/' },
+	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', href: '/gallery/' },
+	{ id: 'library', label: 'Library', shortCode: 'Li', href: '/library/' },
+	{ id: 'resources', label: 'Resources', shortCode: 'Re', href: '/resources/' },
+	{ id: 'links', label: 'Links', shortCode: 'Ln', href: '/links/' },
 ];
 
 export const SECONDARY_NAV: SecondaryNavItem[] = [
-	{ id: 'about', label: 'About', shortCode: 'Ab', internalRoute: '/about' },
+	{ id: 'about', label: 'About', shortCode: 'Ab', internalRoute: '/about/' },
 	{ id: 'console', label: 'Console', shortCode: 'Co', internalRoute: '/console/' },
 ];
 

@@ -40,10 +40,15 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 	function openEntry(item: LightboxEntry, trigger: HTMLElement) {
 		if (isLightboxOpen()) return;
 
+		const thumbnail = trigger.querySelector('img');
+		const loadedThumbnail = thumbnail?.complete && thumbnail.naturalWidth ? thumbnail.currentSrc : undefined;
+
 		// Scoped strictly to THIS artwork's own series/plates (1 for single work, N for series/set)
 		const slides: SlideItem[] = item.plates.map((p, idx) => ({
 			src: p.src,
-			msrc: p.thumbSrc || (idx === 0 ? item.coverSrc : undefined),
+			msrc: idx === 0 && p.thumbSrc === item.coverSrc && loadedThumbnail
+				? loadedThumbnail
+				: p.thumbSrc || (idx === 0 ? item.coverSrc : undefined),
 			width: p.width,
 			height: p.height,
 			alt: p.alt || (item.plates.length > 1 ? `${item.title} · ${idx + 1}` : item.title),

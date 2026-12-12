@@ -161,6 +161,7 @@ test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好',
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
+	await expect(toggle).toBeEnabled();
 	await toggle.press('Enter');
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await page.reload();
@@ -455,6 +456,9 @@ test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) =
 	await expect(filter).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('[data-gallery-item][data-type="illustration"]:visible')).toHaveCount(0);
 	const image = page.locator('[data-gallery-item][data-type="image"]:visible [data-open-lightbox]').first();
+	const pixelArt = page.locator('[data-open-lightbox="minecraft_red"]');
+	await expect(pixelArt.locator('img')).toHaveClass(/\bis-pixel\b/);
+	await expect(pixelArt.locator('img')).not.toHaveAttribute('srcset');
 	await image.focus();
 	await image.press('Enter');
 	const dialog = page.locator('.pswp--open');
@@ -472,6 +476,35 @@ test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) =
 	await expect(image).toBeFocused();
 	expect(await page.locator('body').evaluate((body) => body.style.overflow)).not.toBe('hidden');
 });
+
+for (const [width, scale] of [[390, 2], [768, 1], [1440, 1]] as const) {
+	test.describe(`Gallery 缩略图选型 · ${width}px`, () => {
+		test.use({ viewport: { width, height: 844 }, deviceScaleFactor: scale });
+
+		test('实际加载与画框匹配的图片，并为首图设置优先级', async ({ page }) => {
+			await page.goto('/gallery/');
+			const priority = page.locator('[data-gallery-item] img[fetchpriority="high"]');
+			await expect(priority).toHaveCount(1);
+			await expect(priority).toHaveAttribute('loading', 'eager');
+			await expect.poll(() => priority.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+			const selected = await priority.evaluate((img: HTMLImageElement) => {
+				const sources = [img, ...img.parentElement!.querySelectorAll('source')];
+				const widths = sources.flatMap(source => source.srcset.split(',').map(candidate => {
+					const [url, width] = candidate.trim().split(/\s+/);
+					return { url: new URL(url, img.baseURI).href, width: Number.parseInt(width, 10) };
+				}));
+				return {
+					asset: widths.find(candidate => candidate.url === img.currentSrc)?.width,
+					frame: img.getBoundingClientRect().width,
+					maximum: Math.max(...widths.map(candidate => candidate.width)),
+				};
+			});
+			expect(selected.asset).toBeGreaterThanOrEqual(Math.min(selected.maximum, selected.frame * (scale === 2 ? 1.5 : 1)) - 1);
+			expect(selected.asset).toBeLessThanOrEqual(selected.frame * scale * 1.35);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		});
+	});
+}
 
 for (const length of [undefined, 7]) {
 	test(`正式 Gallery 保留${length ? '七张' : '真实'}组图的顺序、下载和焦点`, async ({ page }) => {
@@ -501,9 +534,11 @@ for (const length of [undefined, 7]) {
 		await expect(trigger).toHaveAttribute('href', entry.plates[0].src);
 		const body = page.locator('body');
 		const initialOverflow = await body.evaluate((element) => element.style.overflow);
+		const highResolution = page.waitForRequest(entry.plates[0].src);
 		await trigger.press('Enter');
 		const dialog = page.locator('.pswp--open');
 		await expect(dialog).toHaveAttribute('role', 'dialog');
+		await highResolution;
 		await expect(body).toHaveCSS('overflow', 'hidden');
 		const caption = dialog.locator('.pswp__custom-caption');
 		const download = dialog.locator('a[download]');
@@ -531,13 +566,17 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await page.setViewportSize({ width: 900, height: 900 });
 		await page.goto('/gallery/');
 		const entries: LightboxEntry[] = JSON.parse((await page.locator('#gallery-payload').textContent())!);
-		const entry = entries[0];
-		const image = page.locator(`[data-open-lightbox="${entry.id}"]`);
+		const image = page.locator('[data-open-lightbox]').filter({ has: page.locator('picture') }).first();
+		const id = await image.getAttribute('data-open-lightbox');
+		const entry = entries.find(item => item.id === id)!;
 		await expect(image).toHaveRole('link');
 		await expect(image).toHaveAccessibleName(`放大查看《${entry.title}》`);
 		await expect(image).toHaveAttribute('href', entry.plates[0].src);
-		await expect(image.locator('img')).toHaveAttribute('src', entry.coverSrc);
-		// The suite blocks CDN images. Safari limits the broken image box height.
+		const thumbnail = image.locator('img');
+		await expect(image.locator('picture source')).toHaveAttribute('type', 'image/avif');
+		await expect(thumbnail).toHaveAttribute('src', /^\/_astro\/.*\.webp$/);
+		await expect(thumbnail).toHaveAttribute('srcset', /360w,.*540w/);
+		await expect.poll(() => thumbnail.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
 		const offset = await image.evaluate((link) => {
 			const box = link.getBoundingClientRect();
 			const thumbnail = link.querySelector('img')!.getBoundingClientRect();
@@ -550,10 +589,11 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'collapsed');
+		await expect(page.locator('[data-sidebar-toggle]')).toBeDisabled();
 		const fallback = page.locator('[data-mobile-navigation-fallback]');
 		await fallback.locator('summary').press('Enter');
 		await fallback.getByRole('link', { name: 'About' }).press('Enter');
-		await expect(page).toHaveURL('/about');
+		await expect(page).toHaveURL('/about/');
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://telysta.com/about/');
 	});
 
@@ -614,7 +654,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 			await page.keyboard.press('Space');
 			await gallery.focus();
 			await page.keyboard.press('Enter');
-			await expect(page).toHaveURL(/\/gallery\/?$/);
+			await expect(page).toHaveURL('/gallery/');
 		});
 	}
 });
