@@ -29,7 +29,7 @@ npm run check
 
 既有插画资源、Character 和 R2 首页头像不进入 `dist/`，而是从 Cloudflare R2 下载。本地后台新增的头像、角色图和二维码保存在 `public/media/`，随静态站点发布；对应图片地址为 `/media/...`。favicon、字体、风琴页视觉和文章图片也随静态网站发布，文章图片由 Astro 优化。
 
-CI 不保存 R2 密钥，不生成资源 WebP，也不会在部署时上传素材；R2 上传和 `src/generated/cdn-assets.json` 更新由作者在推送前完成。Cloudflare Pages 启用了构建缓存。
+画廊列表的 AVIF 和 WebP 缩略图由 Astro 构建生成并随 Pages 发布。原始封面和灯箱高清图继续由 R2 提供。CI 使用公开封面生成缩略图，R2 上传和 `src/generated/cdn-assets.json` 更新由作者在推送前完成。Cloudflare Pages 启用了构建缓存。
 
 完整流程见 [cdn-assets.md](cdn-assets.md)。
 

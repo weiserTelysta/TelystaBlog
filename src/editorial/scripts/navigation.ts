@@ -66,6 +66,7 @@ export function mountNavigation(root: HTMLElement) {
 	function destroy() {
 		lifecycle.abort();
 		observer.disconnect();
+		if (sidebarToggle) sidebarToggle.disabled = true;
 		mobileMotion.dismiss();
 		mobileOpen?.setAttribute('aria-expanded', 'false');
 		mobileHeader?.removeAttribute('data-mobile-navigation-ready');
@@ -84,5 +85,6 @@ export function mountNavigation(root: HTMLElement) {
 		mobileHeader?.setAttribute('data-mobile-navigation-ready', '');
 	}
 	syncSidebarControls();
+	if (sidebarToggle) sidebarToggle.disabled = false;
 	return destroy;
 }

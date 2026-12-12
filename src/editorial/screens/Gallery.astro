@@ -7,6 +7,7 @@ import { publicFrontend } from '../data/publication';
 
 interface Props { items: GalleryItem[]; }
 const { items } = Astro.props;
+const gallerySizes = '(max-width: 560px) calc(100vw - 44px), (max-width: 900px) calc((100vw - 60px) / 2), (max-width: 1024px) calc(44vw - 8px), min(335px, calc((88vw - 36px) / 3))';
 
 interface IndexedItem {
 	item: GalleryItem;
@@ -60,7 +61,14 @@ items.forEach((item, order) => {
 							data-order={order}
 							data-ar={item.aspectRatio}
 						>
-							<GalleryImage item={item} eager={order < 6} showCaption={true} class="gallery-frame" />
+							<GalleryImage
+								item={item}
+								eager={order < 3}
+								priority={order === 0}
+								responsiveSizes={publicFrontend ? gallerySizes : undefined}
+								showCaption={true}
+								class="gallery-frame"
+							/>
 						</article>
 					))}
 				</div>
