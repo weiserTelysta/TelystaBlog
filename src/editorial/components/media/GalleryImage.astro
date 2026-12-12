@@ -13,8 +13,13 @@ interface Props {
 }
 
 const { item, eager = false, priority = false, responsiveSizes, showCaption = false, flexByAspect = false, class: className } = Astro.props;
-const loading = eager ? 'eager' : 'lazy';
-const fetchpriority = priority ? 'high' : undefined;
+const imageAttributes = {
+	src: item.coverSrc,
+	alt: item.title,
+	loading: eager || priority ? 'eager' : 'lazy',
+	fetchpriority: priority ? 'high' : undefined,
+	decoding: 'async',
+} as const;
 const width = Math.min(item.width, 720);
 const widths = [...[360, 540].filter((size) => size < width), width];
 const canResize = responsiveSizes && !item.pixelArt && item.width > 360
@@ -30,7 +35,7 @@ const canResize = responsiveSizes && !item.pixelArt && item.width > 360
 >
 	{canResize ? (
 		<Picture
-			src={item.coverSrc}
+			{...imageAttributes}
 			width={width}
 			height={Math.round(item.height * width / item.width)}
 			{widths}
@@ -38,21 +43,13 @@ const canResize = responsiveSizes && !item.pixelArt && item.width > 360
 			formats={['avif']}
 			fallbackFormat="webp"
 			quality={50}
-			alt={item.title}
-			{loading}
-			{fetchpriority}
-			decoding="async"
 		/>
 	) : (
 		<img
-			src={item.coverSrc}
+			{...imageAttributes}
 			width={item.width}
 			height={item.height}
 			class:list={[item.pixelArt && 'is-pixel']}
-			alt={item.title}
-			{loading}
-			{fetchpriority}
-			decoding="async"
 		/>
 	)}
 	{showCaption && (
