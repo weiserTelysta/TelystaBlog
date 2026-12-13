@@ -107,13 +107,32 @@ for (const width of [390, 900, 1440]) {
 	});
 }
 
+test('夜廊试用只经头像进入，保留主站首页和常规导航', async ({ page }) => {
+	for (const width of [1440, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto('/');
+		const entry = page.getByRole('link', { name: '进入夜廊' });
+		await expect(entry).toBeVisible();
+		await entry.click();
+		await expect(page).toHaveURL(/\/vespers\/$/);
+		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+		await expect(page.getByText(/今夕何夕/)).toBeVisible();
+		await page.getByRole('button', { name: '打开章节目录' }).click();
+		await page.getByRole('button', { name: '切换至画廊' }).click();
+		await expect(page.locator('.mountain-city')).toHaveCount(1);
+		await expect(page.getByRole('link', { name: '进入画廊' })).toHaveAttribute('href', '/gallery/');
+		await page.getByRole('link', { name: '返回首页' }).click();
+		await expect(page).toHaveURL('/');
+	}
+});
+
 test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/resources/');
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
 	const toggle = sidebar.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await expect(sidebar.getByRole('link', { name: 'Vademecum Telystae Home' })).toHaveAttribute('href', '/');
+	await expect(sidebar.getByRole('link', { name: '进入夜廊' })).toHaveAttribute('href', '/vespers/');
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
 	await expect(compactLinks.locator('.nav-link__short')).toHaveText(shown.map(item=>item.shortCode));
 	await expect(compactLinks.locator('.nav-link__full')).toHaveText(shown.map(item=>publishedDisplay.labels?.[item.id]??item.label));

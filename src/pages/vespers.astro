@@ -1,0 +1,6 @@
+---
+import { renderVespers } from '../vespers/bundle.mjs';
+
+const document = await renderVespers();
+---
+<Fragment set:html={document} />
