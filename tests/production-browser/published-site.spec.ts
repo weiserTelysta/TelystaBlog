@@ -113,6 +113,7 @@ test('夜廊试用只经头像进入，保留主站首页和常规导航', async
 		await page.goto('/');
 		const entry = page.getByRole('link', { name: '进入夜廊' });
 		await expect(entry).toBeVisible();
+		await expect(entry).toHaveAttribute('data-astro-prefetch', 'false');
 		await entry.click();
 		await expect(page).toHaveURL(/\/vespers\/$/);
 		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);

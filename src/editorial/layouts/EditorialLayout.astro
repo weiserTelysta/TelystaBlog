@@ -143,7 +143,7 @@ const pageTitle = publicFrontend
 
 		<!-- Keep the mobile navigation trigger separate from the home portrait. -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
-			{isPublicHome && <a class="mobile-vespers" href="/vespers/" aria-label="进入夜廊"><BrandIdentity /></a>}
+			{isPublicHome && <a class="mobile-vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊"><BrandIdentity /></a>}
 			<button
 				type="button"
 				class="ui-control ui-control--text"
@@ -166,7 +166,7 @@ const pageTitle = publicFrontend
 		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask navigation-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
 				<div slot="heading" class="mobile-drawer__head">
-					<a href={publicFrontend ? '/vespers/' : '/'} class="mobile-drawer__brand" aria-label={publicFrontend ? '进入夜廊' : 'Telysta 首页'}><BrandLogo previewMode /></a>
+					<a href={publicFrontend ? '/vespers/' : '/'} data-astro-prefetch={publicFrontend ? 'false' : undefined} class="mobile-drawer__brand" aria-label={publicFrontend ? '进入夜廊' : 'Telysta 首页'}><BrandLogo previewMode /></a>
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
 			</MobileNavigationLinks>
@@ -177,7 +177,7 @@ const pageTitle = publicFrontend
 			<aside id="editorial-sidebar" class:list={['sidebar', useOverlaySidebar && ['surface-damask', 'navigation-damask']]} aria-label="Primary navigation">
 				<div>
 					<div class="sidebar__header">
-						{publicFrontend && initialLogo === 'silhouette' && <a class="sidebar__brand-link sidebar__vespers" href="/vespers/" aria-label="进入夜廊">
+						{publicFrontend && initialLogo === 'silhouette' && <a class="sidebar__brand-link sidebar__vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊">
 							<span class="brand-mark__b-mini" aria-hidden="true"></span>
 						</a>}
 						<a href="/" class="sidebar__brand-link sidebar__home" aria-label="Vademecum Telystae Home">
