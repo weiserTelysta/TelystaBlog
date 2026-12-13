@@ -1,3 +1,4 @@
+import { DISPLAY_PATH } from '../../../shared/contracts/siteDisplay';
 import { createPrivateKey, sign } from 'node:crypto';
 import {
 	AUTHORS_PATH, COMMIT_SHA, POST_ID, PublicationError, isArticlePath,
@@ -185,7 +186,7 @@ export class GitHub {
 	}
 
 	async file(sha: string, path: string) {
-		if (path !== AUTHORS_PATH && !isArticlePath(path)) throw new PublicationError('INVALID_SOURCE_PATH');
+		if (path !== DISPLAY_PATH && path !== AUTHORS_PATH && !isArticlePath(path)) throw new PublicationError('INVALID_SOURCE_PATH');
 		const file = (await this.tree(sha)).get(path);
 		if (!file) return null;
 		if (file.type !== 'blob' || !['100644', '100755'].includes(file.mode) || file.size === undefined || file.size > 1_000_000) {

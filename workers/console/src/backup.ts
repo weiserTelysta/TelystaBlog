@@ -9,6 +9,7 @@ export async function exportBackup(env: ConsoleEnv, actor: string, type: string,
   tables.push({key:'documents',from:'documents t',columns:'t.*',where:type==='all'?undefined:'t.kind=?3',bind:type==='all'?undefined:type});
   tables.push({key:'revisions',from:'document_revisions t',columns:'t.*',where:type==='all'?undefined:'EXISTS(SELECT 1 FROM documents d WHERE d.id=t.document_id AND d.kind=?3)',bind:type==='all'?undefined:type});
  }
+ if(type==='all'||type==='config')tables.push({key:'siteDisplay',from:'site_display t',columns:'t.*'});
  if(type==='all')tables.push({key:'reactions',from:'reactions t',columns:'t.*'});
  if(type==='all'||type==='post')tables.push({key:'postPublicationSnapshots',from:'post_publication_snapshots t',columns:'t.*'});
  if(type==='all'||type==='comments'||['post','ebook'].includes(type))tables.push({key:'comments',from:'comments t',columns:'t.*',where:['post','ebook'].includes(type)?'EXISTS(SELECT 1 FROM documents d WHERE d.id=t.document_id AND d.kind=?3)':undefined,bind:['post','ebook'].includes(type)?type:undefined});

@@ -1,3 +1,5 @@
+import { readSyncStatus } from './syncStatus';
+import { manageDisplay } from './siteDisplay';
 import { HttpError, body, json } from './http';
 import { audit, nowSeconds, sessionToken, tokenHash } from './auth';
 import { can, type User } from './permissions';
@@ -15,6 +17,14 @@ const KINDS = ['post','ebook','gallery','score','config'];
 function requireOwner(user: User) { if (!can(user, 'site:manage')) throw new HttpError(403, '需要超级管理员权限。'); }
 export async function handleManagement(request: Request, env: ConsoleEnv, user: User, url: URL) {
  const path = url.pathname;
+ if(path==='/api/management/sync' && request.method==='GET'){
+  requireOwner(user);
+  return readSyncStatus(env);
+ }
+ if (path === '/api/management/site-display') {
+  requireOwner(user);
+  return manageDisplay(request, env, user);
+ }
  const verification = /^\/api\/publication\/verification\/(send|confirm)$/.exec(path);
  if (verification) {
   requireOwner(user);
@@ -80,6 +90,24 @@ export async function handleManagement(request: Request, env: ConsoleEnv, user: 
   requireOwner(user); const kind = url.searchParams.get('kind') || 'post';
   if (!KINDS.includes(kind)) throw new HttpError(400, '内容类型无效。');
   const query = (url.searchParams.get('q') || '').slice(0,100), offset = Math.min(100000, Math.max(0, Number(url.searchParams.get('offset')) || 0));
+  if(kind==='post') {
+   const filter=url.searchParams.get('filter')||'all';
+   const view=`WITH articles AS (
+    SELECT d.id,d.kind,d.title,d.source_path,d.access,d.state,d.revision,d.updated_at,j.state AS job,j.pr_number,
+     (SELECT max(revision) FROM post_publication_jobs WHERE document_id=d.id AND state='live') AS live,
+     CASE WHEN EXISTS(SELECT 1 FROM post_git_conflicts WHERE document_id=d.id)
+       OR (j.state IN ('failed','conflict') AND j.revision=d.revision) THEN 'attention'
+      WHEN j.state IN ('queued','checking','deploying') THEN 'running'
+      WHEN d.state='draft' THEN 'draft' ELSE 'done' END AS phase
+    FROM documents d LEFT JOIN post_publication_jobs j ON j.document_id=d.id AND j.revision=(
+     SELECT max(revision) FROM post_publication_jobs WHERE document_id=d.id)
+    WHERE d.kind='post' AND instr(d.title,?1)>0
+   ) SELECT * FROM articles WHERE ?2='all' OR phase=?2`;
+   const [records,total]=await env.DB.batch([
+    env.DB.prepare(view+' ORDER BY updated_at DESC,id LIMIT 100 OFFSET ?3').bind(query,filter,offset),
+    env.DB.prepare('SELECT count(*) AS count FROM ('+view+')').bind(query,filter)]);
+   return json({records:records.results,total:total.results[0]});
+  }
   const records = await env.DB.prepare('SELECT id,kind,title,source_path,access,state,revision,updated_at FROM documents WHERE kind=?1 AND instr(title,?2)>0 ORDER BY updated_at DESC,id LIMIT 100 OFFSET ?3').bind(kind,query,offset).all();
   const total = await env.DB.prepare('SELECT count(*) AS count FROM documents WHERE kind=?1 AND instr(title,?2)>0').bind(kind,query).first();
   return json({ records: kind==='config'?records.results.map(record=>({...record,settings:CONFIG_DEFINITIONS.filter(def=>def.file===record.source_path)})):records.results, total });
