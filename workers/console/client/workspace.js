@@ -29,6 +29,8 @@ const names = {
 	ebook: ['书室', 'Library'],
 	gallery: ['画廊', 'Gallery'],
 	score: ['简谱', 'Scores'],
+	sync: ['发布与同步','Publishing & sync'],
+	display: ['首页消息与导航', 'Updates & navigation'],
 	config: ['站点设置', 'Site settings'],
 	profile: ['账户设置', 'Account'],
 	sessions: ['登录设备', 'Login devices'],
@@ -134,7 +136,7 @@ function display() {
 	if (user.role === 'admin')
 		groups.push([
 			['站点管理', 'Site management'],
-			['config', 'users', 'audit', 'backup']
+			['display', 'sync', 'config', 'users', 'audit', 'backup']
 		]);
 	if (['admin','superuser'].includes(user.role)) {
 		groups.push([['社区', 'Community'], user.role === 'admin' ? ['comments', 'link-exchange'] : ['comments']]);
@@ -197,6 +199,10 @@ async function navigate(key, force = false, focus = false) {
 	try {
 		if (['post', 'ebook', 'gallery', 'score', 'config'].includes(active))
 			await documents(active, context);
+		else if (active === 'display' && user.role === 'admin') {
+			const { renderDisplay } = await import('./site-display.js');
+			if (current()) await renderDisplay(context);
+		}
 		else if (active === 'series') {
 			const { renderSeries } = await import('./series.js');
 			if (current()) await renderSeries(context);
@@ -272,15 +278,18 @@ async function documents(kind, context) {
 	const list = el('div', '', 'content-list'),
 		pages = el('nav', '', 'pagination');
 	bind(pages, ['内容分页', 'Content pages'], 'aria-label');
-	const createPanel = el('section', '', 'create-panel');
-	createPanel.hidden = true;
+	const createPanel = el('dialog', '', 'console-confirm create-panel');
+	bind(createPanel,['新建文章','New article'],'aria-label');
+	let filter='all';
+	const tools=el('div');
+	tools.append(toolbar);
 	if (kind === 'post') {
 		heading.append(
 			button(
 				['新建文章', 'New article'],
 				() => {
-					createPanel.hidden = !createPanel.hidden;
-					if (!createPanel.hidden) createPanel.querySelector('input').focus();
+					createPanel.showModal();
+					title.focus();
 				},
 				'primary'
 			)
@@ -295,7 +304,7 @@ async function documents(kind, context) {
 		createActions.append(
 			submit,
 			button(['取消', 'Cancel'], () => {
-				createPanel.hidden = true;
+				createPanel.close();
 			})
 		);
 		form.append(
@@ -317,9 +326,23 @@ async function documents(kind, context) {
 				submit.disabled = false;
 			}
 		});
-		createPanel.append(form);
+		createPanel.append(el('h2',['新建文章','New article']),form);
+		tools.className='list-tools';
+		list.classList.add('post-list');
+		const tabs=el('nav','','task-filters');
+		bind(tabs,['筛选文章','Filter posts'],'aria-label');
+		for(const [key,label] of Object.entries({all:['全部','All'],draft:['待发布','Drafts'],running:['发布中','Publishing'],attention:['需处理','Attention']})){
+			const tab=button(label,()=>{
+				filter=key;offset=0;
+				for(const other of tabs.children) other.setAttribute('aria-pressed',String(other===tab));
+				void load();
+			});
+			tab.setAttribute('aria-pressed',String(key===filter));
+			tabs.append(tab);
+		}
+		tools.prepend(tabs);
 	}
-	workspace.replaceChildren(heading, toolbar, createPanel, list, pages);
+	workspace.replaceChildren(heading, tools, createPanel, list, pages);
 	toolbar.addEventListener('submit', (event) => {
 		event.preventDefault();
 		offset = 0;
@@ -330,7 +353,7 @@ async function documents(kind, context) {
 		list.setAttribute('aria-busy', 'true');
 		try {
 			const data = await context.api(
-				`documents?kind=${kind}&offset=${offset}&q=${encodeURIComponent(query.value)}`
+				`documents?kind=${kind}&filter=${filter}&offset=${offset}&q=${encodeURIComponent(query.value)}`
 			);
 			if (!context.current() || ticket !== loading) return;
 			list.replaceChildren();
@@ -342,6 +365,7 @@ async function documents(kind, context) {
 					row = el('tr');
 				for (const title of [
 					['名称', 'Name'],
+					...(kind==='post'?[['线上版本','Live version']]:[]),
 					['状态', 'Status'],
 					['更新日期', 'Updated'],
 					['操作', 'Actions']
@@ -385,7 +409,18 @@ async function documents(kind, context) {
 					action.append(
 						button(['编辑', 'Edit'], () => editor(record.id, kind))
 					);
-					row.append(name, state, date, action);
+					if(kind==='post'){
+						const live=record.live?['第 '+record.live+' 版','v'+record.live]:
+							record.state==='published'?['已上线','Live']:['待核对','Unverified'];
+						const phase={
+							attention:['需处理','Attention'],
+							running:({queued:['已排队','Queued'],checking:['检查中','Checking'],deploying:['等待部署','Deploying']})[record.job],
+							draft:record.live?['有未发布修改','Unpublished changes']:['云端草稿','Draft'],
+							done:record.state==='published'?['与线上一致','Up to date']:['已导入','Imported']
+						}[record.phase];
+						if(record.access==='protected')name.append(el('span',[' · 受保护',' · Protected'],'small muted'));
+						row.append(name,el('td',live),el('td',phase),date,action);
+					}else row.append(name, state, date, action);
 					tbody.append(row);
 				}
 				table.append(caption, head, tbody);
@@ -430,6 +465,7 @@ async function documents(kind, context) {
 		}
 	}
 	function renderSettingsList(records) {
+		list.append(el('p', ['这里保存的是配置草稿。线上消息和栏目请到「首页消息与导航」调整。', 'These are configuration drafts. Use Updates & navigation for live changes.'], 'field-help'));
 		const categories = {
 			site: ['站点身份', 'Site identity'],
 			home: ['首页', 'Home'],

@@ -26,6 +26,7 @@ export default defineConfig({
 		},
 		resolve: {
 			alias: {
+				'@site/editorial/data/siteDisplay': path.join(labRoot, 'src/data/siteDisplay.ts'),
 				'@site': path.join(repoRoot, 'src'),
 				'@editorial-fonts.scss': path.join(repoRoot, labFontDirectory, 'fonts.scss'),
 				'@editorial-layout': path.join(labRoot, 'src/components/LabLayout.astro'),

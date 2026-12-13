@@ -8,6 +8,7 @@ const roles = {
 	admin: ['超级管理员', 'Site owner']
 };
 export async function operations(key, c) {
+	if (key === 'sync') return syncStatus(c);
 	if (key === 'comments') return comments(c);
 	if (key === 'users') return users(c);
 	if (key === 'sessions') return devices(c);
@@ -458,4 +459,33 @@ function backups(c) {
 		list.append(row);
 	}
 	c.workspace.append(list);
+}
+
+async function syncStatus(c){
+ const data=await c.api('management/sync');
+ if(!c.current())return;
+ const list=el('ul','','records');
+ const unknown=['待核对','Unknown'];
+ const flag=v=>v==null?unknown:v?['已开启','Enabled']:['未开启','Disabled'];
+ const match=v=>v==null?unknown:v?['一致','Match']:['有差异','Different'];
+ const rows=[
+  [['GitHub 主分支','GitHub main'],data.main?.slice(0,12)],
+  [['Cloudflare 正式首页','Cloudflare homepage'],data.production?.slice(0,12)],
+  [['文章同步至','Article sync cursor'],data.cursor?.slice(0,12)],
+  [['首页配置 · Git / 正式站 / D1','Homepage · Git / production / D1'],match(data.displayMatch)],
+  [['配置版本 · 工作稿 / 上线记录','Settings · draft / last verified'],data.draft+' / '+data.live],
+  [['发布进行中','Active releases'],String(data.active)],
+  [['文章待核对 / 冲突','Pending articles / conflicts'],data.pending+' / '+data.conflicts],
+  [['Console 版本','Console version'],data.consoleVersion],
+  [['Publisher 版本','Publisher version'],data.publisherVersion],
+  [['网页发布','Console publishing'],flag(data.sitePublication)],
+  [['发布服务','Publisher'],flag(data.publisherEnabled)],
+  [['个人电脑','Personal checkout'],['本机未报告','Not reported']]
+ ];
+ for(const [label,value] of rows){
+  const item=el('li');
+  item.append(el('span',label),el('strong',value||unknown));
+  list.append(item);
+ }
+ c.workspace.append(button(['重新核对','Check again'],()=>c.navigate('sync',true)),list);
 }

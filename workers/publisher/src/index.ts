@@ -1,3 +1,4 @@
+import { DISPLAY_ID, DISPLAY_PATH } from '../../../shared/contracts/siteDisplay';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { GitHub } from './github';
 import { advancePublication, fetchProduction, type Job, type JobState } from './publication';
@@ -17,6 +18,13 @@ type PublicationUpdate = {
 };
 
 export class PublisherService extends WorkerEntrypoint<PublisherEnv> {
+	async syncInfo() {
+		const git=new GitHub(this.env);
+		const main=await git.mainCommit();
+		const source=await git.file(main,DISPLAY_PATH);
+		return {main,source,version:this.env.VERSION?.id??null,enabled:String(this.env.PUBLISH_ENABLED)==='true'};
+	}
+
 	mainCommit() {
 		return new GitHub(this.env).mainCommit();
 	}
@@ -35,13 +43,16 @@ export class PublisherService extends WorkerEntrypoint<PublisherEnv> {
 	}
 }
 
-async function reserveJob(db: D1Database) {
+async function reserveJob(db: D1Database, table: 'display_jobs'|'post_publication_jobs') {
 	const now = Math.floor(Date.now() / 1000);
 	return db.prepare(`
-		UPDATE post_publication_jobs
+		UPDATE ${table}
 		SET lease_token=?1, lease_until=?2
 		WHERE (document_id,revision)=(
-			SELECT document_id, revision FROM post_publication_jobs
+			SELECT document_id, revision FROM (
+				SELECT document_id,revision,state,attempts,updated_at FROM post_publication_jobs
+				UNION ALL SELECT document_id,revision,state,attempts,updated_at FROM display_jobs
+			)
 			WHERE state IN ('queued','checking','deploying')
 			ORDER BY CASE WHEN state='deploying' THEN 0 WHEN state='checking' THEN 1 WHEN attempts>0 THEN 2 ELSE 3 END,
 			         updated_at, document_id, revision
@@ -59,8 +70,9 @@ async function saveJob(db: D1Database, job: Job, snapshot: Snapshot | null, upda
 	const state = timedOut ? 'failed' : update.state;
 	const errorCode = timedOut ? update.error_code ?? 'PUBLICATION_TIMEOUT' : update.error_code ?? null;
 	const next = active && !timedOut ? now + RETRY_SECONDS : 0;
+	const display = job.document_id===DISPLAY_ID;
 	const save = db.prepare(`
-		UPDATE post_publication_jobs
+		UPDATE ${display?'display_jobs':'post_publication_jobs'}
 		SET state=?1, attempts=?2, next_attempt_at=?3, lease_until=0, lease_token=NULL,
 		    branch=coalesce(?4,branch), pr_number=coalesce(?5,pr_number),
 		    commit_sha=coalesce(?6,commit_sha), merged_sha=coalesce(?7,merged_sha),
@@ -69,7 +81,10 @@ async function saveJob(db: D1Database, job: Job, snapshot: Snapshot | null, upda
 	`).bind(state, attempts, next, update.branch ?? null, update.pr_number ?? null,
 		update.commit_sha ?? null, update.merged_sha ?? null, errorCode, now,
 		job.document_id, job.revision, job.lease_token);
-	if (state === 'live' && snapshot) {
+	if (state === 'live' && snapshot && display) {
+		await db.batch([save,db.prepare('UPDATE site_display SET live_hash=?1,live_revision=?2 WHERE id=1 AND changes()=1 AND live_hash=?3')
+			.bind(snapshot.source_hash,job.revision,snapshot.base_hash)]);
+	} else if (state === 'live' && snapshot) {
 		await db.batch([save, db.prepare(`
 			UPDATE documents SET state='published'
 			WHERE changes()=1 AND id=?1 AND revision=?2 AND access='public' AND base_hash=?3
@@ -82,12 +97,15 @@ async function saveJob(db: D1Database, job: Job, snapshot: Snapshot | null, upda
 
 export async function processPublication(env: PublisherEnv) {
 	if (String(env.PUBLISH_ENABLED) !== 'true') return;
-	const job = await reserveJob(env.DB);
+	const job = await reserveJob(env.DB,'post_publication_jobs') ?? await reserveJob(env.DB,'display_jobs');
 	if (!job) return;
 	let snapshot: (Snapshot & { current_access: string }) | null = null;
 	let update: PublicationUpdate;
 	try {
-		snapshot = await env.DB.prepare(`
+		snapshot = job.document_id === DISPLAY_ID
+			? await env.DB.prepare("SELECT *,?1 AS source_path,'public' AS current_access FROM display_jobs WHERE revision=?2")
+				.bind(DISPLAY_PATH,job.revision).first<Snapshot & {current_access:string}>()
+			: await env.DB.prepare(`
 			SELECT s.*, d.access AS current_access FROM post_publication_snapshots s
 			JOIN documents d ON d.id=s.document_id
 			WHERE s.document_id=?1 AND s.revision=?2 AND d.kind='post'

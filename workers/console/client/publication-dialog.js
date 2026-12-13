@@ -1,5 +1,4 @@
-import { loadTurnstile } from './turnstile.js';
-import { authError } from './auth.js';
+import { createVerification, copyError, errors } from './publication-verification.js';
 import { bind, button, el, field } from './ui.js';
 
 const activeStates = new Set(['queued', 'checking', 'deploying']);
@@ -20,30 +19,15 @@ const failures = {
 	GIT_MAIN_CHANGED: ['合入前 Git 有更新。请核对并保存新的修订。', 'Git changed before merge. Review and save a new revision.'],
 	GITHUB_BRANCH_RULES: ['GitHub 分支保护尚未就绪。配置后可重试。', 'GitHub branch protection is incomplete. Configure it before retrying.'],
 };
-const errors = {
-	PUBLICATION_VERIFICATION_REQUIRED: ['请先完成发稿验证。', 'Complete publication verification first.'],
-	PUBLICATION_TURNSTILE: ['请重新完成人机验证。', 'Complete the human verification again.'],
-	PUBLICATION_TURNSTILE_UNAVAILABLE: ['人机验证暂时不可用，请重试。', 'Human verification is unavailable. Try again.'],
-	PUBLICATION_EMAIL_UNAVAILABLE: ['验证码暂时无法发送，请稍后重试。', 'The email code could not be sent. Try again shortly.'],
-	PUBLICATION_EMAIL_RATE: ['发送较频繁，请稍后再试。', 'Please wait before requesting another email code.'],
-	GIT_SOURCE_CONFLICT: ['Git 有更新，请先处理版本冲突。', 'Git has changed. Resolve the version conflict first.'],
-	PUBLICATION_PAUSED: ['网页发布暂未开启。', 'Web publication is currently paused.'],
-};
-
-function copyError(error) {
-	return errors[error.code] || authError(error);
-}
 
 export function mountPublicationDialog(dialog, {
 	id, api, current, record, hasUnsavedChanges, reload, downloadPublication, checkPublication,
 }) {
 	const endpoint = 'documents/' + encodeURIComponent(id) + '/publication';
-	const verificationEndpoint = 'publication/verification';
 	const post = (path, data) => api(path, { method: 'POST', body: JSON.stringify(data) });
 	const mounted = () => current() && dialog.isConnected;
 	const isOpen = () => mounted() && dialog.open;
 	let ready = false, running = false, applyingConflict = false, timer, loadCount = 0, gate, job, conflict, opener;
-	let widget, turnstile, token, codeExpiresAt = 0, resendAt = 0, resendTimer;
 
 	dialog.className = 'console-confirm publication-dialog';
 	const heading = el('h2', ['发布文章', 'Publish article']);
@@ -76,25 +60,16 @@ export function mountPublicationDialog(dialog, {
 	link.rel = 'noopener noreferrer';
 	const conflictPanel = el('div', '', 'publication-conflict');
 
-	const verification = el('div', '', 'publication-verification');
-	const challenge = el('div'), codeStatus = el('p', '', 'field-help');
-	codeStatus.setAttribute('role', 'status');
-	const send = button(['发送验证码', 'Send email code'], () => run(sendCode), 'quiet-button');
-	const codeForm = el('form', '', 'publication-code-form'), code = el('input');
-	code.type = 'text';
-	code.inputMode = 'numeric';
-	code.autocomplete = 'one-time-code';
-	code.maxLength = 6;
-	code.pattern = '[0-9]{6}';
-	code.required = true;
-	const verify = el('button', ['验证', 'Verify'], 'primary');
-	verify.type = 'submit';
-	codeForm.append(field(['六位验证码', 'Six-digit code'], code), verify);
-	codeForm.addEventListener('submit', event => {
-		event.preventDefault();
-		void run(confirmCode);
+	const proof = createVerification({
+		post, mounted, isOpen, announce, update, run,
+		verified(until) {
+			gate.verifiedUntil = until;
+			update();
+			requestAnimationFrame(() => {
+				if (isOpen() && !publish.hidden && !publish.disabled) publish.focus({ preventScroll: true });
+			});
+		},
 	});
-	verification.append(challenge, send, codeStatus, codeForm);
 
 	const manual = el('details', '', 'publication-manual');
 	const manualActions = el('div', '', 'editor-actions');
@@ -111,14 +86,13 @@ export function mountPublicationDialog(dialog, {
 	const disclosure = el('p', ['发布后，当前版本将进入公开 Git 仓库，检查通过后自动上线。',
 		'This revision will enter the public Git repository. It goes live after its checks pass.'], 'field-help');
 	actions.append(close, publish);
-	dialog.append(heading, article, notice, status, link, conflictPanel, verification, disclosure, manual, actions);
+	dialog.append(heading, article, notice, status, link, conflictPanel, proof.element, disclosure, manual, actions);
 
 	dialog.addEventListener('cancel', event => {
 		if (applyingConflict) event.preventDefault();
 	});
 	dialog.addEventListener('close', () => {
-		removeChallenge();
-		code.value = '';
+		proof.reset();
 		if (opener?.isConnected && !opener.hidden) opener.focus({ preventScroll: true });
 	});
 
@@ -156,13 +130,7 @@ export function mountPublicationDialog(dialog, {
 			? [`重试第 ${revision} 版`, `Retry revision ${revision}`]
 			: [`发布第 ${revision} 版`, `Publish revision ${revision}`]);
 		disclosure.hidden = !allowed;
-		verification.hidden = !requiresVerification;
-		send.disabled = running || !token || Date.now() < resendAt;
-		verify.disabled = running;
-		codeForm.hidden = Date.now() >= codeExpiresAt;
-		bind(codeStatus, !codeForm.hidden
-			? ['验证码已发送至站主邮箱，五分钟内有效。', 'A code was sent to the owner email. It expires in five minutes.']
-			: ['验证后，本次会话可在 15 分钟内连续发稿。', 'Verification allows publication for 15 minutes in this session.']);
+		proof.sync(requiresVerification, running);
 	}
 
 	async function open(element) {
@@ -196,64 +164,6 @@ export function mountPublicationDialog(dialog, {
 			if (error.code !== 'PUBLICATION_VERIFICATION_REQUIRED') throw error;
 			await refresh();
 		}
-	}
-
-	async function openChallenge() {
-		if (widget !== undefined) return;
-		const sdk = await loadTurnstile();
-		if (!isOpen() || verification.hidden || widget !== undefined) return;
-		turnstile = sdk;
-		widget = turnstile.render(challenge, {
-			sitekey: gate.siteKey, action: 'publication', appearance: 'interaction-only',
-			size: challenge.clientWidth < 300 ? 'compact' : 'flexible',
-			callback: value => { token = value; update(); },
-			'expired-callback': () => { token = undefined; update(); },
-			'error-callback': () => {
-				token = undefined;
-				update();
-				if (isOpen() && !verification.hidden) announce(errors.PUBLICATION_TURNSTILE_UNAVAILABLE);
-			},
-		});
-	}
-
-	function removeChallenge() {
-		if (widget !== undefined) turnstile.remove(widget);
-		widget = token = undefined;
-	}
-
-	async function sendCode() {
-		if (!token) return;
-		let result;
-		try {
-			result = await post(verificationEndpoint + '/send', { token });
-		} finally {
-			token = undefined;
-			if (isOpen() && widget !== undefined) turnstile.reset(widget);
-		}
-		if (!mounted()) return;
-		if (result.verifiedUntil) {
-			await refresh();
-			return;
-		}
-		const now = Date.now();
-		codeExpiresAt = now + result.expiresIn * 1000;
-		resendAt = now + result.retryAfter * 1000;
-		clearTimeout(resendTimer);
-		resendTimer = setTimeout(update, result.retryAfter * 1000);
-		update();
-		if (isOpen()) code.focus();
-	}
-
-	async function confirmCode() {
-		const result = await post(verificationEndpoint + '/confirm', { code: code.value.trim() });
-		if (!mounted()) return;
-		gate.verifiedUntil = result.verifiedUntil;
-		codeExpiresAt = 0;
-		removeChallenge();
-		update();
-		if (isOpen()) requestAnimationFrame(() => {
-			if (isOpen() && !publish.hidden && !publish.disabled) publish.focus({ preventScroll: true });
-		});
 	}
 
 	function renderConflict() {
@@ -317,8 +227,8 @@ export function mountPublicationDialog(dialog, {
 			if (!isOpen()) return;
 			if (hasUnsavedChanges()) announce(['请先保存当前修改。', 'Save your changes first.']);
 			else if (!gate.enabled) announce(errors.PUBLICATION_PAUSED);
-			if (!verification.hidden) await openChallenge();
-			else removeChallenge();
+			if (!proof.element.hidden) await proof.openChallenge(gate.siteKey);
+			else proof.removeChallenge();
 		} catch (error) {
 			if (load === loadCount) announce(copyError(error));
 		}
