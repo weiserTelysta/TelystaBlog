@@ -123,3 +123,44 @@ for (const width of [390, 1440]) {
 		}
 	});
 }
+
+test('首页配置草稿独立于上线版本，验证后只排队一次', async ({page})=>{
+	const fixture=await createPlatformFixture({publicationEnabled:true});
+	const context=page.context();
+	try{
+		await page.setViewportSize({width:360,height:820});
+		await fixture.startOwnerSession(context);
+		await fixture.attach(context);
+		fixture.useFixtureCookies(context);
+		await page.goto('https://telysta.com/telysta-console/');
+		await page.getByRole('button',{name:'打开导航'}).click();
+		await page.getByRole('link',{name:'首页消息与导航'}).click();
+		await page.getByRole('button',{name:'新增消息'}).click();
+		await page.getByLabel('消息标题').fill('展览');
+		await page.getByLabel('站内地址').fill('/gallery/');
+		await page.getByRole('button',{name:'应用'}).click();
+		await page.locator('[data-section="links"]').uncheck();
+		await page.getByRole('button',{name:'保存草稿'}).click();
+		await expect(page.getByText('草稿已保存',{exact:true})).toBeVisible();
+		expect(await fixture.db.prepare('SELECT count(*) FROM display_jobs').first('count(*)')).toBe(0);
+		const put=()=>page.evaluate(async()=> (await fetch('./api/management/site-display',{
+			method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:1})
+		})).status);
+		expect(await put()).toBe(403);
+		await fixture.db.exec("INSERT INTO publication_verifications(session_id,credential_version,challenge_id,sent_at,code_expires_at,verified_until) SELECT id,credential_version,id,0,0,unixepoch()+900 FROM sessions");
+		await page.getByRole('button',{name:'重新读取'}).click();
+		await expect(page.locator('[data-section="links"]')).not.toBeChecked();
+		await page.getByRole('button',{name:'发布更改'}).click();
+		await page.getByRole('button',{name:'确认发布'}).click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(page.getByRole('status').filter({hasText:'已排队'})).toBeVisible();
+		expect(await put()).toBe(409);
+		const queued=await fixture.db.prepare('SELECT source FROM display_jobs').first();
+		expect(JSON.parse(queued!.source as string).announcements[0].href).toBe('/gallery/');
+		expect(await fixture.db.prepare('SELECT live_revision FROM site_display').first('live_revision')).toBe(0);
+		expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
+	}finally{
+		await context.unrouteAll({behavior:'wait'});
+		await fixture.mf.dispose();
+	}
+});

@@ -3,6 +3,7 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
+      "@site/editorial/data/siteDisplay": ["./src/data/siteDisplay.ts"],
       "@site/*": ["../src/*"],
       "@editorial-layout": ["./src/components/LabLayout.astro"]
     }

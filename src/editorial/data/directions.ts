@@ -1,3 +1,5 @@
+import { SITE_SECTIONS } from '../../../shared/contracts/siteDisplay';
+import { publishedDisplay } from '@site/editorial/data/siteDisplay';
 export type PaletteId = 'warm' | 'cool' | 'nocturne';
 export type LogoVariantId = 'wordmark' | 'silhouette' | 'emblem';
 export type SectionId = 'prologue' | 'essays' | 'series' | 'gallery' | 'library' | 'resources' | 'salon' | 'links' | 'about';
@@ -38,14 +40,10 @@ export interface PatternSpec {
 	designNote: string;
 }
 
-export const PRIMARY_NAV: NavItemSpec[] = [
-	{ id: 'prologue', label: 'Prologue', shortCode: 'Pr', href: '/' },
-	{ id: 'essays', label: 'Essays', shortCode: 'Es', href: '/essays/' },
-	{ id: 'gallery', label: 'Gallery', shortCode: 'Ga', href: '/gallery/' },
-	{ id: 'library', label: 'Library', shortCode: 'Li', href: '/library/' },
-	{ id: 'resources', label: 'Resources', shortCode: 'Re', href: '/resources/' },
-	{ id: 'links', label: 'Links', shortCode: 'Ln', href: '/links/' },
-];
+export const PRIMARY_NAV: NavItemSpec[] = publishedDisplay.sections.map(id => {
+	const section=SITE_SECTIONS.find(section=>section.id===id)!;
+	return {...section,label:publishedDisplay.labels?.[id]??section.label};
+});
 
 export const SECONDARY_NAV: SecondaryNavItem[] = [
 	{ id: 'about', label: 'About', shortCode: 'Ab', internalRoute: '/about/' },

@@ -1,9 +1,18 @@
+import { publishedDisplay } from '../../src/editorial/data/siteDisplay';
+import { SITE_SECTIONS } from '../../shared/contracts/siteDisplay';
+
 import { expect, test } from '@playwright/test';
 import { permalinkFor } from '../helpers/post-routes';
 import type { LightboxEntry } from '../../src/editorial/features/lightbox/types';
 import { HOME_PROFILES } from '../../src/config/pages/homeProfiles';
 
 const article = permalinkFor('/blog/reading/history/2026-11-3-拜占庭的赠礼/');
+const shown=publishedDisplay.sections.map(id=>SITE_SECTIONS.find(item=>item.id===id)!);
+async function verifyCurrent(menu:import('@playwright/test').Locator,id:'essays'|'resources') {
+	const link=menu.locator('[data-nav-section="'+id+'"]');
+	if(publishedDisplay.sections.includes(id)) await expect(link).toHaveAttribute('aria-current','page');
+	else await expect(link).toHaveCount(0);
+}
 const sections = ['/', '/about/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/', '/links/'];
 const routes = [...sections, '/resources/quintessence/', '/resources/quintessence/1/', '/ebooks/', '/ebooks/read/', article];
 
@@ -106,13 +115,14 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await expect(sidebar.getByRole('link', { name: 'Vademecum Telystae Home' })).toHaveAttribute('href', '/');
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
-	await expect(compactLinks.locator('.nav-link__short')).toHaveText(['Pr', 'Es', 'Ga', 'Li', 'Re', 'Ln']);
+	await expect(compactLinks.locator('.nav-link__short')).toHaveText(shown.map(item=>item.shortCode));
+	await expect(compactLinks.locator('.nav-link__full')).toHaveText(shown.map(item=>publishedDisplay.labels?.[item.id]??item.label));
 	for (const abbreviation of await compactLinks.locator('.nav-link__short').all()) {
 		await expect(abbreviation).toBeVisible();
 		await expect(abbreviation).toHaveCSS('opacity', '1');
 		await expect(abbreviation).toHaveCSS('font-family', /MonteCarlo/);
 	}
-	await expect(compactLinks.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
+	await verifyCurrent(compactLinks,'resources');
 	const utilityLinks = sidebar.getByRole('navigation', { name: 'Utility links' });
 	await expect(utilityLinks.getByRole('link')).toHaveCount(2);
 	await expect(utilityLinks.locator('.nav-link__short--secondary svg.nav-link__icon')).toHaveCount(2);
@@ -123,7 +133,7 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(utilityLinks.getByRole('link', { name: 'About' })).toHaveCSS('pointer-events', 'auto');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await expect(sidebar.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
+	await verifyCurrent(sidebar,'resources');
 	await expect(sidebar.getByRole('link', { name: 'About' })).toBeVisible();
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -136,11 +146,12 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await compactLinks.getByRole('link', { name: 'Essays' }).click();
+	if(publishedDisplay.sections.includes('essays')) await compactLinks.locator('[data-nav-section="essays"]').click();
+	else await page.goto('/essays/');
 	await expect(page).toHaveURL(/\/essays\/?$/);
-	await expect(compactLinks.getByRole('link', { name: 'Essays' })).toHaveAttribute('aria-current', 'page');
+	await verifyCurrent(compactLinks,'essays');
 	await page.goto('/series/');
-	await expect(compactLinks.getByRole('link', { name: 'Essays' })).toHaveAttribute('aria-current', 'page');
+	await verifyCurrent(compactLinks,'essays');
 });
 
 test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好', async ({ page }) => {
@@ -175,7 +186,8 @@ test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好',
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await sidebar.getByRole('link', { name: 'Resources', exact: true }).click();
+	if(publishedDisplay.sections.includes('resources')) await sidebar.locator('[data-nav-section="resources"]').click();
+	else await page.goto('/resources/');
 	await expect(page).toHaveURL(/\/resources\/?$/);
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await page.goBack();
@@ -257,7 +269,7 @@ test('移动端点击左上头像打开导航，不显示 Menu 按钮，并支�
 	const activePattern = await page.locator('[data-pat-layer][data-active="1"]').evaluate(node => getComputedStyle(node, '::after').maskImage);
 	expect(activePattern).toContain('/patterns/rococo-');
 	expect(await dialog.evaluate(node => getComputedStyle(node, '::after').maskImage)).toBe(activePattern);
-	await expect(dialog.getByRole('link', { name: 'Resources' })).toHaveAttribute('aria-current', 'page');
+	await verifyCurrent(dialog,'resources');
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('open', false);
 	await expect(menu).toBeFocused();
@@ -319,7 +331,7 @@ test('桌面文章的侧栏以覆盖层展开，版心和键盘焦点保持稳�
 	await expect(nav).toBeVisible();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	expect(await prose.boundingBox()).toEqual(before);
-	await nav.getByRole('link', { name: 'Essays' }).focus();
+	await nav.getByRole('link').first().focus();
 	await page.keyboard.press('Escape');
 	await expect(toggle).toBeFocused();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -603,7 +615,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		const fallback = page.locator('[data-mobile-navigation-fallback]');
 		const logo = fallback.locator('summary');
 		await logo.press('Enter');
-		await expect(fallback.getByRole('link', { name: 'Resources', exact: true })).toBeVisible();
+		await expect(fallback.locator('[data-nav-section]').first()).toBeVisible();
 		await logo.press('Enter');
 		const volumes = page.getByRole('navigation', { name: '卷目', exact: true });
 		await volumes.getByRole('link', { name: '第二卷', exact: true }).press('Enter');
@@ -640,13 +652,14 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 			await expect(page.getByRole('button', { name: '打开站点导航' })).toHaveCount(0);
 			const fallback = page.locator('[data-mobile-navigation-fallback]');
 			const logo = fallback.locator('summary');
-			const gallery = fallback.getByRole('link', { name: 'Gallery', exact: true });
+			const target=shown.find(item=>item.id==='gallery')??shown[0];
+			const gallery=fallback.locator('[data-nav-section="'+target.id+'"]');
 			await expect(logo).toBeVisible();
 			await expect(gallery).not.toBeVisible();
 			await logo.focus();
 			await page.keyboard.press('Enter');
 			await expect(fallback).toHaveJSProperty('open', true);
-			await expect(fallback.getByRole('link', { name: 'Resources', exact: true })).toHaveAttribute('aria-current', 'page');
+			await verifyCurrent(fallback,'resources');
 			await expect(fallback.getByRole('link', { name: 'About', exact: true })).toBeVisible();
 			await page.keyboard.press('Enter');
 			await expect(fallback).toHaveJSProperty('open', false);
@@ -654,7 +667,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 			await page.keyboard.press('Space');
 			await gallery.focus();
 			await page.keyboard.press('Enter');
-			await expect(page).toHaveURL('/gallery/');
+			await expect(page).toHaveURL(target.href);
 		});
 	}
 });
@@ -696,8 +709,10 @@ test('R2 连续丝绸提花不出现矩形底块覆盖（首页更新、系列�
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/');
 	const updateLink = page.locator('.bulletin-queue__link').first();
-	await updateLink.hover();
-	await expect(updateLink).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	if (publishedDisplay.autoFill || publishedDisplay.announcements.length) {
+		await updateLink.hover();
+		await expect(updateLink).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	} else await expect(page.locator('.prologue-updates__feed')).toBeHidden();
 
 	await page.goto('/series/byzantine-civilization/');
 	const chapter = page.locator('.chapter-list a').first();

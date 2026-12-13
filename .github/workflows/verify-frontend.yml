@@ -32,7 +32,7 @@ jobs:
           const pr = event.pull_request;
           const publisher = process.env.PUBLISHER_APP || 'telysta-publisher';
           if (pr.user.login !== publisher + '[bot]' && !pr.head.ref.startsWith('codex/publish/')) process.exit(0);
-          const branch = /^codex\/publish\/(WEISER[a-f0-9]{12})\/r([1-9][0-9]*)$/.exec(pr.head.ref);
+          const branch = /^codex\/publish\/(WEISER[a-f0-9]{12}|DISPLAY)\/r([1-9][0-9]*)$/.exec(pr.head.ref);
           assert(branch && pr.user.login === publisher + '[bot]' && pr.base.ref === 'main');
           assert.equal(pr.head.repo.full_name, process.env.GITHUB_REPOSITORY);
           const repo = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}`;
@@ -47,6 +47,16 @@ jobs:
           const files = diff.files;
           const authorsPath = 'data/post-authors.json';
           assert(diff.status === 'ahead' && Array.isArray(files) && files.length >= 1 && files.length <= 2);
+          if (branch[1] === 'DISPLAY') {
+            assert(files.length === 1 && files[0].filename === 'data/site-display.json');
+            assert(!files[0].previous_filename && files[0].status === 'modified');
+            const blob = await read('/git/blobs/' + files[0].sha);
+            const display = JSON.parse(Buffer.from(blob.content, 'base64').toString('utf8'));
+            assert.deepEqual(Object.keys(display).filter(key=>key!=='labels').sort(), ['announcements','autoFill','revision','sections']);
+            assert.equal(display.revision, Number(branch[2]));
+            assert(display.sections[0] === 'prologue' && display.announcements.length <= 5);
+            process.exit(0);
+          }
           assert(files.every(({ filename, status, previous_filename }) => !previous_filename &&
             ['added', 'modified'].includes(status) &&
             (filename === authorsPath || /^src\/content\/weiser-posts\/(?:[^/]+\/)*[^/]+\.md$/u.test(filename))));
@@ -110,9 +120,12 @@ jobs:
             package-lock.json
             workers/console/package-lock.json
             workers/library-gateway/package-lock.json
+            workers/publisher/package-lock.json
       - run: npm ci
       - run: npm ci --prefix workers/console
       - run: npm ci --prefix workers/library-gateway
+      - run: npm ci --prefix workers/publisher
+      - run: npm run check --prefix workers/publisher && npm test --prefix workers/publisher
       - run: npm run check --prefix workers/console && npm test --prefix workers/console
       - run: npm run check --prefix workers/library-gateway && npm test --prefix workers/library-gateway
       - run: npm run build

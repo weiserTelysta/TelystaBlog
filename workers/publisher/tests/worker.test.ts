@@ -47,9 +47,9 @@ test('runs the internal Worker in Workerd and preserves its D1 lease on concurre
 	}));
 	t.after(() => runtime.dispose());
 	const db = await runtime.getD1Database('DB');
-	for (const migration of ['0001_auth_content', '0002_source_baseline', '0007_post_publication_snapshots', '0012_web_publication']) {
+	for (const migration of ['0001_auth_content', '0002_source_baseline', '0007_post_publication_snapshots', '0012_web_publication','0015_site_display']) {
 		const sql = await readFile(new URL('../../console/migrations/' + migration + '.sql', import.meta.url), 'utf8');
-		await db.exec(sql.replace(/\n/g, ' '));
+		await db.exec(sql.replace(/^--.*$/gm,'').replace(/\n/g, ' '));
 	}
 	await db.exec("INSERT INTO users(id,email,role,created_at,updated_at) VALUES('owner','weiser@telysta.com','admin',1,1)");
 	const id = 'post_WEISERa00000000001';

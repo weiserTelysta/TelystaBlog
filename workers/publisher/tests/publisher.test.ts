@@ -31,9 +31,10 @@ const queued: Job = {
 	merged_sha: null, error_code: null, updated_at: 0,
 };
 
-function fixture() {
+function fixture(settings?:string) {
+	const branch = settings?'codex/publish/DISPLAY/r3':'codex/publish/WEISER0abc123def45/r3';
 	const snapshot = snapshotFor();
-	const changes = [{ filename: articlePath, status: 'added' }, { filename: AUTHORS_PATH, status: 'modified' }];
+	const changes = settings ? [{filename:'data/site-display.json',status:'modified'}] : [{ filename: articlePath, status: 'added' }, { filename: AUTHORS_PATH, status: 'modified' }];
 	let head: string | null = null;
 	let pull: PullRequest | null = null;
 	let files: Record<string, string> = {};
@@ -46,7 +47,7 @@ function fixture() {
 		branchHead: async () => head,
 		findPull: async () => pull,
 		pull: async () => pull!,
-		file: async (sha: string, path: string) => sha === branchCommit ? files[path] ?? null : null,
+		file: async (sha: string, path: string) => sha === branchCommit ? files[path] ?? null : settings??null,
 		authors: async () => ({}),
 		createBranch: async (name: string, sha: string) => {
 			assert.equal(name, branch);
@@ -57,7 +58,7 @@ function fixture() {
 		commitOnBranch: async (name: string, expected: string, _message: string, additions: Record<string, string>) => {
 			assert.equal(name, branch);
 			assert.equal(expected, main);
-			assert.deepEqual(Object.keys(additions).sort(), [AUTHORS_PATH, articlePath].sort());
+			assert.deepEqual(Object.keys(additions).sort(), settings?['data/site-display.json']:[AUTHORS_PATH, articlePath].sort());
 			files = additions;
 			head = branchCommit;
 			log.push('commit');
@@ -229,4 +230,23 @@ test('requires the current production article proof and Cloudflare check, allowi
 	assert.deepEqual(await advancePublication(git, job, snapshot, async () => ({ ...proof, revision: '2' })), { state: 'deploying' });
 	assert.deepEqual(await advancePublication(git, job, snapshot, noProduction), { state: 'deploying' });
 	assert.deepEqual(await advancePublication(git, job, snapshot, async () => proof), { state: 'live' });
+});
+
+test('display publishes one canonical file, rejects drift and requires the deployed fingerprint', async()=>{
+ const {displaySource,defaultDisplay,DISPLAY_ID,DISPLAY_PATH}=await import('../../../shared/contracts/siteDisplay');
+ const before=displaySource(0,defaultDisplay);
+ const source=displaySource(3,{...defaultDisplay,labels:{essays:'Notes'},announcements:[{title:'New',date:'2026-12-13',href:'/gallery/'}]});
+ const display={...snapshotFor(source),document_id:DISPLAY_ID,source_path:DISPLAY_PATH,base_hash:sourceHash(before)};
+ const {git,runs,log}=fixture(before);
+ const first={...queued,document_id:DISPLAY_ID};
+ await assert.rejects(advancePublication(git,first,{...display,base_hash:sourceHash('else')},noProduction),/GIT_SOURCE_CONFLICT/);
+ await assert.rejects(advancePublication(git,first,{...display,source_path:'data/post-authors.json'},noProduction),/INVALID_SNAPSHOT/);
+ const checking={...first,...await advancePublication(git,first,display,noProduction)};
+ runs.set(testMerge,[success('Publication policy',testMerge),success('production',testMerge)]);
+ const deploying={...checking,...await advancePublication(git,checking,display,noProduction)};
+ assert.deepEqual(log,['create branch','commit','create pull','merge']);
+ runs.set(mergedCommit,[success('Cloudflare Pages',mergedCommit,'cloudflare-workers-and-pages')]);
+ const production=(source:string)=>async()=>({sha:mergedCommit,revision:'3',source});
+ assert.equal((await advancePublication(git,deploying,display,production(sourceHash(before)))).state,'deploying');
+ assert.equal((await advancePublication(git,deploying,display,production(sourceHash(source)))).state,'live');
 });

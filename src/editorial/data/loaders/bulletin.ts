@@ -1,3 +1,5 @@
+import { publishedDisplay } from '../siteDisplay';
+import { remainingUpdates } from '../../../../shared/contracts/siteDisplay';
 import fs from 'node:fs';
 import path from 'node:path';
 import { repositoryRoot } from '../repository';
@@ -24,7 +26,7 @@ function daysBetween(aIso: string, bIso: string): number {
 	return Math.abs(tA - tB) / 86_400_000;
 }
 
-export type BulletinKind = 'library' | 'essay' | 'gallery' | 'resource';
+export type BulletinKind = 'manual' | 'library' | 'essay' | 'gallery' | 'resource';
 
 export interface BulletinItem {
 	id: string;
@@ -193,4 +195,11 @@ export function getMajorSiteBulletins(limit = 5): BulletinItem[] {
 	}
 
 	return combined.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+}
+
+export function homeUpdates(): BulletinItem[] {
+	const pinned = publishedDisplay.announcements.map((item,i) => ({
+		...item, kind:'manual' as const, id:'manual-'+i, shortDate:toShortDate(item.date)
+	}));
+	return [...pinned, ...remainingUpdates(publishedDisplay, getMajorSiteBulletins())];
 }

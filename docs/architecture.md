@@ -35,7 +35,7 @@ flowchart LR
 | `/rss.xml`、`/sitemap.xml`、`/robots.txt`、搜索索引和 `/api/*.json` | 根应用从现行路由和内容政策生成，公开书目接口继续只返回公开条目 |
 | `/console/`、`/telysta-console/`、书库文件域 | 独立 Workers 路由。静态预览不挂载线上 Worker |
 
-首页 Updates 由 Astro 在构建时从已发表文章、书室入库批次、画廊与资源归档中生成，最多五条。首页 HTML 与公开的 `/api/site-bulletin.json` 共用同一份聚合规则。Console 的「首页内容与导航」管理早期首页配置。现行 Prologue 的导语取自 `src/editorial/data/siteContent.ts`，Updates 条目随相关内容进入 Git 并完成 Pages 构建后更新。
+首页 Updates 由 Astro 在构建时读取 `data/site-display.json`。站主在 Console 的「首页消息与导航」排列手动消息，可选择用文章、书室入库、画廊和资源动态补齐到五条。公开的 `/api/site-bulletin.json` 只提供自动候选，首页无需在浏览器再次请求。主导航使用同一个文件，栏目地址由 `shared/contracts/siteDisplay.ts` 固定。导语仍取自 `src/editorial/data/siteContent.ts`。
 
 ## 源码分区
 

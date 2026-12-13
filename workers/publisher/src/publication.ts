@@ -1,3 +1,4 @@
+import { DISPLAY_ID, DISPLAY_PATH, displaySource, parseDisplay } from '../../../shared/contracts/siteDisplay';
 import { REPOSITORY, REQUIRED_PUBLICATION_CHECKS, type ChangedFile, type CheckRun, type GitHub, type PullRequest } from './github';
 import {
 	AUTHORS_PATH, COMMIT_SHA, SITE_ORIGIN, PublicationError, readArticle, sourceHash, validateSnapshot, withAuthor,
@@ -39,6 +40,11 @@ function ensurePull(pull: PullRequest, branch: string, sha: string) {
 }
 
 function ensureChanges(files: ChangedFile[], snapshot: Snapshot) {
+	if (snapshot.document_id === DISPLAY_ID) {
+		if (files.length !== 1 || files[0].filename !== DISPLAY_PATH || files[0].previous_filename || files[0].status !== 'modified')
+			throw new PublicationError('UNEXPECTED_PUBLICATION_DIFF','conflict');
+		return;
+	}
 	const allowed = new Set([snapshot.source_path, AUTHORS_PATH]);
 	if (!files.some(file => file.filename === AUTHORS_PATH && file.status === 'modified') ||
 		files.some(file => !allowed.delete(file.filename) || file.previous_filename || !['added', 'modified'].includes(file.status)) ||
@@ -47,7 +53,12 @@ function ensureChanges(files: ChangedFile[], snapshot: Snapshot) {
 	}
 }
 
-async function expectedFiles(git: GitHub, snapshot: Snapshot, author: AuthorEntry, main: string) {
+async function expectedFiles(git: GitHub, snapshot: Snapshot, author: AuthorEntry, main: string): Promise<Record<string,string>> {
+	if (snapshot.document_id === DISPLAY_ID) {
+		const previous = await git.file(main, DISPLAY_PATH);
+		if (!previous || sourceHash(previous) !== snapshot.base_hash) throw new PublicationError('GIT_SOURCE_CONFLICT','conflict');
+		return { [DISPLAY_PATH]: snapshot.source };
+	}
 	const [previous, authors] = await Promise.all([git.file(main, snapshot.source_path), git.authors(main)]);
 	if (previous === null ? snapshot.base_hash !== null
 		: readArticle(previous)?.documentId !== snapshot.document_id || sourceHash(previous) !== snapshot.base_hash) {
@@ -153,6 +164,10 @@ async function verifyDeployment(git: GitHub, job: Job, snapshot: Snapshot, readP
 	const latest = cloudflareCheck(await git.checks(main), main);
 	if (latest?.status === 'completed' && latest.conclusion === 'failure') throw new PublicationError('PAGES_BUILD_FAILED');
 	if (main !== job.merged_sha && latest?.status === 'completed' && latest.conclusion === 'success') {
+		if (snapshot.document_id === DISPLAY_ID) {
+			if (await git.file(main, DISPLAY_PATH) !== snapshot.source) throw new PublicationError('PUBLICATION_SUPERSEDED','conflict');
+			return {state:'deploying'};
+		}
 		const current = await git.articleByPath(snapshot.source_path, main);
 		if (!current || current.sha256 !== snapshot.source_hash || current.publicationRevision !== snapshot.revision) {
 			throw new PublicationError('PUBLICATION_SUPERSEDED', 'conflict');
@@ -161,8 +176,18 @@ async function verifyDeployment(git: GitHub, job: Job, snapshot: Snapshot, readP
 	return { state: 'deploying' };
 }
 
+function validateDisplay(snapshot: Snapshot): AuthorEntry {
+	try {
+		const data = parseDisplay(JSON.parse(snapshot.source));
+		if (data && snapshot.source_path===DISPLAY_PATH && Number.isSafeInteger(snapshot.revision) && snapshot.revision>0
+			&& snapshot.source === displaySource(snapshot.revision,data) && sourceHash(snapshot.source)===snapshot.source_hash)
+			return {sha256:snapshot.source_hash, revision:snapshot.revision, author:{name:'Telysta',username:null}};
+	} catch { /* Invalid JSON fails closed. */ }
+	throw new PublicationError('INVALID_SNAPSHOT');
+}
+
 export async function advancePublication(git: GitHub, job: Job, snapshot: Snapshot, readProduction: ReadProduction): Promise<Advance> {
-	const author = validateSnapshot(snapshot);
+	const author = snapshot.document_id === DISPLAY_ID ? validateDisplay(snapshot) : validateSnapshot(snapshot);
 	if (job.state === 'queued') return stage(git, snapshot, author);
 	if (job.state === 'checking') return merge(git, job, snapshot, author);
 	if (job.state === 'deploying') return verifyDeployment(git, job, snapshot, readProduction);
@@ -170,8 +195,9 @@ export async function advancePublication(git: GitHub, job: Job, snapshot: Snapsh
 }
 
 export async function fetchProduction(id: string): Promise<Proof | null> {
-	if (!/^WEISER[a-f0-9]{12}$/.test(id)) throw new PublicationError('INVALID_POST_ID');
-	const url = new URL('/blog/' + id + '/', SITE_ORIGIN);
+	const display = id === DISPLAY_ID.slice(5);
+	if (!display && !/^WEISER[a-f0-9]{12}$/.test(id)) throw new PublicationError('INVALID_POST_ID');
+	const url = new URL(display ? '/' : '/blog/' + id + '/', SITE_ORIGIN);
 	url.searchParams.set('publication-check', crypto.randomUUID());
 	let response: Response;
 	try {
@@ -189,10 +215,10 @@ export async function fetchProduction(id: string): Promise<Proof | null> {
 	let revision = '';
 	const inspected = new HTMLRewriter()
 		.on('meta[name="telysta-commit"]', { element(element) { sha = element.getAttribute('content') ?? ''; } })
-		.on('article.article-page__inner[data-telysta-post="' + id + '"]', {
+		.on(display ? '.prologue-page[data-display-hash]' : 'article.article-page__inner[data-telysta-post="' + id + '"]', {
 			element(element) {
-				source = element.getAttribute('data-post-source') ?? '';
-				revision = element.getAttribute('data-post-revision') ?? '';
+				source = element.getAttribute(display ? 'data-display-hash' : 'data-post-source') ?? '';
+				revision = element.getAttribute(display ? 'data-display-revision' : 'data-post-revision') ?? '';
 			},
 		})
 		.transform(response);
