@@ -141,8 +141,9 @@ const pageTitle = publicFrontend
 			<div class="pattern-backdrop__calm"></div>
 		</div>
 
-		<!-- Mobile Header (< 900px): Tap top-left avatar identity to open navigation -->
+		<!-- Keep the mobile navigation trigger separate from the home portrait. -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
+			{isPublicHome && <a class="mobile-vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊"><BrandIdentity /></a>}
 			<button
 				type="button"
 				class="ui-control ui-control--text"
@@ -151,9 +152,9 @@ const pageTitle = publicFrontend
 				aria-haspopup="dialog"
 				aria-controls="lab-mobile-drawer"
 				aria-expanded="false"
-			><BrandIdentity /></button>
+			>{isPublicHome ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 8h22M7 16h16" /></svg> : <BrandIdentity />}</button>
 			<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
-				<summary class="ui-control ui-control--text" aria-label="站点导航"><BrandIdentity /></summary>
+				<summary class="ui-control ui-control--text" aria-label="站点导航">{isPublicHome ? '目录' : <BrandIdentity />}</summary>
 				<div class="mobile-navigation-fallback__panel surface-damask navigation-damask">
 					<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection} />
 				</div>
@@ -165,7 +166,7 @@ const pageTitle = publicFrontend
 		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask navigation-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
 				<div slot="heading" class="mobile-drawer__head">
-					<a href="/" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
+					<a href={publicFrontend ? '/vespers/' : '/'} data-astro-prefetch={publicFrontend ? 'false' : undefined} class="mobile-drawer__brand" aria-label={publicFrontend ? '进入夜廊' : 'Telysta 首页'}><BrandLogo previewMode /></a>
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
 			</MobileNavigationLinks>
@@ -176,7 +177,10 @@ const pageTitle = publicFrontend
 			<aside id="editorial-sidebar" class:list={['sidebar', useOverlaySidebar && ['surface-damask', 'navigation-damask']]} aria-label="Primary navigation">
 				<div>
 					<div class="sidebar__header">
-						<a href="/" class="sidebar__brand-link" aria-label="Vademecum Telystae Home">
+						{publicFrontend && initialLogo === 'silhouette' && <a class="sidebar__brand-link sidebar__vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊">
+							<span class="brand-mark__b-mini" aria-hidden="true"></span>
+						</a>}
+						<a href="/" class="sidebar__brand-link sidebar__home" aria-label="Vademecum Telystae Home">
 							<BrandLogo variant={initialLogo} />
 						</a>
 					</div>
