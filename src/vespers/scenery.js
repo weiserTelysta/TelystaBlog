@@ -1154,6 +1154,7 @@ ${sequence(40, (i) => {
 		const floor = place(1040, 665, turn(chain(190, 12) + ticks(205, 108, 9, 0.42), -63), '1 .159');
 		return [hall + back + aura, front + floor, rays];
 	}
+	const hitGeometry = /* hit-geometry */ null;
 	const pins = [
 		[0, 0],
 		[105, 202],
@@ -1165,12 +1166,16 @@ ${sequence(40, (i) => {
 	function paint(i, setting) {
 		seed = 107 + i;
 		const [far, front, wisps] = chamber(i, setting);
-		const size = [22.6, 23.4, 24.7, 24.6, 24.7, 25.3][i];
+		const size = [24.5, 23.4, 24.7, 24.6, 24.7, 25.3][i];
 		const [x, y] = pins[i];
 		const glow =
 			i === 0 ? '<span class="palm"></span>' : `<span class="glint" style="left:${x / 5.12}%;top:${y / 5.12}%"></span>`;
 		const shot = `<div class="figure"></div>`;
-		const actor = `<a class="cast p${i}" style="--size:${size}%;--col:${(i % 3) * 50}%;--row:${i < 3 ? 0 : 100}%"><div class="person">${shot}${glow}${i === 5 ? '<div class="figure bird"></div>' : ''}</div></a>`;
+		const actor = `<a class="cast p${i}" style="--light-inset:${hitGeometry.inset}%;--size:${size}%;--col:${(i % 3) * 50}%;--row:${i < 3 ? 0 : 100}%">
+			<div class="contour" aria-hidden="true"><div class="pulse"></div></div>
+            <svg class="hit-region" aria-hidden="true" viewBox="0 0 ${hitGeometry.side} ${hitGeometry.side}"><path d="${hitGeometry.paths[i]}" fill="transparent"/></svg>
+			<div class="person">${shot}${glow}${i === 5 ? '<div class="figure bird"></div>' : ''}</div>
+		</a>`;
 		const bg =
 			rect(-1350, -300, 4520, 1740, 'var(--sky-edge)') +
 			oval(1040, 531, 960, 696, 'url(#radiance)', 0.68) +

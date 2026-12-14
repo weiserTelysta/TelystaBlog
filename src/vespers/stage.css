@@ -2,6 +2,7 @@
 
 .scene .plane,
 .shot,
+.contour,
 .person,
 .figure {
 	position: absolute;
@@ -122,27 +123,16 @@
 	content: '▷';
 }
 main {
-	touch-action: pan-y pinch-zoom;
+	touch-action: pinch-zoom;
 	grid-template-columns: minmax(0, 1fr);
 }
-html {
-	scroll-snap-type: y mandatory;
-	scrollbar-width: none;
-}
-html:has(dialog[open]),
-html:has(#sky-panel:not([hidden])) {
+/* Keep the viewport stable even while a wheel gesture is coasting.
+   Only the two menus have local overflow. */
+html,
+body {
+	height: 100%;
 	overflow: hidden;
-}
-html::-webkit-scrollbar {
-	display: none;
-}
-#stops {
-	pointer-events: none;
-}
-#stops > div {
-	height: 100svh;
-	scroll-snap-align: start;
-	scroll-snap-stop: always;
+	overscroll-behavior: none;
 }
 dialog {
 	position: fixed;
@@ -299,7 +289,7 @@ main {
 .world {
 	position: absolute;
 	inset-block: 0;
-	/* Keep SVG, figure and reflection in one isotropic coordinate system. */
+	/* Keep the SVG, figure and illuminated edge on the same scale. */
 	aspect-ratio: 8 / 5;
 	height: 100%;
 	width: auto;
@@ -336,53 +326,68 @@ main {
 	left: 65%;
 	transform: translate(-50%, -94.92%);
 
-	pointer-events: auto;
+	pointer-events: none;
 	cursor: pointer;
 }
-.cast.p0 {
-	aspect-ratio: 606/640;
-	transform: translate(-61%, -99%);
+.hit-region {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
 }
-.p0 .figure {
-	mask: none;
-	background: url(telysta.webp) center/contain no-repeat;
+.hit-region path {
+	pointer-events: fill;
 }
-.person {
-	animation: breathe 4.6s ease-in-out infinite;
+.shot[inert] .hit-region path {
+	pointer-events: none;
+}
+
+/* The mask is the light outside this particular silhouette, with room to
+   fade past the tile boundary. Changing opacity doesn't recompute a blur. */
+.contour {
+	inset: var(--light-inset);
+	mask: url('contours.webp') var(--col) var(--row) / 300% 200% no-repeat;
+	background-color: var(--contour-light, transparent);
+	transition: background-color 0.32s ease;
+}
+.pulse {
+	height: 100%;
+	background: color-mix(in srgb, var(--glow-core) 54%, var(--glow-veil));
+	opacity: 0.55;
+	animation: breathe 4.4s ease-in-out -1.2s infinite;
 }
 @keyframes breathe {
 	0%,
 	100% {
-		filter: brightness(0.83);
+		opacity: 0.23;
 	}
-	46% {
-		filter: brightness(0.94);
+	44% {
+		opacity: 0.82;
 	}
 }
-.cast {
-	transition: filter 0.35s ease;
+.person {
+	filter: brightness(var(--figure-brightness, 0.91));
+	transition: filter 0.32s ease;
+}
+.cast:focus-visible {
+	outline: 2px solid transparent;
+	outline-offset: 4px;
+}
+.cast:is(:focus-visible, :active) {
+	--contour-light: var(--glow-core);
+	--figure-brightness: 0.98;
 }
 @media (hover: hover) {
 	.cast:hover {
-		filter: brightness(1.055);
-	}
-}
-.cast:focus-visible {
-	filter: brightness(1.055);
-	outline: 1px dotted var(--tint);
-	outline-offset: 4px;
-	border-radius: 50%;
-}
-@media (prefers-reduced-motion: reduce) {
-	.person {
-		filter: brightness(0.9);
+		--contour-light: color-mix(in srgb, var(--glow-veil) 92%, transparent);
+		--figure-brightness: 0.966;
 	}
 }
 .palm,
 .glint {
 	position: absolute;
-	top: 9%;
-	left: 94%;
+	top: 10%;
+	left: 87%;
 	width: 19%;
 	aspect-ratio: 1;
 	background: radial-gradient(
