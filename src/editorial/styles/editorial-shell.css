@@ -230,6 +230,32 @@ html[data-sidebar='collapsed'] .sidebar {
 	color: var(--ink);
 }
 
+.sidebar__vespers {
+	display: none;
+	position: relative;
+	height: 54px;
+}
+
+html[data-sidebar='collapsed'] .sidebar__vespers {
+	display: block;
+}
+
+html[data-sidebar='collapsed'] .sidebar__vespers + .sidebar__home {
+	display: none;
+}
+
+.mobile-vespers,
+.mobile-vespers + [data-mobile-open] {
+	min-width: 44px;
+	min-height: 44px;
+	justify-content: center;
+	align-items: center;
+}
+
+.mobile-vespers {
+	display: flex;
+}
+
 .sidebar__brand-link:hover .brand-mark__a-full,
 .sidebar__brand-link:hover .brand-mark__a-mini,
 .sidebar__brand-link:hover .brand-mark__c-word {
