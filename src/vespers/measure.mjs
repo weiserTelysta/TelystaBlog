@@ -23,7 +23,7 @@ try {
 				const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
 				const cuts = [];
 				const frame = () => new Promise(requestAnimationFrame);
-				const count = document.querySelectorAll('#stops>div').length;
+				const count = document.querySelectorAll('dialog .entry').length;
 				for (let i = 1; i < count; i++) {
 					const gaps = [];
 					const t0 = await frame();

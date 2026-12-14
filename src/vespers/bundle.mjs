@@ -1,5 +1,6 @@
 import subsetFont from 'subset-font';
 import sharp from 'sharp';
+import { contours } from './contours.mjs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const file = (name) => resolve('src/vespers', name);
@@ -28,7 +29,6 @@ export async function renderVespers() {
 		['fonts/cormorantgaramond.woff2', 'font/woff2'],
 		['fonts/notoserifsc.woff2', 'font/woff2'],
 		['../../public/brand/telysta-wordmark.woff2', 'font/woff2'],
-		['telysta.webp', 'image/webp'],
 	]) {
 		const src = await readFile(file(name), 'base64');
 		html = html.replaceAll(name, 'data:' + mime + ';base64,' + src);
@@ -45,6 +45,11 @@ export async function renderVespers() {
 		.webp({ lossless: true })
 		.toBuffer();
 	html = html.replace('silhouettes.webp', 'data:image/webp;base64,' + mask.toString('base64'));
+	const { mask: light, paths, side, inset } = await contours(mask);
+	html = html
+		.replace('contours.webp', 'data:image/webp;base64,' + light.toString('base64'))
+		.replace('/* hit-geometry */ null', () => JSON.stringify({ paths, side, inset }));
+	if (!html.includes(paths[0]) || html.includes('contours.webp')) throw new Error('Missing contour data');
 	if (/<script src=|<link rel="stylesheet"|url\((?!["']?(?:data:|#))/.test(html)) {
 		throw new Error('页面仍在引用外部资源');
 	}

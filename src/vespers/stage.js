@@ -312,9 +312,7 @@ function cut(i) {
 	reveal(q('h1 .second'), typeIn, 660, 295);
 	if (inscription) reveal(q('p'), typeIn, 640, 353);
 }
-// Native full-height scroll stops drive one fixed stage. The browser handles
-// momentum, touch and document boundaries without a custom scroll lock.
-const stops = $('#stops');
+// No document scroll or scroll-snap tree. Wheel, touch and keys share one index.
 const entries = [];
 function show(n, write = true) {
 	if (index !== n || active?.dataset.set !== backdrop()) {
@@ -327,13 +325,7 @@ function show(n, write = true) {
 }
 function goTo(n, write = true) {
 	const next = Math.max(0, Math.min(pages.length - 1, n));
-	window.scrollTo({ top: stops.children[next].offsetTop, behavior: 'instant' });
 	show(next, write);
-}
-function followScroll() {
-	const extent = stops.firstElementChild.getBoundingClientRect().height;
-	const n = Math.max(0, Math.min(pages.length - 1, Math.round(scrollY / extent)));
-	if (n !== index) show(n);
 }
 function read() {
 	const params = new URLSearchParams(location.hash.slice(1));
@@ -352,7 +344,6 @@ function read() {
 $('.brand').href = destination('/');
 $('#stencils defs').insertAdjacentHTML('beforeend', Atelier.libraryOfForms());
 pages.forEach(({ name, href, id }, i) => {
-	stops.append(document.createElement('div'));
 	const row = document.createElement('div');
 	row.className = 'entry';
 	const select = document.createElement('button');
@@ -374,12 +365,11 @@ pages.forEach(({ name, href, id }, i) => {
 	row.append(select, link);
 	dial.append(row);
 });
-if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-window.addEventListener('scroll', followScroll, { passive: true });
 $('#menu').onclick = () => {
 	$('#menu').setAttribute('aria-expanded', 'true');
 	dial.showModal();
-	entries[index].scrollIntoView({ block: 'nearest' });
+	const selected = entries[index];
+	dial.scrollTop = Math.max(0, selected.offsetTop - (dial.clientHeight - selected.offsetHeight) / 2);
 };
 $('dialog button').onclick = () => dial.close();
 dial.onclose = () => $('#menu').setAttribute('aria-expanded', 'false');
@@ -438,12 +428,16 @@ document.addEventListener('keydown', (e) => {
 		Home: -pages.length,
 		End: pages.length,
 	};
+	if (e.key === ' ' && !e.target.closest?.('button, a')) {
+		e.preventDefault();
+		goTo(index + (e.shiftKey ? -1 : 1));
+		return;
+	}
 	if (!Object.hasOwn(directions, e.key)) return;
 	e.preventDefault();
 	goTo(index + directions[e.key]);
 });
-// A small wheel tick otherwise snaps back on Chromium. Consume one deliberate
-// gesture at a time; native scrolling still handles touch, the index and zoom.
+// Consume one deliberate gesture at a time. Leave zoom and the menus alone.
 let travel = 0,
 	lastTick = -Infinity,
 	consumed = false,
@@ -457,7 +451,6 @@ $('main').addEventListener(
 			event.altKey ||
 			!skyPanel.hidden ||
 			dial.open ||
-			!event.cancelable ||
 			Math.abs(event.deltaY) <= Math.abs(event.deltaX)
 		)
 			return;
@@ -471,7 +464,7 @@ $('main').addEventListener(
 		}
 		lastTick = now;
 		previousDelta = delta;
-		event.preventDefault();
+		if (event.cancelable) event.preventDefault();
 		if (consumed) return;
 		travel += delta;
 		if (Math.abs(travel) < 32) return;
@@ -496,7 +489,7 @@ $('main').addEventListener('touchcancel', () => {
 $('main').addEventListener(
 	'touchstart',
 	(e) => {
-		start = e.touches.length === 1 && !e.target.closest('button,header') ? e.touches[0] : null;
+		start = e.touches.length === 1 && !e.target.closest('button,header') && skyPanel.hidden ? e.touches[0] : null;
 	},
 	{ passive: true },
 );
@@ -507,8 +500,10 @@ $('main').addEventListener(
 		const dx = e.changedTouches[0].clientX - start.clientX,
 			dy = e.changedTouches[0].clientY - start.clientY;
 		start = null;
-		if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.75) {
-			goTo(index + (dx < 0 ? 1 : -1));
+		const vertical = Math.abs(dy) >= Math.abs(dx);
+		const travel = vertical ? dy : dx;
+		if (Math.abs(travel) >= (vertical ? 42 : 60)) {
+			goTo(index + (travel < 0 ? 1 : -1));
 			suppressTapUntil = performance.now() + 400;
 		}
 	},

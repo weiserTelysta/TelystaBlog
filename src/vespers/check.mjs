@@ -46,7 +46,7 @@ async function audit(engine) {
 		const chapter = () => active.getAttribute('data-chapter');
 		const key = (k) => page.keyboard.press(k);
 		assert.equal(await page.locator('html').getAttribute('data-sky'), 'candle');
-		assert.equal(await page.locator('#stops>div').count(), ids.length);
+		assert.equal(await page.locator('dialog .entry').count(), ids.length);
 		assert.equal(await page.locator('footer,.enter').count(), 0);
 		const problems = [];
 		for (const [width, height] of sizes) {
@@ -59,6 +59,11 @@ async function audit(engine) {
 					const $ = (s) => document.querySelector(s);
 					const cast = $('.cast');
 					const r = cast.getBoundingClientRect();
+					const ink = getComputedStyle(cast.querySelector('.figure'));
+					const hasAlpha = ink.maskImage !== 'none' && ink.backgroundImage === 'none';
+					const edge = getComputedStyle(cast.querySelector('.contour'));
+					const missesCorner = document.elementFromPoint(r.x + 1, r.y + r.height - 1)?.closest('a') !== cast;
+					const masked = missesCorner && hasAlpha && edge.maskImage !== 'none' && parseFloat(edge.left) < 0;
 					const invalid = [...document.querySelectorAll('h1 span,.chapter,p,.cast,header button:not([hidden])')]
 						.filter((el) => {
 							const b = el.getBoundingClientRect();
@@ -85,7 +90,8 @@ async function audit(engine) {
 						link: cast.href,
 						bad: invalid,
 						stretched,
-						clickable: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a') === cast,
+						clickable:
+							masked && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a') === cast,
 						overflow: document.documentElement.scrollWidth > innerWidth,
 					};
 				});
@@ -172,6 +178,51 @@ async function audit(engine) {
 		await key('Escape');
 		await key('Home');
 		assert.equal(await page.locator('.shot').count(), 1);
+		// Reopen the reported deep link. Neither picker may add or remove a
+		// root scrollbar while a wheel sequence is in flight in WebKit.
+		await page.goto(origin + '#scene=resources&sky=lapis');
+		assert.equal(await chapter(), 'resources');
+		const stable = () =>
+			page.evaluate(() => {
+				const root = document.documentElement;
+				return (
+					root.clientHeight === root.scrollHeight &&
+					getComputedStyle(root).scrollSnapType === 'none' &&
+					getComputedStyle(root).overflowY === 'hidden'
+				);
+			});
+		assert(await stable());
+		assert.equal(await active.locator('.pulse').evaluate((el) => getComputedStyle(el).animationName), 'breathe');
+		await page.mouse.move(530, 470);
+		await page.mouse.wheel(0, -125);
+		await page.click('#open-sky');
+		assert(await stable());
+		await page.click('#pick-sky [data-sky=camellia]');
+		await page.click('#menu');
+		assert(await stable());
+		await page.getByRole('button', { name: '切换至资源' }).click();
+		await page.waitForTimeout(1050);
+		assert.equal(await chapter(), 'resources');
+		assert(await stable());
+		for (const [x, y, expected] of [
+			[0, 85, 'library'],
+			[-85, 0, 'resources'],
+		]) {
+			await page.evaluate(
+				([dx, dy]) => {
+					const target = document.querySelector('main');
+					for (const type of ['touchstart', 'touchend']) {
+						const touch =
+							type === 'touchstart' ? { clientX: 100, clientY: 150 } : { clientX: 100 + dx, clientY: 150 + dy };
+						const e = new Event(type, { bubbles: true });
+						Object.defineProperty(e, type === 'touchstart' ? 'touches' : 'changedTouches', { value: [touch] });
+						target.dispatchEvent(e);
+					}
+				},
+				[x, y],
+			);
+			assert.equal(await chapter(), expected);
+		}
 		// Stress only the test fixture, with new destinations sharing existing scenery.
 		content = html.replace(
 			'const scenes =',
