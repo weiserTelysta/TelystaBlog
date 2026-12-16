@@ -47,7 +47,9 @@ async function audit(engine) {
 		const key = (k) => page.keyboard.press(k);
 		assert.equal(await page.locator('html').getAttribute('data-sky'), 'candle');
 		assert.equal(await page.locator('#stops>div').count(), ids.length);
+		assert.equal(await page.locator('#rail button').count(), ids.length);
 		assert.equal(await page.locator('footer,.enter').count(), 0);
+		assert((await page.locator('link[rel="icon"]').getAttribute('href'))?.startsWith('data:image/png;base64,'));
 		const problems = [];
 		for (const [width, height] of sizes) {
 			await page.setViewportSize({ width, height });
@@ -59,6 +61,10 @@ async function audit(engine) {
 					const $ = (s) => document.querySelector(s);
 					const cast = $('.cast');
 					const r = cast.getBoundingClientRect();
+					const headerBottom = $('header').getBoundingClientRect().bottom;
+					const rail = $('#rail');
+					const railRect = rail.getBoundingClientRect();
+					const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 					const invalid = [...document.querySelectorAll('h1 span,.chapter,p,.cast,header button:not([hidden])')]
 						.filter((el) => {
 							const b = el.getBoundingClientRect();
@@ -68,11 +74,20 @@ async function audit(engine) {
 								b.right > innerWidth + 1 ||
 								b.bottom > innerHeight + 1 ||
 								b.top < -1 ||
-								(!el.closest('header') && b.top < $('header').getBoundingClientRect().bottom - 1) ||
-								(el.closest('article') && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)
+								(!el.closest('header') && b.top < headerBottom - 1) ||
+								(el.closest('article') && (overlaps(b, r) || overlaps(b, railRect)))
 							);
 						})
 						.map((el) => el.tagName + ':' + el.className);
+					if (
+						railRect.left < -1 ||
+						railRect.right > innerWidth + 1 ||
+						railRect.top < headerBottom - 1 ||
+						railRect.bottom > innerHeight + 1 ||
+						overlaps(railRect, r)
+					) {
+						invalid.push('NAV:rail');
+					}
 					const circles = [...document.querySelectorAll('.shot ellipse')].filter(
 						(el) => el.getAttribute('rx') === el.getAttribute('ry') && Number(el.getAttribute('rx')) > 60,
 					);
@@ -90,6 +105,7 @@ async function audit(engine) {
 					};
 				});
 				assert.equal(result.id, id);
+				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
 				assert.equal(result.link, origin + routes[i] + '/');
 				if (result.bad.length || result.overflow || !result.clickable || result.stretched)
@@ -119,6 +135,10 @@ async function audit(engine) {
 		await page.click('#menu');
 		await page.locator('dialog .entry button').nth(4).click();
 		assert.equal(await chapter(), 'resources');
+		await page.locator('#rail button').nth(2).click();
+		assert.equal(await chapter(), 'gallery');
+		assert.equal(await page.locator('#rail button[aria-current="step"]').count(), 1);
+		assert.equal(await page.locator('#rail button').nth(2).getAttribute('aria-current'), 'step');
 		await key('End');
 		await key('ArrowDown');
 		assert.equal(await chapter(), 'links');
@@ -184,6 +204,22 @@ async function audit(engine) {
 		assert.equal(await active.locator('.chapter').textContent(), 'XII');
 		assert.equal(await active.locator('.cast').getAttribute('href'), '/folio-12/');
 		assert.equal(await page.locator('dialog .entry').count(), 12);
+		assert.equal(await page.locator('#rail button').count(), 12);
+		assert.equal(await page.locator('#rail').getAttribute('data-dense'), 'true');
+		for (const [w, h] of [
+			[1360, 850],
+			[320, 568],
+			[568, 320],
+		]) {
+			await page.setViewportSize({ width: w, height: h });
+			const railFits = await page.evaluate(() => {
+				const rail = document.querySelector('#rail').getBoundingClientRect();
+				const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
+				return rail.left >= -1 && rail.right <= innerWidth + 1 && rail.top >= headerBottom - 1 && rail.bottom <= innerHeight + 1;
+			});
+			assert(railFits, `Extended 12-chapter rail overflowed at ${w}x${h}`);
+		}
+		await page.setViewportSize({ width: 1360, height: 850 });
 		await page.click('#menu');
 		await page.locator('dialog .entry button').nth(6).click();
 		assert.equal(await chapter(), 'folio-7');

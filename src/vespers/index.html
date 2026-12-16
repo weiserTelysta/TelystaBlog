@@ -4,6 +4,8 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="robots" content="noindex,nofollow" />
+		<meta name="description" content="Telysta 夜廊：六幕交互式星廊剧场，以人物剪影通往序章、手记、画廊、书室、资源与友链。" />
+		<link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
 		<title>Telysta · 夜廊</title>
 		<link rel="stylesheet" href="palettes.css" />
 		<style>
@@ -346,8 +348,36 @@
 			><style>
 				main {
 					display: none;
-				}</style
-			><a href="/">返回首页</a></noscript
+				}
+				.vespers-noscript {
+					max-width: 480px;
+					margin: 14vh auto;
+					padding: 0 24px;
+					line-height: 2.1;
+				}
+				.vespers-noscript ul {
+					list-style: none;
+					padding: 0;
+					margin: 20px 0 0;
+				}
+				.vespers-noscript a {
+					text-decoration: underline;
+					text-underline-offset: 4px;
+				}
+			</style>
+			<nav class="vespers-noscript" aria-label="夜廊目录">
+				<h1>Telysta · 夜廊</h1>
+				<p>夜廊舞台需要 JavaScript，你也可以直接进入各栏目：</p>
+				<ul>
+					<li><a href="/">返回首页</a></li>
+					<li><a href="/about/">I · 序章（关于我）</a></li>
+					<li><a href="/essays/">II · 手记</a></li>
+					<li><a href="/gallery/">III · 画廊</a></li>
+					<li><a href="/library/">IV · 书室</a></li>
+					<li><a href="/resources/">V · 资源</a></li>
+					<li><a href="/links/">VI · 友链</a></li>
+				</ul>
+			</nav></noscript
 		>
 		<main>
 			<header lang="en">
@@ -397,6 +427,7 @@
 			</header>
 			<div id="announce" aria-live="polite"></div>
 			<div class="scene"></div>
+			<nav id="rail" aria-label="章节进度"></nav>
 		</main>
 		<div id="stops" aria-hidden="true"></div>
 		<dialog id="chapters" aria-labelledby="index-title">

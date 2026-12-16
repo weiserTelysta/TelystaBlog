@@ -28,11 +28,12 @@ export async function renderVespers() {
 		['fonts/cormorantgaramond.woff2', 'font/woff2'],
 		['fonts/notoserifsc.woff2', 'font/woff2'],
 		['../../public/brand/telysta-wordmark.woff2', 'font/woff2'],
-		['telysta.webp', 'image/webp'],
 	]) {
 		const src = await readFile(file(name), 'base64');
 		html = html.replaceAll(name, 'data:' + mime + ';base64,' + src);
 	}
+	const favicon = await readFile(file('../../public/favicon-32x32.png'), 'base64');
+	html = html.replace('href="favicon.png"', 'href="data:image/png;base64,' + favicon + '"');
 	// The source sheet is white artwork on black. Store luminance only as alpha
 	// so dark edge pixels never form a box or bleed into the neighbouring tile.
 	const { data, info } = await sharp(file('telysta.png'))

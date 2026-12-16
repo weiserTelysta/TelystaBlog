@@ -315,12 +315,18 @@ function cut(i) {
 // Native full-height scroll stops drive one fixed stage. The browser handles
 // momentum, touch and document boundaries without a custom scroll lock.
 const stops = $('#stops');
+const rail = $('#rail');
 const entries = [];
+const railButtons = [];
 function show(n, write = true) {
 	if (index !== n || active?.dataset.set !== backdrop()) {
 		index = n;
 		refreshPicker();
 		entries.forEach((entry, i) => entry.setAttribute('aria-pressed', String(i === index)));
+		railButtons.forEach((btn, i) => {
+			if (i === index) btn.setAttribute('aria-current', 'step');
+			else btn.removeAttribute('aria-current');
+		});
 		cut(index);
 	}
 	if (write) saveUrl();
@@ -351,13 +357,33 @@ function read() {
 }
 $('.brand').href = destination('/');
 $('#stencils defs').insertAdjacentHTML('beforeend', Atelier.libraryOfForms());
+if (rail && pages.length > 8) rail.dataset.dense = 'true';
 pages.forEach(({ name, href, id }, i) => {
 	stops.append(document.createElement('div'));
+	const num = chapterNumber(i + 1);
+	if (rail) {
+		const marker = document.createElement('button');
+		marker.type = 'button';
+		marker.setAttribute('aria-label', '第 ' + num + ' 幕，' + name);
+		const tip = document.createElement('span');
+		tip.className = 'rail-tip';
+		tip.setAttribute('aria-hidden', 'true');
+		const tipNum = document.createElement('span');
+		tipNum.textContent = num;
+		tip.append(tipNum, name);
+		const dot = document.createElement('span');
+		dot.className = 'rail-dot';
+		dot.setAttribute('aria-hidden', 'true');
+		marker.append(tip, dot);
+		marker.onclick = () => goTo(i);
+		rail.append(marker);
+		railButtons.push(marker);
+	}
 	const row = document.createElement('div');
 	row.className = 'entry';
 	const select = document.createElement('button');
 	const roman = document.createElement('span');
-	roman.textContent = chapterNumber(i + 1);
+	roman.textContent = num;
 	select.append(roman, name);
 	select.setAttribute('aria-label', '切换至' + name);
 	select.onclick = () => {
@@ -496,7 +522,7 @@ $('main').addEventListener('touchcancel', () => {
 $('main').addEventListener(
 	'touchstart',
 	(e) => {
-		start = e.touches.length === 1 && !e.target.closest('button,header') ? e.touches[0] : null;
+		start = e.touches.length === 1 && !e.target.closest('button,header,#rail') ? e.touches[0] : null;
 	},
 	{ passive: true },
 );

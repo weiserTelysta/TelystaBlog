@@ -24,7 +24,7 @@ test('robots 与 sitemap 指向可抓取的正式页面，元信息与 JSON-LD �
 	expect(urls).not.toContain('https://telysta.com/blog/search-index.json');
 	expect(urls).toContain('https://telysta.com/library/');
 	expect(urls).toContain('https://telysta.com/links/');
-	const expectedBooklists = new Set(submittedBooklists);
+	const expectedBooklists = new Set<string>(submittedBooklists);
 	const expectedSitemapLibrary = libraryRulePaths.filter(path =>
 		path !== '/ebooks/' && (!path.startsWith('/ebooks/booklists/') || expectedBooklists.has(path))
 	);

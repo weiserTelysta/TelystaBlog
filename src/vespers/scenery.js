@@ -422,8 +422,9 @@ ${sequence(40, (i) => {
 				.join(''),
 		);
 		const shaft = path('M1000 44L650 673H1440L1080 44Z', 'url(#wash)', 0.43) + mist(1040, 495, 331, 246, 0.58);
+		const aura = mist(1040, 520, 320, 260, 0.2);
 		const aureole = place(1040, 374, turn(chain(80, 16) + ticks(87, 96, 6), 105) + outline(0, 0, 78));
-		return [marble + hall + shaft, heavens + aureole, lights];
+		return [marble + hall + shaft + aura, heavens + aureole + portalRing(), lights];
 	}
 	// Project a bay down the nave. The same depth parameter controls every
 	// spine, moulding, upper balustrade and floor joint on both walls.
@@ -582,7 +583,10 @@ ${sequence(40, (i) => {
 		seed = 110;
 		const architecture = open ? 'terrace' : setting === 'arcade' ? 'pointed-room' : 'long-room';
 		const sky = open ? nightSea(false) + milkyWay() : '';
-		const depth = mist(1040, 517, 219, 210, 0.36) + mist(1040, 554, 158, 120, 0.35);
+		const depth =
+			oval(1040, 488, 280, 235, 'url(#radiance)', 0.24) +
+			mist(1040, 517, 219, 210, 0.36) +
+			mist(1040, 554, 158, 120, 0.35);
 		const floor =
 			path('M-300 1150L997 555H1083L2380 1150Z', 'url(#ground)', 0.94) +
 			group(ref(architecture, 0, 0, 1, 0.19), 'transform="translate(0 1070) scale(1 -1)"') +
@@ -623,7 +627,7 @@ ${sequence(40, (i) => {
 		);
 		return [
 			sky + ref(architecture) + floor + depth + rose,
-			fixtures,
+			fixtures + portalRing(),
 			seq(5, (n) => {
 				const x = [854, 1199, 788, 1310, 918][n],
 					y = [450, 380, 366, 505, 598][n];
@@ -690,19 +694,35 @@ ${sequence(40, (i) => {
 	}
 
 	function orrery() {
+		// Full-width receding celestial observatory floor with inlaid brass rings grounding the lantern-bearer.
+		const terrace =
+			rect(-240, 646, 2560, 480, 'url(#ground)', 0.72) +
+			line('M160 646H1920', 'url(#ribbon)', 0.85, 0.34) +
+			both(
+				[0.52, 1.08, 1.68, 2.34]
+					.map((f) => line(`M${1040 + 68 * f} 646L${1040 + 540 * f} 1070`, edge, 0.72, 0.24))
+					.join(''),
+			) +
+			ring(1040, 665, 290, 48, 0, 0.34) +
+			ring(1040, 665, 316, 52, 0, 0.22) +
+			ring(1040, 665, 430, 71, 0, 0.16) +
+			place(1040, 665, ticks(304, 72, 6, 0.28), '1 .165') +
+			mist(1040, 665, 380, 58, 0.22);
 		const dial =
 			seq(5, (j) => outline(0, 0, 239 + j * 8, 0.8)) +
 			ticks(272, 144, 12, 0.69) +
 			seq(12, (j) => place(0, 0, ref('small-rosette', 0, -272, 0.68) + ref('star', 0, -272, 0.52), 1, j * 30));
-		const back = place(
-			1040,
-			406,
-			motion('orbit', dial) +
-				ref('rose-window', 0, 0, 1.3, 0.52) +
-				motion('orbit-reverse', ref('rose-window', 0, 0, 0.7)) +
-				ring(0, 0, 340, 64, 42, 0.74) +
-				ring(0, 0, 341, 78, -43, 0.98),
-		);
+		const back =
+			terrace +
+			place(
+				1040,
+				406,
+				motion('orbit', dial) +
+					ref('rose-window', 0, 0, 1.3, 0.52) +
+					motion('orbit-reverse', ref('rose-window', 0, 0, 0.7)) +
+					ring(0, 0, 340, 64, 42, 0.74) +
+					ring(0, 0, 341, 78, -43, 0.98),
+			);
 		const front = both(place(1417, 0, filigree(472)) + place(1446, 0, filigree(389))) + glint(1273, 193, 1.54);
 		return [back, front, ''];
 	}
@@ -862,7 +882,13 @@ ${sequence(40, (i) => {
 				satellite(332, 68, -24, 5.5, 91, 62, 0.28) +
 				satellite(239, 98, 28, 3.3, 44, 84, 0.12),
 		);
-		return [planet, '', ''];
+		const waterGlow =
+			mist(1040, 698, 220, 48, 0.17) +
+			seq(14, (k) => {
+				const spread = 128 - k * 7;
+				return line(`M${1040 - spread} ${680 + k * 9.5}h${spread * 2}`, 'url(#ribbon)', 0.78, 0.25 - k * 0.014);
+			});
+		return [planet + waterGlow, '', ''];
 	}
 	function velvet() {
 		const silk = 'M-90 -30H651Q583 233 439 454Q463 550 376 1120H-120Z';
@@ -955,6 +981,7 @@ ${sequence(40, (i) => {
 			group(scenery, 'id="city-silhouette"') +
 			rect(40, 575, 2000, 525, night, 0.57) +
 			reflection +
+			mist(1040, 575, 580, 42, 0.16) +
 			ripples +
 			line('M310 575H1810', 'url(#ribbon)', 1.21, 0.7)
 		);
@@ -1095,7 +1122,13 @@ ${sequence(40, (i) => {
 				-46 + j * 21,
 			),
 		);
-		return [group(trail + arcs + wake, 'class="flight-path"'), birds, pennons];
+		// Distant nocturnal mountain & sea horizon anchoring the cliffside release of the birds.
+		const overlook =
+			hill(738, 118, 17, 0.46) +
+			hill(766, 92, 5, 0.68) +
+			mist(1040, 695, 520, 88, 0.14) +
+			line('M180 738H1900', 'url(#ribbon)', 0.75, 0.22);
+		return [overlook + group(trail + arcs + wake, 'class="flight-path"'), birds, pennons];
 	}
 	function procession() {
 		// Successive ribs light up towards the viewer; the structure stays still.
@@ -1119,7 +1152,14 @@ ${sequence(40, (i) => {
 				line(`M1040 525Q${1220 + j * 82} ${265 + j * 50} 1825 ${395 - j * 55}`, 'url(#ribbon)', 1.13, 0.48 - j * 0.09),
 			),
 		);
-		return [arches, threads, ''];
+		// Soft clerestory light shafts and distant sanctuary rosette deepening the pointed nave.
+		const sanctuary =
+			place(1040, 502, mist(0, 0, 145, 130, 0.34) + ref('rose-window', 0, 0, 0.24, 0.52) + glint(0, 0, 0.72)) +
+			both(
+				path('M1040 490L1380 86L1525 140L1090 545Z', 'url(#wash)', 0.18) +
+					path('M1040 505L1185 180L1285 215L1068 545Z', 'url(#wash)', 0.14),
+			);
+		return [sanctuary + arches, threads, ''];
 	}
 	// Project one circular orbit twice and clip it at the equator. The back half
 	// passes behind the character, and the front half passes over the hem.
@@ -1145,17 +1185,24 @@ ${sequence(40, (i) => {
 			-21,
 		);
 	}
+	function portalRing() {
+		return group(
+			`<ellipse class="portal-pool" cx="1040" cy="665" rx="198" ry="32" fill="url(#aura)" opacity="0"/>` +
+				ring(1040, 665, 162, 24.5, 0, 0.55) +
+				place(1040, 665, turn(chain(190, 12) + ticks(205, 108, 9, 0.44), -63), '1 .159'),
+			'class="portal-ring"',
+		);
+	}
 	function chamber(i, setting) {
 		if (i === 3) return setting === 'dome' ? rotunda() : scriptorium(setting);
 		const hall = i === 0 ? ref('palace') : i === 2 ? ref('palace', 0, 0, 1, 0.17) : nightSea(i === 1);
 		const details = { 0: procession, 1: moonlight, 2: salon, 4: orrery, 5: passage };
 		const [back, front, rays] = details[i]();
-		const aura = mist(1040, 532, 303, 277, i === 0 ? 0.21 : 0.085);
-		const floor = place(1040, 665, turn(chain(190, 12) + ticks(205, 108, 9, 0.42), -63), '1 .159');
-		return [hall + back + aura, front + floor, rays];
+		const aura = mist(1040, 532, 303, 277, i === 0 ? 0.24 : 0.085);
+		return [hall + back + aura, front + portalRing(), rays];
 	}
 	const pins = [
-		[0, 0],
+		[453, 56],
 		[105, 202],
 		[449, 30],
 		[133, 81],
@@ -1165,10 +1212,9 @@ ${sequence(40, (i) => {
 	function paint(i, setting) {
 		seed = 107 + i;
 		const [far, front, wisps] = chamber(i, setting);
-		const size = [22.6, 23.4, 24.7, 24.6, 24.7, 25.3][i];
+		const size = [24.4, 23.4, 24.7, 24.6, 24.7, 25.3][i];
 		const [x, y] = pins[i];
-		const glow =
-			i === 0 ? '<span class="palm"></span>' : `<span class="glint" style="left:${x / 5.12}%;top:${y / 5.12}%"></span>`;
+		const glow = `<span class="${i === 0 ? 'palm' : 'glint'}" style="left:${(x / 5.12).toFixed(2)}%;top:${(y / 5.12).toFixed(2)}%"></span>`;
 		const shot = `<div class="figure"></div>`;
 		const actor = `<a class="cast p${i}" style="--size:${size}%;--col:${(i % 3) * 50}%;--row:${i < 3 ? 0 : 100}%"><div class="person">${shot}${glow}${i === 5 ? '<div class="figure bird"></div>' : ''}</div></a>`;
 		const bg =
