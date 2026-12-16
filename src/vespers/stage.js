@@ -7,7 +7,7 @@ const pages = [
 		name: '序章',
 		inscription: '初次见面，或者是好久不见，\n今夕何夕，见此邂逅。',
 		title: ['Vademecum', 'Telystae'],
-		href: '/about/',
+		href: '/',
 	},
 	{
 		id: 'essays',
@@ -80,9 +80,7 @@ const $ = (s) => document.querySelector(s);
 const choices = [
 	['camellia', '赤丹', 'Camellia', '#180d1d', '#781428', '#ebd7b6'],
 	['winter', '冬庭', 'Winter Court', '#111b2a', '#574257', '#fcd9aa'],
-	['lapis', '青金', 'Lapis Lazuli', '#08212d', '#347976', '#e5d3ab'],
 	['candle', '烛金', 'Candlelight', '#38151e', '#ad5335', '#f3dbb7'],
-	['violet', '星廊', 'Violet', '#131128', '#635499', '#baffff'],
 ];
 const defaultTheme = 'candle';
 
@@ -197,7 +195,7 @@ function cut(i) {
 	for (const n of [...stage.children]) if (n !== old) n.remove();
 	const { name, title, href, inscription } = page;
 	const actor = target.querySelector('.cast');
-	actor.setAttribute('aria-label', page.id === 'prologue' ? '关于我' : '进入' + name);
+	actor.setAttribute('aria-label', '进入' + name);
 	actor.href = destination(href);
 	if (page.scene === 'essays') actor.setAttribute('aria-description', 'Telysta 的生日是 10 月 11 日，星图为天秤座。');
 	const caption = document.createElement('article');
@@ -338,7 +336,7 @@ function read() {
 $('.brand').href = destination('/');
 $('#stencils defs').insertAdjacentHTML('beforeend', Atelier.libraryOfForms());
 if (rail && pages.length > 8) rail.dataset.dense = 'true';
-pages.forEach(({ name, href, id }, i) => {
+pages.forEach(({ name, href }, i) => {
 	stops.append(document.createElement('div'));
 	const num = chapterNumber(i + 1);
 	if (rail) {
@@ -377,7 +375,7 @@ pages.forEach(({ name, href, id }, i) => {
 	entries.push(select);
 	const link = document.createElement('a');
 	link.href = destination(href);
-	link.setAttribute('aria-label', '打开' + (id === 'prologue' ? '关于我' : name));
+	link.setAttribute('aria-label', '打开' + name);
 	link.innerHTML =
 		'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 13L13 3H5M13 3V11"/></svg>';
 	row.append(select, link);
@@ -434,7 +432,7 @@ document.addEventListener('keydown', (e) => {
 		setPanel(false);
 		skyButton.focus();
 	}
-	if (/^[1-5]$/.test(e.key)) pinSky(choices[Number(e.key) - 1][0]);
+	if (/^[1-3]$/.test(e.key)) pinSky(choices[Number(e.key) - 1][0]);
 	if (e.key === '0') pinSky(null);
 	if (!skyPanel.hidden) return;
 	const directions = {

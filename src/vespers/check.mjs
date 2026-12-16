@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const html = await readFile(process.argv[2], 'utf8');
 const origin = 'https://vespers.test/';
-const routes = ['about', 'essays', 'gallery', 'library', 'resources', 'links'];
+const routes = ['', 'essays', 'gallery', 'library', 'resources', 'links'];
 const ids = ['prologue', ...routes.slice(1)];
 const sizes = [
 	[320, 568],
@@ -108,7 +108,7 @@ async function audit(engine) {
 				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
 				if (id === 'library') assert.equal(await active.locator('use[href="#terrace"]').count(), 1);
-				assert.equal(result.link, origin + routes[i] + '/');
+				assert.equal(result.link, origin + (routes[i] ? routes[i] + '/' : ''));
 				if (result.bad.length || result.overflow || !result.clickable || result.stretched)
 					problems.push({ width, id, ...result });
 			}
@@ -135,10 +135,11 @@ async function audit(engine) {
 		await page.mouse.wheel(0, 72);
 		assert.equal(await chapter(), 'library');
 		await page.click('#open-sky');
-		await page.click('#pick-sky [data-sky=lapis]');
+		assert.equal(await page.locator('#pick-sky button').count(), 3);
+		await page.click('#pick-sky [data-sky=winter]');
 		await key('Escape');
 		await page.goto(origin);
-		assert.equal(await page.locator('html').getAttribute('data-sky'), 'lapis');
+		assert.equal(await page.locator('html').getAttribute('data-sky'), 'winter');
 		await page.click('#menu');
 		await page.locator('dialog .entry button').nth(4).click();
 		assert.equal(await chapter(), 'resources');
