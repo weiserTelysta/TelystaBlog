@@ -8,13 +8,13 @@
 
 | 区域 | 主要职责和依赖 |
 | --- | --- |
-| `src/pages`、`src/editorial` | 根 Astro 路由、栏目视图、Shell、浏览器交互。路由把正式数据传入视图，实验数据由 Lab 注入。 |
-| `src/layouts`、`src/components`、`src/lib`、`src/styles` | 文章、兼容入口、讨论与档案内容、电子书及样式。消费者以真实公开路由和组件图为准。 |
+| `src/pages`、`src/editorial` | 根 Astro 路由、栏目视图、Shell、浏览器交互；全站统一走 `EditorialLayout`（阅读器页使用 `ReaderLayout`）。 |
+| `src/layouts`、`src/components`、`src/lib`、`src/styles` | 轻量阅读器布局、文章、兼容书架、讨论与档案内容、电子书及样式。消费者以真实公开路由和组件图为准。 |
 | `src/content`、`src/config`、`src/generated` | Git 管理的文章与资源登记、可编辑配置、CDN 和简谱派生。静态公开书目与受邀目录分别使用各自的读取边界。 |
-| `shared/contracts`、`shared/browser` | 数据契约与浏览器运行能力分开。浏览器焦点、色彩与动画不会被 Worker 服务端加载。 |
-| `workers/console` | 独立 HTTP 请求分发、授权、草稿、讨论与账户数据。客户端独立打包，工作台按任务加载。 |
+| `shared/contracts`、`shared/browser` | 数据契约与浏览器运行能力分开。浏览器焦点、品牌与色板变量不会被 Worker 服务端加载。 |
+| `workers/console` | 独立 HTTP 请求分发、授权、草稿、讨论、友链收件箱与账户数据。客户端独立打包（`auth.js`/`auth-copy.js`/`profile.js` 等按职责拆分），工作台按任务加载。 |
 | `workers/library-gateway` | 读取注入的书库索引，通过 Console RPC 检查会话，控制 R2 下载及额度。 |
-| `design-lab` | 独立样稿、试验路由与字体输出。根应用和 Lab 可互相独立构建。 |
+| `workers/publisher` | 内部服务绑定，负责受授权文章与首页展示配置的 Git 提交、PR 校验与线上发布核验。 |
 | `scripts`、`tests`、`.github/workflows` | 构建、内容处理、本地后台、测试替身和审阅 CI。生产发布走独立工作流。 |
 | `public`、`src/assets`、`data` | 发布地址、静态源文件、生成输入与数据登记。资源所有权和保留规则见[登记表](../asset-ownership.md)。 |
 

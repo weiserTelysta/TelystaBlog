@@ -10,7 +10,7 @@ Cloudflare Pages项目 `telystablog` 已连接 `weiserTelysta/TelystaBlog`，配
 
 ## 当前生产与审阅分支
 
-根应用通过一次 Astro 构建生成 `dist/`，包括正式页面、兼容路由、文章、书库和档案。生产分支为 `main`。本地 `npm run lab` 启动独立实验应用，Lab 使用自己的数据和输出目录。早期 `redesign/design-lab` 分支预览属于历史实现，现行边界以 [ADR-001](decisions/001-unified-frontend.md) 为准。
+根应用通过一次 Astro 构建生成 `dist/`，包括正式页面、兼容路由、文章、书库和档案。生产分支为 `main`。历史 `design-lab` 原型与旧版深色星空轨均已退役，现行边界以 [ADR-001](decisions/001-unified-frontend.md) 与 [架构说明](architecture.md) 为准。
 
 工程审阅分支由 [验证工作流](../.github/workflows/verify-frontend.yml) 检查。审阅提交使用 `[CF-Pages-Skip]`，Cloudflare Pages 跳过相应部署。[Cloudflare GitHub 集成](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/#skipping-a-build-via-a-commit-message)
 

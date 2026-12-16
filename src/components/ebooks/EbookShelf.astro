@@ -16,7 +16,8 @@ const booklists = category && !booklist ? shelfBooklists(all, category) : [];
 const visiblePage = Math.min(page, Math.max(1, Math.ceil(books.length / EBOOKS_PAGE_SIZE)));
 const { items, pageCount, total } = paginateShelf(books, visiblePage);
 const label = booklist ? `${booklist} · ${books[0]?.clcName || booklist}` : category ? LIBRARY_CLASSES[category] : '全部藏书';
-const title = booklist || category ? `${label} · ${copy.meta.title}` : copy.meta.title;
+const baseTitle = copy.hero.title;
+const title = booklist || category ? `${label} · ${baseTitle}` : baseTitle;
 ---
 <EditorialLayout title={page === 1 ? title : `${title} · ${page}`} description={copy.meta.description} initialPalette="warm" initialSection="library" initialPattern="auto">
 	<div class="lab-stage ebook-page ebook-shelf" data-ebook-shelf data-category={category || ''} data-booklist={booklist || ''} data-page={page}>

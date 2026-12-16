@@ -26,7 +26,7 @@ const controls = [
 	{
 		series && (
 			<a
-				class="article-series__link text-link"
+				class="article-series__link"
 				href={buildSeriesHref(series.id)}
 				aria-label={`所属系列：${series.title}`}
 			>
@@ -41,7 +41,7 @@ const controls = [
 			return (
 				<li>
 					<Tag
-						class:list={['article-series__chapter', `article-series__chapter--${key}`, { 'text-link': target }]}
+						class:list={['article-series__chapter', `article-series__chapter--${key}`]}
 						href={target?.href}
 						rel={target ? rel : undefined}
 						role={target ? undefined : 'link'}

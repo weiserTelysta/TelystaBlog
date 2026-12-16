@@ -1,6 +1,6 @@
 import { mountMarkdownPreview } from './markdown-preview.js';
 import { bind, button, el, field, locale, word } from './ui.js';
-import { authError } from './auth.js';
+import { authError } from './auth-copy.js';
 import { renderSettings } from './settings.js';
 import { mountPublicationDialog } from './publication-dialog.js';
 const labels = {

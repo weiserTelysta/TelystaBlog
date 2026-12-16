@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const roots = ['public', 'src/assets', 'src/generated', 'data'];
 const files = execFileSync('git', ['ls-files', '--cached', '-z', '--', ...roots])
-	.toString().split('\0').filter(Boolean).sort();
+	.toString().split('\0').filter((path) => path && existsSync(path)).sort();
 const byDigest = new Map();
 const entries = files.map((path) => {
 	const bytes = readFileSync(path);

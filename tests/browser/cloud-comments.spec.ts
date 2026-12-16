@@ -143,3 +143,51 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await page.getByRole('button',{name:'Hide',exact:true}).first().click();await expect(page.getByRole('button',{name:'Restore',exact:true})).toBeVisible();expect(errors).toEqual([]);
  }finally{await fixture.mf.dispose();}
 });
+
+test('短令牌过期后讨论自动续期：首屏续期、发表 401 自动重试且瞬时故障保留草稿', async ({ page }) => {
+ const viewer = { id: 'user-refresh', displayName: '续期读者', avatarUrl: null };
+ let sessionFresh = false;
+ let refreshStatus = 200;
+ let postedBody = '';
+ await page.route('**/console/api/auth/session', route => route.fulfill({
+  json: sessionFresh ? { user: viewer, restricted: false, refreshAvailable: false } : { user: null, restricted: false, refreshAvailable: true },
+ }));
+ await page.route('**/console/api/auth/refresh', route => {
+  if (refreshStatus !== 200) return route.fulfill({ status: refreshStatus, json: { error: '服务暂时不可用' } });
+  sessionFresh = true;
+  return route.fulfill({ status: 200, json: { user: viewer, restricted: false } });
+ });
+ await page.route('**/console/api/comments?**', async route => {
+  const req = route.request();
+  if (req.method() === 'POST') {
+   if (!sessionFresh) return route.fulfill({ status: 401, json: { error: '请先登录。', code: 'SESSION_REQUIRED' } });
+   postedBody = req.postDataJSON().body;
+   return route.fulfill({ status: 201, json: { ok: true, id: 'c-new' } });
+  }
+  const records = postedBody ? [{ id: 'c-new', authorName: viewer.displayName, body: postedBody, parentId: null, parentAuthorName: null, createdAt: 1780000010, updatedAt: 1780000010, canEdit: true, canDelete: true }] : [];
+  return route.fulfill({
+   json: { records, nextCursor: null, viewer: sessionFresh ? viewer : null, refreshAvailable: !sessionFresh },
+  });
+ });
+
+ await page.goto(`/blog/${post}/#discussion`);
+ const discussion = page.locator('#discussion');
+ const textbox = discussion.getByRole('textbox', { name: '写评论', exact: true });
+ // Initial load saw refreshAvailable: true -> automatically refreshed into signed-in state.
+ await expect(textbox).toBeVisible();
+
+ // Simulate short token expiring while user drafts, and a transient 503 on refresh: draft MUST remain intact.
+ sessionFresh = false;
+ refreshStatus = 503;
+ await textbox.fill('写了一半的珍贵草稿');
+ await discussion.getByRole('button', { name: '发表评论', exact: true }).click();
+ await expect(textbox).toBeVisible();
+ await expect(textbox).toHaveValue('写了一半的珍贵草稿');
+ await expect(discussion.locator('[data-comments-form-status]')).toContainText('暂时无法');
+
+ // Once refresh recovers, submitting again auto-refreshes after 401 and posts seamlessly.
+ refreshStatus = 200;
+ await discussion.getByRole('button', { name: '发表评论', exact: true }).click();
+ await expect(discussion.getByText('写了一半的珍贵草稿')).toBeVisible();
+ await expect(textbox).toHaveValue('');
+});

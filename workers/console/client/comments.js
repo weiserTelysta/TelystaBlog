@@ -1,5 +1,5 @@
 import { el, button, field, bind, word, ask } from './ui.js';
-import { authError } from './auth.js';
+import { authError } from './auth-copy.js';
 
 /** Community operations use named controls; no source JSON or database identifiers in the workspace. */
 export async function comments(c) {

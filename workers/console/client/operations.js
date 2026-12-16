@@ -1,6 +1,6 @@
 import { comments } from './comments.js';
 import { el, button, field, word, ask } from './ui.js';
-import { authError } from './auth.js';
+import { authError } from './auth-copy.js';
 const roles = {
 	viewer: ['普通用户', 'Reader'],
 	member: ['正式用户', 'Contributor'],
@@ -223,23 +223,17 @@ async function uploads(c) {
 		await run(
 			c,
 			async () => {
-				const selected = file.files[0],
-					response = await fetch(
-						'./api/uploads?filename=' + encodeURIComponent(selected.name),
-						{
-							method: 'PUT',
-							credentials: 'same-origin',
-							headers: {
-								'Content-Type': selected.type || 'application/octet-stream'
-							},
-							body: selected
-						}
-					);
-				if (!response.ok) {
-					const error = new Error((await response.json()).error);
-					error.code = 'HTTP_' + response.status;
-					throw error;
-				}
+				const selected = file.files[0];
+				await c.api(
+					'uploads?filename=' + encodeURIComponent(selected.name),
+					{
+						method: 'PUT',
+						headers: {
+							'Content-Type': selected.type || 'application/octet-stream'
+						},
+						body: selected
+					}
+				);
 			},
 			'uploads'
 		);

@@ -85,7 +85,9 @@ test('保持登录有效期固定 30 天，临时会话固定 12 小时，书库
 	const revoked = await request('/api/sessions', 'DELETE', undefined, renewedMain);
 	assert.equal(revoked.status, 200);
 	assert.ok((await revoked.json()).revoked >= 1);
-	assert.equal((await request('/api/auth/refresh', 'POST', undefined, cookie(ephemeral, refreshCookie))).status, 401);
+	const revokedRefresh = await request('/api/auth/refresh', 'POST', undefined, cookie(ephemeral, refreshCookie));
+	assert.equal(revokedRefresh.status, 401);
+	assert.match(header(revokedRefresh, refreshCookie), /Max-Age=0$/);
 	assert.equal((await (await request('/api/auth/session', 'GET', undefined, renewedMain)).json()).user.id, body.user.id);
 
 	await db.prepare('UPDATE used_session_refreshes SET used_at=0 WHERE session_id=?1').bind(device.id).run();

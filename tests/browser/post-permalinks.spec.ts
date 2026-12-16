@@ -50,9 +50,9 @@ for (const width of [390, 1440]) {
 		expect(search.find((item: { href: string }) => item.href === byzantium).title).toBe(byzantiumTitle);
 		await page.goto('/series/byzantine-civilization/');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('拜占庭文明史');
-		const link = page.locator('.article-post-list a');
+		const link = page.locator('.chapter-list a').first();
 		await expect(link).toHaveAttribute('href', byzantium);
-		await expect(link.locator('strong')).toHaveText(byzantiumTitle);
+		await expect(link.locator('h3')).toHaveText(byzantiumTitle);
 		await link.focus();
 		await expect(link).toHaveCSS('outline-style', 'solid');
 		await page.keyboard.press('Enter');

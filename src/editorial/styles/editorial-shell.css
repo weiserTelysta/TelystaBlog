@@ -1087,3 +1087,11 @@ html[data-clean='1']:not([data-editorial-article]) .back-to-top {
 		padding: 36px 22px 96px;
 	}
 }
+
+html.is-page-scroll-locked {
+	overflow: hidden;
+}
+
+html.has-modal-open .page-scroll-indicator {
+	visibility: hidden;
+}

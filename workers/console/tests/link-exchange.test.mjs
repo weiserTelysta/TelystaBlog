@@ -48,20 +48,22 @@ test('友链申请蜜罐静默拦截垃圾提交且不占配额，每日全站�
 	};
 
 	// Honeypot filled -> silent 201, zero rows written, zero quota spent
-	const botPayload = { ...basePayload, id: crypto.randomUUID(), website: 'https://spam.example' };
+	const botPayload = { ...basePayload, id: crypto.randomUUID(), contact_fax_ext: 'https://spam.example' };
 	const botRes = await request(endpoint, 'POST', botPayload);
 	assert.equal(botRes.status, 201);
 	assert.deepEqual(await botRes.json(), { submitted: true });
 	assert.equal((await db.prepare('SELECT count(*) AS count FROM link_exchange_requests').first()).count, 0);
 	assert.equal((await db.prepare("SELECT count(*) AS count FROM auth_limits WHERE key LIKE 'link-exchange:global:%'").first()).count, 0);
 
-	// Legitimate submission writes 1 row and consumes 1 quota
+	// Legitimate submissions write rows and atomically increment quota (1 -> 2)
 	const legitId = crypto.randomUUID();
-	assert.equal((await request(endpoint, 'POST', { ...basePayload, id: legitId, website: '' })).status, 201);
-	assert.equal((await db.prepare('SELECT count(*) AS count FROM link_exchange_requests').first()).count, 1);
+	assert.equal((await request(endpoint, 'POST', { ...basePayload, id: legitId, contact_fax_ext: '' })).status, 201);
+	assert.equal((await request(endpoint, 'POST', { ...basePayload, id: crypto.randomUUID(), contact_fax_ext: '' })).status, 201);
+	assert.equal((await db.prepare('SELECT count(*) AS count FROM link_exchange_requests').first()).count, 2);
+	const globalKey = `link-exchange:global:${Math.floor(Date.now() / 1000 / 86400)}`;
+	assert.equal((await db.prepare('SELECT count FROM auth_limits WHERE key = ?1').bind(globalKey).first()).count, 2);
 
 	// Exhaust daily global quota (50)
-	const globalKey = `link-exchange:global:${Math.floor(Date.now() / 1000 / 86400)}`;
 	await db.prepare('UPDATE auth_limits SET count = 50 WHERE key = ?1').bind(globalKey).run();
 
 	// New submission rejected with 429

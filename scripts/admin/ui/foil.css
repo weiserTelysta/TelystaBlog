@@ -87,7 +87,6 @@
 	--foil-b: #b6a477;
 	--foil-c: #a88baf;
 }
-[data-foil] .category-accordion__card-inner::before,
 .role-frame[data-foil]::before {
 	background-image:
 		var(--foil-grain),
@@ -101,7 +100,6 @@
 	opacity: var(--foil-opacity);
 	transition: opacity 180ms ease;
 }
-[data-foil] .category-accordion__card-inner::after,
 .role-frame[data-foil]::after {
 	background-image: linear-gradient(115deg, transparent 40%, var(--foil-b) 49%, var(--foil-a) 52%, transparent 61%);
 	background-size: 250% 210%;
@@ -120,8 +118,6 @@
 		--pointer-x: 50% !important;
 		--pointer-y: 50% !important;
 	}
-	[data-foil] .category-accordion__card-inner::before,
-	[data-foil] .category-accordion__card-inner::after,
 	.role-frame[data-foil]::before,
 	.role-frame[data-foil]::after {
 		transition: none;

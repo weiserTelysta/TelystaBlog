@@ -265,6 +265,13 @@ test('Console 账户保存失败保留输入，重试成功且会话过期可恢
 		await expect(page.locator('.profile-panel .form-status')).toContainText('昵称已保存。');
 		await expect(page.locator('#identity')).toContainText('取自测试会话');
 
+		// Verify profile.js password change & avatar controls work end-to-end
+		await expect(page.getByRole('button', { name: '上传并裁切头像' })).toBeVisible();
+		await page.getByLabel('当前密码', { exact: true }).fill('Browser fixture library passphrase 2026!');
+		await page.getByLabel('新密码', { exact: true }).fill('Updated profile passphrase 2026!');
+		await page.getByRole('button', { name: '修改密码', exact: true }).click();
+		await expect(page.locator('.profile-panel .form-status')).toContainText('密码已修改，其他设备已退出。');
+
 		const trigger = page.getByRole('button', { name: '打开导航', exact: true });
 		await trigger.focus();
 		await page.keyboard.press('Enter');

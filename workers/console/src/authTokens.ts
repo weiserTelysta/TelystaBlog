@@ -1,6 +1,5 @@
-import { ADMIN_EMAIL, can, publicDisplayName, type User } from './permissions';
+import { ADMIN_EMAIL, avatarUrlFor, can, publicDisplayName, type User } from './permissions';
 import { HttpError, json } from './http';
-import { avatarUrlFor } from './avatars';
 
 import {
 	LIBRARY_SESSION_COOKIE, readSessionCookie, REFRESH_COOKIE, SESSION_COOKIE,

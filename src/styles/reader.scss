@@ -14,6 +14,7 @@ body.is-reading[data-reader-theme="night"] { background: #121419; }
 	--color-accent: var(--telysta-accent, #712f36);
 	--color-accent-rgb: 113 47 54;
 	--color-focus: var(--telysta-accent, #712f36);
+	color-scheme: light;
 
 	position: fixed; inset: 0; height: 100dvh; display: grid;
 	grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0;
@@ -39,6 +40,7 @@ body.is-reading[data-reader-theme="night"] { background: #121419; }
 	--color-accent: #c99aa8;
 	--color-accent-rgb: 201 154 168;
 	--color-focus: #c99aa8;
+	color-scheme: dark;
 }
 .library-reader [hidden] { display: none !important; }
 .reader-bar {

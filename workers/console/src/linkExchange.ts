@@ -42,8 +42,8 @@ export async function submitLinkExchange(request: Request, env: ConsoleEnv) {
 	if (!quota.success) throw new HttpError(429, '提交过于频繁，请稍后再试。');
 	const data = await body(request, 8192);
 	if (typeof data.id !== 'string' || !requestId.test(data.id)) throw new HttpError(400, '申请编号无效。');
-	// Silent honeypot trap: bots filling the off-screen `website` field get a fake 201 without touching D1 or quota.
-	if (typeof data.website === 'string' && data.website.trim().length > 0) {
+	// Silent honeypot trap: bots filling the off-screen `contact_fax_ext` field get a fake 201 without touching D1 or quota.
+	if (typeof data.contact_fax_ext === 'string' && data.contact_fax_ext.trim().length > 0) {
 		return json({ submitted: true }, 201);
 	}
 	const siteName = readField(data, 'siteName', '站点名称');

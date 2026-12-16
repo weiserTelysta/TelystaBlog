@@ -81,7 +81,7 @@
 - `scripts/admin/post-assist.ts`：正文摘要、正文标题、系列序号与格式建议；复用现有内容检查，不写文件。
 - `scripts/admin/post-preview.ts`：独立草稿 Markdown 渲染，HTML 转代码、移除导航、原生公式与隔离预览。
 - `scripts/admin/ui/`：独立原生表单界面；编辑文字使用 `textContent`，不将原文插入 HTML。`workbench.mjs` 提供有计算上限的行级差异和图片路径转换。
-- 光泽名与 ID 在 `src/config/visuals/foilPresets.ts`，纹理在 `src/styles/category-foil.css`；社交 SVG 在 `src/config/visuals/socialIcons.ts`。前后台共用这些定义。
+- 光泽名与 ID 在 `src/config/visuals/foilPresets.ts`，后台预览纹理在 `scripts/admin/ui/foil.css`；社交 SVG 在 `src/config/visuals/socialIcons.ts`。
 - `npm run test:admin`：在临时仓库副本运行桌面／手机浏览器流程，不改真实配置。普通 `npm test` 含后台 API 与文件保存测试。
 
 配置现有值可原样往返，改变的字面量才重写；未知代码不作为可编辑值。表单列表至少保留一项，避免清空后丢失字段结构；手动源码中已经为空的列表仅展示。包含作者注释的列表若增删无法保持注释，会拒绝该结构操作，仍允许编辑已有值。语法损坏的 TS 需在编辑器中修复。类型与基础约束通过不等于所有外部链接／图片可用，完整构建和实际预览仍是提交前步骤。

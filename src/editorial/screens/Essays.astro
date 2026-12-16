@@ -54,6 +54,19 @@ const initialSeriesRange =
 		? `01 — ${String(seriesList.length).padStart(2, '0')}`
 		: String(seriesList.length).padStart(2, '0');
 
+const yearVisible = new Map<number, boolean>(
+	yearGroups.map((yg) => {
+		const yearItems = yg.months.flatMap((mg) => mg.items);
+		const hasVisible =
+			resolvedInitialCategory === 'all' || yearItems.some((essay) => essay.category === resolvedInitialCategory);
+		return [yg.year, hasVisible];
+	}),
+);
+const initialVisibleCount =
+	resolvedInitialCategory === 'all'
+		? essays.length
+		: (categoryCounts.get(resolvedInitialCategory) ?? 0);
+
 const pageTitle =
 	resolvedInitialView === 'series'
 		? 'Series'
@@ -64,7 +77,7 @@ const pageDescription =
 	resolvedInitialView === 'series'
 		? 'Weiser 的专题文章系列与合集目录。'
 		: initialCategoryMeta
-			? `Weiser 的「${initialCategoryMeta.subtitle}」分类手记与随笔目录。`
+			? initialCategoryMeta.description
 			: 'Weiser 的随笔、技术笔记、专题文章与系列目录。';
 const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 ---
@@ -142,7 +155,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 						{yearGroups.length > 1 && (
 							<nav class="essays-years" aria-label="年份跳转">
 								{yearGroups.map((yg) => (
-									<a href={`#year-${yg.year}`} data-year-jump={yg.year}>{yg.year}</a>
+									<a href={`#year-${yg.year}`} data-year-jump={yg.year} hidden={!yearVisible.get(yg.year)}>{yg.year}</a>
 								))}
 							</nav>
 						)}
@@ -209,7 +222,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 					);
 				})}
 
-				<div class="section-empty" data-essay-empty hidden>
+				<div class="section-empty" data-essay-empty hidden={initialVisibleCount > 0}>
 					<p role="status">未寻到相关手记。</p>
 					<button type="button" class="section-action" data-essay-reset>恢复全部</button>
 				</div>
@@ -933,7 +946,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			else url.searchParams.delete('view');
 
 			if (activeView === 'essays') {
-				if (essayCategory !== 'all') url.searchParams.set('category', essayCategory);
+				if (essayCategory !== defaultCategory) url.searchParams.set('category', essayCategory);
 				else url.searchParams.delete('category');
 				if (essayQuery) url.searchParams.set('q', essayQuery);
 				else url.searchParams.delete('q');

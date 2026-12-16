@@ -1,14 +1,16 @@
 # 正式源码与历史代码清理
 
-2026-12-04 · 工作基线 `59af386`。原生产基线和本地 `redesign/design-lab` 检出保留。正式入口由根 `npm run dev` 启动，启动信息显示实际目录、分支和提交。`npm run lab` 启动独立实验应用。
+2026-12-16 更新：历史 `design-lab/`、旧暗色星空壳（`Layout.astro`、`StarfieldBackground`、`shared/browser/starfield/`）、React 与 `CategoryAccordion.tsx`、`src/components/blog/` 及失效历史浏览器用例已全部退役，所有前台页面统一收口至 `EditorialLayout`（阅读器页使用轻量 `ReaderLayout.astro`）。下文保留 2026-12-04 首批清理的原始台账以供查证。
+
+2026-12-04 · 首批工作基线 `59af386`。正式入口由根 `npm run dev` 启动，启动信息显示实际目录、分支和提交。
 
 ## 源码职责
 
 | 分类 | 当前边界 |
 | --- | --- |
 | Current Production | `src/pages` 装配正式路由。`src/editorial` 是主栏目及其交互。`src/components` 和 `src/lib` 还服务正式文章、档案和受保护阅读。`src/config`、`src/content`、`src/generated` 提供正式数据和构建输入。 |
-| Compatibility | `src/layouts/Layout.astro` 和其旧版 shell 仍被 `/blog/`、`/blog/category/…`、`/ebooks/…` 以及档案卷页面调用。`CategoryAccordion.tsx` 与 `category-foil.css` 仍为旧分类路由提供交互和样式。作者工具的既有配置保留固定名称和位置。 |
-| Experimental | `design-lab/src` 自己管理实验布局、覆盖控件、样稿和媒体示例。Lab 单向复用公开站的通用展示层，生产先解析自身入口，无需 Lab 文件和数据。 |
+| Compatibility | `/blog/`、`/blog/category/…` 已复用 `Essays.astro`，`/ebooks/` 书架已迁入 `EditorialLayout`，`/ebooks/read/` 使用轻量 `ReaderLayout.astro`；保留原有 URL 与 SEO 契约。本地后台预览纹理迁至 `scripts/admin/ui/foil.css`。 |
+| Retired (2026-12-16) | `design-lab/`、旧版 `Layout.astro`、星空运行时、React / `motion` 依赖、`src/components/blog/`、无引用历史样式与静态资源，以及 9 组失效旧壳浏览器用例。 |
 | Archived | [统一前端历史档案](../archive/2026-12/unified-frontend/README.md)保存迁移清单与两个历史图库测试文件。其他历史记录沿用 `docs/archive/<年月>/`。 |
 | Removed | 退役 React 图库及其专用数据层、未消费的旧钩子和助手、实验布局空组件、废弃的媒体样式。源码原状由 Git 历史保留。 |
 

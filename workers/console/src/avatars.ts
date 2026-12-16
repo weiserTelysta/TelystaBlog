@@ -1,11 +1,11 @@
 import { audit, nowSeconds } from './authTokens';
 import { HttpError, json } from './http';
-import type { User } from './permissions';
+import { AVATAR_KEY_PATTERN, avatarUrlFor, type User } from './permissions';
+export { avatarUrlFor };
 
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 export const AVATAR_DAILY_LIMIT = 10;
 
-const AVATAR_KEY_PATTERN = /^avatars\/([a-f0-9-]{36})\/([a-f0-9-]{36})\.(webp|png|jpg)$/;
 const AVATAR_ROUTE_PATTERN = /^\/api\/avatars\/([a-f0-9-]{36})\/([a-f0-9-]{36})\.(webp|png|jpg)$/;
 
 const EXT_TO_MIME: Record<string, string> = {
@@ -13,11 +13,6 @@ const EXT_TO_MIME: Record<string, string> = {
 	png: 'image/png',
 	jpg: 'image/jpeg',
 };
-
-export function avatarUrlFor(key: string | null | undefined): string | null {
-	if (!key || !AVATAR_KEY_PATTERN.test(key)) return null;
-	return '/console/api/' + key;
-}
 
 export function detectAvatarFormat(bytes: Uint8Array): { ext: 'png' | 'jpg' | 'webp'; mime: string } | null {
 	if (bytes.byteLength < 16 || bytes.byteLength > MAX_AVATAR_BYTES) return null;

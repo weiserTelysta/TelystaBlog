@@ -115,8 +115,11 @@ test('短访问令牌过期但刷新令牌有效时，讨论接口提示 refresh
  assert.equal(stale.viewer, null);
  assert.equal(stale.refreshAvailable, true);
 
- // Attempting to post with expired short token returns 401 SESSION_REQUIRED
+ // Attempting to post with expired short token returns 401 SESSION_REQUIRED (public & protected threads)
  const denied = await request(url, 'POST', { body: '测试续期' }, refreshOnly);
  assert.equal(denied.status, 401);
  assert.equal((await denied.json()).code, 'SESSION_REQUIRED');
+ const deniedProtected = await request('/api/comments?kind=ebook&id=protected', 'POST', { body: '受保护续期' }, refreshOnly);
+ assert.equal(deniedProtected.status, 401);
+ assert.equal((await deniedProtected.json()).code, 'SESSION_REQUIRED');
 });

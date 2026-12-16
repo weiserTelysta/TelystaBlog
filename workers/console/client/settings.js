@@ -1,5 +1,5 @@
 import { el, button, field, word, bind } from './ui.js';
-import { authError } from './auth.js';
+import { authError } from './auth-copy.js';
 const labels = {
 	title: ['标题', 'Title'],
 	titleEn: ['英文标题', 'English title'],

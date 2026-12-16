@@ -111,7 +111,9 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   for(const width of [1440,390]){
    await page.setViewportSize({width,height:1000});
    await expect.poll(async()=>page.locator('[data-reader-surface]').evaluate(node=>{const r=node.getBoundingClientRect();return Math.abs(r.bottom-innerHeight)<3&&r.width>=innerWidth-1&&r.height>innerHeight*.8})).toBe(true);
-   expect(await page.locator('.site-header').count()).toBe(0);
+   expect(await page.locator('.sidebar, .mobile-header').count()).toBe(0);
+   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+   await expect(page.locator('.reader-back')).toHaveCSS('text-decoration-line', 'none');
    await expect.poll(async()=>page.locator('[data-reader-surface]').evaluate(node=>{const frame=node.querySelector('iframe');return !!frame&&Math.abs(frame.getBoundingClientRect().height-node.getBoundingClientRect().height)<3})).toBe(true);
    await page.screenshot({path:testInfo.outputPath('reader-'+width+'.png')});
   }

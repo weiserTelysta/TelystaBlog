@@ -15,7 +15,6 @@ import ShareMetadata from '@site/components/site/ShareMetadata.astro';
 import SiteIcons from '@site/components/site/SiteIcons.astro';
 import { SITE_CONFIG } from '@site/config/site';
 import type { ArticleMetadata } from '@site/lib/structuredData';
-import { publicFrontend } from '../data/publication';
 import {
 	PATTERNS,
 	PRIMARY_NAV,
@@ -56,7 +55,6 @@ const {
 	initialPattern = 'auto',
 	fullscreenMode = false,
 	allowSidebarOverride = false,
-	readingNavigation = false,
 } = Astro.props;
 
 const ssrPatternKey = initialPattern === 'none' ? 'none' : initialPattern === 'auto' ? SECTION_PATTERN_MAP[initialSection] : initialPattern;
@@ -64,16 +62,13 @@ const ssrPatternSpec = PATTERNS.find((p) => p.id === ssrPatternKey);
 const ssrPatternFile = ssrPatternSpec?.file || '/patterns/rococo-filigree.webp';
 const utilityNav = SECONDARY_NAV.map((item) => ({
 	...item,
-	href: publicFrontend || item.id === 'about' ? item.internalRoute : `https://telysta.com${item.internalRoute}`,
+	href: item.internalRoute,
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const navActiveSection: SectionId = initialSection === 'series' ? 'essays' : initialSection;
-const useOverlaySidebar = publicFrontend || readingNavigation;
 const sidebarWideQuery = '(min-width: 1440px)';
-const isPublicHome = publicFrontend && Astro.url.pathname === '/';
-const pageTitle = publicFrontend
-	? isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`
-	: `${title} · Telysta Design Lab`;
+const isPublicHome = Astro.url.pathname === '/';
+const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
 ---
 
 <!doctype html>
@@ -87,23 +82,21 @@ const pageTitle = publicFrontend
 	data-sidebar={isPublicHome ? 'collapsed' : 'expanded'}
 	data-sidebar-reset-on-entry={isPublicHome ? '' : undefined}
 	data-fullscreen={fullscreenMode ? '1' : undefined}
-	data-overlay-sidebar={useOverlaySidebar ? '' : undefined}
+	data-overlay-sidebar=""
 	data-editorial-article={article ? '' : undefined}
 	style={ssrPatternKey !== 'none' ? `--current-pattern-url: url('${ssrPatternFile}'); --current-pattern-size: ${ssrPatternSize};` : undefined}
 >
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		{(!publicFrontend || noIndex) && <meta name="robots" content="noindex, nofollow" />}
+		{noIndex && <meta name="robots" content="noindex, nofollow" />}
 		{process.env.CF_PAGES_COMMIT_SHA && <meta name="telysta-commit" content={process.env.CF_PAGES_COMMIT_SHA} />}
 		<title>{pageTitle}</title>
-		{publicFrontend && <>
-			<meta name="description" content={description} />
-			<SiteIcons />
-			<link rel="sitemap" href="/sitemap.xml" />
-			<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
-			<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
-		</>}
+		<meta name="description" content={description} />
+		<SiteIcons />
+		<link rel="sitemap" href="/sitemap.xml" />
+		<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
+		<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
 		{!isPublicHome && <script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
 			(() => {
 				const params = new URLSearchParams(location.search);
@@ -166,7 +159,7 @@ const pageTitle = publicFrontend
 		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask navigation-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
 				<div slot="heading" class="mobile-drawer__head">
-					<a href={publicFrontend ? '/vespers/' : '/'} data-astro-prefetch={publicFrontend ? 'false' : undefined} class="mobile-drawer__brand" aria-label={publicFrontend ? '进入夜廊' : 'Telysta 首页'}><BrandLogo previewMode /></a>
+					<a href="/vespers/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="进入夜廊"><BrandLogo previewMode /></a>
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
 			</MobileNavigationLinks>
@@ -174,10 +167,10 @@ const pageTitle = publicFrontend
 
 		<!-- Desktop Shell: Translucent Choreographed Sidebar + Flowing Main Canvas -->
 		<div class="app-shell">
-			<aside id="editorial-sidebar" class:list={['sidebar', useOverlaySidebar && ['surface-damask', 'navigation-damask']]} aria-label="Primary navigation">
+			<aside id="editorial-sidebar" class="sidebar surface-damask navigation-damask" aria-label="Primary navigation">
 				<div>
 					<div class="sidebar__header">
-						{publicFrontend && initialLogo === 'silhouette' && <a class="sidebar__brand-link sidebar__vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊">
+						{initialLogo === 'silhouette' && <a class="sidebar__brand-link sidebar__vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊">
 							<span class="brand-mark__b-mini" aria-hidden="true"></span>
 						</a>}
 						<a href="/" class="sidebar__brand-link sidebar__home" aria-label="Vademecum Telystae Home">

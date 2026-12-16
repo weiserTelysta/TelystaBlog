@@ -63,8 +63,8 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
  if (url.pathname === '/api/comments') {
   const kind = url.searchParams.get('kind'), id = url.searchParams.get('id') || '';
   if (!['post','ebook'].includes(kind || '') || !ID.test(id)) throw new HttpError(400, '讨论编号无效。');
-  const document = await thread(env, kind + '_' + id, user);
   if (request.method === 'GET') {
+   const document = await thread(env, kind + '_' + id, user);
    const cursor = url.searchParams.get('before') || '';
    const match = cursor ? /^(\d{1,12})\.([a-f0-9-]{36})$/.exec(cursor) : null;
    if (cursor && !match) throw new HttpError(400, '分页位置无效。');
@@ -76,6 +76,7 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
   }
   if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
   signedIn(user);
+  const document = await thread(env, kind + '_' + id, user);
   const input = await body(request,20000), text = message(input.body);
   let parent: string | null = null;
   if (input.parentId !== undefined && input.parentId !== null) {

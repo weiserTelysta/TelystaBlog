@@ -120,6 +120,7 @@ function initDiscussion(root: HTMLElement) {
 	let generation = 0;
 	let loading = false;
 	let submitting = false;
+	let refreshBlocked = false;
 
 	root.querySelector('[data-comments-heading]')!.textContent = t.heading;
 	root.querySelector('[data-comments-login]')!.textContent = t.login;
@@ -191,6 +192,7 @@ function initDiscussion(root: HTMLElement) {
 	function updateViewer(next: Viewer) {
 		const changed = viewer?.id !== next?.id;
 		viewer = next;
+		if (next) refreshBlocked = false;
 		form.hidden = !next;
 		signIn.hidden = !!next;
 		identity.textContent = next ? t.identity.replace('{name}', () => next.displayName) : '';
@@ -242,6 +244,8 @@ function initDiscussion(root: HTMLElement) {
 	}
 
 	async function api<T>(url: string, options: RequestInit = {}, allowRefresh = true): Promise<T> {
+		const expectedUserId = viewer?.id ?? null;
+		const isMutation = Boolean(options.method && options.method.toUpperCase() !== 'GET');
 		const request = () => fetch(url, {
 			credentials: 'same-origin',
 			cache: 'no-store',
@@ -252,10 +256,20 @@ function initDiscussion(root: HTMLElement) {
 			},
 		});
 		let response = await request();
-		if (allowRefresh && (response.status === 401 || (restricted && response.status === 404 && !options.method))) {
-			const refreshed = await ensureSiteSession().catch(() => null);
+		if (allowRefresh && (response.status === 401 || (restricted && response.status === 404 && !isMutation))) {
+			let refreshed = null;
+			try {
+				refreshed = await ensureSiteSession();
+			} catch (error) {
+				if (viewer || isMutation) throw error;
+			}
 			if (refreshed?.user) {
-				response = await request();
+				refreshBlocked = false;
+				if (!isMutation || (expectedUserId && refreshed.user.id === expectedUserId && viewer?.id === expectedUserId)) {
+					response = await request();
+				}
+			} else if (refreshed) {
+				refreshBlocked = true;
 			}
 		}
 		if (!response.ok) {
@@ -457,14 +471,17 @@ function initDiscussion(root: HTMLElement) {
 			more.disabled = true;
 		}
 		try {
-			let result = await api<Page>(endpoint + '?' + search);
+			let result = await api<Page>(endpoint + '?' + search, {}, !(quiet && refreshBlocked));
 			if (version !== generation) return false;
-			if (!result.viewer && result.refreshAvailable) {
-				const refreshed = await ensureSiteSession().catch(() => null);
+			if (!result.viewer && result.refreshAvailable && !(quiet && refreshBlocked)) {
+				const refreshed = await ensureSiteSession();
 				if (version !== generation) return false;
-				if (refreshed?.user) {
+				if (refreshed.user) {
+					refreshBlocked = false;
 					result = await api<Page>(endpoint + '?' + search, {}, false);
 					if (version !== generation) return false;
+				} else {
+					refreshBlocked = true;
 				}
 			}
 			const changed = updateViewer(result.viewer);
@@ -592,11 +609,13 @@ function initDiscussion(root: HTMLElement) {
 
 	window.addEventListener('storage', event => {
 		if (event.key === 'telysta.account.event') {
+			refreshBlocked = false;
 			clearAccess();
 			void load();
 		}
 	});
 	window.addEventListener('library-access-change', () => {
+		refreshBlocked = false;
 		if (restricted) clearAccess();
 		void load();
 	});

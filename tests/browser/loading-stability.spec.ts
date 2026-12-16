@@ -3,20 +3,6 @@ import { permalinkFor } from '../helpers/post-routes';
 
 const article = permalinkFor('/blog/portraits/telysta/2026-9-5-telysta的创作理念/');
 
-test('筛选少量资源时筛选入口和作品区起点保持不变', async ({ page }, testInfo) => {
-	await page.goto('/gallery/');
-	await page.evaluate(() => document.fonts.ready);
-	const selectors = ['.resource-filters', '.resource-results'];
-	const before = await Promise.all(selectors.map(s => page.locator(s).boundingBox()));
-	await page.getByRole('button', { name: 'Image', exact: true }).click();
-	await expect(page.locator('.resource-card')).toHaveCount(2);
-	const after = await Promise.all(selectors.map(s => page.locator(s).boundingBox()));
-	selectors.forEach((s, index) => expect(Math.abs(after[index]!.y - before[index]!.y), s).toBeLessThan(1));
-	await expect.poll(() => page.locator('.resource-card img').evaluateAll(images =>
-		images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)), { timeout: 20_000 }).toBe(true);
-	await page.screenshot({ path: testInfo.outputPath('sparse-filter.png') });
-});
-
 test('评论加载及高度更新不移动上方正在阅读的正文', async ({ page }) => {
 	await page.route('https://giscus.app/**', route => route.abort());
 	await page.goto(article, { waitUntil: 'domcontentloaded' });

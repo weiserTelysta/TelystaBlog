@@ -3,7 +3,6 @@ import EditorialLayout from '@editorial-layout';
 import GalleryImage from '../components/media/GalleryImage.astro';
 import type { GalleryItem } from '../data/loaders/gallery';
 import { serializeStructuredData } from '@site/lib/structuredData';
-import { publicFrontend } from '../data/publication';
 
 interface Props { items: GalleryItem[]; }
 const { items } = Astro.props;
@@ -47,7 +46,7 @@ items.forEach((item, order) => {
 		</header>
 
 		<!-- True Natural-Aspect-Ratio Masonry Waterfall (瀑布流 · 完全跟随图片自身比例与尺寸) -->
-		<div id="works" class="masonry-grid" data-gallery-grid data-non-naked data-gallery-reactions={publicFrontend ? '' : undefined}>
+		<div id="works" class="masonry-grid" data-gallery-grid data-non-naked data-gallery-reactions="">
 			{ssrCols.map((col, colIdx) => (
 				<div class="masonry-col" data-masonry-col={colIdx}>
 					{col.map(({ item, order }) => (
@@ -65,7 +64,7 @@ items.forEach((item, order) => {
 								item={item}
 								eager={order < 3}
 								priority={order === 0}
-								responsiveSizes={publicFrontend ? gallerySizes : undefined}
+								responsiveSizes={gallerySizes}
 								showCaption={true}
 								class="gallery-frame"
 							/>
