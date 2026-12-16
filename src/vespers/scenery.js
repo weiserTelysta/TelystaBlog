@@ -41,22 +41,26 @@ const Atelier = (() => {
 		const architecture = hall
 			.map((s, i) => {
 				const a = hall[i + 1] || 4;
-				// Taper the side wall along the true perspective spandrel so it never leaves a vertical gap above the nave.
-				const panel = `<path d="M${300 * s} ${s * 138} L${300 * a} ${138 * a} L${300 * a} ${-345 * a} L${300 * s} ${-345 * s}Z" fill="var(--wall)" opacity=".68"/>
-<g transform="translate(${300 * s} 0) scale(${3 * (a - s)} ${s}) skewY(-11)">
+				// Trace the exact closed Gothic vault ring between consecutive pointed arches
+				// so vault shading wraps organically over the ceiling with zero straight cut edges or vertical gaps.
+				const vaultRing =
+					`M${-300 * a} ${138 * a}V${-120 * a}Q${-300 * a} ${-317 * a} 0 ${-452 * a}Q${300 * a} ${-317 * a} ${300 * a} ${-120 * a}V${138 * a}` +
+					`L${300 * s} ${138 * s}V${-120 * s}Q${300 * s} ${-317 * s} 0 ${-452 * s}Q${-300 * s} ${-317 * s} ${-300 * s} ${-120 * s}V${138 * s}Z`;
+				const shadeAlpha = (0.14 + (i / (hall.length - 1)) * 0.62).toFixed(2);
+				const lancet = `<g transform="translate(${300 * s} 0) scale(${3 * (a - s)} ${s}) skewY(-11)">
 <path d="M12 115V-180Q12 -245 50 -298 Q88 -245 88 -180V148Z" fill="var(--glass)" stroke="var(--glass-trim)"/>
 <path d="M17 107V-176Q17 -245 50 -275Q83 -245 83 -176V136Z M50 -248L75 -90L50 91L25 -90Z" stroke="var(--tracery)" fill="var(--glass-dark)"/>
 <path d="M50 -220L70 -89L50 17L30 -89Z" fill="var(--glass-facet)" stroke="var(--facet-edge)"/>
 <path d="M50 -185L56 -89L50 -18L44 -89Z" fill="var(--light)" />
 <use href="#star" x="50" y="66"/>
 </g>`;
-				return `<g opacity="${Math.min(0.94, s * 1.3)}"><g transform="translate(1040 535)">${panel}<g transform="scale(-1 1)">${panel}</g></g>
+				return `<g opacity="${Math.min(0.94, s * 1.3)}"><g transform="translate(1040 535)"><path d="${vaultRing}" fill="var(--wall)" opacity="${shadeAlpha}"/>${lancet}<g transform="scale(-1 1)">${lancet}</g></g>
 <use href="#arch" transform="${plane(s)}"/></g>`;
 			})
 			.join('');
-		// Soft continuous cathedral ceiling canopy enclosing the outer vault without hard vertical edges.
-		const canopy = `<path d="M-260 -120H2340V535L1040 449L-260 535Z" fill="var(--wall)" opacity=".34"/>`;
-		return `<g id="hall">${canopy}${architecture}</g>
+		// Soft warm apse glow nestled cleanly inside the innermost pointed sanctuary arch (s = 0.19).
+		const apseLight = `<g transform="translate(1040 535)"><path d="M-57 26V-23Q-57 -60 0 -86Q57 -60 57 -23V26Z" fill="url(#radiance)" opacity=".52"/></g>`;
+		return `<g id="hall">${apseLight}${architecture}</g>
 <path d="M-40 1040L982 560H1098L2120 1040Z" fill="url(#ground)" opacity=".91"/>
 <g opacity=".20" transform="translate(0 1070) scale(1 -1)"><use href="#hall"/></g>
 <g stroke="var(--floor-line)" stroke-width=".8" opacity=".46">${[-2.15, -1.86, -1.83, -1.33, -1.26, -0.73, 0.73, 1.26, 1.33, 1.83, 1.86, 2.15].map((t) => `<path d="M${1040 + t * 24} 559 L${1040 + t * 510} 1045"/>`).join('')}
@@ -160,10 +164,9 @@ ${sequence(40, (i) => {
 			place(0, length, line('M0-46L12 0L0 46L-12 0Z M0-23L7 0L0 23L-7 0Z', warm, 0.92, 0.84) + glint(0, 0, 1))
 		);
 	}
-	// Project a grand open-air starlit observatory library cloister.
-	// Twin tiered book walls frame a soaring celestial sphere, open-air astronomical ribs,
-	// and a distant triumphal horizon gate — all strictly obeying perspective toward (1040, 535).
-	const depthStops = [0.18, 0.24, 0.33, 0.45, 0.61, 0.84, 1.15, 1.6, 2.25, 3.15];
+	// Project a bay down the starlit terrace library. Every shelf, cornice,
+	// mezzanine rail, pilaster and finial obeys one-point perspective toward (1040, 535).
+	const depthStops = [0.16, 0.22, 0.3, 0.41, 0.56, 0.77, 1.06, 1.48, 2.08, 2.95];
 	function terraceWall() {
 		const x0 = 1040,
 			y0 = 535;
@@ -174,7 +177,7 @@ ${sequence(40, (i) => {
 			const bindings = ['', '', '', '', ''];
 			let tooling = '',
 				foil = '';
-			const count = b < 0.55 ? 7 : 12;
+			const count = b < 0.5 ? 7 : 12;
 			for (let j = 0; j < count; j++) {
 				const at = (t) => 1 / ((1 - t) / a + t / b);
 				const s = at(j / count),
@@ -204,10 +207,7 @@ ${sequence(40, (i) => {
 		}
 		function bay(s, b) {
 			const mid = (s + b) / 2;
-			const wall =
-				path(face(s, b, -264, 138, 304), night, 0.96) +
-				// Subtle warm candlelight cove wash bathing each scholar alcove.
-				path(face(s, b, -222, 112, 303), 'url(#wash)', Math.min(0.24, 0.06 + mid * 0.12));
+			const wall = path(face(s, b, -264, 138, 304), night, 0.96);
 			const shelves =
 				seq(4, (j) => shelf(s, b, 108 - j * 36, 36)) + seq(3, (j) => shelf(s, b, -108 - j * 36, 36));
 			// Classical stone parapet & continuous perspective cornice capping the open terrace wall.
@@ -217,7 +217,7 @@ ${sequence(40, (i) => {
 				line(span(s, b, -258, 296), edge, b * 0.9, 0.78) +
 				line(span(s, b, -242, 298), gold, b * 0.6, 0.52) +
 				line(span(s, b, -222, 298), warm, b * 1.2, 0.86);
-			// Mezzanine walkway & perspective-spaced balustrade grounded cleanly to the wall.
+			// Mezzanine walkway & perspective-spaced balustrade grounded to the wall.
 			let balusters = '';
 			for (let j = 1; j < 8; j++) {
 				const t = 1 / ((1 - j / 8) / s + j / 8 / b);
@@ -236,7 +236,7 @@ ${sequence(40, (i) => {
 				line(span(s, b, 112, 298), warm, b * 0.9, 0.86) +
 				line(span(s, b, 118, 298), edge, b * 0.65, 0.76) +
 				line(span(s, b, 136, 298), edge, b * 0.8, 0.84);
-			return group(wall + shelves + parapet + base + railing, `opacity="${Math.min(0.985, 0.24 + mid * 0.82)}"`);
+			return group(wall + shelves + parapet + base + railing, `opacity="${Math.min(0.985, 0.22 + mid * 0.82)}"`);
 		}
 		// Full-height fluted terrace pilasters with grounded mezzanine newels and vertical roof finials.
 		const pilasterShape =
@@ -248,9 +248,11 @@ ${sequence(40, (i) => {
 			line('M282 -56H310 M282 -43H310', warm, 1, 0.86) +
 			rect(278, -270, 36, 15, shade) +
 			line('M276 -270H316 M280 -264H312 M282 -255H310', warm, 1.25, 0.92) +
+			// Grounded roof finial seated squarely on top of each pilaster cap.
 			path('M289 -270L296 -284L303 -270Z', shade) +
 			line('M289 -270L296 -284L303 -270 M296 -270V-314', warm, 1.15, 0.86) +
 			ref('star', 296, -304, 0.42, 0.88) +
+			// Mezzanine newel post anchored cleanly to the pilaster via horizontal return rails.
 			line('M268 -86H296 M268 -52H296', warm, 1.2, 0.88) +
 			rect(264, -90, 8, 46, 'url(#column)') +
 			line('M264 -90V-44 M272 -90V-44 M262 -90H274', edge, 0.9, 0.82) +
@@ -270,140 +272,65 @@ ${sequence(40, (i) => {
 			document.querySelector('#stencils defs').insertAdjacentHTML('beforeend', terraceWall());
 		}
 		seed = 110;
-		// 1. Grand Observatory Celestial Vault: sweeping Milky Way river, ecliptic dome meridians & zenith nebula.
-		const celestialGrid =
-			// Subtle open-sky celestial sphere arcs framing the zenith above the cloister.
-			seq(4, (j) => {
-				const r = 340 + j * 145;
-				return line(`M${1040 - r} 495 A ${r} ${r * 0.72} 0 0 1 ${1040 + r} 495`, 'url(#ribbon)', 0.72, 0.22 - j * 0.03);
+		// Crisp open-air starlit canopy above the terrace corridor (lightweight for 60fps transitions).
+		const canopy =
+			oval(1040, 290, 760, 440, 'url(#radiance)', 0.5) +
+			stipple(420, () => {
+				const x = 140 + rand() * 1800;
+				return [x, rand() * 440];
 			}) +
-			// Sweeping diagonal ecliptic orbit bands arcing across the starry sky.
-			line('M220 430 Q1040 40 1860 320', 'url(#ribbon)', 1.1, 0.42) +
-			line('M260 470 Q1040 95 1820 355', edge, 0.65, 0.24);
-		const starRiver =
-			oval(1040, 265, 860, 480, 'url(#radiance)', 0.56) +
-			seq(8, (j) => {
-				const x = 490 + j * 145;
-				const y = 340 - (x - 520) * 0.24 + Math.sin(x * 0.012) * 32;
-				return mist(x, y, 130, 82, 0.09);
-			}) +
-			stipple(540, () => {
-				const x = 180 + rand() * 1720;
-				const band = rand() < 0.65;
-				const y = band
-					? 330 - (x - 540) * 0.24 + Math.sin(x * 0.012) * 28 + (rand() - rand()) * 115
-					: rand() * 440;
-				return [x, Math.max(8, Math.min(490, y))];
-			}) +
-			seq(10, () => {
+			seq(8, () => {
 				const x = 520 + rand() * 1040;
-				const y = 26 + rand() * 270;
-				return glint(x, y, 0.24 + rand() * 0.34);
+				const y = 34 + rand() * 255;
+				return glint(x, y, 0.26 + rand() * 0.34);
 			});
-		// 2. Distant Horizon Vista & Triumphal Observatory Portal anchoring the end of the terrace (s = 0.18).
-		const horizonVista =
-			// Soft distant twilight mountain ridges glimpsed beyond the grand terrace balustrade.
-			path(
-				'M920 560 L965 512 L1002 526 L1040 486 L1078 524 L1116 508 L1160 560 Z',
-				dark,
-				0.52,
-			) +
-			line('M920 560 L965 512 L1002 526 L1040 486 L1078 524 L1116 508 L1160 560', 'url(#ribbon)', 0.7, 0.38) +
-			// Distant glowing sanctuary balustrade & triple-arch celestial gate closing the corridor gracefully.
-			place(
-				1040,
-				535,
-				path('M-54 25 V-48 Q-54 -84 0 -106 Q54 -84 54 -48 V25 Z', 'url(#radiance)', 0.62) +
-					line('M-54 25 V-48 Q-54 -84 0 -106 Q54 -84 54 -48 V25', warm, 1.3, 0.82) +
-					line('M-46 25 V-44 Q-46 -74 0 -94 Q46 -74 46 -44 V25', edge, 0.85, 0.64) +
-					// Flanking slender arcade arches inside the terrace screen.
-					both(
-						line('M22 25 V-36 Q22 -52 38 -58 Q54 -52 54 -36 V25', edge, 0.8, 0.56) +
-							line('M54 -48 H78 M54 25 H82', warm, 0.9, 0.65),
-						0,
-					) +
-					// Low marble terrace overlook rail across the vanishing horizon.
-					line('M-56 12 H56 M-56 24 H56', warm, 1.1, 0.78) +
-					mist(0, -24, 118, 128, 0.42),
-			);
-		// 3. Gossamer Open-Air Astronomical Rib Arches spanning cleanly between matching pilaster capitals (100% sky open!).
-		const skyRibs = [0.33, 0.45, 0.61, 0.84, 1.15]
-			.map((s, idx) => {
-				const rx = 296 * s;
-				const yCap = 535 - 268 * s;
-				const ry = 165 * s;
-				const apexY = yCap - ry;
-				const alpha = Math.min(0.68, 0.28 + idx * 0.09);
-				return (
-					line(`M${(1040 - rx).toFixed(1)} ${yCap.toFixed(1)} A ${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${(1040 + rx).toFixed(1)} ${yCap.toFixed(1)}`, warm, 0.95 + idx * 0.14, alpha) +
-					line(`M${(1040 - rx).toFixed(1)} ${(yCap - 7 * s).toFixed(1)} A ${rx.toFixed(1)} ${(ry + 7 * s).toFixed(1)} 0 0 1 ${(1040 + rx).toFixed(1)} ${(yCap - 7 * s).toFixed(1)}`, edge, 0.65, alpha * 0.62) +
-					`<path d="M${(1040 - rx * 0.96).toFixed(1)} ${(yCap - 3 * s).toFixed(1)} A ${(rx * 0.96).toFixed(1)} ${(ry * 0.96).toFixed(1)} 0 0 1 ${(1040 + rx * 0.96).toFixed(1)} ${(yCap - 3 * s).toFixed(1)}" fill="none" stroke="${gold}" stroke-width="${(3.2 * s).toFixed(2)}" stroke-dasharray="1.1 ${(9 * s).toFixed(1)}" opacity="${(alpha * 0.55).toFixed(2)}"/>` +
-					ref('star', 1040, apexY, 0.34 + idx * 0.08, alpha * 0.95)
-				);
-			})
-			.join('');
-		// 4. Soaring Celestial Astrolabe & Rose-Window Oculus suspended in the open starlit zenith.
-		const oculus = place(
-			1040,
-			268,
-			mist(0, 0, 235, 225, 0.28) +
-				ring(0, 0, 178, 36, -18, 0.44) +
-				ring(0, 0, 178, 36, 18, 0.36) +
-				turn(ref('rose-window', 0, 0, 0.56, 0.9), -128) +
-				starWheel(114, 145) +
-				glint(0, 0, 1.08),
-		);
-		// 5. Mirror-Polished Celestial Marble Promenade Floor with inlaid brass aisle & lamp reflection pools.
+		const depth =
+			oval(1040, 492, 270, 220, 'url(#radiance)', 0.26) +
+			mist(1040, 520, 210, 195, 0.32) +
+			mist(1040, 558, 152, 112, 0.28);
+		// Sleek inlaid marble perspective floor (no duplicated heavy wall reflection).
 		const floor =
-			path('M-300 1150L986 560H1094L2380 1150Z', 'url(#ground)', 0.95) +
-			// Warm golden starlight carpet streaming forward from the triumphal gate toward Telysta.
-			path('M680 1090L1002 560H1078L1400 1090Z', 'url(#wash)', 0.36) +
+			path('M-300 1150L992 557H1088L2380 1150Z', 'url(#ground)', 0.95) +
+			path('M740 1070L1012 557H1068L1340 1070Z', 'url(#wash)', 0.28) +
 			both(
 				[0.44, 0.96, 1.32, 1.78, 2.18]
-					.map((f) => line(`M${1040 + 24 * f} 560L${1040 + 548 * f} 1085`, edge, 0.95, 0.42))
+					.map((f) => line(`M${1040 + 22 * f} 557L${1040 + 548 * f} 1085`, edge, 0.95, 0.44))
 					.join(''),
 			) +
-			depthStops.map((s) => line(`M${1040 - 296 * s} ${535 + 138 * s}h${592 * s}`, silver, 0.85, 0.34)).join('') +
-			seq(20, (j) => {
-				const d = 32 + j * j * 0.62;
-				return both(line(`M${1040 + d * 1.296} ${535 + d}h${d * 0.046}`, warm, d * 0.005, 0.72));
-			}) +
-			// Soft golden marble reflections beneath the terrace lamps.
-			both(
-				[0.84, 1.15, 1.6]
-					.map((s) => mist(1040 + s * 255, 535 + s * 145, 72 * s, 20 * s, 0.2))
-					.join(''),
-			);
-		// 6. Poetic Luminous Reading Ribbons rising gracefully from Telysta's open book into the starry vault.
-		const scrollStreams = seq(5, (j) =>
-			line(
-				`M${895 - j * 14} ${522 + j * 9} C${795 - j * 18} ${415 + j * 14} ${945 + j * 24} ${350 - j * 11} ${1040 + j * 8} ${268 + j * 6} S${1325 + j * 22} ${365 - j * 14} ${1490 + j * 18} ${255 + j * 12}`,
-				'url(#ribbon)',
-				j === 0 ? 1.35 : 0.72,
-				0.52 - j * 0.075,
-			),
+			depthStops.map((s) => line(`M${1040 - 296 * s} ${535 + 138 * s}h${592 * s}`, silver, 0.85, 0.36)).join('') +
+			seq(22, (j) => {
+				const d = 30 + j * j * 0.56;
+				return both(line(`M${1040 + d * 1.296} ${535 + d}h${d * 0.044}`, warm, d * 0.005, 0.72));
+			});
+		const rose = place(
+			1040,
+			292,
+			mist(0, 0, 195, 185, 0.22) +
+				turn(ref('rose-window', 0, 0, 0.51, 0.88), -123) +
+				starWheel(102, 145) +
+				glint(0, 0, 0.95),
 		);
-		// 7. Grounded wrought-gold terrace lanterns mounted directly atop foreground mezzanine newel posts.
+		// Grounded wrought-gold terrace lanterns mounted directly atop foreground mezzanine newel posts.
 		const lamps = both(
-			[0.84, 1.15, 1.6]
+			[0.77, 1.06, 1.48]
 				.map((s) =>
 					place(
 						1040 + s * 268,
 						535 - s * 90,
-						line('M0 0V-52 M-5 -42H5 M0 -68L9 -52L0 -36L-9 -52Z', warm, 1.35, 0.92) +
-							glint(0, -52, 0.9) +
-							mist(0, -52, 58, 64, 0.44),
-						s * 0.84,
+						line('M0 0V-52 M-5 -42H5 M0 -68L9 -52L0 -36L-9 -52Z', warm, 1.35, 0.9) +
+							glint(0, -52, 0.88) +
+							mist(0, -52, 56, 62, 0.42),
+						s * 0.86,
 					),
 				)
 				.join(''),
 		);
 		return [
-			starRiver + celestialGrid + horizonVista + ref('terrace') + skyRibs + floor + oculus + scrollStreams,
+			canopy + ref('terrace') + floor + depth + rose,
 			lamps + portalRing(),
-			seq(6, (n) => {
-				const x = [862, 1188, 792, 1304, 926, 1118][n],
-					y = [445, 372, 354, 495, 582, 468][n];
+			seq(5, (n) => {
+				const x = [854, 1199, 788, 1310, 918][n],
+					y = [450, 380, 366, 505, 598][n];
 				const leaf =
 					path('M-32-20Q0-11 35-21Q17 0 32 20Q0 26-25 17Q-17-6-32-20Z', 'url(#wash)') +
 					line('M-32-20Q0-11 35-21Q17 0 32 20Q0 26-25 17Q-17-6-32-20Z', warm, 1.33, 0.86) +
@@ -411,9 +338,9 @@ ${sequence(40, (i) => {
 				return place(
 					x,
 					y,
-					motion('float-page', leaf, -n * 1.45),
-					[0.52, 0.36, 0.45, 0.54, 0.31, 0.38][n],
-					[27, -27, -19, 38, 17, -14][n],
+					motion('float-page', leaf, -n * 1.6),
+					[0.53, 0.35, 0.46, 0.56, 0.29][n],
+					[27, -27, -19, 38, 17][n],
 				);
 			}),
 		];

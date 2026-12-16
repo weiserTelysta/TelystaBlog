@@ -10,6 +10,12 @@
   - 站内讨论接入 15 分钟短令牌过期自动静默续期，并在三路 Review 后补齐四项关键加固：受保护书目 `POST /api/comments` 先校验 `signedIn(user)` 返回 `401 SESSION_REQUIRED`（避免返回 404 绕过续期清空草稿）；移除 `ensureSiteSession()` 旁的 `.catch(() => null)` 防止瞬时 503/429 误登出抹除草稿；写操作续期后核对 `refreshed.user.id === expectedUserId`；`/api/auth/refresh` 遇到明确 `401` 时主动 `clearSessionCookies()` 阻断死 Cookie 30 秒轮询风暴。
   - 友链申请新增防浏览器/密码管理器自动填充蜜罐（`contact_fax_ext` + `autocomplete="one-time-code"` + `data-1p-ignore`/`data-lpignore`/`data-bwignore`）及 D1 原子 50 条/天全站上限（幂等重试放行、蜜罐与参数错误不消耗配额）。
   - 将 772 行 `workers/console/client/auth.js` 拆分为 `auth-copy.js`、`profile.js` 与 `auth.js`，其余 8 个客户端模块直接依赖 `auth-copy.js`，`operations.js` 文件上传改走 `c.api` 自动续期。
+- **夜廊 `/vespers/` 视觉、交互与 Safari 稳定性全面升级**：
+  - 统一六幕人物为象牙白剪影（移除 `src/vespers/telysta.webp`），保持人物作为唯一入口；悬停/聚焦人物时沿真实 Alpha 轮廓泛起双层星光外晕并与脚下星阵纯 `opacity` 光环联动提亮；新增由 `pages` 动态驱动的可扩展星尘进度轨（桌面右侧竖轨 + 悬停罗马数字/中文提示牌，移动端底部安全区水平星尘轨，超过 8 幕自动紧凑排布）。
+  - 彻底修复第一幕尖拱正中因侧墙矩形留缝与拱顶竖线形成的竖向光斑及硬边斜线阴影，改为沿尖拱 `#curve` 闭合的逐层哥特穹顶阴影环，令光线自圣坛自然柔和衰减。
+  - 将第四幕《The Library》定型为轻量化星空露台：清理冗余四建筑切换器与 4× 书墙地面重绘倒影，修复原版无透视浮空圆拱、空中起线吊灯与截断壁柱，重建严格一点透视的通高壁柱、连续檐口、栏杆落地灯柱与开阔夜空玫瑰星轮。
+  - 移除动画 SVG 组上的 CSS `filter` 与面板 `backdrop-filter`，消除 macOS Safari Retina 切幕崩溃与卡顿；优化滚轮手势状态机，吸收触控板连续惯性防止一次跳多页并消除惯性尾段响应迟滞；内联站点图标 `favicon-32x32.png`、`<meta name="description">` 与完整 `<noscript>` 目录，单文件产物由 644 KB 缩减至约 480 KB。
+  - 补全 `src/vespers/check.mjs` 的星尘轨防遮挡、macOS 滚轮惯性单页锁、WebKit 快速切幕悬停压测与 12 幕扩展断言，并同步更新 `src/vespers/README.md`；顺手修复 `tests/browser/seo-about.spec.ts` 在空书单配置下的 `Set<string>` 类型推断问题。
 - **测试体系与文档全面对齐**：
   - 清理 9 组绑定旧壳的失效浏览器用例，将 6 组有效用例（简谱、匿名点赞、无 JS 分享元数据、永久链接重定向、robots/sitemap/404、文章稳定性）并入 `playwright.compat.config.ts`，修复 `article-toc.spec.ts` 与 `library-access-reader.spec.ts` 过时断言，并新增 `/blog/category/[category]/`、友链蜜罐/限额、评论自动续期（含瞬时故障保草稿）与 `profile.js` 改密浏览器测试。
   - 清理 5 个已合并本地分支与 `.tmp/` 1.2 GB 历史临时文件，同步更新 `README.md`、`docs/architecture.md`、`docs/asset-ownership.md`、`docs/cloudflare-builds.md`、`docs/deployment.md`、`docs/local-admin.md`、`docs/maintenance.md`、`docs/resource-archives.md`、`docs/current-status.md` 与 `docs/engineering/*`（含自动重建的 `component-register.md`）。

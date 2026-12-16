@@ -313,7 +313,7 @@ function goTo(n, write = true, fromWheel = false) {
 	if (!fromWheel) {
 		consumed = false;
 		travel = 0;
-		minSinceTrigger = Infinity;
+		envelope = 0;
 	}
 	window.scrollTo({ top: stops.children[next].offsetTop, behavior: 'instant' });
 	show(next, write);
@@ -451,14 +451,15 @@ document.addEventListener('keydown', (e) => {
 	e.preventDefault();
 	goTo(index + directions[e.key]);
 });
-// A small wheel tick otherwise snaps back on Chromium. Detect both deliberate pauses
-// and macOS trackpad re-flick acceleration during inertia tails so consecutive turns stay crisp.
+// Strictly one chapter per deliberate gesture: absorb continuous macOS trackpad
+// inertia (16ms ticks) so one flick never skips multiple pages, while unlocking
+// immediately after a real pause (>95ms), direction reversal, or a fresh flick once decayed.
 let travel = 0,
 	lastTick = -Infinity,
 	lastTrigger = -Infinity,
 	consumed = false,
 	previousDelta = 0,
-	minSinceTrigger = Infinity;
+	envelope = 0;
 $('main').addEventListener(
 	'wheel',
 	(event) => {
@@ -475,30 +476,31 @@ $('main').addEventListener(
 		const delta = event.deltaY * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1);
 		const abs = Math.abs(delta);
 		const now = performance.now();
+		const gap = now - lastTick;
 		const reversed = delta * previousDelta < 0;
 		const sinceTrigger = now - lastTrigger;
-		const reaccelerated = consumed && sinceTrigger > 260 && abs >= 20 && abs > minSinceTrigger * 1.6;
-		const cooled = consumed && sinceTrigger > 480 && abs >= 16;
-		const fresh = now - lastTick > 115 || reversed || reaccelerated || cooled;
-		if (fresh) {
+		const paused = gap > 95;
+		const flipped = reversed && sinceTrigger > 180;
+		const reSwipe = consumed && sinceTrigger > 380 && envelope < 7 && abs >= 22;
+		if (paused || flipped || reSwipe) {
 			travel = 0;
 			consumed = false;
-			minSinceTrigger = Infinity;
+			envelope = 0;
 		}
 		lastTick = now;
 		previousDelta = delta;
 		event.preventDefault();
 		if (consumed) {
-			minSinceTrigger = Math.min(minSinceTrigger, abs);
+			envelope = envelope * 0.72 + abs * 0.28;
 			return;
 		}
 		travel += delta;
-		if (Math.abs(travel) < 30) return;
+		if (Math.abs(travel) < 32) return;
 		goTo(index + Math.sign(travel), true, true);
 		consumed = true;
 		travel = 0;
 		lastTrigger = now;
-		minSinceTrigger = abs;
+		envelope = abs;
 	},
 	{ passive: false },
 );

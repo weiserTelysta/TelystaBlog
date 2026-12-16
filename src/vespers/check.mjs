@@ -120,10 +120,19 @@ async function audit(engine) {
 		await page.mouse.wheel(0, 82);
 		await page.waitForTimeout(240);
 		assert.equal(await chapter(), 'essays');
-		await page.mouse.wheel(0, 132);
-		await page.waitForTimeout(230);
+		// Simulate a long macOS trackpad inertia stream: must advance strictly ONE chapter (never 2+).
+		await page.evaluate(async () => {
+			const main = document.querySelector('main');
+			const inertia = [75, 62, 50, 40, 32, 25, 19, 15, 11, 8, 6, 5, 4, 3, 2, 2, 1, 1, 1, 1, 1];
+			for (const d of inertia) {
+				main.dispatchEvent(new WheelEvent('wheel', { deltaY: d, cancelable: true, bubbles: true }));
+				await new Promise((r) => setTimeout(r, 16));
+			}
+		});
 		assert.equal(await chapter(), 'gallery');
-		await key('ArrowRight');
+		// After a genuine pause (>120ms), the next deliberate wheel gesture responds immediately.
+		await page.waitForTimeout(160);
+		await page.mouse.wheel(0, 72);
 		assert.equal(await chapter(), 'library');
 		await page.click('#open-sky');
 		await page.click('#pick-sky [data-sky=lapis]');
