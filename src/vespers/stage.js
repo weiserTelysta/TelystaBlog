@@ -308,8 +308,13 @@ function show(n, write = true) {
 	}
 	if (write) saveUrl();
 }
-function goTo(n, write = true) {
+function goTo(n, write = true, fromWheel = false) {
 	const next = Math.max(0, Math.min(pages.length - 1, n));
+	if (!fromWheel) {
+		consumed = false;
+		travel = 0;
+		minSinceTrigger = Infinity;
+	}
 	window.scrollTo({ top: stops.children[next].offsetTop, behavior: 'instant' });
 	show(next, write);
 }
@@ -350,7 +355,10 @@ pages.forEach(({ name, href, id }, i) => {
 		dot.className = 'rail-dot';
 		dot.setAttribute('aria-hidden', 'true');
 		marker.append(tip, dot);
-		marker.onclick = () => goTo(i);
+		marker.onclick = (e) => {
+			if (e.detail) marker.blur();
+			goTo(i);
+		};
 		rail.append(marker);
 		railButtons.push(marker);
 	}
@@ -443,12 +451,14 @@ document.addEventListener('keydown', (e) => {
 	e.preventDefault();
 	goTo(index + directions[e.key]);
 });
-// A small wheel tick otherwise snaps back on Chromium. Consume one deliberate
-// gesture at a time; native scrolling still handles touch, the index and zoom.
+// A small wheel tick otherwise snaps back on Chromium. Detect both deliberate pauses
+// and macOS trackpad re-flick acceleration during inertia tails so consecutive turns stay crisp.
 let travel = 0,
 	lastTick = -Infinity,
+	lastTrigger = -Infinity,
 	consumed = false,
-	previousDelta = 0;
+	previousDelta = 0,
+	minSinceTrigger = Infinity;
 $('main').addEventListener(
 	'wheel',
 	(event) => {
@@ -463,22 +473,32 @@ $('main').addEventListener(
 		)
 			return;
 		const delta = event.deltaY * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1);
+		const abs = Math.abs(delta);
 		const now = performance.now();
 		const reversed = delta * previousDelta < 0;
-		const fresh = now - lastTick > 155 || reversed;
+		const sinceTrigger = now - lastTrigger;
+		const reaccelerated = consumed && sinceTrigger > 260 && abs >= 20 && abs > minSinceTrigger * 1.6;
+		const cooled = consumed && sinceTrigger > 480 && abs >= 16;
+		const fresh = now - lastTick > 115 || reversed || reaccelerated || cooled;
 		if (fresh) {
 			travel = 0;
 			consumed = false;
+			minSinceTrigger = Infinity;
 		}
 		lastTick = now;
 		previousDelta = delta;
 		event.preventDefault();
-		if (consumed) return;
+		if (consumed) {
+			minSinceTrigger = Math.min(minSinceTrigger, abs);
+			return;
+		}
 		travel += delta;
-		if (Math.abs(travel) < 32) return;
-		goTo(index + Math.sign(travel));
+		if (Math.abs(travel) < 30) return;
+		goTo(index + Math.sign(travel), true, true);
 		consumed = true;
 		travel = 0;
+		lastTrigger = now;
+		minSinceTrigger = abs;
 	},
 	{ passive: false },
 );
