@@ -89,3 +89,34 @@ test('选文随主评论保存在站内讨论，普通评论和编辑原样可�
  assert.equal((await request('/api/comments/' + id, 'DELETE', undefined, reader.cookie)).status, 200);
  assert.equal((await db.prepare('SELECT quote_selector FROM comments WHERE id = ?1').bind(id).first()).quote_selector, null);
 });
+
+test('短访问令牌过期但刷新令牌有效时，讨论接口提示 refreshAvailable 且发言返回 SESSION_REQUIRED', async t => {
+ const { db, request, login } = await fixture(t);
+ await documents(db);
+ await login('refresh-comment@example.com');
+ const signin = await request('/api/auth/login', 'POST', {
+  identifier: 'refresh-comment@example.com',
+  password: 'Fixture library passphrase 2026!',
+  remember: true,
+ });
+ assert.equal(signin.status, 200);
+ const cookies = signin.headers.getSetCookie().map(line => line.split(';')[0]);
+ const refreshOnly = cookies.find(part => part.startsWith('__Host-telysta-refresh='));
+ assert.ok(refreshOnly);
+ const url = '/api/comments?kind=post&id=public';
+
+ // Anonymous visitor gets refreshAvailable: false
+ const anon = await (await request(url)).json();
+ assert.equal(anon.viewer, null);
+ assert.equal(anon.refreshAvailable, false);
+
+ // Logged-in user with expired short access cookie but valid refresh cookie gets refreshAvailable: true
+ const stale = await (await request(url, 'GET', undefined, refreshOnly)).json();
+ assert.equal(stale.viewer, null);
+ assert.equal(stale.refreshAvailable, true);
+
+ // Attempting to post with expired short token returns 401 SESSION_REQUIRED
+ const denied = await request(url, 'POST', { body: '测试续期' }, refreshOnly);
+ assert.equal(denied.status, 401);
+ assert.equal((await denied.json()).code, 'SESSION_REQUIRED');
+});

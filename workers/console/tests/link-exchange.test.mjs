@@ -38,3 +38,38 @@ test('访客可提交和重试友链申请，只有站主能查看和更新处�
 	const restored = await request(endpoint + '/' + payload.id, 'PATCH', { handled: false }, owner.cookie);
 	assert.deepEqual(await restored.json(), { handledAt: null });
 });
+
+test('友链申请蜜罐静默拦截垃圾提交且不占配额，每日全站上限生效但允许幂等重试', async (t) => {
+	const { db, request } = await fixture(t);
+	const basePayload = {
+		siteName: '独立站样本',
+		siteUrl: 'https://example.org',
+		description: '一份独立站简介。',
+	};
+
+	// Honeypot filled -> silent 201, zero rows written, zero quota spent
+	const botPayload = { ...basePayload, id: crypto.randomUUID(), website: 'https://spam.example' };
+	const botRes = await request(endpoint, 'POST', botPayload);
+	assert.equal(botRes.status, 201);
+	assert.deepEqual(await botRes.json(), { submitted: true });
+	assert.equal((await db.prepare('SELECT count(*) AS count FROM link_exchange_requests').first()).count, 0);
+	assert.equal((await db.prepare("SELECT count(*) AS count FROM auth_limits WHERE key LIKE 'link-exchange:global:%'").first()).count, 0);
+
+	// Legitimate submission writes 1 row and consumes 1 quota
+	const legitId = crypto.randomUUID();
+	assert.equal((await request(endpoint, 'POST', { ...basePayload, id: legitId, website: '' })).status, 201);
+	assert.equal((await db.prepare('SELECT count(*) AS count FROM link_exchange_requests').first()).count, 1);
+
+	// Exhaust daily global quota (50)
+	const globalKey = `link-exchange:global:${Math.floor(Date.now() / 1000 / 86400)}`;
+	await db.prepare('UPDATE auth_limits SET count = 50 WHERE key = ?1').bind(globalKey).run();
+
+	// New submission rejected with 429
+	const blocked = await request(endpoint, 'POST', { ...basePayload, id: crypto.randomUUID() });
+	assert.equal(blocked.status, 429);
+
+	// Idempotent retry of already-saved ID still succeeds cleanly
+	const retried = await request(endpoint, 'POST', { ...basePayload, id: legitId });
+	assert.equal(retried.status, 201);
+	assert.deepEqual(await retried.json(), { submitted: true });
+});

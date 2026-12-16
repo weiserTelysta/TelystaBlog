@@ -1,6 +1,7 @@
 import { focusQuote, locateQuote } from './annotations/anchor';
 import { bindQuoteSelection } from './annotations/selection';
 import { readQuote, type QuoteSelector } from '../../shared/contracts/quoteSelector';
+import { ensureSiteSession } from '../../shared/sessionClient';
 import { bindDiscussionAuth } from './discussionAuth';
 
 type Comment = {
@@ -18,7 +19,7 @@ type Comment = {
 };
 
 type Viewer = { id: string; displayName: string } | null;
-type Page = { records: Comment[]; nextCursor: string | null; viewer: Viewer };
+type Page = { records: Comment[]; nextCursor: string | null; viewer: Viewer; refreshAvailable?: boolean };
 type CommentEntry = { article: HTMLElement; branch: HTMLElement | null };
 type ReplyTarget = { id: string; author: string; branch: HTMLElement; trigger: HTMLButtonElement };
 
@@ -240,8 +241,8 @@ function initDiscussion(root: HTMLElement) {
 		return true;
 	}
 
-	async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
-		const response = await fetch(url, {
+	async function api<T>(url: string, options: RequestInit = {}, allowRefresh = true): Promise<T> {
+		const request = () => fetch(url, {
 			credentials: 'same-origin',
 			cache: 'no-store',
 			...options,
@@ -250,6 +251,13 @@ function initDiscussion(root: HTMLElement) {
 				...options.headers,
 			},
 		});
+		let response = await request();
+		if (allowRefresh && (response.status === 401 || (restricted && response.status === 404 && !options.method))) {
+			const refreshed = await ensureSiteSession().catch(() => null);
+			if (refreshed?.user) {
+				response = await request();
+			}
+		}
 		if (!response.ok) {
 			const data = await response.json().catch(() => null);
 			throw new CommentsRequestError(response.status, typeof data?.error === 'string' ? data.error : t.failure);
@@ -449,8 +457,16 @@ function initDiscussion(root: HTMLElement) {
 			more.disabled = true;
 		}
 		try {
-			const result = await api<Page>(endpoint + '?' + search);
+			let result = await api<Page>(endpoint + '?' + search);
 			if (version !== generation) return false;
+			if (!result.viewer && result.refreshAvailable) {
+				const refreshed = await ensureSiteSession().catch(() => null);
+				if (version !== generation) return false;
+				if (refreshed?.user) {
+					result = await api<Page>(endpoint + '?' + search, {}, false);
+					if (version !== generation) return false;
+				}
+			}
 			const changed = updateViewer(result.viewer);
 			if (append && changed) {
 				clearList();

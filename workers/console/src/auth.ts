@@ -3,7 +3,7 @@ import { initializeOwner, ownerEntry } from './ownerSetup';
 import { authenticatedSession, clearSessionCookies, nowSeconds, refreshToken, revokeCookieSession, rotateSession, sessionView } from './authTokens';
 import { sendChallenge } from './emailChallenges';
 import { handleCredentials, usernameAvailability } from './credentialAuth';
-export { SESSION_COOKIE, authenticatedSession, sessionUser, sessionView, audit, nowSeconds, sessionToken, tokenHash, randomToken } from './authTokens';
+export { SESSION_COOKIE, authenticatedSession, sessionUser, sessionView, audit, nowSeconds, refreshToken, sessionToken, tokenHash, randomToken } from './authTokens';
 
 export async function cleanupAuth(env: ConsoleEnv) {
  const now = nowSeconds();
