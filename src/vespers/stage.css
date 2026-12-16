@@ -150,14 +150,12 @@ dialog {
 	inset: clamp(64px, 10svh, 105px) 4.4vw auto auto;
 	width: min(260px, 90vw);
 	max-height: calc(100dvh - 94px);
-	border: 1px solid color-mix(in srgb, var(--rule) 20%, transparent);
-	border-top: 1px solid color-mix(in srgb, var(--tint-ink) 72%, transparent);
+	border: 1px solid color-mix(in srgb, var(--rule) 22%, transparent);
+	border-top: 1px solid color-mix(in srgb, var(--tint-ink) 74%, transparent);
 	padding: 10px 18px 14px;
 	color: var(--paper);
-	background: color-mix(in srgb, var(--panel) 88%, transparent);
-	backdrop-filter: blur(14px);
-	-webkit-backdrop-filter: blur(14px);
-	box-shadow: 0 22px 54px #00000070;
+	background: color-mix(in srgb, var(--panel) 96%, transparent);
+	box-shadow: 0 22px 54px #00000078;
 	overscroll-behavior: contain;
 }
 dialog::backdrop {
@@ -348,61 +346,67 @@ main {
 @keyframes breathe {
 	0%,
 	100% {
-		filter: brightness(0.84);
+		opacity: 0.87;
 	}
 	46% {
-		filter: brightness(0.95);
+		opacity: 1;
 	}
 }
 @media (hover: hover) {
 	.cast:hover {
 		filter:
-			brightness(1.065)
-			drop-shadow(0 0 1.2px color-mix(in srgb, var(--star) 56%, transparent))
-			drop-shadow(0 0 10px color-mix(in srgb, var(--star) 48%, transparent))
-			drop-shadow(0 0 26px color-mix(in srgb, var(--glow-veil) 42%, transparent));
+			drop-shadow(0 0 4px color-mix(in srgb, var(--star) 68%, transparent))
+			drop-shadow(0 0 16px color-mix(in srgb, var(--glow-veil) 52%, transparent));
 	}
 }
 .cast:focus-visible {
 	outline: none;
 	filter:
-		brightness(1.08)
-		drop-shadow(0 0 1.5px color-mix(in srgb, var(--star) 68%, transparent))
-		drop-shadow(0 0 12px color-mix(in srgb, var(--star) 56%, transparent))
-		drop-shadow(0 0 28px color-mix(in srgb, var(--glow-veil) 48%, transparent));
+		drop-shadow(0 0 5px color-mix(in srgb, var(--star) 82%, transparent))
+		drop-shadow(0 0 18px color-mix(in srgb, var(--glow-veil) 58%, transparent));
 }
 .cast:is(:hover, :focus-visible) :is(.palm, .glint) {
-	filter: brightness(1.32) drop-shadow(0 0 8px var(--star));
+	opacity: 1;
 }
 .portal-ring {
 	opacity: 0.78;
-	transition:
-		filter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-		opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+	transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.portal-pool {
+.portal-pool,
+.portal-glow,
+.portal-glow-outer {
 	opacity: 0;
-	transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+	transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (hover: hover) {
 	.world:has(.cast:hover) .portal-ring {
 		opacity: 1;
-		filter: brightness(1.38) drop-shadow(0 0 10px color-mix(in srgb, var(--star) 55%, transparent));
 	}
 	.world:has(.cast:hover) .portal-pool {
-		opacity: 0.52;
+		opacity: 0.56;
+	}
+	.world:has(.cast:hover) .portal-glow {
+		opacity: 0.9;
+	}
+	.world:has(.cast:hover) .portal-glow-outer {
+		opacity: 0.36;
 	}
 }
 .world:has(.cast:focus-visible) .portal-ring {
 	opacity: 1;
-	filter: brightness(1.42) drop-shadow(0 0 12px color-mix(in srgb, var(--star) 62%, transparent));
 }
 .world:has(.cast:focus-visible) .portal-pool {
-	opacity: 0.56;
+	opacity: 0.6;
+}
+.world:has(.cast:focus-visible) .portal-glow {
+	opacity: 0.94;
+}
+.world:has(.cast:focus-visible) .portal-glow-outer {
+	opacity: 0.42;
 }
 @media (prefers-reduced-motion: reduce) {
 	.person {
-		filter: brightness(0.9);
+		opacity: 0.94;
 	}
 }
 .palm,
@@ -482,40 +486,20 @@ body {
 }
 
 #sky-panel {
-	width: 268px;
-	padding: 12px 21px;
+	width: 248px;
+	padding: 12px 20px;
 	max-height: calc(100dvh - max(125px, 15vh));
 	overflow: auto;
-	border: 1px solid color-mix(in srgb, var(--rule) 20%, transparent);
-	border-top: 1px solid color-mix(in srgb, var(--tint-ink) 72%, transparent);
-	background: color-mix(in srgb, var(--panel) 88%, transparent);
-	backdrop-filter: blur(14px);
-	-webkit-backdrop-filter: blur(14px);
+	border: 1px solid color-mix(in srgb, var(--rule) 22%, transparent);
+	border-top: 1px solid color-mix(in srgb, var(--tint-ink) 74%, transparent);
+	background: color-mix(in srgb, var(--panel) 96%, transparent);
+	box-shadow: 0 22px 54px #00000078;
 }
 #sky-panel .setting-caption {
 	font-size: 12px;
 	letter-spacing: 0.18em;
 	color: var(--muted);
 	margin: 11px 0 5px;
-}
-#setting {
-	display: grid;
-	grid-template-columns: repeat(4, 1fr);
-	border-bottom: 1px solid color-mix(in srgb, var(--rule) 22%, transparent);
-	margin-bottom: 18px;
-}
-#sky-panel #setting button {
-	justify-content: center;
-	font-size: 14px;
-	gap: 0;
-	color: var(--muted);
-}
-#sky-panel #setting button[aria-pressed='true'] {
-	color: var(--star);
-	box-shadow: inset 0 -1px currentColor;
-}
-#sky-panel #setting button::after {
-	display: none;
 }
 #sky-panel #pick-sky small {
 	font-size: 11px;
@@ -601,8 +585,8 @@ article p {
 }
 [data-location='essays'] article {
 	justify-self: end;
-	margin: 0 7vw 1.2vh 0;
-	width: 32vw;
+	margin: 0 5.8vw 1.2vh 0;
+	max-width: 36vw;
 }
 
 [data-location='essays'] h1 {
@@ -672,7 +656,7 @@ article p {
 	--vanish: 37%;
 	--angle: 270deg;
 }
-[data-location='library']:not([data-set='dome']) .veil {
+[data-location='library'] .veil {
 	background:
 		linear-gradient(
 			270deg,
@@ -693,7 +677,7 @@ article p {
 	grid-template-columns: auto auto;
 	align-items: center;
 	justify-items: end;
-	margin: 0 9.5vw 0 0;
+	margin: 0 7.4vw 0 0;
 	column-gap: 2.45vw;
 	text-align: right;
 }
@@ -730,63 +714,6 @@ article p {
 }
 [data-location='library'] p {
 	margin-top: 4.8vh;
-}
-[data-set='dome'] {
-	--vanish: 50%;
-}
-
-[data-set='dome'] .world {
-	top: -3%;
-}
-[data-set='dome'] .veil {
-	background:
-		linear-gradient(180deg, var(--ceiling), transparent 17% 58%, var(--base) 96%),
-		linear-gradient(90deg, var(--edge), transparent 24% 76%, var(--edge));
-}
-[data-set='dome'] article {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-self: center;
-	align-self: end;
-	max-width: none;
-	margin: 0 0 8svh;
-	text-align: center;
-}
-[data-set='dome'] .chapter {
-	gap: 14px;
-	flex-direction: row;
-	align-self: center;
-}
-[data-set='dome'] .chapter:after,
-[data-set='dome'] .chapter:before {
-	content: '';
-	flex: none;
-	width: 70px;
-	height: 1px;
-	background: linear-gradient(90deg, transparent, var(--tint-ink));
-}
-[data-set='dome'] .chapter:after {
-	transform: scaleX(-1);
-}
-[data-set='dome'] h1 {
-	font-size: min(4.5vw, 6.7svh);
-	line-height: 1.12;
-	margin: 1.65svh 0 2.35svh;
-}
-[data-set='dome'] h1 span {
-	display: inline-block;
-	letter-spacing: 0.12em;
-	margin: 0;
-}
-
-[data-set='dome'] p {
-	margin: 0;
-}
-[data-set='dome'] article h1 span:first-child {
-	font: inherit;
-	letter-spacing: 0.12em;
-	margin: 0;
 }
 [data-location='resources'] {
 	--vanish: 70%;
@@ -1171,7 +1098,7 @@ article p {
 
 #rail {
 	position: fixed;
-	right: clamp(10px, 1.55vw, 26px);
+	right: clamp(10px, 1.25vw, 20px);
 	top: 50%;
 	transform: translateY(-50%);
 	z-index: 2;
@@ -1180,7 +1107,6 @@ article p {
 	align-items: center;
 	gap: 4px;
 	padding: 8px 0;
-	filter: drop-shadow(0 0 6px color-mix(in srgb, var(--void) 92%, transparent));
 	transition: opacity 0.3s ease;
 }
 #rail::before {
@@ -1227,14 +1153,14 @@ html:has(#sky-panel:not([hidden])) #rail {
 	display: block;
 	width: 4px;
 	height: 4px;
-	background: color-mix(in srgb, var(--tint) 68%, transparent);
-	opacity: 0.62;
+	background: color-mix(in srgb, var(--tint) 74%, transparent);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--void) 55%, transparent);
+	opacity: 0.68;
 	transform: rotate(45deg);
 	transition:
 		transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
 		background-color 0.35s ease,
 		opacity 0.35s ease,
-		filter 0.35s ease,
 		width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
 		height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1243,16 +1169,15 @@ html:has(#sky-panel:not([hidden])) #rail {
 	opacity: 1;
 	background: var(--star);
 	transform: rotate(45deg) scale(1.3);
-	filter: drop-shadow(0 0 4px color-mix(in srgb, var(--star) 75%, transparent));
 }
 #rail button[aria-current='step'] .rail-dot {
 	width: 10px;
 	height: 10px;
 	opacity: 1;
 	background: var(--star);
+	box-shadow: none;
 	transform: none;
 	clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
-	filter: drop-shadow(0 0 5px color-mix(in srgb, var(--star) 88%, transparent));
 }
 .rail-tip {
 	position: absolute;
@@ -1269,11 +1194,9 @@ html:has(#sky-panel:not([hidden])) #rail {
 	font: 300 12px/1 var(--song);
 	letter-spacing: 0.16em;
 	color: var(--paper);
-	background: color-mix(in srgb, var(--panel) 84%, transparent);
-	border: 1px solid color-mix(in srgb, var(--tint-ink) 32%, transparent);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	box-shadow: 0 8px 22px #00000055;
+	background: color-mix(in srgb, var(--panel) 95%, transparent);
+	border: 1px solid color-mix(in srgb, var(--tint-ink) 36%, transparent);
+	box-shadow: 0 10px 24px #00000072;
 	transition:
 		opacity 0.25s ease,
 		transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);

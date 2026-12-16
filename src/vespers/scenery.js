@@ -157,300 +157,30 @@ ${sequence(40, (i) => {
 			place(0, length, line('M0-46L12 0L0 46L-12 0Z M0-23L7 0L0 23L-7 0Z', warm, 0.92, 0.84) + glint(0, 0, 1))
 		);
 	}
-	// The library is a single circular hall. All balcony rails, cases and
-	// cornices follow the same back wall, turning towards the viewer at its ends.
-	function domeStructure() {
-		const at = (x) => 1 + (x / 825) ** 2;
-		const y = (x, v) => 492 + v * at(x);
-		const pt = (x, v) => x.toFixed(2) + ' ' + y(x, v).toFixed(2);
-		const curve = (a, b, v) =>
-			'M' +
-			pt(a, v) +
-			'Q' +
-			((a + b) / 2).toFixed(2) +
-			' ' +
-			(492 + v * (1 + (a * b) / 825 ** 2)).toFixed(2) +
-			' ' +
-			pt(b, v);
-		const band = (a, b, t, bottom) => curve(a, b, t) + curve(b, a, bottom).replace('M', 'L') + 'Z';
-		const arc = (v, w = 1, o = 0.8, c = warm) => line(curve(-1090, 1090, v), c, w, o);
-		const drum = path(band(-1050, 1050, -321, 124), shade);
-		const tessera = (d, width, color, step, alpha) =>
-			`<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" stroke-dasharray="${step}" opacity="${alpha}"/>`;
-		const tilework = (v) =>
-			arc(v, 13, 0.78, night) +
-			arc(v - 6, 0.95) +
-			arc(v + 6, 0.95) +
-			tessera(curve(-1090, 1090, v), 6, edge, '1.5 2.8', 0.82) +
-			tessera(curve(-1090, 1090, v), 5, gold, '2 17', 0.8);
-		// A gilded half-dome: curved ribs open from a foreshortened oculus.
-		const ribs = seq(21, (j) => {
-			const x = j * 42;
-			const end = y(x, -311);
-			const spine = `M${x * 0.11} ${57 - 0.000064 * x * x} Q${x * 0.73} ${87 - x * x * 0.00015} ${x} ${end}`;
-			const rays = seq(3, (k) => {
-				const f = x + (k + 1) * 9;
-				return line(
-					`M${f * 0.11} ${57 - 0.000064 * f * f} Q${f * 0.73} ${87 - f * f * 0.00015} ${f} ${y(f, -311)}`,
-					k === 1 ? warm : edge,
-					0.78,
-					0.53,
-				);
-			});
-			return line(spine, night, 9, 0.7) + line(spine, edge, 5, 0.74) + tessera(spine, 3, gold, '2 2', 0.89) + rays;
-		});
-		const shell =
-			oval(0, 72, 910, 392, 'url(#radiance)', 0.93) +
-			both(ribs, 0) +
-			seq(8, (j) => arc(-313 - j * 6, j === 0 ? 3 : 0.8, 0.72 - j * 0.068)) +
-			group(
-				oval(0, 0, 140, 140, dark) +
-					tracer(145, 20) +
-					tracer(107, 14) +
-					outline(0, 0, 157, 0.97) +
-					outline(0, 0, 153, 0.97) +
-					chain(147, 24) +
-					mist(0, 0, 137, 150, 0.78),
-				'transform="translate(0 24) scale(1 .27)"',
-			);
-		const lightPane = (width, height) => {
-			const r = width / 2;
-			const arch = `M${-r} ${height}V${r}A${r} ${r} 0 0 1 ${r} ${r}V${height}Z`;
-			return (
-				path(arch, 'url(#lantern-glass)') +
-				line(arch, night, 4.7) +
-				line(arch, warm, 1.17, 0.94) +
-				line(`M0 2V${height}M${-r} ${r}h${width} M${-r} ${height - 6}h${width}`, shade, 1.2, 0.78) +
-				seq(3, (k) =>
-					line(
-						`M0 ${r + (k * (height - r)) / 3}l${r} ${(height - r) / 6}l${-r} ${(height - r) / 6}l${-r} ${-(height - r) / 6}Z`,
-						shade,
-						0.91,
-						0.89,
-					),
-				) +
-				glint(0, height * 0.63, 0.52)
-			);
-		};
-		const windows = seq(39, (j) => {
-			const x = (j - 19) * 42;
-			return place(
-				x,
-				y(x, -297),
-				lightPane(22, 52) +
-					mist(0, 30, 37, 62, 0.49) +
-					line('M17 -7V58M20 -7V58', edge, 1.16, 0.72) +
-					ref('star', 19, 16, 0.29),
-				`1 ${at(x)}`,
-			);
-		});
-		const cornice = tilework(-307) + tilework(-234) + arc(-223, 4, 0.63) + arc(-218) + arc(-212, 0.89, 0.55);
-		// Small alternating tesserae in the lunettes; keep the outline a round arch.
-		const lunette = (r) => {
-			const cap = `M${-r} 0A${r} ${r} 0 0 1 ${r} 0`;
-			return (
-				path(cap + 'Z', dark) +
-				line(cap, night, 10) +
-				line(cap, edge, 8, 0.67) +
-				tessera(cap, 6, gold, '2 5.2', 0.78) +
-				line(cap, warm, 1, 0.86) +
-				place(0, 0, line(cap, warm, 1.5, 0.8), 0.88) +
-				place(0, 0, line(cap, edge, 1.56, 0.91), 1.11) +
-				seq(9, (k) =>
-					place(
-						0,
-						0,
-						line(`M0 ${-r * 0.69}v${-r * 0.19}`, warm, 1, 0.66) + ref('star', 0, -r * 0.79, 0.32, 0.78),
-						1,
-						k * 18 - 72,
-					),
-				)
-			);
-		};
-		const books = (a, b, base, pitch) => {
-			const palette = [glass, edge, 'var(--pier)', 'var(--sky-halo)', 'var(--pier-dark)', 'var(--moulding)'];
-			const bindings = palette.map(() => []);
-			let gilding = '',
-				labels = '';
-			let x = a + 1;
-			while (x < b - 2) {
-				const h = base - pitch * (0.51 + rand() * 0.39);
-				const next = Math.min(b, x + at(x) * (2.1 + rand() * 5.5));
-				if (rand() > 0.062) {
-					const end = next - 0.64;
-					bindings[Math.floor(rand() * bindings.length)].push(
-						'M' + pt(x, h) + 'L' + pt(end, h) + 'L' + pt(end, base) + 'L' + pt(x, base) + 'Z',
-					);
-					gilding +=
-						'M' + pt(x, h + 1.8) + 'L' + pt(end, h + 1.8) + 'M' + pt(x, base - 2.5) + 'L' + pt(end, base - 2.5);
-					if (rand() > 0.42) labels += 'M' + pt(x + 0.46, h + 4.7) + 'L' + pt(end - 0.46, h + 4.7);
-				}
-				x = next;
-			}
-			return (
-				bindings
-					.map((pieces, i) => path(pieces.join(''), palette[i], [0.81, 0.53, 0.85, 0.54, 0.91, 0.48][i]))
-					.join('') +
-				line(gilding, warm, 0.67, 0.64) +
-				line(labels, gold, 1.58, 0.6) +
-				line(curve(a, b, base + 1), night, 3) +
-				line(curve(a, b, base), edge, 1.67, 0.99)
-			);
-		};
-		const sections = [115, 294, 493, 722, 990];
-		const shelves = seq(sections.length - 1, (j) => {
-			const a = sections[j],
-				b = sections[j + 1],
-				m = (a + b) / 2,
-				s = at(m);
-			const shelf =
-				path(band(a, b, -142, 117), night, 0.92) +
-				seq(4, (n) => books(a, b, -124 + n * 21, 21)) +
-				seq(6, (n) => books(a, b, 6 + n * 18, 18));
-			const icon = place(
-				m,
-				y(m, -138),
-				lunette(63) + place(0, -26, tracer(31, 8) + mist(0, 0, 52, 46, 0.28) + glint(0, 0, 0.64)),
-				`${(b - a) / 147} ${s}`,
-			);
-			const archlets = [0.25, 0.75]
-				.map((t) => {
-					const x = a + (b - a) * t;
-					return place(x, y(x, -87), lunette(29), `${(b - a) / 137} ${at(x)}`);
-				})
-				.join('');
-			return icon + archlets + shelf;
-		});
-		const balcony =
-			path(band(110, 1050, -56, -13), shade) +
-			seq(79, (j) => {
-				const x = j * 12 + 112;
-				return (
-					line('M' + pt(x, -54) + 'L' + pt(x, -30), edge, 2.4, 0.81) + oval(x, y(x, -39), 3, 5 * at(x), warm, 0.69)
-				);
-			}) +
-			[-56, -52, -30, -26, -17, -12]
-				.map((v, j) => line(curve(108, 1050, v), j % 2 ? edge : warm, j === 0 ? 3 : 1.4, 0.87))
-				.join('') +
-			tessera(curve(117, 1050, -22), 5, edge, '2 4', 0.89);
-		const col =
-			rect(-10, -168, 20, 272, 'url(#column)') +
-			line('M-8-165V105M-3-163V105M6-165V105', edge, 0.87, 0.7) +
-			seq(3, (k) =>
-				place(
-					0,
-					[-154, -42, 100][k],
-					rect(-14, -8, 28, 17, night) +
-						[-8, -4, 3, 8].map((y, j) => rect(-14 - (j % 2), y, 28 + (j % 2) * 2, j % 2 ? 1 : 2, edge)).join('') +
-						glint(0, -1, 0.4),
-				),
-			) +
-			path('M-21-194H21L10-165H-10Z', 'url(#column)') +
-			line('M-21-194H21L10-165H-10ZM-23-191H23M-20-186H20', warm, 1.3) +
-			place(0, -176, tracer(13, 8)) +
-			rect(-17, 108, 34, 5, edge) +
-			rect(-20, 114, 40, 4, night);
-		const columns = sections.map((x) => place(x, 492, col, at(x))).join('');
-		const side = shelves + balcony + columns;
-		const apse = place(
-			0,
-			380,
-			lunette(108) +
-				mist(0, 24, 239, 240, 0.53) +
-				[-1, 0, 1].map((i) => place(i * 48, -23 + 25 * Math.abs(i), lightPane(35, 210 - 25 * Math.abs(i)))).join('') +
-				place(0, -58, tracer(24, 9)) +
-				glint(0, -58, 0.91),
-		);
-		return shell + drum + windows + cornice + apse + both(side, 0) + arc(109) + arc(116, 3, 0.94, edge) + tilework(123);
-	}
-	function rotunda() {
-		if (!document.getElementById('reading-room')) {
-			seed = 4592;
-			document.querySelector('#stencils defs').insertAdjacentHTML(
-				'beforeend',
-				`<linearGradient id="lantern-glass" x2="0" y2="1">
-   <stop stop-color="var(--sky-mid)"/><stop offset=".29" stop-color="var(--sky-halo)"/>
-   <stop offset=".63" stop-color="var(--star)"/><stop offset=".87" stop-color="var(--arch-crest)"/><stop offset="1" stop-color="var(--sky-mid)"/></linearGradient>
-   <g id="reading-room">${domeStructure()}</g>`,
-			);
-		}
-		seed = 573;
-		const hall = ref('reading-room', 1040, 0);
-		const marble =
-			rect(-320, 610, 2610, 598, 'url(#ground)') +
-			group(ref('reading-room', 1040, 0, 1, 0.14), 'transform="translate(0 1201) scale(1 -.91)"') +
-			place(
-				1040,
-				669,
-				seq(9, (i) => outline(0, 0, [230, 245, 329, 342, 367, 379, 544, 552, 574][i], 0.78)) +
-					ticks(361, 144, 12) +
-					seq(36, (j) =>
-						place(
-							0,
-							0,
-							line('M0 -376L24 -421L0 -528L-24 -421Z', warm, 1.34, 0.74) +
-								path('M0 -387L16 -422L0 -498L-16 -422Z', edge, 0.35),
-							1,
-							j * 10,
-						),
-					),
-				'1 .216',
-			);
-		const heavens = place(1040, 37, turn(chain(180, 24) + ticks(175, 180, 10), -153), '1 .24');
-		const lights = both(
-			[
-				[1289, 186, 358, 0.88],
-				[1460, 117, 405, 1.18],
-				[1640, 0, 447, 1.51],
-			]
-				.map(([x, y, z, s]) =>
-					place(
-						x,
-						y,
-						filigree((z - y) / s) +
-							place(
-								0,
-								(z - y) / s,
-								line('M-14 0L0-42L14 0L9 28H-9ZM-13 5H13M-12 10H12M-9 23H9M0 26V55', warm, 1.4) +
-									glint(0, 9, 1.4) +
-									mist(0, 8, 121, 151, 0.71) +
-									ref('star', 0, 47, 0.34),
-							),
-						s,
-					),
-				)
-				.join(''),
-		);
-		const shaft = path('M1000 44L650 673H1440L1080 44Z', 'url(#wash)', 0.43) + mist(1040, 495, 331, 246, 0.58);
-		const aura = mist(1040, 520, 320, 260, 0.2);
-		const aureole = place(1040, 374, turn(chain(80, 16) + ticks(87, 96, 6), 105) + outline(0, 0, 78));
-		return [marble + hall + shaft + aura, heavens + aureole + portalRing(), lights];
-	}
-	// Project a bay down the nave. The same depth parameter controls every
-	// spine, moulding, upper balustrade and floor joint on both walls.
-	const depthStops = [0.143, 0.192, 0.254, 0.338, 0.45, 0.603, 0.806, 1.085, 1.47, 2.03, 2.86, 4.08];
-	function stacksWall() {
+	// Project a bay down the starlit terrace library. Every shelf, cornice,
+	// mezzanine rail, pilaster and finial obeys one-point perspective toward (1040, 535).
+	const depthStops = [0.16, 0.22, 0.3, 0.41, 0.56, 0.77, 1.06, 1.48, 2.08, 2.95];
+	function terraceWall() {
 		const x0 = 1040,
 			y0 = 535;
 		const to = (s, y, x = 300) => `${(x0 + s * x).toFixed(2)} ${(y0 + s * y).toFixed(2)}`;
 		const span = (a, b, y, x = 300) => `M${to(a, y, x)}L${to(b, y, x)}`;
 		const face = (a, b, y, z, x = 300) => span(a, b, y, x) + `L${to(b, z, x)}L${to(a, z, x)}Z`;
 		function shelf(a, b, base, pitch) {
-			// Group the books by binding colour so each shelf only costs a few SVG paths.
-			let bindings = Array(5).fill(''),
-				tooling = '',
+			const bindings = ['', '', '', '', ''];
+			let tooling = '',
 				foil = '';
-			const count = b < 0.5 ? 10 : 19;
+			const count = b < 0.5 ? 7 : 12;
 			for (let j = 0; j < count; j++) {
 				const at = (t) => 1 / ((1 - t) / a + t / b);
 				const s = at(j / count),
-					e = at((j + 0.91) / count);
-				const h = pitch * (0.51 + rand() * 0.38);
+					e = at((j + 0.89) / count);
+				const h = pitch * (0.56 + rand() * 0.32);
 				const tone = Math.floor(rand() * 5);
-				if (rand() < 0.065) continue;
-				bindings[tone] += face(s, e, base - h, base);
-				tooling += span(s, e, base - h + 2) + span(s, e, base - 2.6);
-				if (rand() > 0.43) foil += span(s, e, base - h + 5.3);
+				if (rand() < 0.06) continue;
+				bindings[tone] += face(s, e, base - h, base, 302);
+				tooling += span(s, e, base - h + 2.4, 302) + span(s, e, base - 3, 302);
+				if (rand() > 0.46) foil += span(s, e, base - h + 6.5, 302);
 			}
 			return (
 				bindings
@@ -458,176 +188,139 @@ ${sequence(40, (i) => {
 						path(
 							d,
 							[glass, edge, 'var(--sky-halo)', 'var(--pier)', 'var(--moulding)'][j],
-							[0.65, 0.54, 0.66, 0.82, 0.43][j],
+							[0.68, 0.56, 0.66, 0.84, 0.45][j],
 						),
 					)
 					.join('') +
-				line(tooling, warm, b * 0.51, 0.72) +
-				line(foil, gold, b * 1.08, 0.68) +
-				path(face(a, b, base, base + 4), shade) +
-				line(span(a, b, base), warm, b * 0.86, 0.77) +
-				line(span(a, b, base + 2.6), edge, b * 0.56, 0.64)
+				line(tooling, warm, b * 0.52, 0.72) +
+				line(foil, gold, b * 1.05, 0.66) +
+				path(face(a, b, base, base + 4.5, 301), shade) +
+				line(span(a, b, base, 301), warm, b * 0.88, 0.78)
 			);
 		}
 		function bay(s, b) {
-			const mid = (s + b) / 2,
-				width = (b - s) * 300;
-			const wall = path(face(s, b, -280, 138), night, 0.98);
-			let shelves = seq(7, (j) => shelf(s, b, 110 - j * 28, 28)) + seq(4, (j) => shelf(s, b, -132 - j * 26, 26));
-			let crown = place(
-				x0 + mid * 300,
-				y0 - mid * 278,
-				line('M-53 60V2A53 53 0 0 1 53 2V60 M-49 58V2A49 49 0 0 1 49 2V58', edge, 1.7) +
-					ref('small-rosette', 0, 0, 1, 0.9) +
-					glint(0, 0, 0.73),
-				`${width / 110} ${mid}`,
-			);
+			const mid = (s + b) / 2;
+			const wall = path(face(s, b, -264, 138, 304), night, 0.96);
+			const shelves =
+				seq(4, (j) => shelf(s, b, 108 - j * 36, 36)) + seq(3, (j) => shelf(s, b, -108 - j * 36, 36));
+			// Classical stone parapet & continuous perspective cornice capping the open terrace wall.
+			const parapet =
+				path(face(s, b, -264, -222, 298), shade) +
+				line(span(s, b, -266, 294), warm, b * 1.45, 0.92) +
+				line(span(s, b, -258, 296), edge, b * 0.9, 0.78) +
+				line(span(s, b, -242, 298), gold, b * 0.6, 0.52) +
+				line(span(s, b, -222, 298), warm, b * 1.2, 0.86);
+			// Mezzanine walkway & perspective-spaced balustrade grounded to the wall.
+			let balusters = '';
+			for (let j = 1; j < 8; j++) {
+				const t = 1 / ((1 - j / 8) / s + (j / 8) / b);
+				balusters += `M${to(t, -86, 268)}L${to(t, -54, 268)}`;
+			}
 			const railing =
-				seq(3, (j) => line(span(s, b, -84 + j * 6, 262), warm, b * (j === 0 ? 1.4 : 0.65), 0.86)) +
-				seq(12, (j) => {
-					const t = s + ((b - s) * j) / 12;
-					return (
-						line(`M${to(t, -84, 262)}L${to(t, -53, 262)}`, edge, mid * 1.13, 0.95) +
-						oval(x0 + t * 262, y0 - t * 68, mid * 1.7, mid * 3.1, warm, 0.76)
-					);
-				}) +
-				path(face(s, b, -53, -43, 262), shade) +
-				line(span(s, b, -53, 262), warm, b * 1.3, 0.96) +
-				line(span(s, b, -46, 262), edge, b) +
-				path(span(s, b, -43, 262) + `L${to(b, -36)}L${to(s, -36)}Z`, night, 0.8) +
-				line(span(s, b, -36), warm, b * 0.65, 0.56);
+				path(span(s, b, -44, 268) + `L${to(b, -36, 304)}L${to(s, -36, 304)}Z`, night, 0.86) +
+				path(face(s, b, -54, -44, 268), shade) +
+				line(balusters, edge, mid * 1.15, 0.92) +
+				line(span(s, b, -86, 268), warm, b * 1.38, 0.9) +
+				line(span(s, b, -80, 268), edge, b * 0.65, 0.78) +
+				line(span(s, b, -54, 268), warm, b * 1.25, 0.94) +
+				line(span(s, b, -44, 268), edge, b * 0.9, 0.82);
 			const base =
-				path(face(s, b, 113, 138), shade) +
-				seq(4, (j) => line(span(s, b, [114, 118, 132, 138][j]), edge, b * 0.77, 0.9));
-			return group(wall + crown + shelves + base + railing, `opacity="${Math.min(0.985, 0.17 + mid * 0.84)}"`);
+				path(face(s, b, 112, 138, 298), shade) +
+				line(span(s, b, 112, 298), warm, b * 0.9, 0.86) +
+				line(span(s, b, 118, 298), edge, b * 0.65, 0.76) +
+				line(span(s, b, 136, 298), edge, b * 0.8, 0.84);
+			return group(wall + shelves + parapet + base + railing, `opacity="${Math.min(0.985, 0.22 + mid * 0.82)}"`);
 		}
+		// Full-height fluted terrace pilasters with grounded mezzanine newels and vertical roof finials.
+		const pilasterShape =
+			rect(286, -264, 20, 402, 'url(#column)') +
+			line('M290 -262V136 M296 -262V136 M302 -262V136', edge, 0.85, 0.68) +
+			rect(280, 124, 32, 14, shade) +
+			line('M280 124H312 M278 138H314', warm, 1.1, 0.85) +
+			rect(282, -56, 28, 13, shade) +
+			line('M282 -56H310 M282 -43H310', warm, 1, 0.86) +
+			rect(278, -270, 36, 15, shade) +
+			line('M276 -270H316 M280 -264H312 M282 -255H310', warm, 1.25, 0.92) +
+			// Grounded roof finial seated squarely on top of each pilaster cap.
+			path('M289 -270L296 -284L303 -270Z', shade) +
+			line('M289 -270L296 -284L303 -270 M296 -270V-314', warm, 1.15, 0.86) +
+			ref('star', 296, -304, 0.42, 0.88) +
+			// Mezzanine newel post anchored cleanly to the pilaster via horizontal return rails.
+			line('M268 -86H296 M268 -52H296', warm, 1.2, 0.88) +
+			rect(264, -90, 8, 46, 'url(#column)') +
+			line('M264 -90V-44 M272 -90V-44 M262 -90H274', edge, 0.9, 0.82) +
+			ref('star', 268, -94, 0.34, 0.84);
+		const pilasters = depthStops
+			.map((s) => place(x0, y0, group(pilasterShape, `opacity="${Math.min(0.96, 0.24 + s * 0.78)}"`), s))
+			.join('');
 		const walls = depthStops
 			.slice(1)
-			.map((b, i) => (depthStops[i] < 3 ? bay(depthStops[i], b) : ''))
+			.map((b, i) => bay(depthStops[i], b))
 			.join('');
-		const vaults = (id) => depthStops.map((s) => ref(id, x0, y0, s, Math.min(0.95, 0.2 + s * 0.73))).join('');
-		// Five mosaic panels on the soffit between the two concentric ribs.
-		const mosaic = seq(13, (k) =>
-			place(
-				0,
-				-120,
-				place(
-					0,
-					-285,
-					k % 3 === 0
-						? ref('small-rosette', 0, 0, 0.235, 0.81) + ref('star', 0, 0, 0.63)
-						: line('M-20 0L0-5L20 0L0 5Z', warm, 0.9, 0.73) + ref('star', 0, 0, 0.39),
-				),
-				1,
-				k * 13 - 78,
-			),
-		);
-		const capital = both(
-			place(
-				302,
-				-120,
-				path('M-26-15H28L14 6H-15Z', 'url(#column)', 0.9) +
-					line('M-27 -17H29 M-23 -13H25 M-15 4H16 M-16 8H16 M-20 -14L-12 3L0 -12L12 3L20-14', warm, 1, 0.91) +
-					glint(0, -6, 0.86),
-			),
-			0,
-		);
-		const crown = group(
-			mosaic + capital + line('M0 -446V-373 M-9 -420L0 -437L9 -420L0 -403Z', warm, 1, 0.8) + glint(0, -420, 0.87),
-			'id="round-crown"',
-		);
-		const trim = depthStops
-			.map((s) =>
-				place(
-					x0,
-					y0,
-					rect(258, -90, 6, 50, 'url(#column)') +
-						path('M260-44Q286-40 303-9V-44Z', shade) +
-						line('M260-44Q282-39 299-9M261-41Q278-35 298-3', warm, 1.1, 0.74) +
-						line('M269-84Q297-92 299-108', warm, 1.1, 0.92) +
-						glint(262, -90, 0.62),
-					s,
-				),
-			)
-			.join('');
-		const openPiers = depthStops.map((s) => ref('pier', x0, y0, s, Math.min(0.95, 0.2 + s * 0.73))).join('');
-		// Both sides and their reflections share one set of bindings.
-		return (
-			'<g id="book-wall">' +
-			walls +
-			'</g><g id="shelf-trim">' +
-			trim +
-			'</g>' +
-			crown +
-			'<g id="long-room">' +
-			both(ref('book-wall')) +
-			vaults('vault-round') +
-			both(ref('shelf-trim')) +
-			'</g>' +
-			'<g id="pointed-room">' +
-			both(ref('book-wall')) +
-			vaults('arch') +
-			both(ref('shelf-trim')) +
-			'</g>' +
-			'<g id="terrace">' +
-			both(ref('book-wall') + openPiers + ref('shelf-trim')) +
-			'</g>'
-		);
+		return '<g id="terrace">' + both(walls + pilasters) + '</g>';
 	}
-	function scriptorium(setting) {
-		const open = setting === 'sky';
-		if (!document.getElementById('long-room')) {
+	function terraceLibrary() {
+		if (!document.getElementById('terrace')) {
 			seed = 315;
-			document.querySelector('#stencils defs').insertAdjacentHTML('beforeend', stacksWall());
+			document.querySelector('#stencils defs').insertAdjacentHTML('beforeend', terraceWall());
 		}
 		seed = 110;
-		const architecture = open ? 'terrace' : setting === 'arcade' ? 'pointed-room' : 'long-room';
-		const sky = open ? nightSea(false) + milkyWay() : '';
+		// Crisp open-air starlit canopy above the terrace corridor (lightweight for 60fps transitions).
+		const canopy =
+			oval(1040, 290, 760, 440, 'url(#radiance)', 0.5) +
+			stipple(420, () => {
+				const x = 140 + rand() * 1800;
+				return [x, rand() * 440];
+			}) +
+			seq(8, () => {
+				const x = 520 + rand() * 1040;
+				const y = 34 + rand() * 255;
+				return glint(x, y, 0.26 + rand() * 0.34);
+			});
 		const depth =
-			oval(1040, 488, 280, 235, 'url(#radiance)', 0.24) +
-			mist(1040, 517, 219, 210, 0.36) +
-			mist(1040, 554, 158, 120, 0.35);
+			oval(1040, 492, 270, 220, 'url(#radiance)', 0.26) +
+			mist(1040, 520, 210, 195, 0.32) +
+			mist(1040, 558, 152, 112, 0.28);
+		// Sleek inlaid marble perspective floor (no duplicated heavy wall reflection).
 		const floor =
-			path('M-300 1150L997 555H1083L2380 1150Z', 'url(#ground)', 0.94) +
-			group(ref(architecture, 0, 0, 1, 0.19), 'transform="translate(0 1070) scale(1 -1)"') +
+			path('M-300 1150L992 557H1088L2380 1150Z', 'url(#ground)', 0.95) +
+			path('M740 1070L1012 557H1068L1340 1070Z', 'url(#wash)', 0.28) +
 			both(
-				[0.41, 0.96, 1.29, 1.325, 1.38, 1.8, 1.84, 2.13]
-					.map((f) => line(`M${1040 + 20 * f} 555L${1040 + 548 * f} 1083`, edge, 1, 0.5))
+				[0.44, 0.96, 1.32, 1.78, 2.18]
+					.map((f) => line(`M${1040 + 22 * f} 557L${1040 + 548 * f} 1085`, edge, 0.95, 0.44))
 					.join(''),
 			) +
-			depthStops.map((s) => line(`M${1040 - 300 * s} ${535 + 138 * s}h${600 * s}`, silver, 0.9, 0.39)).join('') +
-			seq(31, (j) => {
-				const d = 28 + j * j * 0.36;
-				return both(line(`M${1040 + d * 1.296} ${535 + d}h${d * 0.042}`, warm, d * 0.005, 0.79));
+			depthStops.map((s) => line(`M${1040 - 296 * s} ${535 + 138 * s}h${592 * s}`, silver, 0.85, 0.36)).join('') +
+			seq(22, (j) => {
+				const d = 30 + j * j * 0.56;
+				return both(line(`M${1040 + d * 1.296} ${535 + d}h${d * 0.044}`, warm, d * 0.005, 0.72));
 			});
 		const rose = place(
 			1040,
-			297,
+			292,
 			mist(0, 0, 195, 185, 0.22) +
 				turn(ref('rose-window', 0, 0, 0.51, 0.88), -123) +
 				starWheel(102, 145) +
 				glint(0, 0, 0.95),
 		);
-		const fixtures = both(
-			[
-				[1251, 156, 342, 0.59],
-				[1361, 30, 308, 0.8],
-				[1535, -84, 281, 1.1],
-			]
-				.map(([x, y, z, s]) =>
+		// Grounded wrought-gold terrace lanterns mounted directly atop foreground mezzanine newel posts.
+		const lamps = both(
+			[0.77, 1.06, 1.48]
+				.map((s) =>
 					place(
-						x,
-						y,
-						filigree((z - y) / s) +
-							place(0, (z - y) / s, outline(0, 0, 20, 0.89) + ref('star', 0, 0, 1.2) + mist(0, 0, 96, 106, 0.62)),
-						s,
+						1040 + s * 268,
+						535 - s * 90,
+						line('M0 0V-52 M-5 -42H5 M0 -68L9 -52L0 -36L-9 -52Z', warm, 1.35, 0.9) +
+							glint(0, -52, 0.88) +
+							mist(0, -52, 56, 62, 0.42),
+						s * 0.86,
 					),
 				)
 				.join(''),
 		);
 		return [
-			sky + ref(architecture) + floor + depth + rose,
-			fixtures + portalRing(),
+			canopy + ref('terrace') + floor + depth + rose,
+			lamps + portalRing(),
 			seq(5, (n) => {
 				const x = [854, 1199, 788, 1310, 918][n],
 					y = [450, 380, 366, 505, 598][n];
@@ -965,17 +658,16 @@ ${sequence(40, (i) => {
 		const mistBank = oval(1040, 525, 715, 111, 'url(#aura)', 0.33);
 		const scenery = ranges + trees + towers + mistBank;
 		const reflection = group(ref('city-silhouette'), 'transform="translate(0 962) scale(1 -.67)" opacity=".32"');
-		const ripples = seq(204, () => {
+		const rippleTracks = ['', '', ''];
+		for (let i = 0; i < 160; i++) {
 			const x = 453 + rand() * 1174;
-			return rect(
-				x,
-				577 + rand() ** 2 * 140,
-				rand() ** 2 * 47 + 1,
-				0.4 + rand() * 0.9,
-				warm,
-				0.06 + rand() ** 2 * 0.41,
-			);
-		});
+			const y = 577 + rand() ** 2 * 140;
+			const w = rand() ** 2 * 47 + 2;
+			rippleTracks[Math.floor(rand() * 3)] += `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}`;
+		}
+		const ripples = rippleTracks
+			.map((d, k) => line(d, warm, 0.65 + k * 0.28, 0.14 + k * 0.11))
+			.join('');
 		return (
 			sunset +
 			group(scenery, 'id="city-silhouette"') +
@@ -1131,16 +823,14 @@ ${sequence(40, (i) => {
 		return [overlook + group(trail + arcs + wake, 'class="flight-path"'), birds, pennons];
 	}
 	function procession() {
-		// Successive ribs light up towards the viewer; the structure stays still.
+		// Successive pointed ribs softly kindle towards the viewer; no vertical center bar.
 		const arches = [0.24, 0.3, 0.38, 0.49, 0.64, 0.81, 1.04, 1.4]
 			.map((s, j) =>
 				group(
 					motion(
 						'kindle',
-						line('M-297 -115Q-297 -317 0 -449Q297 -317 297 -115', gold, 2.25, 0.89) +
-							mist(0, -412, 58, 87, 0.59) +
-							both(glint(302, -117, 1.66), 0) +
-							glint(0, -413, 1.7),
+						line('M-297 -115Q-297 -317 0 -449Q297 -317 297 -115', gold, 1.85, 0.72) +
+							both(glint(302, -117, 1.15), 0),
 						-8.5 + j * 0.58,
 					),
 					`transform="${plane(s)}"`,
@@ -1152,13 +842,8 @@ ${sequence(40, (i) => {
 				line(`M1040 525Q${1220 + j * 82} ${265 + j * 50} 1825 ${395 - j * 55}`, 'url(#ribbon)', 1.13, 0.48 - j * 0.09),
 			),
 		);
-		// Soft clerestory light shafts and distant sanctuary rosette deepening the pointed nave.
-		const sanctuary =
-			place(1040, 502, mist(0, 0, 145, 130, 0.34) + ref('rose-window', 0, 0, 0.24, 0.52) + glint(0, 0, 0.72)) +
-			both(
-				path('M1040 490L1380 86L1525 140L1090 545Z', 'url(#wash)', 0.18) +
-					path('M1040 505L1185 180L1285 215L1068 545Z', 'url(#wash)', 0.14),
-			);
+		// Soft vanishing-point sanctuary rose glow deepening the pointed nave without harsh beams.
+		const sanctuary = place(1040, 502, mist(0, 0, 155, 140, 0.28) + ref('rose-window', 0, 0, 0.24, 0.44));
 		return [sanctuary + arches, threads, ''];
 	}
 	// Project one circular orbit twice and clip it at the equator. The back half
@@ -1188,13 +873,15 @@ ${sequence(40, (i) => {
 	function portalRing() {
 		return group(
 			`<ellipse class="portal-pool" cx="1040" cy="665" rx="198" ry="32" fill="url(#aura)" opacity="0"/>` +
-				ring(1040, 665, 162, 24.5, 0, 0.55) +
+				`<ellipse class="portal-glow" cx="1040" cy="665" rx="162" ry="24.5" fill="none" stroke="var(--star)" stroke-width="2.2" opacity="0"/>` +
+				`<ellipse class="portal-glow-outer" cx="1040" cy="665" rx="196" ry="30.5" fill="none" stroke="var(--glow-veil)" stroke-width="3.2" opacity="0"/>` +
+				ring(1040, 665, 162, 24.5, 0, 0.56) +
 				place(1040, 665, turn(chain(190, 12) + ticks(205, 108, 9, 0.44), -63), '1 .159'),
 			'class="portal-ring"',
 		);
 	}
-	function chamber(i, setting) {
-		if (i === 3) return setting === 'dome' ? rotunda() : scriptorium(setting);
+	function chamber(i) {
+		if (i === 3) return terraceLibrary();
 		const hall = i === 0 ? ref('palace') : i === 2 ? ref('palace', 0, 0, 1, 0.17) : nightSea(i === 1);
 		const details = { 0: procession, 1: moonlight, 2: salon, 4: orrery, 5: passage };
 		const [back, front, rays] = details[i]();
@@ -1209,9 +896,9 @@ ${sequence(40, (i) => {
 		[422, 167],
 		[118, 59],
 	];
-	function paint(i, setting) {
+	function paint(i) {
 		seed = 107 + i;
-		const [far, front, wisps] = chamber(i, setting);
+		const [far, front, wisps] = chamber(i);
 		const size = [24.4, 23.4, 24.7, 24.6, 24.7, 25.3][i];
 		const [x, y] = pins[i];
 		const glow = `<span class="${i === 0 ? 'palm' : 'glint'}" style="left:${(x / 5.12).toFixed(2)}%;top:${(y / 5.12).toFixed(2)}%"></span>`;

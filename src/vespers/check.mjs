@@ -107,6 +107,7 @@ async function audit(engine) {
 				assert.equal(result.id, id);
 				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
+				if (id === 'library') assert.equal(await active.locator('use[href="#terrace"]').count(), 1);
 				assert.equal(result.link, origin + routes[i] + '/');
 				if (result.bad.length || result.overflow || !result.clickable || result.stretched)
 					problems.push({ width, id, ...result });
@@ -123,11 +124,8 @@ async function audit(engine) {
 		await page.waitForTimeout(230);
 		assert.equal(await chapter(), 'gallery');
 		await key('ArrowRight');
+		assert.equal(await chapter(), 'library');
 		await page.click('#open-sky');
-		for (const backdrop of ['dome', 'arcade', 'sky', 'worlds']) {
-			await page.click('#setting [data-set="' + backdrop + '"]');
-			assert.equal(await active.getAttribute('data-set'), backdrop);
-		}
 		await page.click('#pick-sky [data-sky=lapis]');
 		await key('Escape');
 		await page.goto(origin);
@@ -191,6 +189,15 @@ async function audit(engine) {
 		assert.equal(await wheel.evaluate((node) => getComputedStyle(node).animationPlayState), 'paused');
 		await key('Escape');
 		await key('Home');
+		// Stress hover + rapid cross-scene transitions across all 6 acts in motion mode (WebKit stability).
+		for (let step = 0; step < ids.length; step++) {
+			await page.locator('#rail button').nth(step).click();
+			await page.waitForTimeout(260);
+			await active.locator('.cast').hover({ force: true });
+			await page.waitForTimeout(140);
+		}
+		await page.locator('#rail button').nth(0).click();
+		await page.waitForTimeout(700);
 		assert.equal(await page.locator('.shot').count(), 1);
 		// Stress only the test fixture, with new destinations sharing existing scenery.
 		content = html.replace(

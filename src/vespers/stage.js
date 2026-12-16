@@ -102,32 +102,13 @@ function preference(key, value) {
 		/* Storage can be unavailable when opening the standalone file. */
 	}
 }
-const hallOptions = [...document.querySelectorAll('#setting button')];
-let hall = 'worlds';
-function backdrop() {
-	return pages[index].scene === 'library' ? hall : 'worlds';
-}
-function refreshPicker() {
-	$('#reading-room-options').hidden = pages[index].scene !== 'library';
-	for (const b of hallOptions) b.setAttribute('aria-pressed', String(b.dataset.set === hall));
-}
-for (const b of hallOptions)
-	b.onclick = () => {
-		if (hall === b.dataset.set) return;
-		hall = b.dataset.set;
-		preference('hall', hall);
-		show(index);
-	};
 let index = -1,
 	active = null;
 function moving() {
 	return !reduce.matches && !root.hasAttribute('data-paused');
 }
 function saveUrl() {
-	const params = new URLSearchParams({ scene: pages[index].id });
-
-	if (hall !== 'worlds') params.set('hall', hall);
-	params.set('sky', root.dataset.sky);
+	const params = new URLSearchParams({ scene: pages[index].id, sky: root.dataset.sky });
 	try {
 		history.replaceState(null, '', '#' + params);
 	} catch {}
@@ -176,14 +157,12 @@ let pending;
 function prepare(i) {
 	const art = scenes.indexOf(pages[i].scene);
 	if (art < 0) throw new Error('Unknown scene');
-	const mode = pages[i].scene === 'library' ? hall : 'worlds';
-	const key = mode + '-' + art;
-	if (spare?.key === key) return spare;
-	if (!cached.has(key)) cached.set(key, Atelier.paint(art, mode));
+	if (spare?.art === art) return spare;
+	if (!cached.has(art)) cached.set(art, Atelier.paint(art));
 	const world = document.createElement('div');
 	world.className = 'world';
-	world.innerHTML = cached.get(key);
-	return { key, world, art, mode };
+	world.innerHTML = cached.get(art);
+	return { world, art };
 }
 function queueNext(i) {
 	const next = i < pages.length - 1 ? i + 1 : i - 1;
@@ -208,11 +187,10 @@ function cut(i) {
 	const target = document.createElement('section');
 	target.className = 'shot';
 	const page = pages[i];
-	const { art, world, mode } = prepare(i);
+	const { art, world } = prepare(i);
 	spare = null;
 	target.dataset.location = scenes[art];
 	target.dataset.chapter = page.id;
-	target.dataset.set = mode;
 	target.append(world);
 	queueNext(i);
 	const old = active;
@@ -319,9 +297,8 @@ const rail = $('#rail');
 const entries = [];
 const railButtons = [];
 function show(n, write = true) {
-	if (index !== n || active?.dataset.set !== backdrop()) {
+	if (index !== n) {
 		index = n;
-		refreshPicker();
 		entries.forEach((entry, i) => entry.setAttribute('aria-pressed', String(i === index)));
 		railButtons.forEach((btn, i) => {
 			if (i === index) btn.setAttribute('aria-current', 'step');
@@ -344,8 +321,6 @@ function followScroll() {
 function read() {
 	const params = new URLSearchParams(location.hash.slice(1));
 	const sky = params.get('sky') ?? preference('theme');
-	const preferred = params.get('hall') ?? preference('hall');
-	hall = hallOptions.some((b) => b.dataset.set === preferred) ? preferred : 'worlds';
 	setSky(choices.some((c) => c[0] === sky) ? sky : defaultTheme);
 	goTo(
 		Math.max(
