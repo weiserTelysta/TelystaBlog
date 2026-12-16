@@ -1,9 +1,0 @@
----
-import Screen from '@site/editorial/screens/ResourceDetail.astro';
-import { getAllResources } from '../../../data/resource-fixtures';
-
-export function getStaticPaths() {
-	return getAllResources().map((resource) => ({ params: { slug: resource.slug }, props: { resource } }));
-}
----
-<Screen {...Astro.props} />

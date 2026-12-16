@@ -31,6 +31,6 @@ test('only the top modal owns focus and page isolation, with exact restoration',
 		assert.equal(page.getAttribute('aria-hidden'), 'false');
 		assert.equal(body.style.overflow, 'clip');
 	} finally {
-		await window.close();
+		window.close();
 	}
 });

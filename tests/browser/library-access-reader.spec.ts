@@ -1,8 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { createRequire } from 'node:module';
+import JSZip from 'jszip';
 import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
-const require = createRequire(import.meta.url);
-const JSZip = require('jszip');
 const host = 'https://telysta.com';
 
 test('书库会话只在相关页面加载，旧响应无法覆盖跨标签页的权限变化', async ({ page, baseURL }) => {

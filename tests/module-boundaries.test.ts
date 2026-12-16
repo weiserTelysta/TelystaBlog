@@ -24,16 +24,16 @@ async function imports(directory: string) {
 	return dependencies;
 }
 
-test('根生产应用不依赖实验前端，实验可使用根模块', async () => {
+test('根生产应用不依赖 Worker 运行时', async () => {
 	const deps = await imports('src');
-	assert.deepEqual(deps.filter(({ target }) => /^(?:design-lab|workers)\//.test(target)), []);
+	assert.deepEqual(deps.filter(({ target }) => /^workers\//.test(target)), []);
 });
 
 test('Worker 运行时仅读取共享契约和现有内容登记', async () => {
 	const deps = (await Promise.all(['workers/console/src', 'workers/library-gateway/src'].map(imports))).flat();
 	const contentInputs = /^src\/(?:config\/(?:content\/(?:archiveIds|blogCategories|blogSeries|resourceTypes)|library)(?:\.ts)?|generated\/cdn-assets\.json)$/;
 	assert.deepEqual(deps.filter(({ target }) =>
-		/^(?:design-lab\/|shared\/browser\/)/.test(target) || (target.startsWith('src/') && !contentInputs.test(target))
+		target.startsWith('shared/browser/') || (target.startsWith('src/') && !contentInputs.test(target))
 	), []);
 });
 

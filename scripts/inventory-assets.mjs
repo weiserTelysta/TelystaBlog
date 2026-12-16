@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const roots = ['public', 'src/assets', 'src/generated', 'data', 'design-lab/public', 'design-lab/src/assets'];
+const roots = ['public', 'src/assets', 'src/generated', 'data'];
 const files = execFileSync('git', ['ls-files', '--cached', '-z', '--', ...roots])
 	.toString().split('\0').filter(Boolean).sort();
 const byDigest = new Map();

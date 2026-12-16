@@ -1,8 +1,19 @@
+@use '../../shared/browser/site-tokens.css';
+
 .ebook-page {
-	width: min(1120px, calc(100% - 48px));
+	--color-background: var(--bg);
+	--color-background-soft: var(--bg-elevated);
+	--color-text: var(--ink);
+	--color-text-strong: var(--ink);
+	--color-text-muted: var(--ink-muted);
+	--color-accent: var(--accent);
+	--color-accent-rgb: var(--accent-rgb, 113 47 54);
+	--color-focus: var(--accent);
+	--color-border: var(--rule);
+
+	width: 100%;
 	margin: 0 auto;
-	padding: var(--site-page-top-spacing) 0 120px;
-	min-height: calc(100vh - var(--site-header-block-size));
+	padding: 0 0 88px;
 }
 .ebook-header { margin-bottom: clamp(48px, 6vw, 76px); }
 .ebook-eyebrow {
@@ -42,7 +53,11 @@
 .ebook-classification { margin: 0; font-size: var(--type-control-size); color: var(--color-text-muted); }
 .ebook-classification summary { width: fit-content; cursor: pointer; }
 .ebook-classification summary span { margin-left: 12px; color: var(--color-text); }
-.ebook-classification nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 24px; margin-top: 24px; animation: site-page-enter var(--motion-medium) var(--motion-ease-out); }
+@keyframes ebook-panel-enter {
+	from { opacity: 0; translate: 0 4px; }
+	to { opacity: 1; translate: 0 0; }
+}
+.ebook-classification nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 24px; margin-top: 24px; animation: ebook-panel-enter var(--motion-medium) var(--motion-ease-out); }
 .ebook-classification nav span { margin-left: 8px; font-size: var(--type-meta-size); opacity: .7; }
 .ebook-classification a[aria-current] { color: var(--color-accent); }
 .ebook-pagination { margin-top: 64px; color: var(--color-text-muted); font-size: var(--type-control-size); text-align: center; }
@@ -83,7 +98,7 @@
 .ebook-format-picker summary svg { width: 12px; height: 12px; transition: rotate var(--motion-fast) ease; }
 .ebook-format-picker[open] summary svg { rotate: 180deg; }
 .ebook-format-picker summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
-.ebook-format-menu { position: absolute; inset: calc(100% + 10px) 0 auto auto; z-index: 20; min-width: 140px; padding: 8px; border: 1px solid rgb(var(--color-accent-rgb) / .16); border-radius: var(--radius-panel); background: rgba(11,15,23,.96); animation: site-page-enter var(--motion-fast) ease; }
+.ebook-format-menu { position: absolute; inset: calc(100% + 10px) 0 auto auto; z-index: 20; min-width: 140px; padding: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-background-soft); box-shadow: 0 10px 28px rgba(35, 30, 25, .1); animation: ebook-panel-enter var(--motion-fast) ease; }
 .ebook-format-menu label { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; line-height: 1.4; }
 .ebook-format-menu label::before { content: ''; width: 4px; height: 4px; border-radius: 50%; flex: 0 0 4px; }
 .ebook-format-menu label:has(:checked) { color: var(--color-accent); }
@@ -110,7 +125,7 @@
 @media (max-width: 1100px) { .ebook-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 850px) { .ebook-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) {
-	.ebook-page { width: calc(100% - 28px); }
+	.ebook-page { width: 100%; }
 	.ebook-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 	.ebook-card { grid-template-columns: 104px minmax(0, 1fr); gap: 20px; }
 	.ebook-detail { grid-template-columns: minmax(0,1fr); gap: 28px; }
@@ -122,7 +137,8 @@
 }
 @media (max-width: 480px) {
 	.ebook-page-control-label { display: none; }
-	.ebook-pagination__links > a, .ebook-pagination__links > span { min-width: 32px; }
-	.ebook-pagination__numbers > * { min-width: 24px; }
+	.ebook-pagination__links { flex-wrap: nowrap; gap: 0; }
+	.ebook-pagination__links > a, .ebook-pagination__links > span { min-width: 28px; padding-inline: 2px; }
+	.ebook-pagination__numbers > * { min-width: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .ebook-page a, .ebook-format-picker summary svg { transition: none; } .ebook-classification nav, .ebook-format-menu { animation: none; } }

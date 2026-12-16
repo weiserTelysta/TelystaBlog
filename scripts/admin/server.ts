@@ -47,7 +47,7 @@ const staticFiles: Record<string, { file: string; type: string }> = {
 		type: 'text/javascript; charset=utf-8',
 	},
 	'/foil.css': {
-		file: path.join(projectRoot, 'src/styles/category-foil.css'),
+		file: path.join(directory, 'ui/foil.css'),
 		type: 'text/css; charset=utf-8',
 	},
 	'/role-font.ttf': {

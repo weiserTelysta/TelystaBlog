@@ -8,7 +8,6 @@ import remarkArticleTitle from './scripts/remark-article-title.mjs';
 import rehypeCdnImages from './scripts/rehype-cdn-images.mjs';
 import remarkPostLinks from './scripts/remark-post-links.mjs';
 
-import react from '@astrojs/react';
 import singleSitemap, { isDiscoverablePath } from './scripts/sitemap.mjs';
 import { readPostLinkIndex } from './scripts/lib/post-link-index.mjs';
 import { buildPostRedirects } from './src/lib/postLinks.mjs';
@@ -39,7 +38,6 @@ export default defineConfig({
     enabled: false,
   },
   vite: {
-    define: { 'import.meta.env.PUBLIC_TELYSTA_DESIGN_LAB': 'false' },
     resolve: { alias: {
       '@site': fileURLToPath(new URL('./src', import.meta.url)),
       '@editorial-fonts.scss': fileURLToPath(new URL(`./${editorialFontDirectory}/fonts.scss`, import.meta.url)),
@@ -60,7 +58,7 @@ export default defineConfig({
       rehypePlugins: [rehypeKatex, rehypeCdnImages],
     }),
   },
-  integrations: [webFonts(), webFonts({ profile: 'editorial' }), react(), singleSitemap((path, publicLibraryPaths) => {
+  integrations: [webFonts(), singleSitemap((path, publicLibraryPaths) => {
     const pathname = decodeURI(path);
     return isDiscoverablePath(pathname, publicLibraryPaths) && !Object.hasOwn(redirects, pathname);
   })],

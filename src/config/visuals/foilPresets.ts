@@ -1,4 +1,4 @@
-/** Preset IDs select the shared textures in styles/category-foil.css. */
+/** Preset IDs select the foil preview textures in scripts/admin/ui/foil.css. */
 export const FOIL_PRESETS = {
 	starlight: '星光 · Starlight',
 	aurora: '极光 · Aurora',
