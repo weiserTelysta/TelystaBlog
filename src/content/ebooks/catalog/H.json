@@ -26,12 +26,12 @@
         },
         {
           "id": "WEISER2985e3bda76b",
-          "title": "历史语言学研究 (中国社会科学院语言研究所《历史语言学研究》编辑部编 etc.)",
+          "title": "历史语言学研究",
           "authors": [
-            "中国社会科学院语言研究所《历史语言学研究》编辑部编 etc."
+            "中国社会科学院语言研究所《历史语言学研究》编辑部 编"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《历史语言学研究 (中国社会科学院语言研究所《历史语言学研究》编辑部编 etc.)》；中国社会科学院语言研究所《历史语言学研究》编辑部编 etc.。语言学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《历史语言学研究》；中国社会科学院语言研究所《历史语言学研究》编辑部 编。语言学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -274,12 +274,13 @@
       "books": [
         {
           "id": "WEISERd4a2eb5866f3",
-          "title": "语音学教程 (林焘、王理嘉 语音学教程 Линь Тао, Ван Лицзя.)",
+          "title": "语音学教程",
           "authors": [
-            "林焘、王理嘉 语音学教程 Линь Тао, Ван Лицзя."
+            "林焘",
+            "王理嘉"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《语音学教程 (林焘、王理嘉 语音学教程 Линь Тао, Ван Лицзя.)》；林焘、王理嘉 语音学教程 Линь Тао, Ван Лицзя.。语音学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《语音学教程》；林焘、王理嘉。语音学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -345,12 +346,13 @@
       "books": [
         {
           "id": "WEISERa07a5548a9d0",
-          "title": "古埃及圣书字导读 ([英] 马克·科利尔, [英] 比尔·曼利)",
+          "title": "古埃及圣书字导读",
           "authors": [
-            "[英] 马克·科利尔, [英] 比尔·曼利"
+            "[英] 马克·科利尔",
+            "[英] 比尔·曼利"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《古埃及圣书字导读 ([英] 马克·科利尔, [英] 比尔·曼利)》；[英] 马克·科利尔, [英] 比尔·曼利。文字学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《古埃及圣书字导读》；[英] 马克·科利尔、[英] 比尔·曼利。文字学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1526,12 +1528,13 @@
       "books": [
         {
           "id": "WEISERa0286b9e9b79",
-          "title": "梵语入门 (郭良鋆, 葛维钧 著)",
+          "title": "梵语入门",
           "authors": [
-            "郭良鋆, 葛维钧 著"
+            "郭良鋆",
+            "葛维钧"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《梵语入门 (郭良鋆, 葛维钧 著)》；郭良鋆, 葛维钧 著。印度语族，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《梵语入门》；郭良鋆、葛维钧。印度语族，PDF 格式。",
           "files": [
             {
               "format": "PDF",

@@ -15,6 +15,7 @@ import { parseContentDate } from '../../src/lib/contentDate';
 import { ebookSchema } from '../../src/lib/ebooks/ebookSchema';
 import { readEbookCatalogFiles } from '../../src/lib/ebooks/catalogFiles';
 import { ebookClassificationIssue, parseLibraryClassificationRegistry, type LibraryClassificationRegistry } from '../../src/lib/ebooks/classification';
+import { auditEbookMetadata } from '../../src/lib/ebooks/metadataAudit';
 import type { Nodes } from 'mdast';
 
 const markdownParser = unified().use(remarkParse).use(remarkMath);
@@ -663,6 +664,11 @@ export function validateEbookDocuments(documents: ContentDocument[], registry?: 
 		if (registry) {
 			const message = ebookClassificationIssue(result.data, registry);
 			if (message) issues.push(createIssue('error', 'ebook-classification', document.relativePath, message));
+		}
+		for (const audit of auditEbookMetadata(result.data)) {
+			if (audit.severity === 'error') {
+				issues.push(createIssue('error', audit.code, document.relativePath, audit.message));
+			}
 		}
 	}
 	return issues;
