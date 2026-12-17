@@ -26,9 +26,8 @@
 | Agent 为新书入库 | [入库 Skill](../.agents/skills/telysta-library-ingest/SKILL.md)：R2、Git、中图法、Booklists与敏感资料处理 |
 | 上传 R2、转 WebP、更新封面 | [CDN 操作流程](cdn-assets.md) |
 | 字体子集与完整原字体 | [字体维护](title-navigation-audit-2026-11-08.md#字体维护) |
-| 页面精修、统一字号与交互 | [设计规范](../DESIGN.md) · [风格 Skill](../.agents/skills/telysta-design-guardian/SKILL.md)；Impeccable 与界面审查遵循现有风格 |
+| 页面精修、统一字号与交互 | [设计规范](../DESIGN.md) |
 | 检查与部署 | [维护指南](maintenance.md) · [部署指南](deployment.md) |
-| 在 Gemini、Antigravity 或 Codex 间接手项目 | [跨代理任务交接 Skill](../.agents/skills/agent-handoff/SKILL.md) |
 | 线上账户、Session、角色与备份 | [线上管理](console.md) |
 | Cloudflare构建与搜索收录 | [原生构建](cloudflare-builds.md) · [搜索发现](search-discovery.md) |
 | 基础设施、缓存及访问统计 | [2026-11-30 审计](infrastructure-audit-2026-11-30.md) · [持续观测](infrastructure-observability.md) |

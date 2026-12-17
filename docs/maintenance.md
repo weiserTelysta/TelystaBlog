@@ -122,12 +122,11 @@ R2 素材的增量 WebP、清单和上传流程见 [cdn-assets.md](cdn-assets.md
 
 ## 视觉维护
 
-网站已经具有稳定风格。UI 修改应调用项目 Skill `$telysta-design-guardian`，并遵守：
+网站视觉规范以根目录 [DESIGN.md](../DESIGN.md) 为准，日常修改遵守：
 
-- 阅读优先，保持深蓝黑、低饱和、留白和轻薄玻璃。
+- 阅读优先，保持暖纸、暖墨、克制留白与共享变量。
 - ACG 只作为身份信号。
 - 不把资源页改成商城或重型图库。
-- 不因修复一个状态而大规模重排页面。
 - 保留键盘焦点、原生语义和 reduced-motion。
 
 当前职责与清理规则见 [架构说明](architecture.md)，早期设计背景见 [历史记录](archive/project-knowledge.md)。

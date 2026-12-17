@@ -6,7 +6,7 @@
 
 ## 排查范围
 
-- 阅读 README、当前操作指南、架构／功能／状态文档与相关历史决策；按照 [Telysta Design Guardian](../../../.agents/skills/telysta-design-guardian/SKILL.md) 核对交互和视觉边界。
+- 阅读 README、当前操作指南、架构／功能／状态文档与相关历史决策；按照当时的 `telysta-design-guardian` Skill（现已移除，设计规范统一以 `DESIGN.md` 为准）核对交互和视觉边界。
 - 检查 Content Collections、文章加载／补全、Markdown 插件、WikiLink、搜索、系列及归档，核对公开／草稿范围。
 - 检查资源展示政策、CDN 清单和 cover 链路、下载选择、图片看图器、滚动与焦点恢复。
 - 检查本地后台请求边界、路径处理、版本冲突、保存、新建文章、素材响应和隔离预览。

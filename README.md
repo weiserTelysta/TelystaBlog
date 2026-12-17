@@ -22,7 +22,7 @@
 | --- | --- |
 | 用后台编辑网站 | [后台使用说明](docs/local-admin.md) |
 | 线上账户、角色、Session与备份 | [线上管理](docs/console.md) |
-| 统一字体、页面与交互风格 | [设计规范](DESIGN.md) · [设计守护 Skill](.agents/skills/telysta-design-guardian/SKILL.md) |
+| 统一字体、页面与交互风格 | [设计规范](DESIGN.md) |
 | Resources 文献档案与交接 | [资源维护](docs/resource-archives.md) |
 | Cloudflare原生构建与搜索收录 | [Cloudflare构建](docs/cloudflare-builds.md) · [搜索发现](docs/search-discovery.md) |
 | 手写 Markdown、草稿、日期、系列、图片 | [文章写作](docs/article-authoring.md) |
@@ -74,4 +74,4 @@ npm run docs:check     # Markdown 相对路径与标题锚点检查
 
 不要直接编辑 dist/；.tmp/ 是不提交的缓存、日志和临时文件。资源原图与 WebP 由 R2 提供；PSD／AI 源文件保留本地，后续不上传这两种格式。
 
-正式栏目和文章采用暖纸与暗纹。书库兼容页面、档案卷页和独立 Console 保持各自的阅读或操作版式。涉及布局、字体或动效时遵循项目内 [Telysta Design Guardian](.agents/skills/telysta-design-guardian/SKILL.md)，普通 Markdown 编辑不需要重新设计界面。
+正式栏目和文章采用暖纸与暗纹。书库兼容页面、档案卷页和独立 Console 保持各自的阅读或操作版式。涉及布局、字体或动效时遵循 [DESIGN.md](DESIGN.md)，普通 Markdown 编辑不需要重新设计界面。

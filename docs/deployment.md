@@ -46,7 +46,7 @@ npm run check
 npm run preview
 ```
 
-推送到 `main` 后触发 Cloudflare Pages 构建。部署失败时，先在 Cloudflare Pages 构建日志中定位最早失败的步骤。
+推送到 `main` 后触发 Cloudflare Pages 构建（Git SSH 使用 Bitwarden SSH Agent，密钥保留在 Bitwarden 中）。部署失败时，先在 Cloudflare Pages 构建日志中定位最早失败的步骤。
 
 提交涉及原有文章、阅读器或旧界面兼容时，运行 `npm run test:browser`。新版公开界面用 `npm run check` 和 `npm run preview` 打开 `dist/` 核对，并在 Cloudflare 分支预览复测。涉及本地后台时，另运行 `npm run test:admin`。浏览器检查独立于 Pages 构建。
 
