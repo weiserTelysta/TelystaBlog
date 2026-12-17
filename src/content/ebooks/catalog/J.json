@@ -136,12 +136,12 @@
         },
         {
           "id": "WEISER9dae2a40d643",
-          "title": "卡通角色设计 (塚本博义著；张静秋等译)",
+          "title": "卡通角色设计",
           "authors": [
-            "塚本博义著；张静秋等译"
+            "[日] 塚本博义"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《卡通角色设计 (塚本博义著；张静秋等译)》；塚本博义著；张静秋等译。绘画，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《卡通角色设计》；[日] 塚本博义。绘画，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -151,7 +151,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/cabe75ca333de7b03bb887dee16bc928f4eeb08ca702f5857981d05cd5686b95.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "张静秋 等"
         },
         {
           "id": "WEISERc733a96948a6",
@@ -231,12 +232,12 @@
         },
         {
           "id": "WEISER626dd01c457d",
-          "title": "世界绘画经典教程 铅笔素描的乐趣 第2版 (安德鲁·路米斯,黄朝贵 译)",
+          "title": "世界绘画经典教程：铅笔素描的乐趣（第2版）",
           "authors": [
-            "安德鲁·路米斯,黄朝贵 译"
+            "[美] 安德鲁·路米斯"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《世界绘画经典教程 铅笔素描的乐趣 第2版 (安德鲁·路米斯,黄朝贵 译)》；安德鲁·路米斯,黄朝贵 译。绘画，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《世界绘画经典教程：铅笔素描的乐趣（第2版）》；[美] 安德鲁·路米斯。绘画，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -246,7 +247,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/f23b80c324dd707310400c498281f07d04d477a434e2581668e8f15c9c3df62c.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "黄朝贵"
         },
         {
           "id": "WEISERac8119c509a5",
@@ -760,12 +762,12 @@
         },
         {
           "id": "WEISER71d5cbb187cf",
-          "title": "Principles of Orchestration (Dover Books on Music)",
+          "title": "Principles of Orchestration",
           "authors": [
-            "Dover Books on Music"
+            "Nikolay Rimsky-Korsakov"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《Principles of Orchestration (Dover Books on Music)》；Dover Books on Music。音乐，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《Principles of Orchestration》；Nikolay Rimsky-Korsakov。音乐，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",

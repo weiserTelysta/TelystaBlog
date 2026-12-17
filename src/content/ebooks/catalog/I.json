@@ -28,12 +28,12 @@
         },
         {
           "id": "WEISERe1e308bc79c5",
-          "title": "对白：文字、舞台、银幕的言语行为艺术(“编剧教父”罗伯特·麦基时隔二十年再创经典，横跨影视、戏剧、文学领域，透析对白创作本质)",
+          "title": "对白：文字、舞台、银幕的言语行为艺术",
           "authors": [
             "罗伯特·麦基"
           ],
           "authorStatus": "unreviewed",
-          "description": "《对白：文字、舞台、银幕的言语行为艺术(“编剧教父”罗伯特·麦基时隔二十年再创经典，横跨影视、戏剧、文学领域，透析对白创作本质)》；罗伯特·麦基。文学理论，EPUB 格式。",
+          "description": "《对白：文字、舞台、银幕的言语行为艺术》；罗伯特·麦基。文学理论，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -49,12 +49,12 @@
         },
         {
           "id": "WEISER90dd46124953",
-          "title": "故事的解剖 跟好莱坞编剧教父学习说故事的技艺，打造独一无二的内容、结构与风格！_13739854",
+          "title": "故事的解剖",
           "authors": [
-            "未知作者"
+            "[美] 约翰·特鲁比"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《故事的解剖 跟好莱坞编剧教父学习说故事的技艺，打造独一无二的内容、结构与风格！_13739854》；未知作者。文学理论，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《故事的解剖》；[美] 约翰·特鲁比。文学理论，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -69,12 +69,12 @@
         },
         {
           "id": "WEISER287ae2681656",
-          "title": "故事写作大师班【风行全美30年，与麦基《故事》齐名的编剧圣经，《加勒比海盗》《星球大战》编剧导师！好莱坞故事写作教学大师约翰·特鲁比风",
+          "title": "故事写作大师班",
           "authors": [
             "约翰·特鲁比"
           ],
           "authorStatus": "verified",
-          "description": "《故事写作大师班【风行全美30年，与麦基《故事》齐名的编剧圣经，《加勒比海盗》《星球大战》编剧导师！好莱坞故事写作教学大师约翰·特鲁比风》；约翰·特鲁比。文学理论，AZW3 格式。",
+          "description": "《故事写作大师班》；约翰·特鲁比。文学理论，AZW3 格式。",
           "files": [
             {
               "format": "AZW3",
@@ -299,12 +299,12 @@
         },
         {
           "id": "WEISERe76b66f01a64",
-          "title": "写作这回事：创作生涯回忆录（斯蒂芬·金作品创作生涯回忆录） (斯蒂芬·金作品系列)",
+          "title": "写作这回事：创作生涯回忆录",
           "authors": [
-            "斯蒂芬·金；张坤 译"
+            "[美] 斯蒂芬·金"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《写作这回事：创作生涯回忆录（斯蒂芬·金作品创作生涯回忆录） (斯蒂芬·金作品系列)》；斯蒂芬·金；张坤 译。文学理论，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《写作这回事：创作生涯回忆录》；[美] 斯蒂芬·金。文学理论，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -315,7 +315,8 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/4bf7888880b72c2798d492ec5d797f75aaf27b810d3e3b10fcb94888f3450c62.webp",
           "language": "zh",
-          "access": "public"
+          "access": "public",
+          "translator": "张坤"
         },
         {
           "id": "WEISER1cba902d69e5",
@@ -404,13 +405,12 @@
       "books": [
         {
           "id": "WEISER59ddb28639b6",
-          "title": "世界英雄史诗译丛",
+          "title": "世界英雄史诗译丛（套装13册）",
           "authors": [
-            "荷马",
-            "等"
+            "荷马"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《世界英雄史诗译丛》；荷马、等。世界文学，EPUB 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《世界英雄史诗译丛（套装13册）》；荷马 等。世界文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -512,12 +512,12 @@
         },
         {
           "id": "WEISER900b2000d193",
-          "title": "鲁迅文学全集（共7册）(一字未改，原汁原味的鲁迅文字！独家附录《鲁迅谈写作》《鲁迅自传》，真正收全鲁迅创作的文学作品！市面上最通俗好读",
+          "title": "鲁迅文学全集（共7册）",
           "authors": [
             "鲁迅"
           ],
           "authorStatus": "unreviewed",
-          "description": "《鲁迅文学全集（共7册）(一字未改，原汁原味的鲁迅文字！独家附录《鲁迅谈写作》《鲁迅自传》，真正收全鲁迅创作的文学作品！市面上最通俗好读》；鲁迅。中国文学，EPUB 格式。",
+          "description": "《鲁迅文学全集（共7册）》；鲁迅。中国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -613,12 +613,12 @@
         },
         {
           "id": "WEISER184af7ca8a80",
-          "title": "王小波：一只特立独行的猪（李银河独家授权，并亲自校订全稿。王小波杂文精选集，逝世二十周年精装纪念版！幽默中充满智性。）",
+          "title": "一只特立独行的猪",
           "authors": [
             "王小波"
           ],
           "authorStatus": "unreviewed",
-          "description": "《王小波：一只特立独行的猪（李银河独家授权，并亲自校订全稿。王小波杂文精选集，逝世二十周年精装纪念版！幽默中充满智性。）》；王小波。中国文学，EPUB 格式。",
+          "description": "《一只特立独行的猪》；王小波。中国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -634,12 +634,13 @@
         },
         {
           "id": "WEISER5177703f05ff",
-          "title": "文心 (中学图书馆文库)",
+          "title": "文心",
           "authors": [
-            "夏丏尊, 叶圣陶"
+            "夏丏尊",
+            "叶圣陶"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《文心 (中学图书馆文库)》；夏丏尊, 叶圣陶。中国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《文心》；夏丏尊、叶圣陶。中国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -910,12 +911,12 @@
       "books": [
         {
           "id": "WEISER6f270324aa50",
-          "title": "白居易诗选（唐代文豪白居易诗作精华选本；注释准确简要，必要处作串讲；人民文学出版社倾力打造，经典名著，口碑版本） (古典文学大字本)",
+          "title": "白居易诗选",
           "authors": [
-            "古典文学大字本"
+            "[唐] 白居易"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《白居易诗选（唐代文豪白居易诗作精华选本；注释准确简要，必要处作串讲；人民文学出版社倾力打造，经典名著，口碑版本） (古典文学大字本)》；古典文学大字本。诗歌、韵文，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《白居易诗选》；[唐] 白居易。诗歌、韵文，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -931,12 +932,12 @@
         },
         {
           "id": "WEISER610eae03efca",
-          "title": "古诗源（中华国学文库）精 (中华书局出品)",
+          "title": "古诗源",
           "authors": [
-            "中华书局出品"
+            "[清] 沈德潜 选编"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《古诗源（中华国学文库）精 (中华书局出品)》；中华书局出品。诗歌、韵文，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《古诗源》；[清] 沈德潜 选编。诗歌、韵文，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -952,12 +953,12 @@
         },
         {
           "id": "WEISER9537c1a5efe9",
-          "title": "唐诗别裁集.上 (沈德潜选注, [Qing] Shen Deqian xuan zhu etc.)",
+          "title": "唐诗别裁集（上）",
           "authors": [
-            "沈德潜选注, [Qing] Shen Deqian xuan zhu etc."
+            "[清] 沈德潜 选注"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《唐诗别裁集.上 (沈德潜选注, [Qing] Shen Deqian xuan zhu etc.)》；沈德潜选注, [Qing] Shen Deqian xuan zhu etc.。诗歌、韵文，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《唐诗别裁集（上）》；[清] 沈德潜 选注。诗歌、韵文，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1339,12 +1340,12 @@
         },
         {
           "id": "WEISER0de791053102",
-          "title": "唐诗鉴赏辞典（新一版）（豆瓣评分9.7，经典畅销30年！余秋雨、章培恒力荐！） (中国文学鉴赏辞典大系)",
+          "title": "唐诗鉴赏辞典（新一版）",
           "authors": [
-            "中国文学鉴赏辞典大系"
+            "萧涤非"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《唐诗鉴赏辞典（新一版）（豆瓣评分9.7，经典畅销30年！余秋雨、章培恒力荐！） (中国文学鉴赏辞典大系)》；中国文学鉴赏辞典大系。各体文学评论，AZW3 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《唐诗鉴赏辞典（新一版）》；萧涤非 等。各体文学评论，AZW3 格式。",
           "files": [
             {
               "format": "AZW3",
@@ -1817,12 +1818,12 @@
         },
         {
           "id": "WEISERd4b5417ae640",
-          "title": "呼兰河传(全本未删节插图珍藏本，1941年萧红定稿版)(作家榜推荐)",
+          "title": "呼兰河传",
           "authors": [
-            "作家榜推荐"
+            "萧红"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《呼兰河传(全本未删节插图珍藏本，1941年萧红定稿版)(作家榜推荐)》；作家榜推荐。当代小说，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《呼兰河传》；萧红。当代小说，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1981,12 +1982,12 @@
         },
         {
           "id": "WEISERec8c25b66970",
-          "title": "平凡的世界（激励亿万读者的新课标经典、改变马云一生的书、新晋男神朱一龙推荐）",
+          "title": "平凡的世界",
           "authors": [
             "路遥"
           ],
           "authorStatus": "unreviewed",
-          "description": "《平凡的世界（激励亿万读者的新课标经典、改变马云一生的书、新晋男神朱一龙推荐）》；路遥。当代小说，EPUB 格式。",
+          "description": "《平凡的世界》；路遥。当代小说，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -2064,12 +2065,12 @@
         },
         {
           "id": "WEISER8c339971e253",
-          "title": "王小波：万寿寺（李银河独家授权，并亲自校订全稿。王小波经典代表作，逝世二十周年纪念版！王小波奇想与荒诞的结晶！）",
+          "title": "万寿寺",
           "authors": [
             "王小波"
           ],
           "authorStatus": "unreviewed",
-          "description": "《王小波：万寿寺（李银河独家授权，并亲自校订全稿。王小波经典代表作，逝世二十周年纪念版！王小波奇想与荒诞的结晶！）》；王小波。当代小说，EPUB 格式。",
+          "description": "《万寿寺》；王小波。当代小说，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -2448,12 +2449,12 @@
         },
         {
           "id": "WEISER61b1ca60b7f3",
-          "title": "银河铁道之夜【上海译文出品！教育部推荐书目，重新定义“童话”一词的梦幻神作，媲美《小王子》的日本幻想文学顶点，《千与千寻》的灵感来",
+          "title": "银河铁道之夜",
           "authors": [
             "宫泽贤治"
           ],
           "authorStatus": "unreviewed",
-          "description": "《银河铁道之夜【上海译文出品！教育部推荐书目，重新定义“童话”一词的梦幻神作，媲美《小王子》的日本幻想文学顶点，《千与千寻》的灵感来》；宫泽贤治。日本文学，EPUB 格式。",
+          "description": "《银河铁道之夜》；宫泽贤治。日本文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3293,12 +3294,12 @@
       "books": [
         {
           "id": "WEISER811e7ee24956",
-          "title": "悬诗 (（古阿拉伯）乌姆鲁勒·盖斯等著；王复，陆孝修编译)",
+          "title": "悬诗",
           "authors": [
-            "（古阿拉伯）乌姆鲁勒·盖斯等著；王复，陆孝修编译"
+            "[古阿拉伯] 乌姆鲁勒·盖斯"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《悬诗 (（古阿拉伯）乌姆鲁勒·盖斯等著；王复，陆孝修编译)》；（古阿拉伯）乌姆鲁勒·盖斯等著；王复，陆孝修编译。阿拉伯文学，PDF 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《悬诗》；[古阿拉伯] 乌姆鲁勒·盖斯 等。阿拉伯文学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -3308,7 +3309,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/e03e061a98bea565894a38ee39bd3a02a295152678891ce9cc425d9d8207058e.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "王复、陆孝修 编译"
         }
       ]
     },
@@ -3346,10 +3348,10 @@
           "id": "WEISER503ac18b9695",
           "title": "伊凡·伊里奇之死",
           "authors": [
-            "etc."
+            "[俄] 列夫·托尔斯泰"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《伊凡·伊里奇之死》；etc.。俄罗斯文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《伊凡·伊里奇之死》；[俄] 列夫·托尔斯泰。俄罗斯文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3405,14 +3407,12 @@
         },
         {
           "id": "WEISER4e9060993610",
-          "title": "卡拉马佐夫兄弟【上海译文出品！著名翻译家荣如德经典译本，19世纪俄国大文豪陀思妥耶夫斯基的代表作之一，入选普京、梅德韦杰夫和希拉里的书单，豆瓣评分9.7！】",
+          "title": "卡拉马佐夫兄弟",
           "authors": [
-            "陀思妥耶夫斯基(fyodor Dostoyevsky)",
-            "吴健平",
-            "荣如德"
+            "[俄] 费奥多尔·陀思妥耶夫斯基"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《卡拉马佐夫兄弟【上海译文出品！著名翻译家荣如德经典译本，19世纪俄国大文豪陀思妥耶夫斯基的代表作之一，入选普京、梅德韦杰夫和希拉里的书单，豆瓣评分9.7！】》；陀思妥耶夫斯基(fyodor Dostoyevsky)、吴健平、荣如德。俄罗斯文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《卡拉马佐夫兄弟》；[俄] 费奥多尔·陀思妥耶夫斯基。俄罗斯文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3424,7 +3424,8 @@
           "cover": "https://library-files.telysta.com/covers/96e5dffc9766674c9df7546b884565c29cbe6be26f1310e56d51ef05a78d0f7e.webp",
           "language": "zh",
           "publisher": "上海译文出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "荣如德"
         },
         {
           "id": "WEISER86abeef75224",
@@ -3467,12 +3468,12 @@
         },
         {
           "id": "WEISER2dbb02eb3d69",
-          "title": "安娜·卡列尼娜（套装上下册） (译文名著典藏)",
+          "title": "安娜·卡列尼娜（套装上下册）",
           "authors": [
-            "译文名著典藏"
+            "[俄] 列夫·托尔斯泰"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《安娜·卡列尼娜（套装上下册） (译文名著典藏)》；译文名著典藏。俄罗斯文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《安娜·卡列尼娜（套装上下册）》；[俄] 列夫·托尔斯泰。俄罗斯文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3511,10 +3512,10 @@
           "id": "WEISER5c6fc14137e5",
           "title": "樱桃园",
           "authors": [
-            "（俄罗斯）契诃夫著；汝龙译"
+            "[俄] 安东·契诃夫"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《樱桃园》；（俄罗斯）契诃夫著；汝龙译。俄罗斯文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《樱桃园》；[俄] 安东·契诃夫。俄罗斯文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3526,16 +3527,17 @@
           "cover": "https://library-files.telysta.com/covers/e6051115118f7fe782ac39d6d73e92028cdd65248431769f950124bcf4442199.webp",
           "language": "zh-CN",
           "publisher": "人民文学出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "汝龙"
         },
         {
           "id": "WEISER1dcfe5ea34ec",
-          "title": "罪与罚 (名著名译丛书)",
+          "title": "罪与罚",
           "authors": [
-            "名著名译丛书"
+            "[俄] 费奥多尔·陀思妥耶夫斯基"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《罪与罚 (名著名译丛书)》；名著名译丛书。俄罗斯文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《罪与罚》；[俄] 费奥多尔·陀思妥耶夫斯基。俄罗斯文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3551,12 +3553,12 @@
         },
         {
           "id": "WEISERdc99701e2064",
-          "title": "静静的顿河：全4册 (名著名译丛书)",
+          "title": "静静的顿河（全4册）",
           "authors": [
-            "名著名译丛书"
+            "[苏] 米哈伊尔·肖洛霍夫"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《静静的顿河：全4册 (名著名译丛书)》；名著名译丛书。俄罗斯文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《静静的顿河（全4册）》；[苏] 米哈伊尔·肖洛霍夫。俄罗斯文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3667,12 +3669,12 @@
       "books": [
         {
           "id": "WEISERc03b43d64fa6",
-          "title": "克林索尔的最后夏天（黑塞自传式作品）(果麦经典)",
+          "title": "克林索尔的最后夏天",
           "authors": [
-            "果麦经典"
+            "[德] 赫尔曼·黑塞"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《克林索尔的最后夏天（黑塞自传式作品）(果麦经典)》；果麦经典。德国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《克林索尔的最后夏天》；[德] 赫尔曼·黑塞。德国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3936,12 +3938,12 @@
       "books": [
         {
           "id": "WEISERc230ebdd64fe",
-          "title": "堂吉诃德 （套装上下册） (译文名著典藏)",
+          "title": "堂吉诃德（套装上下册）",
           "authors": [
-            "译文名著典藏"
+            "[西] 米格尔·德·塞万提斯"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《堂吉诃德 （套装上下册） (译文名著典藏)》；译文名著典藏。西班牙文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《堂吉诃德（套装上下册）》；[西] 米格尔·德·塞万提斯。西班牙文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -3984,12 +3986,12 @@
       "books": [
         {
           "id": "WEISERe226d64f7593",
-          "title": "爱丽丝梦游仙境：中英文对照典藏版 (全球独家百科全书式的《爱丽丝》经典全集)",
+          "title": "爱丽丝梦游仙境（中英文对照典藏版）",
           "authors": [
-            "全球独家百科全书式的《爱丽丝》经典全集"
+            "[英] 刘易斯·卡罗尔"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《爱丽丝梦游仙境：中英文对照典藏版 (全球独家百科全书式的《爱丽丝》经典全集)》；全球独家百科全书式的《爱丽丝》经典全集。英国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《爱丽丝梦游仙境（中英文对照典藏版）》；[英] 刘易斯·卡罗尔。英国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4047,12 +4049,12 @@
         },
         {
           "id": "WEISER3b9932c4a4fc",
-          "title": "傲慢与偏见 (译文名著典藏)",
+          "title": "傲慢与偏见",
           "authors": [
-            "译文名著典藏"
+            "[英] 简·奥斯汀"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《傲慢与偏见 (译文名著典藏)》；译文名著典藏。英国文学，MOBI 格式。",
+          "authorStatus": "verified",
+          "description": "《傲慢与偏见》；[英] 简·奥斯汀。英国文学，MOBI 格式。",
           "files": [
             {
               "format": "MOBI",
@@ -4066,12 +4068,12 @@
         },
         {
           "id": "WEISER3beb1dfa27b6",
-          "title": "大卫·科波菲尔：全2册（经典文学名著，人民文学出版社名著名译最新版） (名著名译丛书)",
+          "title": "大卫·科波菲尔（全2册）",
           "authors": [
-            "名著名译丛书"
+            "[英] 查尔斯·狄更斯"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《大卫·科波菲尔：全2册（经典文学名著，人民文学出版社名著名译最新版） (名著名译丛书)》；名著名译丛书。英国文学，AZW3 格式。",
+          "authorStatus": "verified",
+          "description": "《大卫·科波菲尔（全2册）》；[英] 查尔斯·狄更斯。英国文学，AZW3 格式。",
           "files": [
             {
               "format": "AZW3",
@@ -4127,12 +4129,12 @@
         },
         {
           "id": "WEISER1e16f202096d",
-          "title": "德伯家的苔丝【文景·恒星系。毕飞宇、木心赞叹推荐， 深刻呈现悲剧中的女性力量。“英国小说家中的莎士比亚”哈代完美之作，张谷若经典译本",
+          "title": "德伯家的苔丝",
           "authors": [
-            "哈代"
+            "[英] 托马斯·哈代"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《德伯家的苔丝【文景·恒星系。毕飞宇、木心赞叹推荐， 深刻呈现悲剧中的女性力量。“英国小说家中的莎士比亚”哈代完美之作，张谷若经典译本》；哈代。英国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《德伯家的苔丝》；[英] 托马斯·哈代。英国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4144,16 +4146,17 @@
           "cover": "https://library-files.telysta.com/covers/9fa440f807106c637eba630ea7810a6450499baf85173dc15f070f105ddd7763.webp",
           "language": "zh",
           "publisher": "上海人民出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "张谷若"
         },
         {
           "id": "WEISER95e1e9d54728",
-          "title": "焚舟纪（套装全5册） ([英国] 安吉拉·卡特 著；严韵 译)",
+          "title": "焚舟纪（套装全5册）",
           "authors": [
-            "[英国] 安吉拉·卡特 著；严韵 译"
+            "[英] 安吉拉·卡特"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《焚舟纪（套装全5册） ([英国] 安吉拉·卡特 著；严韵 译)》；[英国] 安吉拉·卡特 著；严韵 译。英国文学，MOBI 格式。",
+          "authorStatus": "verified",
+          "description": "《焚舟纪（套装全5册）》；[英] 安吉拉·卡特。英国文学，MOBI 格式。",
           "files": [
             {
               "format": "MOBI",
@@ -4163,16 +4166,17 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/8524fe4cb93774afd620264c21b4fb8636251672061b60651f33bb9d90a7811a.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "严韵"
         },
         {
           "id": "WEISER58cda71f4485",
-          "title": "黑暗物质三部曲：10~16岁国际大奖童书（载入史册的世界儿童文学经典！关于魔法、精灵、神话、平行世界的奇幻旅程）",
+          "title": "黑暗物质三部曲",
           "authors": [
             "菲利普·普尔曼"
           ],
           "authorStatus": "verified",
-          "description": "《黑暗物质三部曲：10~16岁国际大奖童书（载入史册的世界儿童文学经典！关于魔法、精灵、神话、平行世界的奇幻旅程）》；菲利普·普尔曼。英国文学，MOBI 格式。",
+          "description": "《黑暗物质三部曲》；菲利普·普尔曼。英国文学，MOBI 格式。",
           "files": [
             {
               "format": "MOBI",
@@ -4206,12 +4210,12 @@
         },
         {
           "id": "WEISER01ea33835703",
-          "title": "坎特伯雷故事 (译文名著典藏)",
+          "title": "坎特伯雷故事",
           "authors": [
-            "译文名著典藏"
+            "[英] 杰弗里·乔叟"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《坎特伯雷故事 (译文名著典藏)》；译文名著典藏。英国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《坎特伯雷故事》；[英] 杰弗里·乔叟。英国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4330,12 +4334,12 @@
         },
         {
           "id": "WEISERe1264183e4ba",
-          "title": "双语译林022:呼啸山庄(附赠《呼啸山庄(英文版)》)(双语译林·壹力文库)",
+          "title": "呼啸山庄（英汉双语）",
           "authors": [
-            "双语译林·壹力文库"
+            "[英] 艾米莉·勃朗特"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《双语译林022:呼啸山庄(附赠《呼啸山庄(英文版)》)(双语译林·壹力文库)》；双语译林·壹力文库。英国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《呼啸山庄（英汉双语）》；[英] 艾米莉·勃朗特。英国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4346,21 +4350,17 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/4dbb382dfdb0536abb61c5a26960aec69173826a288582bdb73cdfd6dac250b0.webp",
           "language": "zh",
-          "publisher": "cj5_4528",
+          "publisher": "译林出版社",
           "access": "public"
         },
         {
           "id": "WEISER79001ad56c94",
-          "title": "托尔金中洲三部曲：精灵宝钻+霍比特人+魔戒三部曲 【《指环王》影视原著。无数戒迷翘首以盼，中洲世界创世神话。家园已在身后，世界尽在眼前……】",
+          "title": "托尔金中洲三部曲：精灵宝钻+霍比特人+魔戒三部曲",
           "authors": [
-            "J.r.r.托尔金(j.r.r.tolkien)",
-            "吴刚",
-            "邓嘉宛",
-            "石中歌",
-            "杜蕴慈"
+            "[英] J.R.R. 托尔金"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《托尔金中洲三部曲：精灵宝钻+霍比特人+魔戒三部曲 【《指环王》影视原著。无数戒迷翘首以盼，中洲世界创世神话。家园已在身后，世界尽在眼前……】》；J.r.r.托尔金(j.r.r.tolkien)、吴刚、邓嘉宛、石中歌、杜蕴慈。英国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《托尔金中洲三部曲：精灵宝钻+霍比特人+魔戒三部曲》；[英] J.R.R. 托尔金。英国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4372,16 +4372,17 @@
           "cover": "https://library-files.telysta.com/covers/af4107aa2661f2d422a0110b9690a3ba496a14b7ad3533c306c0c3e3cdbfa8e3.webp",
           "language": "zh",
           "publisher": "上海人民出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "吴刚、邓嘉宛、石中歌、杜蕴慈"
         },
         {
           "id": "WEISERa8ef449d35f4",
-          "title": "王尔德奇异故事集（五个短篇小说，悬疑、惊奇、迷人的哥特风格。读王尔德吧，你会拥有一颗有趣且不老的灵魂。）(果麦经典) (奥斯卡·王尔德)",
+          "title": "王尔德奇异故事集",
           "authors": [
-            "奥斯卡·王尔德"
+            "[爱尔兰] 奥斯卡·王尔德"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《王尔德奇异故事集（五个短篇小说，悬疑、惊奇、迷人的哥特风格。读王尔德吧，你会拥有一颗有趣且不老的灵魂。）(果麦经典) (奥斯卡·王尔德)》；奥斯卡·王尔德。英国文学，AZW3 格式。",
+          "authorStatus": "verified",
+          "description": "《王尔德奇异故事集》；[爱尔兰] 奥斯卡·王尔德。英国文学，AZW3 格式。",
           "files": [
             {
               "format": "AZW3",
@@ -4395,12 +4396,12 @@
         },
         {
           "id": "WEISERcd240be98200",
-          "title": "亚瑟王之死(六百年经典！亚瑟王与圆桌骑士传说)(果麦经典)",
+          "title": "亚瑟王之死",
           "authors": [
-            "果麦经典"
+            "[英] 托马斯·马洛礼"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《亚瑟王之死(六百年经典！亚瑟王与圆桌骑士传说)(果麦经典)》；果麦经典。英国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《亚瑟王之死》；[英] 托马斯·马洛礼。英国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4846,12 +4847,12 @@
         },
         {
           "id": "WEISERba78e9458934",
-          "title": "恶之花 巴黎的忧郁（法国象征派诗歌先驱波德莱尔扛鼎之作；中国翻译工作者协会理事、“资深翻译家”荣誉称号得主钱春绮译本） (外国文学名著",
+          "title": "恶之花·巴黎的忧郁",
           "authors": [
-            "波德莱尔"
+            "[法] 夏尔·波德莱尔"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《恶之花 巴黎的忧郁（法国象征派诗歌先驱波德莱尔扛鼎之作；中国翻译工作者协会理事、“资深翻译家”荣誉称号得主钱春绮译本） (外国文学名著》；波德莱尔。法国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《恶之花·巴黎的忧郁》；[法] 夏尔·波德莱尔。法国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4863,7 +4864,8 @@
           "cover": "https://library-files.telysta.com/covers/8063562c74d39ebf310da974cdc10b1e65e67702151eceaf793f02c9a7958b0d.webp",
           "language": "zh",
           "publisher": "人民文学出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "钱春绮"
         },
         {
           "id": "WEISER179d06ca9303",
@@ -4907,12 +4909,12 @@
         },
         {
           "id": "WEISERcf55ba3361b1",
-          "title": "红与黑 (译文名著典藏)",
+          "title": "红与黑",
           "authors": [
-            "译文名著典藏"
+            "[法] 司汤达"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《红与黑 (译文名著典藏)》；译文名著典藏。法国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《红与黑》；[法] 司汤达。法国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -4970,12 +4972,12 @@
         },
         {
           "id": "WEISERcc79b95a53df",
-          "title": "三故事 (福楼拜小说集)",
+          "title": "三故事",
           "authors": [
-            "etc."
+            "[法] 古斯塔夫·福楼拜"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《三故事 (福楼拜小说集)》；etc.。法国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《三故事》；[法] 古斯塔夫·福楼拜。法国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -5100,12 +5102,12 @@
         },
         {
           "id": "WEISER58141e70e580",
-          "title": "绿山墙的安妮（大星文化出品，2018作家榜全新精译本·问世110周年完整纪念版） (作家榜经典文库)",
+          "title": "绿山墙的安妮",
           "authors": [
-            "作家榜经典文库"
+            "[加] 露西·莫德·蒙哥马利"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《绿山墙的安妮（大星文化出品，2018作家榜全新精译本·问世110周年完整纪念版） (作家榜经典文库)》；作家榜经典文库。加拿大文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《绿山墙的安妮》；[加] 露西·莫德·蒙哥马利。加拿大文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -5208,12 +5210,12 @@
         },
         {
           "id": "WEISERe0d88e4870d8",
-          "title": "地海传奇六部曲（读客全球顶级畅销小说文库）(套装共6册) (读客·全球顶级畅销小说文库)",
+          "title": "地海传奇六部曲（套装共6册）",
           "authors": [
-            "读客·全球顶级畅销小说文库"
+            "[美] 厄休拉·勒古恩"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《地海传奇六部曲（读客全球顶级畅销小说文库）(套装共6册) (读客·全球顶级畅销小说文库)》；读客·全球顶级畅销小说文库。美国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《地海传奇六部曲（套装共6册）》；[美] 厄休拉·勒古恩。美国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -5271,12 +5273,13 @@
         },
         {
           "id": "WEISER954217694f5c",
-          "title": "龙枪编年史三部曲（奇幻文学启蒙宝典，秋暮之巨龙+冬夜之巨龙+春晓之巨龙）",
+          "title": "龙枪编年史三部曲",
           "authors": [
-            "(美国)玛格丽特.魏丝,崔西.西克曼"
+            "[美] 玛格丽特·魏丝",
+            "[美] 崔西·西克曼"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《龙枪编年史三部曲（奇幻文学启蒙宝典，秋暮之巨龙+冬夜之巨龙+春晓之巨龙）》；(美国)玛格丽特.魏丝,崔西.西克曼。美国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《龙枪编年史三部曲》；[美] 玛格丽特·魏丝、[美] 崔西·西克曼。美国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -5397,10 +5400,10 @@
           "id": "WEISER07f4df327a6b",
           "title": "最后的独角兽",
           "authors": [
-            "〔美国〕彼得·毕格 著，王爽 译"
+            "[美] 彼得·毕格"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《最后的独角兽》；〔美国〕彼得·毕格 著，王爽 译。美国文学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《最后的独角兽》；[美] 彼得·毕格。美国文学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -5412,7 +5415,8 @@
           "cover": "https://library-files.telysta.com/covers/49da7687692f5bbbeb381bc8045b05d71f5517828012e2c9fa90c636351fbe8e.webp",
           "language": "zh",
           "publisher": "湖南文艺出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "王爽"
         },
         {
           "id": "WEISERe532fb9b5ba4",

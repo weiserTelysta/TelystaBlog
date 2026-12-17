@@ -361,12 +361,12 @@
         },
         {
           "id": "WEISER23c27b94dcf6",
-          "title": "中国社会各阶层分析(茅盾文学奖作品《人世间》作者梁晓声畅销经典,精装增订版!识社会,明规则,彻底读懂中国!)",
+          "title": "中国社会各阶层分析（增订版）",
           "authors": [
             "梁晓声"
           ],
           "authorStatus": "unreviewed",
-          "description": "《中国社会各阶层分析(茅盾文学奖作品《人世间》作者梁晓声畅销经典,精装增订版!识社会,明规则,彻底读懂中国!)》；梁晓声。社会结构与社会关系，EPUB 格式。",
+          "description": "《中国社会各阶层分析（增订版）》；梁晓声。社会结构与社会关系，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -381,12 +381,12 @@
         },
         {
           "id": "WEISER9a7f82395a3b",
-          "title": "作家榜经典：乌合之众(新版！《乌合之众》原版原意终于恢复！译者荣获法国三任总理授骑士勋章！) (大星文化出品)",
+          "title": "乌合之众",
           "authors": [
-            "大星文化出品"
+            "[法] 古斯塔夫·勒庞"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《作家榜经典：乌合之众(新版！《乌合之众》原版原意终于恢复！译者荣获法国三任总理授骑士勋章！) (大星文化出品)》；大星文化出品。社会结构与社会关系，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《乌合之众》；[法] 古斯塔夫·勒庞。社会结构与社会关系，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -397,7 +397,6 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/43350691a41f56e7141eab9003a8853b010deae4e29bd4ed1c89858860e622a8.webp",
           "language": "zh",
-          "publisher": "陈芮",
           "access": "public"
         }
       ]
@@ -408,13 +407,13 @@
       "books": [
         {
           "id": "WEISERbc9fe920b026",
-          "title": "把自己作为方法：与项飙谈话【牛津大学社会人类学教授项飙，从个人经历切入，回应当下年轻人的精神困境，追索80年代、阶层流动、大学教育、民族与民粹、中国意识等社会议题的新答案】",
+          "title": "把自己作为方法：与项飙谈话",
           "authors": [
             "项飙",
             "吴琦"
           ],
           "authorStatus": "unreviewed",
-          "description": "《把自己作为方法：与项飙谈话【牛津大学社会人类学教授项飙，从个人经历切入，回应当下年轻人的精神困境，追索80年代、阶层流动、大学教育、民族与民粹、中国意识等社会议题的新答案】》；项飙、吴琦。文化人类学，EPUB 格式。",
+          "description": "《把自己作为方法：与项飙谈话》；项飙、吴琦。文化人类学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -538,10 +537,10 @@
           "id": "WEISERb662366b751b",
           "title": "低欲望社会：“丧失大志时代”的新·国富论",
           "authors": [
-            "【日】大前研一;姜建强译"
+            "[日] 大前研一"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《低欲望社会：“丧失大志时代”的新·国富论》；【日】大前研一;姜建强译。社会生活与社会问题，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《低欲望社会：“丧失大志时代”的新·国富论》；[日] 大前研一。社会生活与社会问题，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -553,7 +552,8 @@
           "cover": "https://library-files.telysta.com/covers/358be5588a4a46742a872d40f0addc36ea90ee387e1d767c107c965e8574b438.webp",
           "language": "zh-Hans",
           "publisher": "上海译文出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "姜建强"
         },
         {
           "id": "WEISERaa85fd91a450",
@@ -910,12 +910,12 @@
       "books": [
         {
           "id": "WEISER996f4c91be69",
-          "title": "系统分析和政策科学 (（美）克朗（Krone，R.M）著；陈东威译)",
+          "title": "系统分析和政策科学",
           "authors": [
-            "（美）克朗（Krone，R.M）著；陈东威译"
+            "[美] 罗伯特·M·克朗"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《系统分析和政策科学 (（美）克朗（Krone，R.M）著；陈东威译)》；（美）克朗（Krone，R.M）著；陈东威译。决策学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《系统分析和政策科学》；[美] 罗伯特·M·克朗。决策学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -925,7 +925,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/7c997517f233ac3f57483521b942143e2de2807e1151eb03425475296233e7ce.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "陈东威"
         }
       ]
     },

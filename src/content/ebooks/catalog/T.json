@@ -206,12 +206,12 @@
         },
         {
           "id": "WEISEReb1374dda8d5",
-          "title": "代码大全中文第二版_扫描版_20.2M",
+          "title": "代码大全（第2版）",
           "authors": [
             "Steve McConnell"
           ],
           "authorStatus": "verified",
-          "description": "《代码大全中文第二版_扫描版_20.2M》；Steve McConnell。计算机技术，PDF 格式。",
+          "description": "《代码大全（第2版）》；Steve McConnell。计算机技术，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -524,12 +524,12 @@
         },
         {
           "id": "WEISER70edc2e13f57",
-          "title": "重构-改善既有代码的设计[再版.完整书签].(Refactoring.Improving.the.Design.of.Existing.Code).Martin.Fowler",
+          "title": "重构：改善既有代码的设计",
           "authors": [
             "Martin Fowler"
           ],
           "authorStatus": "verified",
-          "description": "《重构-改善既有代码的设计[再版.完整书签].(Refactoring.Improving.the.Design.of.Existing.Code).Martin.Fowler》；Martin Fowler。计算机技术，PDF 格式。",
+          "description": "《重构：改善既有代码的设计》；Martin Fowler。计算机技术，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -704,12 +704,12 @@
         },
         {
           "id": "WEISER55ef39683fc5",
-          "title": "Virtual Cities An Atlas & Exploration of Video Game Cities (9781682686102)",
+          "title": "Virtual Cities: An Atlas & Exploration of Video Game Cities",
           "authors": [
             "Konstantinos Dimopoulos"
           ],
           "authorStatus": "verified",
-          "description": "《Virtual Cities An Atlas & Exploration of Video Game Cities (9781682686102)》；Konstantinos Dimopoulos。计算机技术，EPUB 格式。",
+          "description": "《Virtual Cities: An Atlas & Exploration of Video Game Cities》；Konstantinos Dimopoulos。计算机技术，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1548,12 +1548,13 @@
         },
         {
           "id": "WEISERbc607bd40aa3",
-          "title": "猛炸药爆轰学 (（美）C.H.约翰逊，P.A.珀森编；《猛炸药爆轰学》译校组译)",
+          "title": "猛炸药爆轰学",
           "authors": [
-            "（美）C.H.约翰逊，P.A.珀森编；《猛炸药爆轰学》译校组译"
+            "[美] C.H. 约翰逊",
+            "[美] P.A. 珀森"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《猛炸药爆轰学 (（美）C.H.约翰逊，P.A.珀森编；《猛炸药爆轰学》译校组译)》；（美）C.H.约翰逊，P.A.珀森编；《猛炸药爆轰学》译校组译。爆炸物工业，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《猛炸药爆轰学》；[美] C.H. 约翰逊、[美] P.A. 珀森。爆炸物工业，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1563,16 +1564,17 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/4273dca7f5c34c84c2df63f60ab5cafaff00cd2bd3e66168b355eb8593169c99.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "《猛炸药爆轰学》译校组"
         },
         {
           "id": "WEISER969291907d05",
-          "title": "浓硝酸制造 (（苏）福季尼奇（И.Д.Хотинич）著；张坚，张祖禹译)",
+          "title": "浓硝酸制造",
           "authors": [
-            "（苏）福季尼奇（И.Д.Хотинич）著；张坚，张祖禹译"
+            "[苏] И.Д. 福季尼奇"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《浓硝酸制造 (（苏）福季尼奇（И.Д.Хотинич）著；张坚，张祖禹译)》；（苏）福季尼奇（И.Д.Хотинич）著；张坚，张祖禹译。爆炸物工业，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《浓硝酸制造》；[苏] И.Д. 福季尼奇。爆炸物工业，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1582,7 +1584,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/4f360f9759d4b2147262bf21d34024913ed5c6b69be0f3c61846df5b2e5bb63e.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "张坚、张祖禹"
         },
         {
           "id": "WEISERf1204a5011cb",
@@ -1606,12 +1609,12 @@
         },
         {
           "id": "WEISERe7740d430679",
-          "title": "炸药与火药 (（苏）布德尼柯夫（М.А.Будников）等著；夏禹昌等译)",
+          "title": "炸药与火药",
           "authors": [
-            "（苏）布德尼柯夫（М.А.Будников）等著；夏禹昌等译"
+            "[苏] М.А. 布德尼柯夫"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《炸药与火药 (（苏）布德尼柯夫（М.А.Будников）等著；夏禹昌等译)》；（苏）布德尼柯夫（М.А.Будников）等著；夏禹昌等译。爆炸物工业，PDF 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《炸药与火药》；[苏] М.А. 布德尼柯夫 等。爆炸物工业，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1621,7 +1624,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/f59969494582d4f7363eb75b3bea29888bf446a3225b39c05c022e2c0c50b325.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "夏禹昌 等"
         },
         {
           "id": "WEISER005c2cd4a2e7",
@@ -1654,11 +1658,10 @@
           "id": "WEISERe592aca1bde9",
           "title": "陈氏香谱",
           "authors": [
-            "陈敬",
-            "北京国之学文化有限公司"
+            "[宋] 陈敬"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《陈氏香谱》；陈敬、北京国之学文化有限公司。香料、香精工业，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《陈氏香谱》；[宋] 陈敬。香料、香精工业，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1868,12 +1871,12 @@
         },
         {
           "id": "WEISER6a5aea1544a4",
-          "title": "香料之书 (（英）约翰·奥康奈尔著；黄瑶译；龙茂松，张雨婷绘)",
+          "title": "香料之书",
           "authors": [
-            "（英）约翰·奥康奈尔著；黄瑶译；龙茂松，张雨婷绘"
+            "[英] 约翰·奥康奈尔"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《香料之书 (（英）约翰·奥康奈尔著；黄瑶译；龙茂松，张雨婷绘)》；（英）约翰·奥康奈尔著；黄瑶译；龙茂松，张雨婷绘。香料、香精工业，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《香料之书》；[英] 约翰·奥康奈尔。香料、香精工业，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1883,7 +1886,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/d0353d557b80aeb043a281e30e1828f6c59e096416796a3c8d72a2f2600c1a5a.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "黄瑶"
         },
         {
           "id": "WEISER4fe18f8c7850",
@@ -2202,12 +2206,12 @@
         },
         {
           "id": "WEISERf74242c23386",
-          "title": "拜占庭服装史（扫描版）",
+          "title": "拜占庭服装史",
           "authors": [
             "詹妮弗·鲍尔"
           ],
           "authorStatus": "verified",
-          "description": "《拜占庭服装史（扫描版）》；詹妮弗·鲍尔。服装，PDF 格式。",
+          "description": "《拜占庭服装史》；詹妮弗·鲍尔。服装，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2261,12 +2265,13 @@
         },
         {
           "id": "WEISER7b6b1bf4852c",
-          "title": "时装设计元素 (（英）索格，（英）阿黛尔著；袁燕，刘驰译 etc.)",
+          "title": "时装设计元素",
           "authors": [
-            "（英）索格，（英）阿黛尔著；袁燕，刘驰译 etc."
+            "[英] 索格",
+            "[英] 阿黛尔"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《时装设计元素 (（英）索格，（英）阿黛尔著；袁燕，刘驰译 etc.)》；（英）索格，（英）阿黛尔著；袁燕，刘驰译 etc.。服装，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《时装设计元素》；[英] 索格、[英] 阿黛尔。服装，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2276,7 +2281,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/ebbbfdb4d2a30dde00de8909af2c72b8789bdd5fa76319893260d54e92bd8574.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "袁燕、刘驰"
         },
         {
           "id": "WEISER25784f75bd03",
@@ -2318,12 +2324,13 @@
         },
         {
           "id": "WEISERb84deb651abd",
-          "title": "时装设计元素：款式与造型 (（英）卓沃斯-斯宾塞，（英）瑟蒙著；董雪丹译 etc.)",
+          "title": "时装设计元素：款式与造型",
           "authors": [
-            "（英）卓沃斯-斯宾塞，（英）瑟蒙著；董雪丹译 etc."
+            "[英] 卓沃斯-斯宾塞",
+            "[英] 瑟蒙"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《时装设计元素：款式与造型 (（英）卓沃斯-斯宾塞，（英）瑟蒙著；董雪丹译 etc.)》；（英）卓沃斯-斯宾塞，（英）瑟蒙著；董雪丹译 etc.。服装，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《时装设计元素：款式与造型》；[英] 卓沃斯-斯宾塞、[英] 瑟蒙。服装，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2333,7 +2340,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/974cdfd6b5abacfbeb13a517fa1888ba83786cfca438c9fc83537827c4bda22f.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "董雪丹"
         },
         {
           "id": "WEISER9c98eb5d5cfe",
@@ -2529,10 +2537,11 @@
           "id": "WEISER7089f5d1ee0e",
           "title": "要钱还是要生活：没有财务自由，也能提前退休",
           "authors": [
-            "[美]维姬·罗宾,[美]乔·多明格斯"
+            "[美] 维姬·罗宾",
+            "[美] 乔·多明格斯"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《要钱还是要生活：没有财务自由，也能提前退休》；[美]维姬·罗宾,[美]乔·多明格斯。家庭生活，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《要钱还是要生活：没有财务自由，也能提前退休》；[美] 维姬·罗宾、[美] 乔·多明格斯。家庭生活，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",

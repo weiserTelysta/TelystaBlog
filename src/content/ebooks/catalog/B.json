@@ -7,13 +7,13 @@
       "books": [
         {
           "id": "WEISERbcd19df14df3",
-          "title": "读《资本论》（通过对《资本论》的阅读，可以读到马克思真正的哲学 ）（豆瓣评分9.1）",
+          "title": "读《资本论》",
           "authors": [
             "路易·阿尔都塞",
             "艾蒂安·巴里巴尔"
           ],
           "authorStatus": "unreviewed",
-          "description": "《读《资本论》（通过对《资本论》的阅读，可以读到马克思真正的哲学 ）（豆瓣评分9.1）》；路易·阿尔都塞、艾蒂安·巴里巴尔。哲学理论，EPUB 格式。",
+          "description": "《读《资本论》》；路易·阿尔都塞、艾蒂安·巴里巴尔。哲学理论，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -178,12 +178,12 @@
         },
         {
           "id": "WEISER9a06088a780c",
-          "title": "刘擎",
+          "title": "刘擎西方现代思想讲义",
           "authors": [
-            "Administrator"
+            "刘擎"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《刘擎》；Administrator。世界哲学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《刘擎西方现代思想讲义》；刘擎。世界哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -193,8 +193,9 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/500749ea375446cd163a40ed78605dd27fd3c48e1887fd1c42fa2f54994dea16.webp",
-          "language": "en",
-          "access": "public"
+          "language": "zh-CN",
+          "access": "public",
+          "publisher": "新星出版社"
         },
         {
           "id": "WEISERd893a328bd6d",
@@ -272,12 +273,12 @@
         },
         {
           "id": "WEISER93b93ec24455",
-          "title": "论语别裁（上、下册）(《论语》精义,说透人生大智慧)【复旦版南怀瑾著作,南师生前多次亲加审定，大众国学经典】",
+          "title": "论语别裁（上、下册）",
           "authors": [
             "南怀瑾"
           ],
           "authorStatus": "unreviewed",
-          "description": "《论语别裁（上、下册）(《论语》精义,说透人生大智慧)【复旦版南怀瑾著作,南师生前多次亲加审定，大众国学经典】》；南怀瑾。先秦哲学，EPUB 格式。",
+          "description": "《论语别裁（上、下册）》；南怀瑾。先秦哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -294,10 +295,10 @@
           "id": "WEISER1367b0f1aeab",
           "title": "孟子",
           "authors": [
-            "孟子/朱熹 注"
+            "孟子"
           ],
           "authorStatus": "unreviewed",
-          "description": "《孟子》；孟子/朱熹 注。先秦哲学，EPUB 格式。",
+          "description": "《孟子》；孟子。先秦哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -308,7 +309,8 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/0cbb07a6a496e4eee1f77e2fc314e4b48846d1341346a40253aa32630b3c0141.webp",
           "language": "zh-cn",
-          "access": "public"
+          "access": "public",
+          "notes": "朱熹 注"
         },
         {
           "id": "WEISER843d5ccba4a2",
@@ -352,12 +354,12 @@
         },
         {
           "id": "WEISER2e3bc11b4e05",
-          "title": "诸子百家系列套装【套装全二十册】(孟子、荀子、老子、列子、庄子、墨子、公孙龙子、韩非子、淮南子、鬼谷子、管子、孙子兵法、吴子 司马法、六韬、论语大学中庸、抱朴子内篇、孔子家语、黄帝四经 关尹子 尸子） (中华书局)",
+          "title": "诸子百家系列套装（全20册）",
           "authors": [
-            "中华书局"
+            "中华书局编辑部 编"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《诸子百家系列套装【套装全二十册】(孟子、荀子、老子、列子、庄子、墨子、公孙龙子、韩非子、淮南子、鬼谷子、管子、孙子兵法、吴子 司马法、六韬、论语大学中庸、抱朴子内篇、孔子家语、黄帝四经 关尹子 尸子） (中华书局)》；中华书局。先秦哲学，EPUB 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《诸子百家系列套装（全20册）》；中华书局编辑部 编 等。先秦哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -368,7 +370,7 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/0e93f407760e7a6c6e71ce0350c448562f1a5382cdefb44e45417f3b76012b61.webp",
           "language": "zh",
-          "publisher": "中华书局有限公司",
+          "publisher": "中华书局",
           "access": "public"
         }
       ]
@@ -615,12 +617,12 @@
       "books": [
         {
           "id": "WEISERf3b152304905",
-          "title": "《起床后的黄金1小时》（想过什么样的人生，就过什么样的早晨！风靡日本的1小时习惯改造法，有效提升专注力、决策力、工作效率）",
+          "title": "起床后的黄金1小时",
           "authors": [
             "池田千惠"
           ],
           "authorStatus": "unreviewed",
-          "description": "《《起床后的黄金1小时》（想过什么样的人生，就过什么样的早晨！风靡日本的1小时习惯改造法，有效提升专注力、决策力、工作效率）》；池田千惠。心理学，EPUB 格式。",
+          "description": "《起床后的黄金1小时》；池田千惠。心理学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -677,12 +679,12 @@
         },
         {
           "id": "WEISER8a1b7405569d",
-          "title": "高效能人士的七个习惯（30周年纪念版）:打造一套全新的思维方式和原则体系（经典著作，附赠个人效能PEQ在线测评）",
+          "title": "高效能人士的七个习惯（30周年纪念版）",
           "authors": [
-            "史蒂芬·柯维, SoBooKs.cc"
+            "[美] 史蒂芬·柯维"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《高效能人士的七个习惯（30周年纪念版）:打造一套全新的思维方式和原则体系（经典著作，附赠个人效能PEQ在线测评）》；史蒂芬·柯维, SoBooKs.cc。心理学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《高效能人士的七个习惯（30周年纪念版）》；[美] 史蒂芬·柯维。心理学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -693,7 +695,7 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/2073811ecbad54fa6e5156fda126ca9bd20fec17e8ceec56f38f4f174c8df732.webp",
           "language": "zh",
-          "publisher": "：北京中青文文化传媒有限公司",
+          "publisher": "中国青年出版社",
           "access": "public"
         },
         {
@@ -854,12 +856,12 @@
         },
         {
           "id": "WEISERa22e2a15dec4",
-          "title": "认知觉醒：开启自我改变的原动力（当你认知觉醒，何惧焦虑迷茫！畅销书《反本能》作者卫蓝激赏力荐！）",
+          "title": "认知觉醒：开启自我改变的原动力",
           "authors": [
             "周岭"
           ],
           "authorStatus": "unreviewed",
-          "description": "《认知觉醒：开启自我改变的原动力（当你认知觉醒，何惧焦虑迷茫！畅销书《反本能》作者卫蓝激赏力荐！）》；周岭。心理学，EPUB 格式。",
+          "description": "《认知觉醒：开启自我改变的原动力》；周岭。心理学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -997,12 +999,12 @@
         },
         {
           "id": "WEISER2cf7323fcb8c",
-          "title": "医治受伤的自信【三联·生活书店知心书系列｜豆瓣8.2分，精神科医生弗雷德里克•方热详述信心的机制，用鲜活案例传授自爱与表达自己的要诀】",
+          "title": "医治受伤的自信",
           "authors": [
-            "[法]弗雷德里克•方热"
+            "[法] 弗雷德里克·方热"
           ],
           "authorStatus": "unreviewed",
-          "description": "《医治受伤的自信【三联·生活书店知心书系列｜豆瓣8.2分，精神科医生弗雷德里克•方热详述信心的机制，用鲜活案例传授自爱与表达自己的要诀】》；[法]弗雷德里克•方热。心理学，EPUB 格式。",
+          "description": "《医治受伤的自信》；[法] 弗雷德里克·方热。心理学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1018,12 +1020,12 @@
         },
         {
           "id": "WEISER4a0ea68fd096",
-          "title": "占有还是存在【上海译文出品！弗洛姆封笔之作：对生存方式的全面审视！人本主义精神分析学家、哲学家弗洛姆的集大成之作！】 (弗洛姆作品系列)",
+          "title": "占有还是存在",
           "authors": [
-            "弗洛姆作品系列"
+            "[德] 艾里希·弗洛姆"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《占有还是存在【上海译文出品！弗洛姆封笔之作：对生存方式的全面审视！人本主义精神分析学家、哲学家弗洛姆的集大成之作！】 (弗洛姆作品系列)》；弗洛姆作品系列。心理学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《占有还是存在》；[德] 艾里希·弗洛姆。心理学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1059,12 +1061,12 @@
         },
         {
           "id": "WEISERc16c4260687e",
-          "title": "终身成长（重新定义成功的思维模式，美国亚马逊心理畅销书在榜10年，被无数次引用的成功学观点！）",
+          "title": "终身成长",
           "authors": [
             "[美] 卡罗尔·德韦克"
           ],
           "authorStatus": "unreviewed",
-          "description": "《终身成长（重新定义成功的思维模式，美国亚马逊心理畅销书在榜10年，被无数次引用的成功学观点！）》；[美] 卡罗尔·德韦克。心理学，EPUB 格式。",
+          "description": "《终身成长》；[美] 卡罗尔·德韦克。心理学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1075,7 +1077,7 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/30201d7f7d66063694078ec79ca0a8f49e12e7f7ebc91877ad2f1c5bdd1c6058.webp",
           "language": "zh",
-          "publisher": "南昌：江西人民出版社",
+          "publisher": "江西人民出版社",
           "access": "public"
         },
         {
@@ -1448,12 +1450,12 @@
       "books": [
         {
           "id": "WEISER67b5fd196a22",
-          "title": "黑魔法之书 中文版西方魔法 魅力魔法 (黑魔法之书 中文版西方魔法 魅力魔法.pdf)",
+          "title": "黑魔法之书",
           "authors": [
-            "黑魔法之书 中文版西方魔法 魅力魔法.pdf"
+            "佚名"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《黑魔法之书 中文版西方魔法 魅力魔法 (黑魔法之书 中文版西方魔法 魅力魔法.pdf)》；黑魔法之书 中文版西方魔法 魅力魔法.pdf。迷信术数，PDF 格式。",
+          "authorStatus": "anonymous",
+          "description": "《黑魔法之书》；佚名。迷信术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1463,7 +1465,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/2f84e42077b27f4e6cf2dba0d860dc0efdc389fe0682468a66655d049bb95994.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "HELO T."
         },
         {
           "id": "WEISERbd01ab2456fa",
@@ -1583,12 +1586,12 @@
         },
         {
           "id": "WEISER83b166bf3957",
-          "title": "仪式魔法全书（上）儀式魔法全書（上冊）：西方祕法傳統完整指南 (編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc.)",
+          "title": "仪式魔法全书（上册）：西方秘法传统完整指南",
           "authors": [
-            "編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc."
+            "[美] 隆·麦罗·杜奎特 编"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《仪式魔法全书（上）儀式魔法全書（上冊）：西方祕法傳統完整指南 (編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc.)》；編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc.。迷信术数，PDF 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《仪式魔法全书（上册）：西方秘法传统完整指南》；[美] 隆·麦罗·杜奎特 编 等。迷信术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1602,12 +1605,12 @@
         },
         {
           "id": "WEISER3ae2ae048eb1",
-          "title": "仪式魔法全书（下）儀式魔法全書（下冊）：西方祕法傳統完整指南 (編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc.)",
+          "title": "仪式魔法全书（下册）：西方秘法传统完整指南",
           "authors": [
-            "編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc."
+            "[美] 隆·麦罗·杜奎特 编"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《仪式魔法全书（下）儀式魔法全書（下冊）：西方祕法傳統完整指南 (編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc.)》；編者： 隆．麥羅．杜奎特（Lon Milo DuQuette） etc.。迷信术数，PDF 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《仪式魔法全书（下册）：西方秘法传统完整指南》；[美] 隆·麦罗·杜奎特 编 等。迷信术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1780,12 +1783,14 @@
         },
         {
           "id": "WEISER9ca2dc47b118",
-          "title": "The Middle Pillar The Balance Between Mind and Magic (Israel Regardie, Chic Cicero etc.)",
+          "title": "The Middle Pillar: The Balance Between Mind and Magic",
           "authors": [
-            "Israel Regardie, Chic Cicero etc."
+            "Israel Regardie",
+            "Chic Cicero",
+            "Sandra Tabatha Cicero"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《The Middle Pillar The Balance Between Mind and Magic (Israel Regardie, Chic Cicero etc.)》；Israel Regardie, Chic Cicero etc.。迷信术数，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《The Middle Pillar: The Balance Between Mind and Magic》；Israel Regardie、Chic Cicero、Sandra Tabatha Cicero。迷信术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1865,12 +1870,12 @@
       "books": [
         {
           "id": "WEISERf5cc4b24e396",
-          "title": "帛书老子注读【闻道而解经！知乎“道家大师兄”奠基之作，知友收藏超15万！破解《道德经》被掩藏的真相，还原真实的帛书版本！】",
+          "title": "帛书老子注读",
           "authors": [
             "秦波"
           ],
           "authorStatus": "unreviewed",
-          "description": "《帛书老子注读【闻道而解经！知乎“道家大师兄”奠基之作，知友收藏超15万！破解《道德经》被掩藏的真相，还原真实的帛书版本！】》；秦波。道家，EPUB 格式。",
+          "description": "《帛书老子注读》；秦波。道家，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1918,12 +1923,13 @@
       "books": [
         {
           "id": "WEISERff70ec0d7973",
-          "title": "近思录--中华经典名全本全注全 (中华书局)",
+          "title": "近思录（中华经典名著全本全注全译）",
           "authors": [
-            "中华书局"
+            "[宋] 朱熹",
+            "[宋] 吕祖谦"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《近思录--中华经典名全本全注全 (中华书局)》；中华书局。宋元哲学，AZW3 格式。",
+          "authorStatus": "verified",
+          "description": "《近思录（中华经典名著全本全注全译）》；[宋] 朱熹、[宋] 吕祖谦。宋元哲学，AZW3 格式。",
           "files": [
             {
               "format": "AZW3",
@@ -1933,7 +1939,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/026d52742750026b1ea3046d765fa305958201c4feb7a08d9eb29915c64f4115.webp",
-          "access": "public"
+          "access": "public",
+          "publisher": "中华书局"
         },
         {
           "id": "WEISER27e3b9b795d1",
@@ -1964,12 +1971,12 @@
       "books": [
         {
           "id": "WEISER902b6141b901",
-          "title": "传习录（全本全注全译）【了解王阳明的行动哲学，参透知行合一之教，从这本《传习录》译注开始，点校细致，注释妥帖，翻译精确。】（上海古籍）",
+          "title": "传习录（全本全注全译）",
           "authors": [
             "王阳明"
           ],
           "authorStatus": "unreviewed",
-          "description": "《传习录（全本全注全译）【了解王阳明的行动哲学，参透知行合一之教，从这本《传习录》译注开始，点校细致，注释妥帖，翻译精确。】（上海古籍）》；王阳明。明代哲学，EPUB 格式。",
+          "description": "《传习录（全本全注全译）》；王阳明。明代哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1980,7 +1987,7 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/aa443c4ddfaada8feeb6583296f1e5a1bdabdeee46997c086ecc290b457db7f6.webp",
           "language": "zh",
-          "publisher": "上海古籍",
+          "publisher": "上海古籍出版社",
           "access": "public"
         }
       ]
@@ -2237,12 +2244,12 @@
         },
         {
           "id": "WEISER41e6f8340c04",
-          "title": "黑格尔著作集 第8卷 - 哲学科学百科全书：逻辑学 (黑格尔 著；先刚 译)",
+          "title": "黑格尔著作集 第8卷：哲学科学百科全书·逻辑学",
           "authors": [
-            "黑格尔 著；先刚 译"
+            "[德] 黑格尔"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《黑格尔著作集 第8卷 - 哲学科学百科全书：逻辑学 (黑格尔 著；先刚 译)》；黑格尔 著；先刚 译。德国哲学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《黑格尔著作集 第8卷：哲学科学百科全书·逻辑学》；[德] 黑格尔。德国哲学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2252,7 +2259,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/e9ac59dbd5eb6df42b7add2456a79bdd9aaaec6fbf01b66947441e0fd0f07cd1.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "先刚"
         },
         {
           "id": "WEISERa76f66162547",
@@ -2275,12 +2283,12 @@
         },
         {
           "id": "WEISER233089f51e33",
-          "title": "精神现象学：句读本 ([德]黑格尔 著；邓晓芒 译)",
+          "title": "精神现象学（句读本）",
           "authors": [
-            "[德]黑格尔 著；邓晓芒 译"
+            "[德] 黑格尔"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《精神现象学：句读本 ([德]黑格尔 著；邓晓芒 译)》；[德]黑格尔 著；邓晓芒 译。德国哲学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《精神现象学（句读本）》；[德] 黑格尔。德国哲学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2290,7 +2298,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/362eaeb664f8b06c971825a4e10e6d23a7807ed16952e9d71645339e588a98e2.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "邓晓芒"
         },
         {
           "id": "WEISER83367488be3f",
@@ -2650,10 +2659,10 @@
           "id": "WEISER60670aa571cf",
           "title": "创造的进化论",
           "authors": [
-            "（法）亨利•柏格森 著；陈圣生 译"
+            "[法] 亨利·柏格森"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《创造的进化论》；（法）亨利•柏格森 著；陈圣生 译。法国哲学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《创造的进化论》；[法] 亨利·柏格森。法国哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -2665,16 +2674,17 @@
           "cover": "https://library-files.telysta.com/covers/08d2b498d7cdb0acae0b1275712407e2baed8b81c5995a7ce8e4b7f52dbe7b91.webp",
           "language": "zh",
           "publisher": "漓江出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "陈圣生"
         },
         {
           "id": "WEISER08ce714941f9",
-          "title": "存在与虚无 (〔法〕萨特著；陈宣良等译)",
+          "title": "存在与虚无",
           "authors": [
-            "〔法〕萨特著；陈宣良等译"
+            "[法] 让-保罗·萨特"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《存在与虚无 (〔法〕萨特著；陈宣良等译)》；〔法〕萨特著；陈宣良等译。法国哲学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《存在与虚无》；[法] 让-保罗·萨特。法国哲学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2684,7 +2694,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/6374eead4c88d87fc114de62257f7bb17680df613a299467310e972c99d4054e.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "陈宣良 等"
         },
         {
           "id": "WEISERf9a8d136ea21",
@@ -2769,12 +2780,12 @@
         },
         {
           "id": "WEISER5d367fb7d859",
-          "title": "物质与记忆 (（法）亨利·柏格森著；姚晶晶译 etc.)",
+          "title": "物质与记忆",
           "authors": [
-            "（法）亨利·柏格森著；姚晶晶译 etc."
+            "[法] 亨利·柏格森"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《物质与记忆 (（法）亨利·柏格森著；姚晶晶译 etc.)》；（法）亨利·柏格森著；姚晶晶译 etc.。法国哲学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《物质与记忆》；[法] 亨利·柏格森。法国哲学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2784,7 +2795,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/3c48910da0a91c13b3a2ae6cec6224a00b2833f45d6ea47bf99c40b50edcddc4.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "姚晶晶"
         },
         {
           "id": "WEISERfcbd6b6e0079",
@@ -2808,12 +2820,12 @@
         },
         {
           "id": "WEISERef92d857253b",
-          "title": "哲学书简 (伏尔泰 ePUBw.COM)",
+          "title": "哲学书简",
           "authors": [
-            "伏尔泰 ePUBw.COM"
+            "[法] 伏尔泰"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《哲学书简 (伏尔泰 ePUBw.COM)》；伏尔泰 ePUBw.COM。法国哲学，AZW3 格式。",
+          "authorStatus": "verified",
+          "description": "《哲学书简》；[法] 伏尔泰。法国哲学，AZW3 格式。",
           "files": [
             {
               "format": "AZW3",
@@ -2872,12 +2884,12 @@
         },
         {
           "id": "WEISERa228fa688371",
-          "title": "汉译世界名著 万有文库 第1集一千种 哲学之改造 (王云五主编；杜威著；许崇清译)",
+          "title": "哲学之改造（万有文库）",
           "authors": [
-            "王云五主编；杜威著；许崇清译"
+            "[美] 约翰·杜威"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《汉译世界名著 万有文库 第1集一千种 哲学之改造 (王云五主编；杜威著；许崇清译)》；王云五主编；杜威著；许崇清译。美国哲学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《哲学之改造（万有文库）》；[美] 约翰·杜威。美国哲学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2887,7 +2899,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/803722e00cde0ee3f068a02b2d18b73207a2601f65c60449a79867a579b79628.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "许崇清"
         }
       ]
     },
@@ -2964,12 +2977,12 @@
         },
         {
           "id": "WEISER51b71872bcfd",
-          "title": "北欧神话（茅盾先生写就的神话普及书！豆瓣高分绝版神书，再版问世。奥丁、雷神、洛基，北欧众神那冰与火的世界。）",
+          "title": "北欧神话",
           "authors": [
             "茅盾"
           ],
           "authorStatus": "verified",
-          "description": "《北欧神话（茅盾先生写就的神话普及书！豆瓣高分绝版神书，再版问世。奥丁、雷神、洛基，北欧众神那冰与火的世界。）》；茅盾。神话研究，AZW3 格式。",
+          "description": "《北欧神话》；茅盾。神话研究，AZW3 格式。",
           "files": [
             {
               "format": "AZW3",
@@ -3372,12 +3385,13 @@
         },
         {
           "id": "WEISER46440464034a",
-          "title": "四库全书术数二集 第2册 遁甲演义 卜法详考 (谢路军主编, 谢路军主编 , 郑同点校, 谢路军, 郑同)",
+          "title": "四库全书术数二集 第2册：遁甲演义·卜法详考",
           "authors": [
-            "谢路军主编, 谢路军主编 , 郑同点校, 谢路军, 郑同"
+            "谢路军 主编",
+            "郑同 点校"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《四库全书术数二集 第2册 遁甲演义 卜法详考 (谢路军主编, 谢路军主编 , 郑同点校, 谢路军, 郑同)》；谢路军主编, 谢路军主编 , 郑同点校, 谢路军, 郑同。中国旧时术数，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《四库全书术数二集 第2册：遁甲演义·卜法详考》；谢路军 主编、郑同 点校。中国旧时术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -3448,12 +3462,12 @@
         },
         {
           "id": "WEISER6cfae66abb1c",
-          "title": "中国神秘文化通鉴-筮学指要 (中国神秘文化通鉴-筮学指要.pdf)",
+          "title": "筮学指要",
           "authors": [
-            "中国神秘文化通鉴-筮学指要.pdf"
+            "[清] 吴隆誉"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《中国神秘文化通鉴-筮学指要 (中国神秘文化通鉴-筮学指要.pdf)》；中国神秘文化通鉴-筮学指要.pdf。中国旧时术数，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《筮学指要》；[清] 吴隆誉。中国旧时术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -3463,7 +3477,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/4471ab1dde0151237e85964561d8d5c2b27732f7493472b149fb1cfaedff0426.webp",
-          "access": "public"
+          "access": "public",
+          "publisher": "中州古籍出版社"
         },
         {
           "id": "WEISER326e0d3f8f49",
