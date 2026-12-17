@@ -17,7 +17,7 @@ try {
 	browser = await chromium.launch();
 	const measurements = [];
 	for (const width of [390, 1440]) {
-		for (const route of ['/', '/essays/', '/gallery/', '/library/', '/resources/', '/series/']) {
+		for (const route of ['/', '/prologue/', '/essays/', '/gallery/', '/library/', '/resources/', '/series/']) {
 			const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
 			const remoteRequests = new Set();
 			await context.route('**/*', (requestRoute) => {
@@ -76,10 +76,12 @@ try {
 	}, null, 2) + '\n');
 	if (verify === '--verify-budgets') {
 		const budgets = JSON.parse(await readFile(new URL('../docs/engineering/performance-budgets.json', import.meta.url), 'utf8'));
-		const breaches = measurements.flatMap(({ route, width, cls, sizes }) =>
-			Object.entries({ ...sizes, cls }).filter(([metric, value]) => value > budgets[metric])
-				.map(([metric, value]) => `${route} at ${width}px · ${metric} ${value} > ${budgets[metric]}`),
-		);
+		const breaches = measurements.flatMap(({ route, width, cls, sizes }) => {
+			const limit = { ...budgets, ...(budgets.routes?.[route] ?? {}) };
+			return Object.entries({ ...sizes, cls })
+				.filter(([metric, value]) => typeof limit[metric] === 'number' && value > limit[metric])
+				.map(([metric, value]) => `${route} at ${width}px · ${metric} ${value} > ${limit[metric]}`);
+		});
 		if (breaches.length) throw new Error(breaches.join('\n'));
 		console.log('Local resource and layout budgets passed for ' + measurements.length + ' visits.');
 	}

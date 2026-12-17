@@ -89,7 +89,7 @@ async function verify(directory) {
 		}
 	}
 	assert.equal(missing.size, 0, [...missing].sort().slice(0, 20).join('\n'));
-	for (const file of ['index.html', 'about/index.html', 'essays/index.html', 'gallery/index.html', 'library/index.html', 'resources/index.html', 'links/index.html', 'series/index.html']) {
+	for (const file of ['index.html', 'prologue/index.html', 'about/index.html', 'essays/index.html', 'gallery/index.html', 'library/index.html', 'resources/index.html', 'links/index.html', 'series/index.html']) {
 		assert.equal(metadata[file]?.canonical, publicOrigin + '/' + file.replace(/index\.html$/, ''), file);
 		assert.doesNotMatch(metadata[file].robots ?? '', /noindex/i, file);
 	}
@@ -102,7 +102,7 @@ async function verify(directory) {
 	const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 	const sitemapUrlSet = new Set(sitemapUrls);
 	assert.equal(sitemapUrlSet.size, sitemapUrls.length, 'Duplicate sitemap URLs');
-	for (const entry of ['/library/', '/links/']) {
+	for (const entry of ['/prologue/', '/library/', '/links/']) {
 		assert(sitemapUrlSet.has(publicOrigin + entry), 'Missing public section in sitemap: ' + entry);
 	}
 	const librarySitemapPaths = new Set();

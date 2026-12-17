@@ -3,8 +3,10 @@ import sharp from 'sharp';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const file = (name) => resolve('src/vespers', name);
-export async function renderVespers() {
+export async function renderVespers(options = {}) {
 	let html = await readFile(file('index.html'), 'utf8');
+	const headMeta = typeof options.headMeta === 'string' ? options.headMeta : '';
+	html = html.replace('<!-- HEAD_META -->', () => headMeta);
 	for (const name of ['palettes.css', 'stage.css']) {
 		const css = await readFile(file(name), 'utf8');
 		html = html.replace('<link rel="stylesheet" href="' + name + '" />', () => '<style>' + css + '</style>');

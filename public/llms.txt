@@ -6,7 +6,8 @@ Telysta welcomes search engines, AI assistants, and research crawlers to read, c
 
 ## Primary Public Sections
 
-- [Home](https://telysta.com/): Prologue, recent essays, site updates, and daily book picks.
+- [Home](https://telysta.com/): Interactive six-act entrance linking to Prologue, Essays, Gallery, Library, Resources, and Links.
+- [Prologue](https://telysta.com/prologue/): Personal preface, recent essays, site updates, and daily book picks.
 - [Essays](https://telysta.com/essays/): Long-form essays, reading notes, and technical write-ups.
 - [Series](https://telysta.com/series/): Curated multi-part thematic writing series.
 - [Resources](https://telysta.com/resources/): Archived internet editions and reference collections.

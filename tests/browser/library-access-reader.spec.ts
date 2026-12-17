@@ -59,6 +59,9 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await expect(page.locator('h1')).toHaveText('受保护书籍');
   await expect(page.getByRole('button', { name: '登录账户', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: '返回首页', exact: true }).click();
+  await expect(page).toHaveURL(host + '/');
+  await page.getByRole('link', { name: '进入序章' }).click();
+  await expect(page).toHaveURL(host + '/prologue/');
   const collapsedSidebar = page.locator('html[data-sidebar="collapsed"] .sidebar');
   if (await collapsedSidebar.isVisible()) {
    const toggle = collapsedSidebar.getByRole('button', { name: /展开或收起站点导航|navigation sidebar/ });

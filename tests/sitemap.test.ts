@@ -10,7 +10,7 @@ test('单一站点地图去重、转义URL，不包含被过滤的后台与受�
 });
 
 test('只从指定入口和文章路由生成站点地图', () => {
- for (const route of ['/', '/blog/', '/library/', '/links/', '/blog/WEISER012345abcdef/', '/series/my-journal/']) {
+ for (const route of ['/', '/prologue/', '/blog/', '/library/', '/links/', '/blog/WEISER012345abcdef/', '/series/my-journal/']) {
   assert.equal(isDiscoverablePath(route), true, route);
  }
  for (const route of ['/console/', '/ebooks/', '/ebooks/WEISER012345abcdef/', '/ebooks/read/', '/ebooks/page/2/', '/ebooks/booklists/J238/', '/blog/reading/旧地址/', '/blog/search-index.json', '/rss.xml']) {

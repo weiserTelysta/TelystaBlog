@@ -1,5 +1,11 @@
 # Stage Log
 
+## 2026-12-17：六幕舞台升格为正式首页 `/`、序章迁至 `/prologue/`
+
+- **首页升格与去除「夜廊」标识**：将自包含六幕交互舞台（`src/vespers/`）正式切换为站点首页 `/`（`src/pages/index.astro`），彻底移除页面标题、描述、无脚本目录及侧栏/抽屉文案中的「夜廊」字样，标题统一为 `Telysta`，移除 `noindex` 并由 `index.astro` 注入 canonical、Open Graph、Twitter、JSON-LD、sitemap 与 RSS 元数据（保持零外部子资源请求）；左上 `Telysta` 签名点击平滑返回首幕，首幕人物剪影直达 `/prologue/`。
+- **序章迁移与旧径重定向**：新增 `src/pages/prologue.astro` 承接原 `Home.astro` 序章页，删除 `src/pages/vespers.astro` 并在 `public/_redirects` 为 `/vespers`、`/vespers/` 添加 301 重定向至 `/`。同步将 `shared/contracts/siteDisplay.ts` 的 `prologue` 链接指向 `/prologue/` 并放行 `validDestination`；收口 `EditorialLayout.astro` 与 `editorial-shell.css` 中桌面侧栏及移动抽屉品牌标为单一 `/` 入口（移动端所有栏目统一通过左上头像开启抽屉）。
+- **Worker、Sitemap 与性能预算对齐**：更新 `workers/console/src/syncStatus.ts` 与 `workers/publisher/src/publication.ts` 的展示指纹校验路径至 `/prologue/`；`scripts/sitemap.mjs`、`scripts/verify-public-output.mjs`、`public/llms.txt` 纳入 `/prologue/`；`scripts/measure-site.mjs` 与 `docs/engineering/performance-budgets.json` 增测 `/prologue/` 并为 `/` 单文件自包含首页建立专用预算（HTML <= 540 KB，JS/CSS/图片/字体均严格为 0，CLS <= 0.01）。
+
 ## 2026-12-16：双轨退役、全站地基加固、三路 Review 修复与文档对齐
 
 - **彻底斩断双轨并存与零循环依赖收口**：

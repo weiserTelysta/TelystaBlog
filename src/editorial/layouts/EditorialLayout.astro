@@ -67,8 +67,8 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const navActiveSection: SectionId = initialSection === 'series' ? 'essays' : initialSection;
 const sidebarWideQuery = '(min-width: 1440px)';
-const isPublicHome = Astro.url.pathname === '/';
-const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
+const isPrologue = Astro.url.pathname === '/prologue/' || Astro.url.pathname === '/prologue';
+const pageTitle = isPrologue ? 'Vademecum Telystae' : `${title} · Telysta`;
 ---
 
 <!doctype html>
@@ -79,8 +79,8 @@ const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
 	data-logo={initialLogo}
 	data-pattern={initialPattern}
 	data-active-pattern={ssrPatternKey}
-	data-sidebar={isPublicHome ? 'collapsed' : 'expanded'}
-	data-sidebar-reset-on-entry={isPublicHome ? '' : undefined}
+	data-sidebar={isPrologue ? 'collapsed' : 'expanded'}
+	data-sidebar-reset-on-entry={isPrologue ? '' : undefined}
 	data-fullscreen={fullscreenMode ? '1' : undefined}
 	data-overlay-sidebar=""
 	data-editorial-article={article ? '' : undefined}
@@ -97,7 +97,7 @@ const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
 		<link rel="sitemap" href="/sitemap.xml" />
 		<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
 		<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
-		{!isPublicHome && <script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
+		{!isPrologue && <script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
 			(() => {
 				const params = new URLSearchParams(location.search);
 				const root = document.documentElement;
@@ -134,9 +134,8 @@ const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
 			<div class="pattern-backdrop__calm"></div>
 		</div>
 
-		<!-- Keep the mobile navigation trigger separate from the home portrait. -->
+		<!-- Mobile navigation trigger uses the top-left portrait brand mark. -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
-			{isPublicHome && <a class="mobile-vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊"><BrandIdentity /></a>}
 			<button
 				type="button"
 				class="ui-control ui-control--text"
@@ -145,9 +144,9 @@ const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
 				aria-haspopup="dialog"
 				aria-controls="lab-mobile-drawer"
 				aria-expanded="false"
-			>{isPublicHome ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 8h22M7 16h16" /></svg> : <BrandIdentity />}</button>
+			><BrandIdentity /></button>
 			<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
-				<summary class="ui-control ui-control--text" aria-label="站点导航">{isPublicHome ? '目录' : <BrandIdentity />}</summary>
+				<summary class="ui-control ui-control--text" aria-label="站点导航"><BrandIdentity /></summary>
 				<div class="mobile-navigation-fallback__panel surface-damask navigation-damask">
 					<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection} />
 				</div>
@@ -159,7 +158,7 @@ const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
 		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask navigation-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
 				<div slot="heading" class="mobile-drawer__head">
-					<a href="/vespers/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="进入夜廊"><BrandLogo previewMode /></a>
+					<a href="/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
 			</MobileNavigationLinks>
@@ -170,10 +169,7 @@ const pageTitle = isPublicHome ? 'Vademecum Telystae' : `${title} · Telysta`;
 			<aside id="editorial-sidebar" class="sidebar surface-damask navigation-damask" aria-label="Primary navigation">
 				<div>
 					<div class="sidebar__header">
-						{initialLogo === 'silhouette' && <a class="sidebar__brand-link sidebar__vespers" href="/vespers/" data-astro-prefetch="false" aria-label="进入夜廊">
-							<span class="brand-mark__b-mini" aria-hidden="true"></span>
-						</a>}
-						<a href="/" class="sidebar__brand-link sidebar__home" aria-label="Vademecum Telystae Home">
+						<a href="/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 首页">
 							<BrandLogo variant={initialLogo} />
 						</a>
 					</div>

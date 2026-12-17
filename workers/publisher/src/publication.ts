@@ -197,7 +197,7 @@ export async function advancePublication(git: GitHub, job: Job, snapshot: Snapsh
 export async function fetchProduction(id: string): Promise<Proof | null> {
 	const display = id === DISPLAY_ID.slice(5);
 	if (!display && !/^WEISER[a-f0-9]{12}$/.test(id)) throw new PublicationError('INVALID_POST_ID');
-	const url = new URL(display ? '/' : '/blog/' + id + '/', SITE_ORIGIN);
+	const url = new URL(display ? '/prologue/' : '/blog/' + id + '/', SITE_ORIGIN);
 	url.searchParams.set('publication-check', crypto.randomUUID());
 	let response: Response;
 	try {

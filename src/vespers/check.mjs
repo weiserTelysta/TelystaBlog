@@ -1,12 +1,12 @@
-// Run with node src/vespers/check.mjs dist/vespers/index.html.
+// Run with node src/vespers/check.mjs dist/index.html.
 // Load the bundle at an intercepted origin so this test never opens the live site.
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const html = await readFile(process.argv[2], 'utf8');
 const origin = 'https://vespers.test/';
-const routes = ['', 'essays', 'gallery', 'library', 'resources', 'links'];
-const ids = ['prologue', ...routes.slice(1)];
+const routes = ['prologue', 'essays', 'gallery', 'library', 'resources', 'links'];
+const ids = [...routes];
 const sizes = [
 	[320, 568],
 	[390, 844],
@@ -45,6 +45,9 @@ async function audit(engine) {
 		const active = page.locator('.shot:not([inert])');
 		const chapter = () => active.getAttribute('data-chapter');
 		const key = (k) => page.keyboard.press(k);
+		assert.equal(await page.title(), 'Telysta');
+		assert.equal(await page.locator('meta[name="robots"]').count(), 0);
+		assert(!html.includes('夜廊'), 'Homepage bundle must not contain retired 夜廊 wording');
 		assert.equal(await page.locator('html').getAttribute('data-sky'), 'candle');
 		assert.equal(await page.locator('#stops>div').count(), ids.length);
 		assert.equal(await page.locator('#rail button').count(), ids.length);

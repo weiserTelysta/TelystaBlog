@@ -7,7 +7,7 @@ const pages = [
 		name: '序章',
 		inscription: '初次见面，或者是好久不见，\n今夕何夕，见此邂逅。',
 		title: ['Vademecum', 'Telystae'],
-		href: '/',
+		href: '/prologue/',
 	},
 	{
 		id: 'essays',
@@ -333,7 +333,13 @@ function read() {
 		false,
 	);
 }
-$('.brand').href = destination('/');
+const brand = $('.brand');
+brand.href = destination('/');
+brand.onclick = (event) => {
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+	event.preventDefault();
+	goTo(0);
+};
 $('#stencils defs').insertAdjacentHTML('beforeend', Atelier.libraryOfForms());
 if (rail && pages.length > 8) rail.dataset.dense = 'true';
 pages.forEach(({ name, href }, i) => {

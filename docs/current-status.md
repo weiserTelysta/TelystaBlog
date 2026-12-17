@@ -2,6 +2,10 @@
 
 统一前端的当前路由与发布契约见 [架构](architecture.md)。下面带日期的条目为当期发布和验收记录。
 
+2026-12-17：六幕交互舞台正式启用为站点首页 `/`（去除「夜廊」称谓），原序章页迁至 `/prologue/`（`fix/comments-refresh-and-link-honeypot`）：
+- **首页与序章路由切换**：`src/pages/index.astro` 直接输出自包含单文件六幕舞台（含 canonical、Open Graph、JSON-LD、sitemap/RSS 元数据与无脚本目录，零外部子资源请求，标题统一为 `Telysta`）；原 `Home.astro` 迁至 `src/pages/prologue.astro`（`/prologue/`），首页第一幕人物剪影直达 `/prologue/`；删除 `src/pages/vespers.astro` 并在 `public/_redirects` 为 `/vespers` 与 `/vespers/` 配置 301 重定向至 `/`。
+- **导航、Worker 与度量同步**：`SITE_SECTIONS` 中 `prologue` 链接指向 `/prologue/`，`EditorialLayout.astro` 桌面侧栏与移动抽屉品牌标统一返回 `/`（并移除旧版 `.sidebar__vespers` / `.mobile-vespers` 冗余入口）；`workers/console/src/syncStatus.ts` 与 `workers/publisher/src/publication.ts` 的首页展示指纹校验同步指向 `/prologue/`；`scripts/sitemap.mjs`、`scripts/verify-public-output.mjs`、`scripts/measure-site.mjs` 与 `docs/engineering/performance-budgets.json` 同步覆盖 `/`（零子资源自包含预算）与 `/prologue/`。
+
 2026-12-16：完成双轨彻底退役、仓库瘦身、安全/会话防错加固与测试文档收口（`fix/comments-refresh-and-link-honeypot`）：
 - **架构单轨化**：`/blog/`、`/blog/category/[category]/` 复用 `Essays.astro`（补齐分类 URL/重置/前进后退同步与自定义分类描述）；`/ebooks/*` 书架迁入 `EditorialLayout` 并解除 `site-tokens.css` 全局变量污染与双站名标题；`/ebooks/read/` 改用轻量 `ReaderLayout.astro`（补齐链接样式、暗夜 `color-scheme` 与首帧主题防闪屏）；删除旧暗色星空轨、`design-lab/`、React/`motion` 依赖（-54 包）及无引用死资源，全仓零循环依赖（0 cycles）。
 - **讨论、友链与账户稳健性加固**：讨论区支持 15 分钟短令牌过期自动静默续期（含受保护书目 `POST` 先鉴权返 `401 SESSION_REQUIRED`、移除 `.catch(() => null)` 避免瞬时故障清空草稿、写重试核对账户 ID、死 refresh Cookie 返回 `401` 时自动清理防 30s 限流风暴）；友链申请新增防浏览器自动填充蜜罐（`contact_fax_ext` + 禁填属性）与 D1 原子 50 条/天全站配额；拆分 `workers/console/client/auth.js` 为 `auth-copy.js` / `profile.js` / `auth.js`，并将 `operations.js` 文件上传接入 `c.api` 自动续期。
@@ -98,7 +102,6 @@
 - Node 单元测试、`astro check` 和独立 Edge / Chromium 浏览器回归测试。
 - Astro 7 与 unified Markdown 处理器配置。
 - 生产主站由 Cloudflare Pages 构建与发布。
-- 项目内 `$telysta-design-guardian` 风格 Skill。
 
 ## 内容系统
 
@@ -126,7 +129,7 @@
 
 ## 当前维护边界
 
-- 保持当前暖纸、洛可可暗纹、克制安静的长文风格（夜廊 `/vespers/` 独立保持其夜间舞台氛围）。
+- 保持当前暖纸、洛可可暗纹、克制安静的长文风格（正式首页 `/` 独立保持六幕交互舞台氛围）。
 - 不在普通维护任务中大规模修改 UI。
 - 不引入图片搜索命令，也不在 CI 中保存 R2 凭据。
 - 资源压缩参数按显示用途分档；升级参数前先做局部清晰度与体积评估。
