@@ -111,7 +111,28 @@ async function audit(engine) {
 				assert.equal(result.id, id);
 				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
-				if (id === 'library') assert.equal(await active.locator('use[href="#terrace"]').count(), 1);
+				if (id === 'library') {
+					assert.equal(await active.locator('use[href="#rotunda"]').count(), 1);
+					assert.equal(await page.locator('#stencils #rotunda').count(), 1);
+					assert.equal(await page.locator('#rotunda use[href="#book-wall"]').count(), 2);
+					assert.equal(await page.locator('#rotunda use[href="#stair"]').count(), 2);
+					// A wider view of the distant shelves on phones must not pull
+					// the ground plane away from the reader.
+					const centered = await active.evaluate((scene) => {
+						const center = (el) => el.left + el.width / 2;
+						const reader = scene.querySelector('.cast').getBoundingClientRect();
+						const floor = scene.querySelector('use[href="#reading-dais"]').getBoundingClientRect();
+						const pool = scene.querySelector('.portal-pool').getBoundingClientRect();
+						const caption = scene.querySelector('article').getBoundingClientRect();
+						return (
+							Math.abs(center(reader) - center(floor)) < 1 &&
+							Math.abs(pool.top + pool.height / 2 - (floor.top + floor.height / 2)) < 2 &&
+							Math.abs(center(reader) - center(caption)) < 1 &&
+							reader.bottom < caption.top
+						);
+					});
+					assert(centered, `${width}×${height}: library platform or caption misaligned`);
+				}
 				assert.equal(result.link, origin + (routes[i] ? routes[i] + '/' : ''));
 				if (result.bad.length || result.overflow || !result.clickable || result.stretched)
 					problems.push({ width, id, ...result });
@@ -162,6 +183,22 @@ async function audit(engine) {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.goto(origin + '?motion');
 		await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion:reduce)').matches);
+		// Sample both ends of the breathing cycle. Only the backlight should pulse.
+		const samples = await page.evaluate(() => {
+			const rim = document.querySelector('.rim');
+			const pulse = rim.getAnimations().find((a) => a.animationName === 'breathe');
+			pulse.pause();
+			return [0, 0.46].map((progress) => {
+				pulse.currentTime = progress * pulse.effect.getTiming().duration;
+				return {
+					glow: Number(getComputedStyle(rim).opacity),
+					body: getComputedStyle(document.querySelector('.person')).opacity,
+					color: getComputedStyle(document.querySelector('.person .figure')).backgroundColor,
+				};
+			});
+		});
+		assert(samples[0].glow < samples[1].glow);
+		assert(samples.every((sample) => sample.body === '1' && sample.color === samples[0].color));
 		const sequence = await page.evaluate(() => {
 			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
 			const actors = [...document.querySelectorAll('.cast')];
