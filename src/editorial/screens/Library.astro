@@ -14,7 +14,14 @@ const initialPageCount = Math.max(1, Math.ceil((catalog?.books.length ?? 0) / PA
 const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 ---
 
-<EditorialLayout title={invited ? '受邀藏书' : 'Library'} description={invited ? 'Telysta 的受邀藏书。' : 'Telysta 的公开藏书，按中图分类检索、阅读与下载。'} noIndex={invited} initialPalette="warm" initialSection="library" initialPattern="auto">
+<EditorialLayout
+	title={invited ? '受邀藏书' : `Library · 中图分类公开电子书室（${catalog?.publicBooks ?? 0} 册在线阅读）`}
+	description={invited ? 'Telysta 的受邀藏书。' : `Telysta 公开电子书室，现收录 ${catalog?.publicBooks ?? 0} 册按中国图书馆分类法（CLC）整理的公开电子书，支持书名与作者检索、细类书单筛选及 EPUB/PDF 在线阅读与下载。`}
+	noIndex={invited}
+	initialPalette="warm"
+	initialSection="library"
+	initialPattern="auto"
+>
 	<div data-library-catalog data-public-library="" data-invited-library={invited ? '' : undefined} style="display: contents">
 		<div class="lab-stage section-index lib-wrap">
 			<header class="lib-head">

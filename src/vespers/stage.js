@@ -93,7 +93,7 @@ const reduce = matchMedia('(prefers-reduced-motion:reduce)');
 const cached = new Map();
 function preference(key, value) {
 	try {
-		const name = 'vespers.' + key;
+		const name = 'telysta.stage.' + key;
 		if (value === undefined) return localStorage.getItem(name);
 		localStorage.setItem(name, value);
 	} catch {
@@ -334,12 +334,7 @@ function read() {
 	);
 }
 const brand = $('.brand');
-brand.href = destination('/');
-brand.onclick = (event) => {
-	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-	event.preventDefault();
-	goTo(0);
-};
+brand.href = destination('/prologue/');
 $('#stencils defs').insertAdjacentHTML('beforeend', Atelier.libraryOfForms());
 if (rail && pages.length > 8) rail.dataset.dense = 'true';
 pages.forEach(({ name, href }, i) => {
