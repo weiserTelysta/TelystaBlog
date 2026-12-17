@@ -30,7 +30,7 @@
         },
         {
           "id": "WEISER036869d30456",
-          "title": "三联学术丛书（套装共12册）【三联出品！数字版套装首次集结上线！】",
+          "title": "三联学术丛书（套装共12册）",
           "authors": [
             "杨绛",
             "刘小枫",
@@ -39,11 +39,10 @@
             "孙钦善",
             "郭齐勇",
             "唐晓峰",
-            "吴飞",
-            "等"
+            "吴飞"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《三联学术丛书（套装共12册）【三联出品！数字版套装首次集结上线！】》；杨绛、刘小枫、韦伯、陈来、孙钦善、郭齐勇、唐晓峰、吴飞、等。中国丛书，EPUB 格式。",
+          "authorStatus": "partial-collection",
+          "description": "《三联学术丛书（套装共12册）》；杨绛、刘小枫、韦伯、陈来、孙钦善、郭齐勇、唐晓峰、吴飞 等。中国丛书，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -61,9 +60,9 @@
           "id": "WEISER476adb6b0809",
           "title": "中华经典藏书（下册）",
           "authors": [
-            "中华书局"
+            "中华书局编辑部 编"
           ],
-          "authorStatus": "unreviewed",
+          "authorStatus": "partial-collection",
           "description": "中华书局《中华经典藏书》升级版下册，收录40册，EPUB 格式。",
           "files": [
             {
@@ -75,15 +74,16 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/e1874afef7812b27dacf92b39d1dfca79cdbdc4f8b4eadd938dbc8a0fe1b5230.webp",
           "language": "zh-cn",
-          "access": "public"
+          "access": "public",
+          "publisher": "中华书局"
         },
         {
           "id": "WEISERdf233556fd7d",
           "title": "中华经典藏书（上册）",
           "authors": [
-            "中华书局"
+            "中华书局编辑部 编"
           ],
-          "authorStatus": "unreviewed",
+          "authorStatus": "partial-collection",
           "description": "中华书局《中华经典藏书》升级版上册，收录32册，EPUB 格式。",
           "files": [
             {
@@ -95,7 +95,8 @@
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/f38b1f7b3a5bef7b9033dcab4b2fb198072bd03db258cdb9d26bb3c8e0466f28.webp",
           "language": "zh",
-          "access": "public"
+          "access": "public",
+          "publisher": "中华书局"
         }
       ]
     }

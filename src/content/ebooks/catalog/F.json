@@ -112,12 +112,12 @@
         },
         {
           "id": "WEISER20b854d3fcc0",
-          "title": "置身事内 中国政府与经济发展【复旦经院“毕业课”解读经济生活背后的政府角色。罗永浩、刘格菘、张军、周黎安、王烁联袂推荐】",
+          "title": "置身事内：中国政府与经济发展",
           "authors": [
             "兰小欢"
           ],
           "authorStatus": "unreviewed",
-          "description": "《置身事内 中国政府与经济发展【复旦经院“毕业课”解读经济生活背后的政府角色。罗永浩、刘格菘、张军、周黎安、王烁联袂推荐】》；兰小欢。中国经济，EPUB 格式。",
+          "description": "《置身事内：中国政府与经济发展》；兰小欢。中国经济，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -819,12 +819,14 @@
         },
         {
           "id": "WEISER355911fbd6e9",
-          "title": "商业模式新生代（个人篇）： 一张画布重塑你的职业生涯 (新经济必读丛书)",
+          "title": "商业模式新生代（个人篇）：一张画布重塑你的职业生涯",
           "authors": [
-            "新经济必读丛书"
+            "[美] 提姆·克拉克",
+            "[瑞士] 亚历山大·奥斯特瓦德",
+            "[比利时] 伊夫·皮尼厄"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《商业模式新生代（个人篇）： 一张画布重塑你的职业生涯 (新经济必读丛书)》；新经济必读丛书。企业管理，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《商业模式新生代（个人篇）：一张画布重塑你的职业生涯》；[美] 提姆·克拉克、[瑞士] 亚历山大·奥斯特瓦德、[比利时] 伊夫·皮尼厄。企业管理，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -842,10 +844,10 @@
           "id": "WEISER3af6cb0dca97",
           "title": "团队协作的五大障碍",
           "authors": [
-            "（美）帕特里克·兰西奥尼,刘向东;栾羽琳"
+            "[美] 帕特里克·兰西奥尼"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《团队协作的五大障碍》；（美）帕特里克·兰西奥尼,刘向东;栾羽琳。企业管理，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《团队协作的五大障碍》；[美] 帕特里克·兰西奥尼。企业管理，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -857,7 +859,8 @@
           "cover": "https://library-files.telysta.com/covers/d75cc4a78fc374a73f3c68d12a9a5036b0be7ced3e00055fc59628acc60b748a.webp",
           "language": "zh",
           "publisher": "中信出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "刘向东、栾羽琳"
         },
         {
           "id": "WEISER061de3ccfe51",
@@ -1041,12 +1044,12 @@
       "books": [
         {
           "id": "WEISER86cb1d7d49cb",
-          "title": "从零开始做运营(百度、阿里、腾讯、知乎……的员工都在看的互联网运营干货)",
+          "title": "从零开始做运营",
           "authors": [
-            "百度、阿里、腾讯、知乎……的员工都在看的互联网运营干货"
+            "张亮"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《从零开始做运营(百度、阿里、腾讯、知乎……的员工都在看的互联网运营干货)》；百度、阿里、腾讯、知乎……的员工都在看的互联网运营干货。商品流通与市场，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《从零开始做运营》；张亮。商品流通与市场，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1192,10 +1195,11 @@
           "id": "WEISERab3f8d2be349",
           "title": "增长黑客",
           "authors": [
-            "[美]肖恩·埃利斯,[美]摩根·布朗"
+            "[美] 肖恩·埃利斯",
+            "[美] 摩根·布朗"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《增长黑客》；[美]肖恩·埃利斯,[美]摩根·布朗。商品流通与市场，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《增长黑客》；[美] 肖恩·埃利斯、[美] 摩根·布朗。商品流通与市场，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1259,12 +1263,12 @@
       "books": [
         {
           "id": "WEISER5a6eed9e5acb",
-          "title": "罗杰·道森优势谈判系列【全球畅销超值谈判套装共6册】 (包含：《优势谈判》《绝对成交》《赢在决策力》《赢在问题解决力》《优势执行力》《优势薪酬谈判》共6册)",
+          "title": "罗杰·道森优势谈判系列（套装共6册）",
           "authors": [
             "罗杰·道森"
           ],
           "authorStatus": "verified",
-          "description": "《罗杰·道森优势谈判系列【全球畅销超值谈判套装共6册】 (包含：《优势谈判》《绝对成交》《赢在决策力》《赢在问题解决力》《优势执行力》《优势薪酬谈判》共6册)》；罗杰·道森。商业谈判，EPUB 格式。",
+          "description": "《罗杰·道森优势谈判系列（套装共6册）》；罗杰·道森。商业谈判，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1341,12 +1345,12 @@
       "books": [
         {
           "id": "WEISER05790cc9b521",
-          "title": "债务危机（《原则》作者、桥水创始人瑞·达利欧新作！破解金融危机规律，创建债务大周末模型，桥水44年危机应对经验公开！）",
+          "title": "债务危机",
           "authors": [
             "瑞·达利欧"
           ],
           "authorStatus": "unreviewed",
-          "description": "《债务危机（《原则》作者、桥水创始人瑞·达利欧新作！破解金融危机规律，创建债务大周末模型，桥水44年危机应对经验公开！）》；瑞·达利欧。金融、银行，EPUB 格式。",
+          "description": "《债务危机》；瑞·达利欧。金融、银行，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1481,10 +1485,11 @@
           "id": "WEISER9ec086ff1f3a",
           "title": "彼得·林奇的成功投资",
           "authors": [
-            "彼得.林奇, 约翰.罗瑟查尔德"
+            "[美] 彼得·林奇",
+            "[美] 约翰·罗瑟查尔德"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《彼得·林奇的成功投资》；彼得.林奇, 约翰.罗瑟查尔德。金融、银行，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《彼得·林奇的成功投资》；[美] 彼得·林奇、[美] 约翰·罗瑟查尔德。金融、银行，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1499,12 +1504,12 @@
         },
         {
           "id": "WEISERed367ea56648",
-          "title": "投资最重要的事（\"这是一本难得一见的有用的书。\"——沃伦巴菲特）",
+          "title": "投资最重要的事",
           "authors": [
             "霍华德·马克斯"
           ],
           "authorStatus": "unreviewed",
-          "description": "《投资最重要的事（\"这是一本难得一见的有用的书。\"——沃伦巴菲特）》；霍华德·马克斯。金融、银行，EPUB 格式。",
+          "description": "《投资最重要的事》；霍华德·马克斯。金融、银行，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1562,13 +1567,12 @@
         },
         {
           "id": "WEISER54bb1bffd85d",
-          "title": "涛动周期论:经济周期决定人生财富命运(中国康德拉季耶夫周期理论研究的开拓者,“周期天王”周金涛先生一生神准预测的理论体系）",
+          "title": "涛动周期论：经济周期决定人生财富命运",
           "authors": [
-            "周金涛",
-            "等"
+            "周金涛"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《涛动周期论:经济周期决定人生财富命运(中国康德拉季耶夫周期理论研究的开拓者,“周期天王”周金涛先生一生神准预测的理论体系）》；周金涛、等。金融、银行，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《涛动周期论：经济周期决定人生财富命运》；周金涛。金融、银行，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1690,12 +1694,13 @@
         },
         {
           "id": "WEISER7145b541c0fd",
-          "title": "证券分析：原书第6版(经典畅销版全两册)(投资者的圣经！巴菲特灵魂导师、“华尔街教父”！本杰明·格雷厄姆 不朽著作！巴曙松领衔专业人士全新翻译！)",
+          "title": "证券分析（原书第6版·全2册）",
           "authors": [
-            "经典畅销版全两册"
+            "[美] 本杰明·格雷厄姆",
+            "[美] 戴维·多德"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《证券分析：原书第6版(经典畅销版全两册)(投资者的圣经！巴菲特灵魂导师、“华尔街教父”！本杰明·格雷厄姆 不朽著作！巴曙松领衔专业人士全新翻译！)》；经典畅销版全两册。金融、银行，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《证券分析（原书第6版·全2册）》；[美] 本杰明·格雷厄姆、[美] 戴维·多德。金融、银行，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1707,7 +1712,8 @@
           "cover": "https://library-files.telysta.com/covers/546bc675698caf267126f7be71dee5a29f02058b39dc03d38cc3277d84697e96.webp",
           "language": "zh",
           "publisher": "四川人民出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "巴曙松 等"
         },
         {
           "id": "WEISER0d5962643b8c",

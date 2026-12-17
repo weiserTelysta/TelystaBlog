@@ -9,10 +9,11 @@
           "id": "WEISER7fd0c85681d9",
           "title": "技术共和国",
           "authors": [
-            "Alexander C. Karp; Nicholas W. Zamiska"
+            "Alexander C. Karp",
+            "Nicholas W. Zamiska"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《技术共和国》；Alexander C. Karp; Nicholas W. Zamiska。政治学、政治理论，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《技术共和国》；Alexander C. Karp、Nicholas W. Zamiska。政治学、政治理论，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -167,12 +168,12 @@
         },
         {
           "id": "WEISER89fed28c450d",
-          "title": "政治权力操作要论 - 杨志荣 -(高清带页码) (杨志荣)",
+          "title": "政治权力操作要论",
           "authors": [
             "杨志荣"
           ],
           "authorStatus": "unreviewed",
-          "description": "《政治权力操作要论 - 杨志荣 -(高清带页码) (杨志荣)》；杨志荣。政治学、政治理论，PDF 格式。",
+          "description": "《政治权力操作要论》；杨志荣。政治学、政治理论，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -186,12 +187,12 @@
         },
         {
           "id": "WEISERa0453cfe66b9",
-          "title": "政治学（古希腊哲学集大成者亚里士多德代表作，西方政治学研究的开山之作！）",
+          "title": "政治学",
           "authors": [
             "亚里士多德"
           ],
           "authorStatus": "verified",
-          "description": "《政治学（古希腊哲学集大成者亚里士多德代表作，西方政治学研究的开山之作！）》；亚里士多德。政治学、政治理论，MOBI 格式。",
+          "description": "《政治学》；亚里士多德。政治学、政治理论，MOBI 格式。",
           "files": [
             {
               "format": "MOBI",
@@ -410,10 +411,10 @@
           "id": "WEISER49c7c42dac81",
           "title": "正义论",
           "authors": [
-            "（美）罗尔斯（Rawls，J.）著；何怀宏，何包钢，廖申白译"
+            "[美] 约翰·罗尔斯"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《正义论》；（美）罗尔斯（Rawls，J.）著；何怀宏，何包钢，廖申白译。自由、平等、民主，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《正义论》；[美] 约翰·罗尔斯。自由、平等、民主，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -425,7 +426,8 @@
           "cover": "https://library-files.telysta.com/covers/a65aa09b232e373fc383debef30dbf4655db61d29c10154c8cba2364b949de8b.webp",
           "language": "zh-CN",
           "publisher": "中国社会科学出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "何怀宏、何包钢、廖申白"
         }
       ]
     },
@@ -735,12 +737,12 @@
         },
         {
           "id": "WEISERaf5bc6e679e3",
-          "title": "县乡中国：县域治理现代化【一本展现县乡政治生态的写实白描书，作者累计调研超过1300天。房宁、贺雪峰、颜昌武、吕德文、欧阳静联袂推荐！】",
+          "title": "县乡中国：县域治理现代化",
           "authors": [
             "杨华"
           ],
           "authorStatus": "verified",
-          "description": "《县乡中国：县域治理现代化【一本展现县乡政治生态的写实白描书，作者累计调研超过1300天。房宁、贺雪峰、颜昌武、吕德文、欧阳静联袂推荐！】》；杨华。地方行政管理，MOBI 格式。",
+          "description": "《县乡中国：县域治理现代化》；杨华。地方行政管理，MOBI 格式。",
           "files": [
             {
               "format": "MOBI",
