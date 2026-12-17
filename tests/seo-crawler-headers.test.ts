@@ -13,7 +13,7 @@ test('crawler-policy.json 声明欢迎 AI 访问与训练并排除非正文 JSON
 		excludedPaths: string[];
 	};
 	assert.equal(policy.contentSignal, 'search=yes,ai-input=yes,ai-train=yes');
-	assert.equal(policy.crawlDelaySeconds, 5);
+	assert.equal(policy.crawlDelaySeconds, 0);
 	for (const excluded of [
 		'/console',
 		'/telysta-console',
@@ -22,10 +22,11 @@ test('crawler-policy.json 声明欢迎 AI 访问与训练并排除非正文 JSON
 		'/api/site-bulletin.json',
 		'/ebooks/search-index.json',
 		'/library/invited/',
-		'/ebooks/',
+		'/ebooks/read/',
 	]) {
 		assert.ok(policy.excludedPaths.includes(excluded), `Missing excluded path: ${excluded}`);
 	}
+	assert.ok(!policy.excludedPaths.includes('/ebooks/'), 'Public /ebooks/ pages should not be globally disallowed in robots.txt');
 });
 
 test('public/llms.txt 清晰导览公开内容并声明二进制书库抓取边界', async () => {

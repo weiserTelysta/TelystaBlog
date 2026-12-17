@@ -21,6 +21,12 @@ const restricted = book.access === 'protected';
 const title = restricted ? '受保护书籍' : book.title;
 const seoTitle = restricted ? '受保护书籍' : buildBookSeoTitle(book);
 const seoDescription = restricted ? '请使用受邀账户查看书目。' : buildBookSeoDescription(book);
+const isAutoDesc = /^《.+》；.+格式。$/.test((book.description ?? '').trim());
+const summaryText = !restricted ? (book.notes?.trim() || (!isAutoDesc ? book.description?.trim() : '')) : '';
+const clcLetter = book.clcCode?.match(/^[A-Z]/)?.[0];
+const clcHref = clcLetter
+	? `/library/?category=${encodeURIComponent(clcLetter)}${book.clcCode ? `&booklist=${encodeURIComponent(book.clcCode)}` : ''}`
+	: undefined;
 ---
 <EditorialLayout title={seoTitle} description={seoDescription} shareImage={restricted ? undefined : book.cover} shareImageAlt={title} initialSection="library" noIndex={restricted}>
 	<article class="lab-stage ebook-detail-page" data-book-lastmod={restricted ? undefined : (book.updatedAt ?? book.publishedAt)?.toISOString()}>
@@ -34,7 +40,7 @@ const seoDescription = restricted ? '请使用受邀账户查看书目。' : bui
 					{book.translator && <><dt>译者</dt><dd>{book.translator}</dd></>}
 					{book.publisher && <><dt>出版社</dt><dd>{book.publisher}</dd></>}
 					{book.publicationYear && <><dt>出版年份</dt><dd>{book.publicationYear}</dd></>}
-					{book.clcCode && <><dt>分类</dt><dd>{book.clcCode} · {book.clcName}</dd></>}
+					{book.clcCode && <><dt>分类</dt><dd>{clcHref ? <a class="ebook-detail__clc-link" href={clcHref}>{book.clcCode} · {book.clcName}</a> : `${book.clcCode} · ${book.clcName}`}</dd></>}
 				</dl>
 				{book.authorStatus === 'partial-collection' && <p class="ebook-detail__note">合集含多位作者，此处列出已核实的署名。</p>}
 				<div class="ebook-reading-links">
@@ -46,7 +52,7 @@ const seoDescription = restricted ? '请使用受邀账户查看书目。' : bui
 				<ul class="ebook-formats">{book.files.map(file => <li><a class="ui-control ui-control--surface" href={fileDownloadHref(file.href)} target="_blank" rel={BOOK_FILE_LINK_REL} download aria-label={`下载 ${book.title}（${file.format}）`}>{file.format}{file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</a></li>)}</ul>
 			</div>
 		</div>}
-		{!restricted && book.notes && <section class="ebook-body"><h2>书籍介绍</h2><p>{book.notes}</p></section>}
+		{summaryText && <section class="ebook-body"><h2>书籍介绍</h2><p>{summaryText}</p></section>}
 		<CloudComments kind="ebook" id={book.id} restricted={restricted} />
 	</article>
 </EditorialLayout>

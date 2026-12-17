@@ -127,7 +127,7 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 
 			<div class="daily-books__grid">
 				{dailyBooks.books.map((book) => (
-					<a class="daily-book" href={`/library/?book=${encodeURIComponent(book.id)}`}>
+					<a class="daily-book" href={`/ebooks/${encodeURIComponent(book.id)}/`}>
 						<div class="t-media t-media--book-cover daily-book__cover" data-non-naked>
 							{book.cover && (
 								<img

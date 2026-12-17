@@ -1,6 +1,6 @@
 {
   "contentSignal": "search=yes,ai-input=yes,ai-train=yes",
-  "crawlDelaySeconds": 5,
+  "crawlDelaySeconds": 0,
   "excludedPaths": [
     "/console",
     "/telysta-console",
@@ -9,8 +9,8 @@
     "/api/site-bulletin.json",
     "/ebooks/search-index.json",
     "/library/invited/",
-    "/ebooks/"
+    "/ebooks/read/"
   ],
   "source": "https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/",
-  "reviewedAt": "2026-12-07"
+  "reviewedAt": "2026-12-17"
 }

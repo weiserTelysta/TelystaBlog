@@ -17,7 +17,17 @@ try {
 	browser = await chromium.launch();
 	const measurements = [];
 	for (const width of [390, 1440]) {
-		for (const route of ['/', '/prologue/', '/essays/', '/gallery/', '/library/', '/resources/', '/series/']) {
+		for (const route of [
+			'/',
+			'/prologue/',
+			'/essays/',
+			'/gallery/',
+			'/library/',
+			'/resources/',
+			'/series/',
+			'/blog/WEISER190b0e73295e/',
+			'/ebooks/WEISER82d055db40bc/',
+		]) {
 			const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
 			const remoteRequests = new Set();
 			await context.route('**/*', (requestRoute) => {
@@ -27,7 +37,14 @@ try {
 				return requestRoute.abort('blockedbyclient');
 			});
 			await context.addInitScript(() => {
-				window.measurement = { cls: 0, lcp: null };
+				window.measurement = { cls: 0, lcp: null, fcp: null };
+				if (PerformanceObserver.supportedEntryTypes.includes('paint')) {
+					new PerformanceObserver((observations) => {
+						for (const entry of observations.getEntries()) {
+							if (entry.name === 'first-contentful-paint') window.measurement.fcp = Math.round(entry.startTime);
+						}
+					}).observe({ type: 'paint', buffered: true });
+				}
 				if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
 					new PerformanceObserver((observations) => {
 						for (const entry of observations.getEntries()) {
@@ -61,7 +78,12 @@ try {
 					}
 					const load = performance.getEntriesByType('navigation')[0];
 					sizes.html = load.decodedBodySize;
-					return { ...window.measurement, sizes, domContentLoaded: Math.round(load.domContentLoadedEventEnd) };
+					return {
+						...window.measurement,
+						sizes,
+						ttfb: Math.round(load.responseStart),
+						domContentLoaded: Math.round(load.domContentLoadedEventEnd),
+					};
 				});
 				measurements.push({ route, width, ...values, remoteRequests: remoteRequests.size });
 			} finally {

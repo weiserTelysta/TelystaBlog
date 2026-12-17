@@ -55,9 +55,14 @@ export default function singleSitemap(include) {
   'astro:build:done': async ({ dir, pages }) => {
    if (!site) throw new Error('A canonical site URL is required for sitemap.');
    const paths = pages.map(page => '/' + page.pathname.replace(/^\/+/, ''));
-   const robots = await readFile(new URL('robots.txt', dir), 'utf8');
-   // The crawler allowlist and sitemap must agree on which library routes are public.
-   const publicLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]+)\$$/gm)].map(match => match[1]));
+   const catalog = JSON.parse(await readFile(new URL('api/library-catalog.json', dir), 'utf8'));
+   // Derive public library routes directly from the generated public catalog.
+   const publicLibraryPaths = new Set();
+   for (const book of catalog.books ?? []) publicLibraryPaths.add(`/ebooks/${book.id}/`);
+   for (const cls of catalog.classes ?? []) {
+    publicLibraryPaths.add(`/ebooks/clc/${cls.letter}/`);
+    for (const bl of cls.booklists ?? []) publicLibraryPaths.add(`/ebooks/booklists/${bl.code}/`);
+   }
    for (const booklist of editorialBooklists) {
     if (!BOOKLIST_PATH.test(booklist) || !publicLibraryPaths.has(booklist) || !paths.includes(booklist)) {
      throw new Error('Sitemap booklist must be a generated, public booklist: ' + booklist);

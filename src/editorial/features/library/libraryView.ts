@@ -1,8 +1,9 @@
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE, type ClcClassSummary, type CompactLibraryBook } from '../../../../shared/contracts/libraryCatalog';
-import { BOOK_FILE_LINK_REL, fileDownloadHref, pdfPreviewHref, readerHref } from '@site/lib/ebooks/readerLinks';
 import { shelfPageNumbers } from '@site/lib/ebooks/shelf';
-import { bindDrawer, motionAllowed, reveal } from '../../scripts/motion';
+import { motionAllowed, reveal } from '../../scripts/motion';
 import { createCatalogClient, filterBooks } from './catalogClient';
+
+const ebookHref = (id: string) => `/ebooks/${encodeURIComponent(id)}/`;
 
 const mounted = new WeakSet<HTMLElement>();
 
@@ -46,39 +47,19 @@ export function mountLibrary(root: HTMLElement) {
 	const jumpInput = root.querySelector<HTMLInputElement>('[data-lib-jump-input]');
 	const jumpError = root.querySelector<HTMLElement>('[data-lib-jump-error]');
 
-	const drawer = root.querySelector<HTMLDialogElement>('[data-book-drawer]')!;
-	const dClc = root.querySelector<HTMLElement>('[data-d-clc]')!;
-	const dCover = root.querySelector<HTMLElement>('[data-d-cover]')!;
-	const dTitle = root.querySelector<HTMLElement>('[data-d-title]')!;
-	const dAuthor = root.querySelector<HTMLElement>('[data-d-author]')!;
-	const dPub = root.querySelector<HTMLElement>('[data-d-pub]')!;
-	const dDesc = root.querySelector<HTMLElement>('[data-d-desc]')!;
-	const dActions = root.querySelector<HTMLElement>('[data-d-actions]')!;
-	const bookMotion = bindDrawer(drawer, root.querySelector('[data-d-close]'), lifecycle.signal);
-
 	const invitedCatalog = invited ? import('./invitedCatalog') : undefined;
 	const ensureCatalog = invitedCatalog
 		? () => invitedCatalog.then((catalog) => catalog.loadInvitedBooks())
 		: createCatalogClient('/api/library-catalog.json', lifecycle.signal);
 	let catalogRevision = 0;
-	let selectionRevision = 0;
 	let renderedFolderClass: string | undefined;
 	let activeClc = 'ALL';
 	let activeBooklist = '';
 	let currentPage = 1;
 	let pageCount = Number.POSITIVE_INFINITY;
-	let selectedBook = '';
-	let displayedBook = '';
-	let lastTrigger: HTMLElement | null = null;
 
 	function escapeHtml(s: string): string {
 		return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-	}
-
-	function formatSize(bytes: number): string {
-		if (!bytes) return '';
-		const mb = bytes / (1024 * 1024);
-		return mb >= 1 ? ` · ${mb.toFixed(1)} MB` : ` · ${Math.max(1, Math.round(bytes / 1024))} KB`;
 	}
 
 	function renderFolderView() {
@@ -130,10 +111,11 @@ export function mountLibrary(root: HTMLElement) {
 		}
 	}
 
-	function syncUrl(mode: 'push' | 'replace', ownsBook = history.state?.libraryBookEntry === true) {
+	function syncUrl(mode: 'push' | 'replace') {
 		if (invited) return;
 		const url = new URL(window.location.href);
 		url.searchParams.delete('format');
+		url.searchParams.delete('book');
 		if (activeClc !== 'ALL') url.searchParams.set('category', activeClc);
 		else url.searchParams.delete('category');
 
@@ -147,19 +129,16 @@ export function mountLibrary(root: HTMLElement) {
 		if (currentPage > 1) url.searchParams.set('page', String(currentPage));
 		else url.searchParams.delete('page');
 
-		if (selectedBook) url.searchParams.set('book', selectedBook);
-		else url.searchParams.delete('book');
-
 		if (url.href !== location.href) {
-			window.history[mode === 'push' ? 'pushState' : 'replaceState'](
-				{ ...history.state, libraryBookEntry: !!selectedBook && ownsBook }, '', url,
-			);
+			window.history[mode === 'push' ? 'pushState' : 'replaceState'](history.state, '', url);
 		}
 	}
 
 	function createCard(book: CompactLibraryBook) {
 		const card = cardTemplate.content.cloneNode(true) as DocumentFragment;
-		card.querySelector<HTMLButtonElement>('button')!.dataset.openBook = book.id;
+		const link = card.querySelector<HTMLAnchorElement>('a.book-card')!;
+		link.href = ebookHref(book.id);
+		link.dataset.bookLink = book.id;
 		const media = card.querySelector<HTMLElement>('.book-card__cover')!;
 		const title = card.querySelector<HTMLElement>('.book-card__title')!;
 		title.textContent = title.title = book.t;
@@ -280,87 +259,6 @@ export function mountLibrary(root: HTMLElement) {
 		emptyStatus.textContent = '暂时无法读取书目，请重试。';
 	}
 
-	async function openBookDrawer(bookId: string) {
-		const revision = ++selectionRevision;
-		const books = await ensureCatalog().catch(() => undefined);
-		if (revision !== selectionRevision || selectedBook !== bookId || !root.isConnected || lifecycle.signal.aborted) return;
-		if (books === null) {
-			clearInvitedBooks();
-			showInvitedState('请使用受邀账户登录。', true);
-			return;
-		}
-		if (!books) {
-			showCatalogError();
-			return;
-		}
-		const book = books.find((b) => b.id === bookId);
-		if (!book) {
-			selectedBook = '';
-			syncUrl('replace');
-			return;
-		}
-
-		dClc.textContent = `${book.cc} · ${book.cs}`;
-		dTitle.textContent = book.t;
-		dAuthor.textContent = book.a.join('、') || '未署作者';
-		dPub.textContent = book.p || '';
-		const drawerWh = book.cw && book.ch ? ` width="${book.cw}" height="${book.ch}"` : '';
-		dCover.innerHTML = book.cv
-			? `<img src="${escapeHtml(book.cv)}" alt="${escapeHtml(book.t)}"${drawerWh} />`
-			: `<span class="book-drawer__nocover">${escapeHtml(book.cl)}</span>`;
-
-		const isAutoDesc = /^《.+》；.+格式。$/.test(book.d.trim());
-		if (book.d && !isAutoDesc) {
-			dDesc.hidden = false;
-			dDesc.textContent = book.d;
-		} else {
-			dDesc.hidden = true;
-			dDesc.textContent = '';
-		}
-
-		dActions.replaceChildren();
-		if ((!invited && book.ac === 'protected') || book.fl.length === 0) {
-			const note = document.createElement('p');
-			note.className = 'protected-note';
-			note.textContent = book.fl.length ? '该书目仅对站主与受邀账户开放阅览与下载。' : '此书暂无可阅览的文件。';
-			dActions.append(note);
-		} else {
-			for (const file of book.fl) {
-				const readLink = document.createElement('a');
-				readLink.className = 'btn-read ui-control ui-control--primary';
-				if (file.format === 'PDF') {
-					readLink.href = pdfPreviewHref(file.href, location.href);
-					readLink.target = '_blank';
-					readLink.rel = BOOK_FILE_LINK_REL;
-					readLink.textContent = '阅读 PDF';
-				} else {
-					readLink.href = readerHref(book.id, file.format, invited ? 'invited' : undefined);
-					readLink.textContent = `在线阅读 ${file.format}`;
-				}
-
-				const dlLink = document.createElement('a');
-				dlLink.className = 'btn-download ui-control ui-control--surface';
-				dlLink.href = fileDownloadHref(file.href, location.href);
-				dlLink.target = '_blank';
-				dlLink.rel = BOOK_FILE_LINK_REL;
-				dlLink.setAttribute('download', '');
-				dlLink.setAttribute('data-download-link', file.format);
-				dlLink.textContent = `下载 ${file.format}${formatSize(file.bytes)}`;
-				dActions.append(readLink, dlLink);
-			}
-		}
-
-		displayedBook = bookId;
-		bookMotion.open();
-	}
-
-	function clearSelection() {
-		selectedBook = '';
-		displayedBook = '';
-		selectionRevision++;
-		bookMotion.dismiss();
-	}
-
 	function clearInvitedBooks() {
 		catalogRevision++;
 		toolbar.hidden = true;
@@ -369,10 +267,7 @@ export function mountLibrary(root: HTMLElement) {
 		searchInput.value = '';
 		currentPage = 1;
 		pageCount = 1;
-		lastTrigger = null;
-		clearSelection();
 		listEl.replaceChildren();
-		for (const element of [dTitle, dClc, dCover, dAuthor, dPub, dDesc, dActions]) element.replaceChildren();
 	}
 
 	function showInvitedState(message: string, retry: boolean) {
@@ -383,7 +278,6 @@ export function mountLibrary(root: HTMLElement) {
 	}
 
 	function selectClassification(category: string, booklist = '') {
-		clearSelection();
 		activeClc = category;
 		activeBooklist = booklist;
 		currentPage = 1;
@@ -406,13 +300,11 @@ export function mountLibrary(root: HTMLElement) {
 	upButton.addEventListener('click', () => selectClassification(activeClc), events);
 
 	searchInput.addEventListener('input', () => {
-		clearSelection();
 		currentPage = 1;
 		void renderCatalog('replace');
 	}, events);
 
 	resetBtn.addEventListener('click', () => {
-		clearSelection();
 		activeClc = 'ALL';
 		activeBooklist = '';
 		currentPage = 1;
@@ -422,7 +314,6 @@ export function mountLibrary(root: HTMLElement) {
 	}, events);
 	retryBtn.addEventListener('click', () => {
 		void renderCatalog('replace');
-		if (selectedBook) void openBookDrawer(selectedBook);
 	}, events);
 
 	prevBtn.addEventListener('click', () => {
@@ -462,41 +353,13 @@ export function mountLibrary(root: HTMLElement) {
 		if (jumpError) jumpError.textContent = '';
 	}, events);
 
-	listEl.addEventListener('click', (e) => {
-		const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-open-book]');
-		const book = btn?.dataset.openBook;
-		if (!btn || !book || (book === selectedBook && drawer.open)) return;
-		lastTrigger = btn;
-		const mode = selectedBook ? 'replace' : 'push';
-		selectedBook = book;
-		syncUrl(mode, true);
-		void openBookDrawer(book);
-	}, events);
-
-	drawer.addEventListener('close', () => {
-		if (drawer.open) return;
-		const closedBook = displayedBook;
-		displayedBook = '';
-		if (selectedBook && selectedBook !== closedBook) return;
-		const triggerId = lastTrigger?.dataset.openBook || closedBook;
-		const trigger = lastTrigger?.isConnected ? lastTrigger
-			: triggerId ? listEl.querySelector<HTMLElement>(`[data-open-book="${CSS.escape(triggerId)}"]`) : null;
-		(trigger ?? searchInput).focus({ preventScroll: true });
-		lastTrigger = null;
-		if (!selectedBook) return;
-		const ownsBook = !invited && history.state?.libraryBookEntry === true;
-		clearSelection();
-		if (ownsBook) history.back();
-		else syncUrl('replace');
-	}, events);
-
 	document.addEventListener('click', (e) => {
 		if (clcDrawer.open && !clcDrawer.contains(e.target as Node)) {
 			clcDrawer.open = false;
 		}
 	}, events);
 	document.addEventListener('keydown', (e) => {
-		if (e.key === 'Escape' && clcDrawer.open && !drawer.open) {
+		if (e.key === 'Escape' && clcDrawer.open) {
 			clcDrawer.open = false;
 			clcSummary.focus({ preventScroll: true });
 		}
@@ -506,12 +369,16 @@ export function mountLibrary(root: HTMLElement) {
 		const previous = [activeClc, activeBooklist, searchInput.value, currentPage];
 		const url = new URL(location.href);
 		const params = url.searchParams;
+		const legacyBook = params.get('book') || '';
+		if (!invited && /^WEISER[a-f0-9]{12}$/.test(legacyBook)) {
+			window.location.replace(ebookHref(legacyBook));
+			return;
+		}
 		const urlCat = params.get('category') || 'ALL';
 		const urlBl = params.get('booklist') || '';
 		const urlQ = params.get('q') || '';
 		const rawPage = Number(params.get('page'));
 		const urlPage = Number.isSafeInteger(rawPage) && rawPage > 1 ? rawPage : 1;
-		const book = params.get('book') || '';
 
 		activeClc = classByLetter.has(urlCat) ? urlCat : 'ALL';
 		activeBooklist = urlBl;
@@ -521,18 +388,13 @@ export function mountLibrary(root: HTMLElement) {
 		}
 		searchInput.value = urlQ;
 		currentPage = urlPage;
-		if (selectedBook !== book) {
-			clearSelection();
-			selectedBook = book;
-			if (book) void openBookDrawer(book);
-		}
 
 		const criteria = [activeClc, activeBooklist, searchInput.value, currentPage];
 		if (!initial && criteria.every((value, index) => value === previous[index])) {
 			syncUrl('replace');
 			return;
 		}
-		if (!initial || activeClc !== 'ALL' || activeBooklist || urlQ || urlPage > 1 || book) {
+		if (!initial || activeClc !== 'ALL' || activeBooklist || urlQ || urlPage > 1) {
 			void renderCatalog('none');
 		} else {
 			renderFolderView();
@@ -564,7 +426,6 @@ export function mountLibrary(root: HTMLElement) {
 		}
 		if (event.persisted) return;
 		lifecycle.abort();
-		clearSelection();
 		mounted.delete(root);
 	}, events);
 }
