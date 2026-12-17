@@ -93,7 +93,7 @@ for (const width of [390, 900, 1440]) {
 		});
 		const homeResponse = await page.goto('/');
 		expect(homeResponse?.status(), '/').toBe(200);
-		await expect(page).toHaveTitle('Telysta');
+		await expect(page).toHaveTitle(/^Telysta — Vademecum Telystae/);
 		await expect(page.locator('link[rel="canonical"]'), '/').toHaveAttribute('href', 'https://telysta.com/');
 		await expect(page.locator('meta[name="robots"]'), '/').toHaveCount(0);
 		await expect(page.locator('link[rel="icon"]'), '/').toHaveAttribute('href', /^data:image\/png;base64,/);
@@ -118,17 +118,17 @@ test('首页六幕舞台直通序章与各栏目，侧栏和移动抽屉品牌�
 	for (const width of [1440, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await page.goto('/');
-		await expect(page).toHaveTitle('Telysta');
+		await expect(page).toHaveTitle(/^Telysta — Vademecum Telystae/);
 		await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 		await expect(page.locator('body')).not.toContainText('夜廊');
+		await expect(page.locator('html')).toHaveAttribute('data-sky', 'candle');
 		await expect(page.getByText(/今夕何夕/)).toBeVisible();
+		await expect(page.getByRole('link', { name: '进入序章' })).toHaveAttribute('href', '/prologue/');
 		await page.getByRole('button', { name: '打开章节目录' }).click();
 		await page.getByRole('button', { name: '切换至画廊' }).click();
 		await expect(page.locator('.mountain-city')).toHaveCount(1);
 		await expect(page.getByRole('link', { name: '进入画廊' })).toHaveAttribute('href', '/gallery/');
-		await page.getByRole('link', { name: 'Telysta 首页' }).click();
-		await expect(page.locator('.shot:not([inert])')).toHaveAttribute('data-chapter', 'prologue');
-		await page.getByRole('link', { name: '进入序章' }).click();
+		await page.getByRole('link', { name: 'Telysta 序章' }).click();
 		await expect(page).toHaveURL(/\/prologue\/$/);
 		if (width >= 1440) {
 			const backHome = page.getByRole('complementary', { name: 'Primary navigation' }).getByRole('link', { name: 'Telysta 首页' });
