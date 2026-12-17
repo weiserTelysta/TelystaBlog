@@ -49,6 +49,7 @@ async function audit(engine) {
 		assert.equal(await page.locator('meta[name="robots"]').count(), 0);
 		assert(!html.includes('夜廊'), 'Homepage bundle must not contain retired 夜廊 wording');
 		assert.equal(await page.locator('html').getAttribute('data-sky'), 'candle');
+		assert.equal(await page.locator('.brand').getAttribute('href'), '/prologue/');
 		assert.equal(await page.locator('#stops>div').count(), ids.length);
 		assert.equal(await page.locator('#rail button').count(), ids.length);
 		assert.equal(await page.locator('footer,.enter').count(), 0);
