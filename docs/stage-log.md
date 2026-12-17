@@ -1,5 +1,11 @@
 # Stage Log
 
+## 2026-12-17（二）：书室直达单开页、首屏瘦身、收录链路修复与书目元数据清洗
+
+- **首页默认烛金与左上直达序章（PR #15）**：将首页 `/` 左上角 `Telysta` 签名直接指向 `/prologue/`（`aria-label="Telysta 序章"`），将配色本地存储键由 `vespers.theme` 迁为 `telysta.stage.theme` 以摆脱旧预览缓存，确保默认进入「烛金（Candlelight）」。
+- **书室取消抽屉、首屏瘦身与 `robots.txt` 精简（PR #16）**：`/library/` 书架卡片改为原生 `<a href="/ebooks/WEISER.../">` 直达单开页并补齐 `<noscript>` 静态分类/分页兜底，兼容重定向旧 `?book=` 参数；首页剪影 WebP 启用 `alphaQuality: 70`（背景 0 泄漏）使 `dist/index.html` 由 490 KB 降至 357 KB；`measure-site.mjs` 增测文章页与书籍单开页 CWV；`robots.txt` 由 1,382 行精简为 13 行并移除 `Crawl-delay: 5`，`sitemap.mjs` 改为直接读取 `ebooks/search-index.json`。
+- **书目元数据质检门禁与首轮清洗（PR #17–#18）**：新增 `src/lib/ebooks/metadataAudit.ts`、`scripts/audit-library-metadata.ts`（`npm run library:audit`）并将 P0 硬污染校验接入 `npm run content:check`；完成 126 册高污染书目清洗（P0 硬污染 85 → 0），并抽取 `formatEbookAuthors` / `formatEbookAuthorClause` 根治合集与编者条目的 `等 等` / `编等著` 重复拼接。
+
 ## 2026-12-17：六幕舞台升格为正式首页 `/`、序章迁至 `/prologue/`
 
 - **首页升格与去除「夜廊」标识**：将自包含六幕交互舞台（`src/vespers/`）正式切换为站点首页 `/`（`src/pages/index.astro`），彻底移除页面标题、描述、无脚本目录及侧栏/抽屉文案中的「夜廊」字样，标题统一为 `Telysta`，移除 `noindex` 并由 `index.astro` 注入 canonical、Open Graph、Twitter、JSON-LD、sitemap 与 RSS 元数据（保持零外部子资源请求）；左上 `Telysta` 签名点击平滑返回首幕，首幕人物剪影直达 `/prologue/`。

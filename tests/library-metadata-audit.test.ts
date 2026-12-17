@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { auditEbookMetadata } from '../src/lib/ebooks/metadataAudit';
+import { formatEbookAuthorClause, formatEbookAuthors } from '../src/lib/ebooks/metadata';
+import { buildBookSeoDescription, buildBookSeoTitle } from '../src/lib/seoMetadata';
 
 test('auditEbookMetadata 拦截占位作者、文件名水印、营销腰封与异常出版社', () => {
 	const placeholder = auditEbookMetadata({ id: 'WEISER1', title: '刘擎', authors: ['Administrator'] });
@@ -38,4 +40,26 @@ test('auditEbookMetadata 放行干净书目与带合法感叹号的书名，并�
 		auditEbookMetadata({ id: 'WEISER6', title: '受保护书籍', authors: [], privateStub: true, access: 'protected' }),
 		[],
 	);
+});
+
+test('formatEbookAuthors 与 SEO 元信息不重复追加「等」或「编著」', () => {
+	assert.equal(formatEbookAuthors(['徐一夔'], 'partial-collection'), '徐一夔 等');
+	assert.equal(formatEbookAuthors(['徐一夔 等'], 'partial-collection'), '徐一夔 等');
+	assert.equal(formatEbookAuthors(['中华书局编辑部 编'], 'partial-collection'), '中华书局编辑部 编');
+	assert.equal(formatEbookAuthorClause(['中华书局编辑部 编'], 'partial-collection'), '中华书局编辑部 编');
+	assert.equal(formatEbookAuthorClause(['徐一夔'], 'partial-collection'), '徐一夔等著');
+	const seoTitle = buildBookSeoTitle({
+		title: '诸子百家系列套装（全20册）',
+		authors: ['中华书局编辑部 编'],
+		authorStatus: 'partial-collection',
+		files: [{ format: 'EPUB' }],
+	});
+	assert.doesNotMatch(seoTitle, /编等/);
+	const seoDesc = buildBookSeoDescription({
+		title: '诸子百家系列套装（全20册）',
+		authors: ['中华书局编辑部 编'],
+		authorStatus: 'partial-collection',
+		files: [{ format: 'EPUB' }],
+	});
+	assert.doesNotMatch(seoDesc, /编等著|编著/);
 });

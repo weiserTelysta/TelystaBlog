@@ -2,6 +2,11 @@
 
 统一前端的当前路由与发布契约见 [架构](architecture.md)。下面带日期的条目为当期发布和验收记录。
 
+2026-12-17（后续收口）：完成首页默认配色/左上角直通、书室取消抽屉直达单开页、首屏瘦身、SEO 收录修复与第一批书目元数据清洗（PR #15–#18）：
+- **首页与导航**：首页 `/` 左上角 `Telysta` 签名改为直达 `/prologue/`；配色 `localStorage` 键迁为 `telysta.stage.theme`，确保默认进入「烛金（Candlelight）」；首页剪影 WebP 改用 `quality: 80, alphaQuality: 70`（背景零像素泄漏），单文件 HTML 由 490 KB 降至 357 KB（预算收紧至 400 KB）。
+- **书室单开页与无 JS / 收录链路**：`/library/` 全面取消右侧抽屉，书架卡片改为原生 `<a href="/ebooks/WEISER.../">` 链接并补齐 `<noscript>` 静态分类与分页入口；`/prologue/` 每日一书直连单开页，旧 `/library/?book=WEISER...` 参数自动重定向；`robots.txt` 从 1,382 行（48 KB）精简为 13 行并移除 `Crawl-delay: 5`；`scripts/measure-site.mjs` 新增文章页与书籍单开页 CWV 测量。
+- **书目元数据门禁与清洗**：新增 `src/lib/ebooks/metadataAudit.ts` 与 `npm run library:audit` 并接入 `npm run content:check`，清洗 126 册高污染书目（P0 硬污染 85 → 0），并统一 `formatEbookAuthors` / `formatEbookAuthorClause` 消除 `等 等` 与 `编等著` 重复拼接。
+
 2026-12-17：六幕交互舞台正式启用为站点首页 `/`（去除「夜廊」称谓），原序章页迁至 `/prologue/`（`fix/comments-refresh-and-link-honeypot`）：
 - **首页与序章路由切换**：`src/pages/index.astro` 直接输出自包含单文件六幕舞台（含 canonical、Open Graph、JSON-LD、sitemap/RSS 元数据与无脚本目录，零外部子资源请求，标题统一为 `Telysta`）；原 `Home.astro` 迁至 `src/pages/prologue.astro`（`/prologue/`），首页第一幕人物剪影直达 `/prologue/`；删除 `src/pages/vespers.astro` 并在 `public/_redirects` 为 `/vespers` 与 `/vespers/` 配置 301 重定向至 `/`。
 - **导航、Worker 与度量同步**：`SITE_SECTIONS` 中 `prologue` 链接指向 `/prologue/`，`EditorialLayout.astro` 桌面侧栏与移动抽屉品牌标统一返回 `/`（并移除旧版 `.sidebar__vespers` / `.mobile-vespers` 冗余入口）；`workers/console/src/syncStatus.ts` 与 `workers/publisher/src/publication.ts` 的首页展示指纹校验同步指向 `/prologue/`；`scripts/sitemap.mjs`、`scripts/verify-public-output.mjs`、`scripts/measure-site.mjs` 与 `docs/engineering/performance-budgets.json` 同步覆盖 `/`（零子资源自包含预算）与 `/prologue/`。
