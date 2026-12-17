@@ -82,10 +82,10 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await page.goto(host+'/library/invited/');
   await expect(page).toHaveURL(host+'/library/invited/');
   await expect(page.locator('[data-lib-list] li')).toHaveCount(1);
-  await page.getByRole('button',{name:/Protected fixture book/}).click();
-  await expect(page.getByRole('link',{name:'在线阅读 EPUB'})).toHaveAttribute('href',/\/ebooks\/read\/\?book=WEISER94f87086f630/);
-  await page.goto(host + '/ebooks/WEISER94f87086f630/');
+  await page.getByRole('link',{name:/Protected fixture book/}).click();
+  await expect(page).toHaveURL(host + '/ebooks/WEISER94f87086f630/');
   await expect(page.locator('[data-book-content] h1')).toHaveText('Protected fixture book');
+  await expect(page.getByRole('link',{name:'在线阅读 EPUB'})).toHaveAttribute('href',/\/ebooks\/read\/\?book=WEISER94f87086f630/);
   await fixture.db.prepare('UPDATE sessions SET expires_at=0').run();
   const refreshed = page.waitForResponse(response => response.url() === host + '/console/api/auth/refresh');
   await page.getByRole('link',{name:'在线阅读 EPUB'}).click();

@@ -73,6 +73,20 @@
 		overflow-wrap: anywhere;
 	}
 
+	.ebook-detail__clc-link {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: var(--rule-strong);
+		text-underline-offset: 3px;
+		transition: color var(--motion-fast) ease, text-decoration-color var(--motion-fast) ease;
+
+		&:hover,
+		&:focus-visible {
+			color: var(--accent);
+			text-decoration-color: var(--accent);
+		}
+	}
+
 	.ebook-detail h2,
 	.ebook-body h2 {
 		margin: var(--space-5) 0 var(--space-2);

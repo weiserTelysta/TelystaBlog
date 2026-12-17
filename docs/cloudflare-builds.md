@@ -21,7 +21,7 @@ Cloudflare Pages项目 `telystablog` 已连接 `weiserTelysta/TelystaBlog`，配
 仓库在静态产物中配套提供以下公开治理文件：
 
 - `public/_headers`：为 `/_astro/*` 配置 `Cache-Control: public, max-age=31536000, immutable`，为 `/patterns/*`、`/brand/*`、`/favicons/*` 配置 30 天缓存。**严禁在 `public/_headers` 中写入 `X-Robots-Tag: noindex`**（Cloudflare Pages `_headers` 无主机名条件，会导致生产主站 `telysta.com` 被整体去索引）；预览域名 `*.telystablog.pages.dev` 去索引继续依赖 Pages 默认头或针对 `http.host contains "pages.dev"` 的 Transform Rule。
-- `data/seo/crawler-policy.json` 与 `/robots.txt`：明确声明 `Content-Signal: search=yes,ai-input=yes,ai-train=yes` 与 `Crawl-delay: 5`，同时排除 `/console`、`/telysta-console`、`/api/library-catalog.json`、`/api/site-bulletin.json`、`/ebooks/search-index.json` 与 `/library/invited/`。
+- `data/seo/crawler-policy.json` 与 `/robots.txt`：明确声明 `Content-Signal: search=yes,ai-input=yes,ai-train=yes`（不设置 `Crawl-delay` 以避免拖慢 Bing 抓取），同时排除 `/console`、`/telysta-console`、`/api/library-catalog.json`、`/api/site-bulletin.json`、`/ebooks/search-index.json`、`/ebooks/read/` 与 `/library/invited/`；受保护书目页由页面 `noindex` 与服务端鉴权保护。
 - `public/llms.txt`：向 AI Agent 导览 `/essays/`、`/series/`、`/resources/quintessence/`、`/rss.xml` 与 `/sitemap.xml`，同时明示二进制书库（`library-files.telysta.com/books/*`）与高分辨率原画禁止整库批量采集。
 
 与仓库静态配置配合，Cloudflare 控制台（Zone: `telysta.com`）需保持以下三项人工配置：

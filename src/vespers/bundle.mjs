@@ -45,7 +45,7 @@ export async function renderVespers(options = {}) {
 		.toBuffer({ resolveWithObject: true });
 	const mask = await sharp({ create: { width: info.width, height: info.height, channels: 3, background: '#fff' } })
 		.joinChannel(data, { raw: { width: info.width, height: info.height, channels: 1 } })
-		.webp({ lossless: true })
+		.webp({ quality: 80, alphaQuality: 70, effort: 6 })
 		.toBuffer();
 	html = html.replace('silhouettes.webp', 'data:image/webp;base64,' + mask.toString('base64'));
 	if (/<script src=|<link rel="stylesheet"|url\((?!["']?(?:data:|#))/.test(html)) {

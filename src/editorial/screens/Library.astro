@@ -138,37 +138,25 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 					<span class="lib-pager__error" role="status" aria-live="polite" data-lib-jump-error></span>
 				</div>
 			</nav>
+			{!invited && catalog && (
+				<noscript>
+					<nav class="lib-noscript-nav" aria-label="无脚本静态书目目录">
+						<p class="lib-noscript-nav__hint">
+							当前浏览器未启用 JavaScript，可通过静态目录浏览全部藏书：
+							{initialPageCount > 1 && <a href="/ebooks/page/2/">继续浏览第 2 页 →</a>}
+						</p>
+						<ul class="lib-noscript-nav__classes">
+							{catalog.classes.map((cls) => (
+								<li><a href={`/ebooks/clc/${cls.letter}/`}>{cls.letter} · {cls.name}</a></li>
+							))}
+						</ul>
+					</nav>
+				</noscript>
+			)}
 		</div>
 
 		<!-- Embedded lightweight class & folder tree metadata so folder drill-down is 0ms instant -->
 		<script is:inline id="lib-classes-payload" type="application/json" set:html={serializeStructuredData(catalog?.classes ?? [])} />
-
-		<!-- Concise Book Detail Panel: Inherits Library's rococo-acanthus Damask, Real Read & Real Download Only -->
-		<dialog class="book-drawer surface-damask" aria-labelledby="drawer-book-title" data-book-drawer data-motion-drawer="end">
-			<div class="book-drawer__inner">
-				<div class="book-drawer__top">
-					<span class="book-drawer__clc" data-d-clc></span>
-					<button type="button" class="ui-control ui-control--icon" data-d-close aria-label="关闭书籍详情" autofocus>
-						<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-							<path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
-						</svg>
-					</button>
-				</div>
-
-				<div class="book-drawer__hero">
-					<div class="t-media t-media--book-cover book-drawer__cover" data-d-cover data-non-naked></div>
-					<div class="book-drawer__bib">
-						<h2 id="drawer-book-title" data-d-title></h2>
-						<p class="book-drawer__author" data-d-author></p>
-						<p class="book-drawer__pub" data-d-pub></p>
-					</div>
-				</div>
-
-				<p class="book-drawer__desc" data-d-desc></p>
-
-				<div class="book-drawer__actions" data-d-actions></div>
-			</div>
-		</dialog>
 	</div>
 </EditorialLayout>
 
@@ -481,6 +469,8 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 		gap: 12px;
 		width: 100%;
 		text-align: center;
+		color: inherit;
+		text-decoration: none;
 	}
 
 	.lib-grid :global(.book-card__cover) {
@@ -692,110 +682,44 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 		}
 	}
 
-	/* Book Detail Panel with Library Damask Watermark & Smooth Motion */
-	.book-drawer {
-		margin: 0 0 0 auto;
+	.lib-noscript-nav {
+		margin-top: 32px;
+		padding-top: 20px;
+		border-top: 1px solid var(--rule);
+		font-size: 13.5px;
+		color: var(--ink-secondary);
+	}
+
+	.lib-noscript-nav__hint {
+		margin: 0 0 12px;
+		line-height: 1.65;
+	}
+
+	.lib-noscript-nav__hint a {
+		margin-left: 8px;
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.lib-noscript-nav__classes {
+		list-style: none;
+		margin: 0;
 		padding: 0;
-		width: min(440px, 92vw);
-		max-width: none;
-		height: 100dvh;
-		max-height: none;
-		border: 0;
-		color: var(--ink);
-	}
-
-	.book-drawer__inner {
-		padding: 28px 30px 40px;
-		display: flex;
-		flex-direction: column;
-		gap: 24px;
-	}
-
-	.book-drawer__top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-	}
-
-	.book-drawer__clc {
-		font-size: 12.5px;
-		color: var(--ink-muted);
-	}
-
-	.book-drawer__hero {
-		display: grid;
-		grid-template-columns: 108px minmax(0, 1fr);
-		gap: 20px;
-		align-items: start;
-	}
-
-	.book-drawer__cover {
-		width: 108px;
-		height: 154px;
-		align-items: start;
-		justify-items: start;
-	}
-
-	.book-drawer__cover :global(.book-drawer__nocover) {
-		width: 100%;
-		height: 100%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: color-mix(in srgb, var(--bg-elevated) 72%, var(--bg));
-		border: 1px solid color-mix(in srgb, var(--rule) 78%, transparent);
-		font-family: var(--font-display);
-		font-size: 20px;
-		color: var(--ink-muted);
-	}
-
-	.book-drawer__bib h2 {
-		margin: 0 0 8px;
-		font-family: var(--font-editorial-title);
-		font-size: 20px;
-		font-weight: 500;
-		font-synthesis: none;
-		line-height: 1.35;
-	}
-
-	.book-drawer__author {
-		margin: 0 0 4px;
-		font-family: var(--font-prose);
-		font-size: 14.5px;
-		color: var(--ink-secondary);
-	}
-
-	.book-drawer__pub {
-		margin: 0;
-		font-size: 13px;
-		color: var(--ink-muted);
-	}
-
-	.book-drawer__desc {
-		margin: 0;
-		padding-top: 18px;
-		font-family: var(--font-prose);
-		font-size: 14.5px;
-		line-height: 1.85;
-		color: var(--ink-secondary);
-	}
-
-	.book-drawer__desc[hidden] {
-		display: none !important;
-	}
-
-	.book-drawer__actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--control-gap);
+		gap: 8px 16px;
 	}
 
-	.book-drawer__actions :global(.protected-note) {
-		margin: 0;
-		font-family: var(--font-prose);
-		font-size: 14px;
-		color: var(--ink-muted);
+	.lib-noscript-nav__classes a {
+		color: var(--ink-secondary);
+		text-decoration: none;
+	}
+
+	.lib-noscript-nav__classes a:is(:hover, :focus-visible) {
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	@media (max-width: 1180px) {

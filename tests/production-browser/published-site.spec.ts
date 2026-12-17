@@ -53,7 +53,7 @@ test('受邀入口使用正式书室，只有获得网关授权的书目才可�
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 	await expect(page.locator('[data-lib-access-status]')).toHaveText('请使用受邀账户登录。');
 	await expect(page.getByRole('link', { name: /登录账户/ })).toHaveAttribute('href', '/console/');
-	await expect(page.locator('[data-open-book]')).toHaveCount(0);
+	await expect(page.locator('[data-book-link]')).toHaveCount(0);
 	expect(catalogRequests).toBe(0);
 
 	authorized = true;
@@ -61,18 +61,12 @@ test('受邀入口使用正式书室，只有获得网关授权的书目才可�
 	const search = page.getByRole('searchbox');
 	await search.fill('样本作者');
 	await expect(page.getByText('公开书目样本')).toHaveCount(0);
-	await page.getByRole('button', { name: /受邀书目样本/ }).click();
-	await expect(page.getByRole('dialog')).toBeVisible();
-	await expect(page.getByRole('link', { name: '在线阅读 EPUB' })).toHaveAttribute('href', /\/ebooks\/read\/\?book=invited-fixture&format=EPUB/);
+	const invitedCard = page.getByRole('link', { name: /受邀书目样本/ });
+	await expect(invitedCard).toHaveAttribute('href', '/ebooks/invited-fixture/');
 	await expect(page).toHaveURL('/library/invited/');
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: /受邀书目样本/ })).toBeFocused();
-	await page.keyboard.press('Enter');
-	await expect(page.getByRole('dialog')).toBeVisible();
 
 	authorized = false;
 	await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'telysta.account.event' })));
-	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByText('受邀书目样本')).toHaveCount(0);
 	await expect(page.locator('[data-lib-access-status]')).toHaveText('请使用受邀账户登录。');
 	await page.getByRole('link', { name: '返回公开藏书' }).click();
@@ -405,54 +399,46 @@ test('Series 目录不展示分类筛选，详情及文章链接使用同一目�
 	await expect(page.locator('.series-detail a[href^="/blog/WEISER"]').first()).toBeVisible();
 });
 
-test('Library 搜索进入书籍抽屉，关闭后还原焦点', async ({ page }) => {
+test('Library 搜索点击卡片直接进入单开书籍页，返回保留页码与检索状态', async ({ page }) => {
 	await page.goto('/library/');
 	const search = page.getByRole('searchbox', { name: '搜索书名、作者或出版社' });
 	await search.fill('西方哲学史');
-	const book = page.locator('[data-lib-list] button').filter({ hasText: '西方哲学史' }).first();
+	const book = page.locator('[data-lib-list] a.book-card').filter({ hasText: '西方哲学史' }).first();
 	await expect(book).toBeVisible();
+	const href = await book.getAttribute('href');
+	expect(href).toMatch(/^\/ebooks\/WEISER[a-f0-9]{12}\/$/);
 	await book.click();
-	const dialog = page.locator('[data-book-drawer]');
-	await expect(dialog).toBeVisible();
-	await expect(dialog.locator('[data-d-title]')).toContainText('西方哲学史');
-	await expect(dialog.locator('[data-d-actions] a[href^="/ebooks/read/"]').first()).toBeVisible();
-	await page.keyboard.press('Escape');
-	await expect(dialog).not.toBeVisible();
-	await expect(book).toBeFocused();
+	await expect(page).toHaveURL(href!);
+	await expect(page.locator('h1')).toContainText('西方哲学史');
+	await expect(page.locator('.ebook-reading-links a').first()).toBeVisible();
+	await expect(page.locator('#discussion')).toBeVisible();
 });
 
-test('Library 书目请求失败后可恢复全部，保留封面网格和原有操作', async ({ page }) => {
+test('Library 书目请求失败后可恢复全部，保留原生单开页卡片链接', async ({ page }) => {
 	await page.goto('/library/');
 	await page.route('**/api/library-catalog.json', (route) => route.fulfill({ status: 503 }), { times: 1 });
 	await page.getByRole('searchbox', { name: '搜索书名、作者或出版社' }).fill('西方哲学史');
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
 	await page.getByRole('button', { name: '恢复全部' }).click();
-	await expect(page.locator('[data-lib-list] button')).toHaveCount(20);
+	await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(20);
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toHaveCount(0);
-	await page.locator('[data-lib-list] button').first().click();
-	await expect(page.locator('[data-book-drawer]')).toBeVisible();
+	await expect(page.locator('[data-lib-list] a.book-card').first()).toHaveAttribute('href', /^\/ebooks\/WEISER[a-f0-9]{12}\/$/);
 });
 
-test('Library 页码和详情随刷新、前进和后退恢复', async ({ page }) => {
+test('Library 页码随刷新、进入单开页后返回恢复，并兼容旧 ?book= 跳转', async ({ page }) => {
 	await page.goto('/library/?page=2');
 	const info = page.locator('[data-page-info]');
-	const titles = page.locator('[data-lib-list] button');
-	const dialog = page.locator('[data-book-drawer]');
+	const cards = page.locator('[data-lib-list] a.book-card');
 	await expect(info).toHaveText(/^2 \/ /);
-	const book = await titles.first().getAttribute('data-open-book');
+	const book = await cards.first().getAttribute('data-book-link');
 	if (!book) throw new Error('Expected a book on the second page');
-	await titles.first().click();
-	await expect(dialog).toBeVisible();
-	await expect(page).toHaveURL(new RegExp('page=2&book=' + book + '$'));
-	await page.reload();
-	await expect(dialog).toBeVisible();
-	await expect(info).toHaveText(/^2 \/ /);
+	await cards.first().click();
+	await expect(page).toHaveURL(`/ebooks/${book}/`);
 	await page.goBack();
-	await expect(dialog).not.toBeVisible();
-	await expect(page).toHaveURL(/page=2$/);
-	await page.goForward();
-	await expect(dialog).toBeVisible();
-	await expect(page).toHaveURL(new RegExp('book=' + book + '$'));
+	await expect(page).toHaveURL(/\/library\/\?page=2$/);
+	await expect(info).toHaveText(/^2 \/ /);
+	await page.goto(`/library/?book=${book}`);
+	await expect(page).toHaveURL(`/ebooks/${book}/`);
 });
 
 test('Library 修正越界页码并允许按当前选择重试', async ({ page }) => {
@@ -460,7 +446,7 @@ test('Library 修正越界页码并允许按当前选择重试', async ({ page }
 	await page.goto('/library/?q=西方哲学史&page=9999');
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
 	await page.getByRole('button', { name: '重试', exact: true }).click();
-	await expect(page.locator('[data-lib-list] button').first()).toContainText('西方哲学史');
+	await expect(page.locator('[data-lib-list] a.book-card').first()).toContainText('西方哲学史');
 	await expect(page).not.toHaveURL(/page=/);
 	await expect(page.getByRole('searchbox')).toHaveValue('西方哲学史');
 });
@@ -472,30 +458,50 @@ test('Library 书目结构错误显示可恢复的错误状态', async ({ page }
 	await page.goto('/library/?q=西方哲学史');
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
 	await page.getByRole('button', { name: '重试', exact: true }).click();
-	await expect(page.locator('[data-lib-list] button').first()).toContainText('西方哲学史');
+	await expect(page.locator('[data-lib-list] a.book-card').first()).toContainText('西方哲学史');
 	await expect(page.getByRole('button', { name: '重试', exact: true })).not.toBeVisible();
 });
 
-test('Library 快速翻页和连续选择采用最后状态', async ({ page }) => {
+test('Library 快速翻页采用最后状态并保持卡片单开页链接一致', async ({ page }) => {
 	await page.goto('/library/');
-	const buttons = page.locator('[data-lib-list] button');
+	const cards = page.locator('[data-lib-list] a.book-card');
 	await page.locator('[data-page-next]').evaluate(node => {
 		(node as HTMLButtonElement).click();
 		(node as HTMLButtonElement).click();
 	});
 	await expect(page.locator('[data-page-info]')).toHaveText(/^3 \/ /);
 	await expect(page).toHaveURL(/page=3$/);
-	const last = await buttons.nth(1).getAttribute('data-open-book');
-	const lastTitle = await buttons.nth(1).locator('.book-card__title').textContent();
-	await buttons.first().evaluate(node => {
-		const first = node as HTMLButtonElement;
-		const second = first.closest('li')?.nextElementSibling?.querySelector('button');
-		if (!second) throw new Error('Expected a second book card');
-		first.click();
-		second.click();
-	});
-	await expect(page.locator('[data-d-title]')).toHaveText(lastTitle!);
-	await expect(page).toHaveURL(new RegExp('page=3&book=' + last + '$'));
+	const secondId = await cards.nth(1).getAttribute('data-book-link');
+	await expect(cards.nth(1)).toHaveAttribute('href', `/ebooks/${secondId}/`);
+});
+
+test('禁用 JavaScript 后首页、序章、书室、书籍单开页与文章页核心内容及主链接仍可访问', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+	const page = await context.newPage();
+	try {
+		await page.goto(`${baseURL}/`);
+		await expect(page.locator('.stage-noscript a[href="/prologue/"]')).toBeVisible();
+		await expect(page.locator('.stage-noscript a[href="/library/"]')).toBeVisible();
+
+		await page.goto(`${baseURL}/prologue/`);
+		await expect(page.locator('.daily-book').first()).toHaveAttribute('href', /^\/ebooks\/WEISER[a-f0-9]{12}\/$/);
+
+		await page.goto(`${baseURL}/library/`);
+		await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(20);
+		await expect(page.locator('[data-lib-list] a.book-card').first()).toHaveAttribute('href', /^\/ebooks\/WEISER[a-f0-9]{12}\/$/);
+		await expect(page.locator('.lib-noscript-nav a[href="/ebooks/clc/A/"]')).toBeVisible();
+		await expect(page.locator('.lib-noscript-nav a[href="/ebooks/page/2/"]')).toBeVisible();
+
+		const firstBookHref = await page.locator('[data-lib-list] a.book-card').first().getAttribute('href');
+		await page.goto(`${baseURL}${firstBookHref}`);
+		await expect(page.locator('h1')).toBeVisible();
+		await expect(page.locator('.ebook-formats a').first()).toBeVisible();
+
+		await page.goto(`${baseURL}/blog/WEISER190b0e73295e/`);
+		await expect(page.locator('article h1')).toBeVisible();
+	} finally {
+		await context.close();
+	}
 });
 
 test('Gallery 保留筛选、放大、关闭和键盘焦点', async ({ page }) => {
@@ -771,7 +777,7 @@ test('R2 连续丝绸提花不出现矩形底块覆盖（序章更新、系列�
 test('R5.A 书室数字页码与表单跳页、越界提示和 20 条网格整除', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/library/');
-	await expect(page.locator('[data-lib-list] button')).toHaveCount(20);
+	await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(20);
 	await expect(page.locator('[data-page-numbers] button').first()).toHaveAttribute('aria-current', 'page');
 
 	const jumpInput = page.locator('[data-lib-jump-input]');
