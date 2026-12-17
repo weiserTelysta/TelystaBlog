@@ -1,4 +1,4 @@
-import { authError } from './auth.js';
+import { authError } from './auth-copy.js';
 import { ask, button, el, field, locale } from './ui.js';
 
 const labels = {

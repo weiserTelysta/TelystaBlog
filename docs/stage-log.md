@@ -1,5 +1,31 @@
 # Stage Log
 
+## 2026-12-17：六幕舞台升格为正式首页 `/`、序章迁至 `/prologue/`
+
+- **首页升格与去除「夜廊」标识**：将自包含六幕交互舞台（`src/vespers/`）正式切换为站点首页 `/`（`src/pages/index.astro`），彻底移除页面标题、描述、无脚本目录及侧栏/抽屉文案中的「夜廊」字样，标题统一为 `Telysta`，移除 `noindex` 并由 `index.astro` 注入 canonical、Open Graph、Twitter、JSON-LD、sitemap 与 RSS 元数据（保持零外部子资源请求）；左上 `Telysta` 签名点击平滑返回首幕，首幕人物剪影直达 `/prologue/`。
+- **序章迁移与旧径重定向**：新增 `src/pages/prologue.astro` 承接原 `Home.astro` 序章页，删除 `src/pages/vespers.astro` 并在 `public/_redirects` 为 `/vespers`、`/vespers/` 添加 301 重定向至 `/`。同步将 `shared/contracts/siteDisplay.ts` 的 `prologue` 链接指向 `/prologue/` 并放行 `validDestination`；收口 `EditorialLayout.astro` 与 `editorial-shell.css` 中桌面侧栏及移动抽屉品牌标为单一 `/` 入口（移动端所有栏目统一通过左上头像开启抽屉）。
+- **Worker、Sitemap 与性能预算对齐**：更新 `workers/console/src/syncStatus.ts` 与 `workers/publisher/src/publication.ts` 的展示指纹校验路径至 `/prologue/`；`scripts/sitemap.mjs`、`scripts/verify-public-output.mjs`、`public/llms.txt` 纳入 `/prologue/`；`scripts/measure-site.mjs` 与 `docs/engineering/performance-budgets.json` 增测 `/prologue/` 并为 `/` 单文件自包含首页建立专用预算（HTML <= 540 KB，JS/CSS/图片/字体均严格为 0，CLS <= 0.01）。
+
+## 2026-12-16：双轨退役、全站地基加固、三路 Review 修复与文档对齐
+
+- **彻底斩断双轨并存与零循环依赖收口**：
+  - 将遗留的 `/blog/` 与 `/blog/category/[category]/` 统一收口至 `Essays.astro`（补齐 `defaultCategory` URL 同步、重置/前进后退历史一致、SSR 年份锚点/空状态隐藏与自定义分类描述）；将 `/ebooks/*` 书架迁入 `EditorialLayout`（移除 `site-tokens.css` 全局 `:root` 变量覆盖与重复留白、修正双站名 `<title>` 及 320px 分页单行排布）；为 `/ebooks/read/` 建立轻量 `ReaderLayout.astro`（补齐链接样式、暗夜 `color-scheme: dark` 与首帧主题防闪屏）。
+  - 彻底删除旧暗色星空壳（`Layout.astro`、`StarfieldBackground`、`shared/browser/starfield/`）、`src/components/blog/`（含 React `CategoryAccordion.tsx`）、整个 `design-lab/` 目录、`lab-palettes.css`/`article.css`/`Series.astro`/`scripts/lab-public-assets.mjs`、不可达 `publicFrontend = false` / `lab:update` 死分支，卸载 `@astrojs/react`/`react`/`react-dom`/`motion`（-54 npm 包），移除 ~3.3 MB 无引用死资产，将本地后台箔面样式迁至 `scripts/admin/ui/foil.css`；在 `editorial-shell.css` 恢复 `html.is-page-scroll-locked` 与 `.has-modal-open .page-scroll-indicator` 规则。
+  - 消除 `workers/console/src/authTokens.ts` 与 `avatars.ts` 之间唯一一处循环依赖（`avatarUrlFor` 下沉至 `permissions.ts`），全仓库组件与模块图达到 **0 cycles**。
+- **会话续期、友链防刷与 Console 模块拆分**：
+  - 站内讨论接入 15 分钟短令牌过期自动静默续期，并在三路 Review 后补齐四项关键加固：受保护书目 `POST /api/comments` 先校验 `signedIn(user)` 返回 `401 SESSION_REQUIRED`（避免返回 404 绕过续期清空草稿）；移除 `ensureSiteSession()` 旁的 `.catch(() => null)` 防止瞬时 503/429 误登出抹除草稿；写操作续期后核对 `refreshed.user.id === expectedUserId`；`/api/auth/refresh` 遇到明确 `401` 时主动 `clearSessionCookies()` 阻断死 Cookie 30 秒轮询风暴。
+  - 友链申请新增防浏览器/密码管理器自动填充蜜罐（`contact_fax_ext` + `autocomplete="one-time-code"` + `data-1p-ignore`/`data-lpignore`/`data-bwignore`）及 D1 原子 50 条/天全站上限（幂等重试放行、蜜罐与参数错误不消耗配额）。
+  - 将 772 行 `workers/console/client/auth.js` 拆分为 `auth-copy.js`、`profile.js` 与 `auth.js`，其余 8 个客户端模块直接依赖 `auth-copy.js`，`operations.js` 文件上传改走 `c.api` 自动续期。
+- **夜廊 `/vespers/` 视觉、交互与 Safari 稳定性全面升级**：
+  - 统一六幕人物为象牙白剪影（移除 `src/vespers/telysta.webp`），保持人物作为唯一入口并将首幕序章（`prologue`）链接指向主站首页 `/`；配色收敛为「赤丹 / 冬庭 / 烛金」三套；悬停/聚焦人物时沿真实 Alpha 轮廓泛起双层星光外晕并与脚下星阵纯 `opacity` 光环联动提亮；新增由 `pages` 动态驱动的可扩展星尘进度轨（桌面右侧竖轨 + 悬停罗马数字/中文提示牌，移动端底部安全区水平星尘轨，超过 8 幕自动紧凑排布）。
+  - 彻底修复第一幕尖拱正中因侧墙矩形留缝与拱顶竖线形成的竖向光斑及硬边斜线阴影，改为沿尖拱 `#curve` 闭合的逐层哥特穹顶阴影环，令光线自圣坛自然柔和衰减。
+  - 将第四幕《The Library》定型为轻量化星空露台：清理冗余四建筑切换器与 4× 书墙地面重绘倒影，修复原版无透视浮空圆拱、空中起线吊灯与截断壁柱，重建严格一点透视的通高壁柱、连续檐口、栏杆落地灯柱与开阔夜空玫瑰星轮；并将右侧 `THE LIBRARY` 章节标识由竖线改为水平右对齐眉题，消除与右侧星尘进度轨的双竖线视觉冲突。
+  - 移除动画 SVG 组上的 CSS `filter` 与面板 `backdrop-filter`，消除 macOS Safari Retina 切幕崩溃与卡顿；优化滚轮手势状态机，吸收触控板连续惯性防止一次跳多页并消除惯性尾段响应迟滞；内联站点图标 `favicon-32x32.png`、`<meta name="description">` 与完整 `<noscript>` 目录，单文件产物由 644 KB 缩减至约 480 KB。
+  - 补全 `src/vespers/check.mjs` 的星尘轨防遮挡、macOS 滚轮惯性单页锁、WebKit 快速切幕悬停压测与 12 幕扩展断言，并同步更新 `src/vespers/README.md`；顺手修复 `tests/browser/seo-about.spec.ts` 在空书单配置下的 `Set<string>` 类型推断问题。
+- **测试体系与文档全面对齐**：
+  - 清理 9 组绑定旧壳的失效浏览器用例，将 6 组有效用例（简谱、匿名点赞、无 JS 分享元数据、永久链接重定向、robots/sitemap/404、文章稳定性）并入 `playwright.compat.config.ts`，修复 `article-toc.spec.ts` 与 `library-access-reader.spec.ts` 过时断言，并新增 `/blog/category/[category]/`、友链蜜罐/限额、评论自动续期（含瞬时故障保草稿）与 `profile.js` 改密浏览器测试。
+  - 清理 5 个已合并本地分支与 `.tmp/` 1.2 GB 历史临时文件，同步更新 `README.md`、`docs/architecture.md`、`docs/asset-ownership.md`、`docs/cloudflare-builds.md`、`docs/deployment.md`、`docs/local-admin.md`、`docs/maintenance.md`、`docs/resource-archives.md`、`docs/current-status.md` 与 `docs/engineering/*`（含自动重建的 `component-register.md`）。
+
 ## 2026-12-08：二次细节精修（首页字重、Resources 精简、Essays/Series 合并、侧栏图标与 Console 空间布局）
 
 - **首页导语字重一致性与建站日期核对**：定位并修复 `Home.astro` 导语第 8–9 段因 `.is-closing` 降为 `--ink-secondary` 造成视觉字重偏轻的 Bug，统一全部 9 段为 `var(--ink)`、`font-weight: 400` 与 `font-synthesis: none`；核对 Git 全库最早提交为 `80b0ed7b`（`2026-05-25 13:32:16 +0800`），确认 `firstStarDate: '2026-05-25'` 已与首次提交日期一致并注明于 `siteContent.ts`。

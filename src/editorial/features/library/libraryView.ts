@@ -11,7 +11,6 @@ export function mountLibrary(root: HTMLElement) {
 	mounted.add(root);
 	const lifecycle = new AbortController();
 	const events = { signal: lifecycle.signal };
-	const usesLabReader = root.dataset.labReader === '1';
 	const invited = root.hasAttribute('data-invited-library');
 	const accessPanel = root.querySelector<HTMLElement>('[data-lib-access]');
 	const accessStatus = accessPanel?.querySelector<HTMLElement>('[data-lib-access-status]');
@@ -335,9 +334,7 @@ export function mountLibrary(root: HTMLElement) {
 					readLink.rel = BOOK_FILE_LINK_REL;
 					readLink.textContent = '阅读 PDF';
 				} else {
-					readLink.href = usesLabReader
-						? `/library/read?book=${encodeURIComponent(book.id)}&format=${encodeURIComponent(file.format)}`
-						: readerHref(book.id, file.format, invited ? 'invited' : undefined);
+					readLink.href = readerHref(book.id, file.format, invited ? 'invited' : undefined);
 					readLink.textContent = `在线阅读 ${file.format}`;
 				}
 

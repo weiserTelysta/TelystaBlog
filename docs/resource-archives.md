@@ -2,17 +2,17 @@
 
 ## 目录维护
 
-根 Astro 发布 `/resources/`、集合索引和分卷正文。目录、集合索引和卷页共用档案配置中的稳定集合 ID。Design Lab 使用独立编译入口。旧画廊链接的已知 `type` 参数和 `#works` 仍会转到 `/gallery/`。
+根 Astro 发布 `/resources/`、集合索引和分卷正文。目录、集合索引和卷页共用档案配置中的稳定集合 ID。旧画廊链接的已知 `type` 参数和 `#works` 仍会转到 `/gallery/`。
 
 目录采用经典资源站多列网格（桌面 3 列、平板 2 列、手机 1 列；即使仅有一项也只占一列，方便后续多资源自然平铺扩展），每条卡片仅保留「`16:10` 封面 + 标题 + 介绍 + 日期」四项核心信息（无封面条目平滑省去封面位），4 项及以上自动启用顶部筛选与分页（每页 12 项）。缩略图默认以 `50% 20%` 为裁切焦点，档案可用 `coverPosition` 指定焦点。《元素法典》用 `50% 12%` 留出人物头部。正文插图按来源比例显示并在编译期注入 `width`/`height` 防止 CLS。
 
 点击《元素法典》进入 `/resources/quintessence/`，顶部提供 `Resources / 元素法典` 面包屑，直接阅读「背景与保存说明」。左侧卷目含索引和四卷，当前卷以暖墨色和字重标记。窄屏卷目移到正文上方。各卷与文章共用页内章节栏，桌面（`>= 1240px`）在正文右侧，中窄屏从顶栏打开。卷页保留固定段号、原文中的「编者注」文本、原件批注（`edition.comments`）与中文 DOCX 下载；已撤下冗余的侧栏「文内编者注」折叠索引以保持阅读清爽。四个已发布的卷地址保持不变。
 
-在 `src/config/content/archives.ts` 维护条目的 `category`、`year`、`cover`，可选填 `format`、`series` 和 `coverPosition`。条目超过三项才出现工具栏，分类和系列有可筛选选项时才显示对应下拉框。关键词可跨标题和档案信息匹配，每页 12 项。测试夹具通过 Design Lab 环境变量启用，正式构建有独立校验。
+在 `src/config/content/archives.ts` 维护条目的 `category`、`year`、`cover`，可选填 `format`、`series` 和 `coverPosition`。条目超过三项才出现工具栏，分类和系列有可筛选选项时才显示对应下拉框。关键词可跨标题和档案信息匹配，每页 12 项。
 
 手机端（`<= 900px`）不显示 `Menu` 按钮，直接点击左上角品牌头像打开站点抽屉。关闭或按 Escape 后，焦点回到品牌触发按钮。从抽屉导航到另一页后，按浏览器返回会回到抽屉收起的页面。
 
-发布前运行 `npm run check` 及 `node design-lab/verify/verify-resources-scenario-b.mjs`。预览时检查 390px 下品牌导航和冷启动卡片、宽屏格宽、旧 Gallery 链接，以及《元素法典》的分卷入口。
+发布前运行 `npm run check`、`npm run test:production` 与 `npm run test:compat`。预览时检查 390px 下品牌导航和冷启动卡片、宽屏格宽、旧 Gallery 链接，以及《元素法典》的分卷入口。
 
 ## 2026-11-30 实施记录
 

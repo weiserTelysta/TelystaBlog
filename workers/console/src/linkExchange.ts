@@ -1,9 +1,11 @@
 import { LINK_EXCHANGE_LIMITS } from '../../../shared/contracts/linkExchange';
+import { nowSeconds } from './auth';
 import { body, HttpError, json } from './http';
 import { can, normalizeEmail, type User } from './permissions';
 
 const requestId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const pageSize = 25;
+export const LINK_EXCHANGE_DAILY_GLOBAL_LIMIT = 50;
 type Field = keyof typeof LINK_EXCHANGE_LIMITS;
 type InboxRow = {
 	id: string;
@@ -40,6 +42,10 @@ export async function submitLinkExchange(request: Request, env: ConsoleEnv) {
 	if (!quota.success) throw new HttpError(429, '提交过于频繁，请稍后再试。');
 	const data = await body(request, 8192);
 	if (typeof data.id !== 'string' || !requestId.test(data.id)) throw new HttpError(400, '申请编号无效。');
+	// Silent honeypot trap: bots filling the off-screen `contact_fax_ext` field get a fake 201 without touching D1 or quota.
+	if (typeof data.contact_fax_ext === 'string' && data.contact_fax_ext.trim().length > 0) {
+		return json({ submitted: true }, 201);
+	}
 	const siteName = readField(data, 'siteName', '站点名称');
 	const siteUrl = readUrl(readField(data, 'siteUrl', '站点网址'), 'siteUrl');
 	const description = readField(data, 'description', '站点简介');
@@ -49,10 +55,28 @@ export async function submitLinkExchange(request: Request, env: ConsoleEnv) {
 	const email = contact ? normalizeEmail(contact) : null;
 	if (contact && !email) throw new HttpError(400, '请输入有效的联系邮箱。', 'INVALID_FIELD', 'email');
 
-	await env.DB.prepare(`INSERT INTO link_exchange_requests
-		(id, site_name, site_url, description, avatar_url, email, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`)
-		.bind(data.id, siteName, siteUrl, description, avatarUrl, email, Date.now()).run();
+	const existing = await env.DB.prepare('SELECT 1 FROM link_exchange_requests WHERE id = ?').bind(data.id).first();
+	if (existing) return json({ submitted: true }, 201);
+
+	const now = nowSeconds();
+	const globalKey = `link-exchange:global:${Math.floor(now / 86400)}`;
+	const [inserted] = await env.DB.batch([
+		env.DB.prepare(`INSERT INTO link_exchange_requests
+			(id, site_name, site_url, description, avatar_url, email, created_at)
+			SELECT ?, ?, ?, ?, ?, ?, ?
+			WHERE coalesce((SELECT count FROM auth_limits WHERE key = ?), 0) < ?
+			ON CONFLICT(id) DO NOTHING`)
+			.bind(data.id, siteName, siteUrl, description, avatarUrl, email, Date.now(), globalKey, LINK_EXCHANGE_DAILY_GLOBAL_LIMIT),
+		env.DB.prepare(`INSERT INTO auth_limits(key, count, expires_at)
+			SELECT ?, 1, ? WHERE changes() = 1
+			ON CONFLICT(key) DO UPDATE SET count = count + 1`)
+			.bind(globalKey, now + 86400),
+	]);
+	if (!inserted.meta.changes) {
+		const retried = await env.DB.prepare('SELECT 1 FROM link_exchange_requests WHERE id = ?').bind(data.id).first();
+		if (retried) return json({ submitted: true }, 201);
+		throw new HttpError(429, '今日友链申请已达上限，请明天再试或通过邮箱联系。');
+	}
 	return json({ submitted: true }, 201);
 }
 

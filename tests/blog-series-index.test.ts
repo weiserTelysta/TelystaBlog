@@ -6,10 +6,10 @@ import { BLOG_SERIES } from '../src/config/content/blogSeries';
 import { getPublishedEssays } from '../src/editorial/data/loaders/essays';
 import { getPublishedSeries, getSeriesPages } from '../src/editorial/data/loaders/series';
 
-test('Blog 入口提供系列总索引，所有已配置系列都有稳定路径', async () => {
-	const navigation = await readFile(new URL('../src/components/blog/BlogNavigationPage.astro', import.meta.url), 'utf8');
+test('手记与博客入口提供系列总索引，所有已配置系列都有稳定路径', async () => {
+	const essaysScreen = await readFile(new URL('../src/editorial/screens/Essays.astro', import.meta.url), 'utf8');
 	const configured = getSeriesPages().map(({ series }) => series.id);
-	assert.match(navigation, /BlogSeriesIndexLink/);
+	assert.match(essaysScreen, /data-view-panel="series"/);
 	assert.deepEqual(configured, BLOG_SERIES.map((series) => series.id));
 });
 

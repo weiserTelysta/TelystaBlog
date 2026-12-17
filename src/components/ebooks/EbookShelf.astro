@@ -1,5 +1,5 @@
 ---
-import Layout from '../../layouts/Layout.astro';
+import EditorialLayout from '@editorial-layout';
 import EbookCard from './EbookCard.astro';
 import EbookPagination from './EbookPagination.astro';
 import { EBOOK_PAGE_CONFIG as copy } from '../../config/pages/ebooks';
@@ -16,10 +16,11 @@ const booklists = category && !booklist ? shelfBooklists(all, category) : [];
 const visiblePage = Math.min(page, Math.max(1, Math.ceil(books.length / EBOOKS_PAGE_SIZE)));
 const { items, pageCount, total } = paginateShelf(books, visiblePage);
 const label = booklist ? `${booklist} · ${books[0]?.clcName || booklist}` : category ? LIBRARY_CLASSES[category] : '全部藏书';
-const title = booklist || category ? `${label} · ${copy.meta.title}` : copy.meta.title;
+const baseTitle = copy.hero.title;
+const title = booklist || category ? `${label} · ${baseTitle}` : baseTitle;
 ---
-<Layout title={page === 1 ? title : `${title} · ${page}`} description={copy.meta.description} starfieldVariant="subtle">
-	<main class="ebook-page ebook-shelf" data-ebook-shelf data-category={category || ''} data-booklist={booklist || ''} data-page={page}>
+<EditorialLayout title={page === 1 ? title : `${title} · ${page}`} description={copy.meta.description} initialPalette="warm" initialSection="library" initialPattern="auto">
+	<div class="lab-stage ebook-page ebook-shelf" data-ebook-shelf data-category={category || ''} data-booklist={booklist || ''} data-page={page}>
 		<h1 class="ebook-sr-only">{copy.hero.title}</h1>
 		<div class="ebook-tools">
 			<form class="ebook-search" role="search" aria-label="搜索藏书" data-shelf-search>
@@ -54,8 +55,8 @@ const title = booklist || category ? `${label} · ${copy.meta.title}` : copy.met
 		<ul class="ebook-grid" aria-label="藏书" data-shelf-grid>{items.map((book, index) => <li><EbookCard book={book} priority={index === 0 ? 'high' : index < 8 ? 'eager' : undefined} /></li>)}</ul>
 		<p class="ebook-empty" data-shelf-empty hidden={books.length > 0}>{books.length ? '没有找到匹配的藏书。' : booklists.length ? '请从上方书单进入浏览。' : copy.empty}</p>
 		<EbookPagination page={visiblePage} pageCount={pageCount} total={total} category={category} booklist={booklist} />
-	</main>
-</Layout>
+	</div>
+</EditorialLayout>
 <script>
 	import { initEbookShelf } from '../../lib/ebooks/shelfClient';
 	initEbookShelf();

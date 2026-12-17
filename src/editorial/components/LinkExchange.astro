@@ -51,6 +51,7 @@ const fields = [
 			<label>站点简介 <textarea name="description" rows="3" maxlength={LINK_EXCHANGE_LIMITS.description} required></textarea></label>
 			<label>头像地址（选填） <input name="avatarUrl" type="url" inputmode="url" maxlength={LINK_EXCHANGE_LIMITS.avatarUrl} /></label>
 			<label>联系邮箱（选填） <input name="email" type="email" autocomplete="email" maxlength={LINK_EXCHANGE_LIMITS.email} /></label>
+			<label class="link-request__hp" aria-hidden="true">留空 <input name="contact_fax_ext" type="text" tabindex="-1" autocomplete="one-time-code" data-1p-ignore data-lpignore="true" data-bwignore="true" /></label>
 			<button type="submit" class="ui-control ui-control--primary">提交申请</button>
 		</form>
 		<p class="link-dialog__status" role="status" tabindex="-1" data-link-request-status></p>
@@ -187,6 +188,18 @@ const fields = [
 
 	.link-request button {
 		justify-self: end;
+	}
+
+	.link-request__hp {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	.link-dialog__status {

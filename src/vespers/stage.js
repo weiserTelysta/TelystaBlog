@@ -7,7 +7,7 @@ const pages = [
 		name: '序章',
 		inscription: '初次见面，或者是好久不见，\n今夕何夕，见此邂逅。',
 		title: ['Vademecum', 'Telystae'],
-		href: '/about/',
+		href: '/prologue/',
 	},
 	{
 		id: 'essays',
@@ -80,9 +80,7 @@ const $ = (s) => document.querySelector(s);
 const choices = [
 	['camellia', '赤丹', 'Camellia', '#180d1d', '#781428', '#ebd7b6'],
 	['winter', '冬庭', 'Winter Court', '#111b2a', '#574257', '#fcd9aa'],
-	['lapis', '青金', 'Lapis Lazuli', '#08212d', '#347976', '#e5d3ab'],
 	['candle', '烛金', 'Candlelight', '#38151e', '#ad5335', '#f3dbb7'],
-	['violet', '星廊', 'Violet', '#131128', '#635499', '#baffff'],
 ];
 const defaultTheme = 'candle';
 
@@ -102,32 +100,13 @@ function preference(key, value) {
 		/* Storage can be unavailable when opening the standalone file. */
 	}
 }
-const hallOptions = [...document.querySelectorAll('#setting button')];
-let hall = 'worlds';
-function backdrop() {
-	return pages[index].scene === 'library' ? hall : 'worlds';
-}
-function refreshPicker() {
-	$('#reading-room-options').hidden = pages[index].scene !== 'library';
-	for (const b of hallOptions) b.setAttribute('aria-pressed', String(b.dataset.set === hall));
-}
-for (const b of hallOptions)
-	b.onclick = () => {
-		if (hall === b.dataset.set) return;
-		hall = b.dataset.set;
-		preference('hall', hall);
-		show(index);
-	};
 let index = -1,
 	active = null;
 function moving() {
 	return !reduce.matches && !root.hasAttribute('data-paused');
 }
 function saveUrl() {
-	const params = new URLSearchParams({ scene: pages[index].id });
-
-	if (hall !== 'worlds') params.set('hall', hall);
-	params.set('sky', root.dataset.sky);
+	const params = new URLSearchParams({ scene: pages[index].id, sky: root.dataset.sky });
 	try {
 		history.replaceState(null, '', '#' + params);
 	} catch {}
@@ -176,14 +155,12 @@ let pending;
 function prepare(i) {
 	const art = scenes.indexOf(pages[i].scene);
 	if (art < 0) throw new Error('Unknown scene');
-	const mode = pages[i].scene === 'library' ? hall : 'worlds';
-	const key = mode + '-' + art;
-	if (spare?.key === key) return spare;
-	if (!cached.has(key)) cached.set(key, Atelier.paint(art, mode));
+	if (spare?.art === art) return spare;
+	if (!cached.has(art)) cached.set(art, Atelier.paint(art));
 	const world = document.createElement('div');
 	world.className = 'world';
-	world.innerHTML = cached.get(key);
-	return { key, world, art, mode };
+	world.innerHTML = cached.get(art);
+	return { world, art };
 }
 function queueNext(i) {
 	const next = i < pages.length - 1 ? i + 1 : i - 1;
@@ -208,18 +185,17 @@ function cut(i) {
 	const target = document.createElement('section');
 	target.className = 'shot';
 	const page = pages[i];
-	const { art, world, mode } = prepare(i);
+	const { art, world } = prepare(i);
 	spare = null;
 	target.dataset.location = scenes[art];
 	target.dataset.chapter = page.id;
-	target.dataset.set = mode;
 	target.append(world);
 	queueNext(i);
 	const old = active;
 	for (const n of [...stage.children]) if (n !== old) n.remove();
 	const { name, title, href, inscription } = page;
 	const actor = target.querySelector('.cast');
-	actor.setAttribute('aria-label', page.id === 'prologue' ? '关于我' : '进入' + name);
+	actor.setAttribute('aria-label', '进入' + name);
 	actor.href = destination(href);
 	if (page.scene === 'essays') actor.setAttribute('aria-description', 'Telysta 的生日是 10 月 11 日，星图为天秤座。');
 	const caption = document.createElement('article');
@@ -315,18 +291,28 @@ function cut(i) {
 // Native full-height scroll stops drive one fixed stage. The browser handles
 // momentum, touch and document boundaries without a custom scroll lock.
 const stops = $('#stops');
+const rail = $('#rail');
 const entries = [];
+const railButtons = [];
 function show(n, write = true) {
-	if (index !== n || active?.dataset.set !== backdrop()) {
+	if (index !== n) {
 		index = n;
-		refreshPicker();
 		entries.forEach((entry, i) => entry.setAttribute('aria-pressed', String(i === index)));
+		railButtons.forEach((btn, i) => {
+			if (i === index) btn.setAttribute('aria-current', 'step');
+			else btn.removeAttribute('aria-current');
+		});
 		cut(index);
 	}
 	if (write) saveUrl();
 }
-function goTo(n, write = true) {
+function goTo(n, write = true, fromWheel = false) {
 	const next = Math.max(0, Math.min(pages.length - 1, n));
+	if (!fromWheel) {
+		consumed = false;
+		travel = 0;
+		envelope = 0;
+	}
 	window.scrollTo({ top: stops.children[next].offsetTop, behavior: 'instant' });
 	show(next, write);
 }
@@ -338,8 +324,6 @@ function followScroll() {
 function read() {
 	const params = new URLSearchParams(location.hash.slice(1));
 	const sky = params.get('sky') ?? preference('theme');
-	const preferred = params.get('hall') ?? preference('hall');
-	hall = hallOptions.some((b) => b.dataset.set === preferred) ? preferred : 'worlds';
 	setSky(choices.some((c) => c[0] === sky) ? sky : defaultTheme);
 	goTo(
 		Math.max(
@@ -349,15 +333,44 @@ function read() {
 		false,
 	);
 }
-$('.brand').href = destination('/');
+const brand = $('.brand');
+brand.href = destination('/');
+brand.onclick = (event) => {
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+	event.preventDefault();
+	goTo(0);
+};
 $('#stencils defs').insertAdjacentHTML('beforeend', Atelier.libraryOfForms());
-pages.forEach(({ name, href, id }, i) => {
+if (rail && pages.length > 8) rail.dataset.dense = 'true';
+pages.forEach(({ name, href }, i) => {
 	stops.append(document.createElement('div'));
+	const num = chapterNumber(i + 1);
+	if (rail) {
+		const marker = document.createElement('button');
+		marker.type = 'button';
+		marker.setAttribute('aria-label', '第 ' + num + ' 幕，' + name);
+		const tip = document.createElement('span');
+		tip.className = 'rail-tip';
+		tip.setAttribute('aria-hidden', 'true');
+		const tipNum = document.createElement('span');
+		tipNum.textContent = num;
+		tip.append(tipNum, name);
+		const dot = document.createElement('span');
+		dot.className = 'rail-dot';
+		dot.setAttribute('aria-hidden', 'true');
+		marker.append(tip, dot);
+		marker.onclick = (e) => {
+			if (e.detail) marker.blur();
+			goTo(i);
+		};
+		rail.append(marker);
+		railButtons.push(marker);
+	}
 	const row = document.createElement('div');
 	row.className = 'entry';
 	const select = document.createElement('button');
 	const roman = document.createElement('span');
-	roman.textContent = chapterNumber(i + 1);
+	roman.textContent = num;
 	select.append(roman, name);
 	select.setAttribute('aria-label', '切换至' + name);
 	select.onclick = () => {
@@ -368,7 +381,7 @@ pages.forEach(({ name, href, id }, i) => {
 	entries.push(select);
 	const link = document.createElement('a');
 	link.href = destination(href);
-	link.setAttribute('aria-label', '打开' + (id === 'prologue' ? '关于我' : name));
+	link.setAttribute('aria-label', '打开' + name);
 	link.innerHTML =
 		'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 13L13 3H5M13 3V11"/></svg>';
 	row.append(select, link);
@@ -425,7 +438,7 @@ document.addEventListener('keydown', (e) => {
 		setPanel(false);
 		skyButton.focus();
 	}
-	if (/^[1-5]$/.test(e.key)) pinSky(choices[Number(e.key) - 1][0]);
+	if (/^[1-3]$/.test(e.key)) pinSky(choices[Number(e.key) - 1][0]);
 	if (e.key === '0') pinSky(null);
 	if (!skyPanel.hidden) return;
 	const directions = {
@@ -442,12 +455,15 @@ document.addEventListener('keydown', (e) => {
 	e.preventDefault();
 	goTo(index + directions[e.key]);
 });
-// A small wheel tick otherwise snaps back on Chromium. Consume one deliberate
-// gesture at a time; native scrolling still handles touch, the index and zoom.
+// Strictly one chapter per deliberate gesture: absorb continuous macOS trackpad
+// inertia (16ms ticks) so one flick never skips multiple pages, while unlocking
+// immediately after a real pause (>95ms), direction reversal, or a fresh flick once decayed.
 let travel = 0,
 	lastTick = -Infinity,
+	lastTrigger = -Infinity,
 	consumed = false,
-	previousDelta = 0;
+	previousDelta = 0,
+	envelope = 0;
 $('main').addEventListener(
 	'wheel',
 	(event) => {
@@ -462,22 +478,33 @@ $('main').addEventListener(
 		)
 			return;
 		const delta = event.deltaY * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1);
+		const abs = Math.abs(delta);
 		const now = performance.now();
+		const gap = now - lastTick;
 		const reversed = delta * previousDelta < 0;
-		const fresh = now - lastTick > 155 || reversed;
-		if (fresh) {
+		const sinceTrigger = now - lastTrigger;
+		const paused = gap > 95;
+		const flipped = reversed && sinceTrigger > 180;
+		const reSwipe = consumed && sinceTrigger > 380 && envelope < 7 && abs >= 22;
+		if (paused || flipped || reSwipe) {
 			travel = 0;
 			consumed = false;
+			envelope = 0;
 		}
 		lastTick = now;
 		previousDelta = delta;
 		event.preventDefault();
-		if (consumed) return;
+		if (consumed) {
+			envelope = envelope * 0.72 + abs * 0.28;
+			return;
+		}
 		travel += delta;
 		if (Math.abs(travel) < 32) return;
-		goTo(index + Math.sign(travel));
+		goTo(index + Math.sign(travel), true, true);
 		consumed = true;
 		travel = 0;
+		lastTrigger = now;
+		envelope = abs;
 	},
 	{ passive: false },
 );
@@ -496,7 +523,7 @@ $('main').addEventListener('touchcancel', () => {
 $('main').addEventListener(
 	'touchstart',
 	(e) => {
-		start = e.touches.length === 1 && !e.target.closest('button,header') ? e.touches[0] : null;
+		start = e.touches.length === 1 && !e.target.closest('button,header,#rail') ? e.touches[0] : null;
 	},
 	{ passive: true },
 );

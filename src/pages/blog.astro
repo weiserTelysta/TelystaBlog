@@ -1,19 +1,10 @@
 ---
-import BlogNavigationPage from '../components/blog/BlogNavigationPage.astro';
-import { getPublishedPosts } from '../lib/blogPosts';
+import Essays from '../editorial/screens/Essays.astro';
+import { getPublishedEssays } from '../editorial/data/loaders/essays';
+import { getPublishedSeries } from '../editorial/data/loaders/series';
 
-const allPosts = await getPublishedPosts();
+const essays = getPublishedEssays();
+const seriesList = getPublishedSeries();
 ---
 
-<BlogNavigationPage allPosts={allPosts} posts={allPosts} />
-
-<script>
-	import { BLOG_CATEGORY_IDS } from '../config/content/blogCategories';
-
-	const params = new URLSearchParams(window.location.search);
-	const category = params.get('category');
-
-	if (category && BLOG_CATEGORY_IDS.some((categoryId) => categoryId === category)) {
-		window.location.replace(`/blog/category/${category}/`);
-	}
-</script>
+<Essays essays={essays} seriesList={seriesList} initialView="essays" />

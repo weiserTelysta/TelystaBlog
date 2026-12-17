@@ -1,6 +1,6 @@
 # Telysta
 
-[访问网站](https://telysta.com) · Weiser 的个人主页、博客、画廊与电子书架。使用 Astro、React、SCSS、Markdown和书目JSON；Cloudflare Pages 发布主站，Cloudflare Workers 提供后台和书库鉴权，R2 存储媒体与电子书。
+[访问网站](https://telysta.com) · Weiser 的个人主页、博客、画廊与电子书架。使用 Astro、TypeScript、SCSS、Markdown 和书目 JSON；Cloudflare Pages 发布主站，Cloudflare Workers 提供后台、发布器与书库鉴权，R2 存储媒体与电子书。
 
 ## 启动网站与本地后台
 
@@ -10,7 +10,6 @@
 | --- | --- | --- |
 | 修改文章、头像、问候语、分类、系列与联系方式 | `npm run admin` | http://127.0.0.1:4323/ |
 | 预览及编辑正式网站 | `npm run dev` | http://localhost:4321/（以终端输出为准） |
-| 独立运行 Design Lab | `npm run lab` | http://127.0.0.1:4329/（以终端输出为准） |
 | 查看正式构建 | `npm run check`，再 `npm run preview` | 以终端输出为准 |
 
 后台和网站预览使用两个终端分别启动，按 Ctrl+C 停止。本地后台地址必须使用 **127.0.0.1**，不要改为 localhost；保存只写本地文件，不会自动 push 或上传 R2。另有独立的[线上账户与管理系统](docs/console.md)，从新版侧栏的 Console 进入。云端草稿不会自动覆盖 Git 发布源码。
@@ -23,7 +22,7 @@
 | --- | --- |
 | 用后台编辑网站 | [后台使用说明](docs/local-admin.md) |
 | 线上账户、角色、Session与备份 | [线上管理](docs/console.md) |
-| 统一字体、页面与交互风格 | [设计规范](DESIGN.md) · [设计守护 Skill](.agents/skills/telysta-design-guardian/SKILL.md) |
+| 统一字体、页面与交互风格 | [设计规范](DESIGN.md) |
 | Resources 文献档案与交接 | [资源维护](docs/resource-archives.md) |
 | Cloudflare原生构建与搜索收录 | [Cloudflare构建](docs/cloudflare-builds.md) · [搜索发现](docs/search-discovery.md) |
 | 手写 Markdown、草稿、日期、系列、图片 | [文章写作](docs/article-authoring.md) |
@@ -70,10 +69,9 @@ npm run docs:check     # Markdown 相对路径与标题锚点检查
 | src/assets/、public/ | 本地图标、字体、文章图片和后台上传图片 |
 | scripts/admin/ | 本地后台；不随静态站点发布 |
 | shared/ | 跨运行环境数据契约和浏览器基础能力 |
-| workers/ | Console 和书库网关各自的源码、依赖与测试 |
-| design-lab/ | 独立实验入口、离线样稿与资源，输出到单独目录 |
+| workers/ | Console、Publisher 和书库网关各自的源码、依赖与测试 |
 | docs/ | 当前操作指南与开发记录；archive/ 保存历史 |
 
 不要直接编辑 dist/；.tmp/ 是不提交的缓存、日志和临时文件。资源原图与 WebP 由 R2 提供；PSD／AI 源文件保留本地，后续不上传这两种格式。
 
-正式栏目和文章采用暖纸与暗纹。书库兼容页面、档案卷页和独立 Console 保持各自的阅读或操作版式。涉及布局、字体或动效时遵循项目内 [Telysta Design Guardian](.agents/skills/telysta-design-guardian/SKILL.md)，普通 Markdown 编辑不需要重新设计界面。
+正式栏目和文章采用暖纸与暗纹。书库兼容页面、档案卷页和独立 Console 保持各自的阅读或操作版式。涉及布局、字体或动效时遵循 [DESIGN.md](DESIGN.md)，普通 Markdown 编辑不需要重新设计界面。

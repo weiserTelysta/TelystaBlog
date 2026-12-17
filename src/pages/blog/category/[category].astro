@@ -1,7 +1,8 @@
 ---
-import BlogNavigationPage from '../../../components/blog/BlogNavigationPage.astro';
+import Essays from '../../../editorial/screens/Essays.astro';
 import { BLOG_CATEGORIES, type BlogCategoryId } from '../../../config/content/blogCategories';
-import { filterPostsByCategory, getPublishedPosts } from '../../../lib/blogPosts';
+import { getPublishedEssays } from '../../../editorial/data/loaders/essays';
+import { getPublishedSeries } from '../../../editorial/data/loaders/series';
 
 export function getStaticPaths() {
 	return BLOG_CATEGORIES.map((category) => ({
@@ -15,8 +16,8 @@ type Props = {
 };
 
 const { categoryId } = Astro.props;
-const allPosts = await getPublishedPosts();
-const posts = filterPostsByCategory(allPosts, categoryId);
+const essays = getPublishedEssays();
+const seriesList = getPublishedSeries();
 ---
 
-<BlogNavigationPage allPosts={allPosts} posts={posts} selectedCategoryId={categoryId} />
+<Essays essays={essays} seriesList={seriesList} initialView="essays" initialCategory={categoryId} />

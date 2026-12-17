@@ -8,7 +8,7 @@ for (const width of [390, 1440]) {
 		await page.goto('/resources/');
 		const cards = page.locator('[data-resource-card]');
 		await expect(cards).toHaveCount(1);
-		await expect(cards).toContainText('互联网档案');
+		await expect(cards).toContainText('元素法典');
 		await expect(cards.locator('img')).toHaveCount(1);
 		await expect(cards.locator('img')).toHaveCSS('object-fit', 'cover');
 		await page.screenshot({ path: info.outputPath(`resources-${width}.png`) });

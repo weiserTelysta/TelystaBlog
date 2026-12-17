@@ -580,7 +580,6 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 		document.addEventListener('visibilitychange', syncTimer);
 		reducedMotion.addEventListener('change', syncTimer);
 		hoverViewport.addEventListener('change', syncTimer);
-		window.addEventListener('lab:update', syncTimer);
 		syncTimer();
 	}
 

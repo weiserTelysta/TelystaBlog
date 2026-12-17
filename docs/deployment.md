@@ -46,7 +46,7 @@ npm run check
 npm run preview
 ```
 
-推送到 `main` 后触发 Cloudflare Pages 构建。部署失败时，先在 Cloudflare Pages 构建日志中定位最早失败的步骤。
+推送到 `main` 后触发 Cloudflare Pages 构建（Git SSH 使用 Bitwarden SSH Agent，密钥保留在 Bitwarden 中）。部署失败时，先在 Cloudflare Pages 构建日志中定位最早失败的步骤。
 
 提交涉及原有文章、阅读器或旧界面兼容时，运行 `npm run test:browser`。新版公开界面用 `npm run check` 和 `npm run preview` 打开 `dist/` 核对，并在 Cloudflare 分支预览复测。涉及本地后台时，另运行 `npm run test:admin`。浏览器检查独立于 Pages 构建。
 
@@ -66,6 +66,6 @@ Windows 环境若出现 Satteri 原生模块被 Application Control 阻止的错
 
 兼容浏览器用例读取本地 Worker 模拟数据。首次依次运行 `npm ci --prefix workers/console`、`npm ci --prefix workers/library-gateway`，再在两目录分别运行 `npm test` 生成 fixture 所需的本地产物。根项目构建完成后执行 `npm run test:compat`。MOBI 和 AZW3 原文件用例只从获授权的本地样本目录读取。
 
-原双构建和旧版 DOM 回归保留在 `9afb279`。在该提交的隔离检出按原方式运行 `npm run check` 生成参考产物。使用当前版本的 `npm run verify:output -- dist <参考产物路径>` 检查公开路由、元数据、稳定资源和静态接口。实验预览使用 `npm run lab`，其静态构建仅供验收。
+原双构建和旧版 DOM 回归历史快照保留在 `9afb279`。需要做全站产物比对时，可使用 `npm run verify:output -- dist <参考产物路径>` 检查公开路由、元数据、稳定资源和静态接口。历史 `design-lab` 预览目录已随统一前端收口退役。
 
 `verify-frontend.yml` 为 PR 和审阅分支执行根生产构建与双浏览器验收。生产上线以 Cloudflare Pages 发布结果为准。

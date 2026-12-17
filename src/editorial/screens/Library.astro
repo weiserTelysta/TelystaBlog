@@ -2,7 +2,6 @@
 import EditorialLayout from '@editorial-layout';
 import SectionSearch from '../components/SectionSearch.astro';
 import BookCard from '../features/library/BookCard.astro';
-import { publicFrontend } from '../data/publication';
 import type { LibraryCatalogData } from '../../../shared/contracts/libraryCatalog';
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '../../../shared/contracts/libraryCatalog';
 import { shelfPageNumbers } from '@site/lib/ebooks/shelf';
@@ -16,7 +15,7 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 ---
 
 <EditorialLayout title={invited ? '受邀藏书' : 'Library'} description={invited ? 'Telysta 的受邀藏书。' : 'Telysta 的公开藏书，按中图分类检索、阅读与下载。'} noIndex={invited} initialPalette="warm" initialSection="library" initialPattern="auto">
-	<div data-library-catalog data-public-library={publicFrontend ? '' : undefined} data-lab-reader={!publicFrontend ? '1' : undefined} data-invited-library={invited ? '' : undefined} style="display: contents">
+	<div data-library-catalog data-public-library="" data-invited-library={invited ? '' : undefined} style="display: contents">
 		<div class="lab-stage section-index lib-wrap">
 			<header class="lib-head">
 				{invited ? (

@@ -1,6 +1,6 @@
 # Telysta 工程治理
 
-2026-12-04 · 依据 [ADR-001](../decisions/001-unified-frontend.md) · 待最终发布验收
+2026-12-16 · 依据 [ADR-001](../decisions/001-unified-frontend.md) · 已完成双轨退役与全站收口
 
 [运行架构](../architecture.md) 维护现行职责和公开接口。[原始验收基线](../archive/2026-12/unified-frontend/unified-frontend-refactor.md) 记录迁移历史。[资源登记](../asset-ownership.md) 维护原始素材与生产交付文件。
 
@@ -24,19 +24,16 @@
 ~~~
 npm ci
 npm run check
-npm run check:all
-node scripts/verify-frontend-isolation.mjs
 npx playwright install chromium webkit
 npm run test:production
 npm run test:compat
 npm run test:console
 npm run test:admin
 npx playwright test --config playwright.ebooks.config.ts
-node design-lab/verify/verify-resources-scenario-b.mjs
 npm run docs:check -- --strict-archive
 ~~~
 
-npm run check 检查正式代码并构建 dist。check:all 额外检查 Lab 类型。隔离验证从当前已提交的 HEAD 生成两个 Git 快照。正式快照省略 design-lab，Lab 快照省略正式内容、生成源和 data。两个快照都省略 `docs/archive`，各自构建并核对书目接口。历史代码与数据的处理依据见[源码清理](source-tree-cleanup.md)。临时目录完成后由脚本清理。
+`npm run check` 检查正式代码（Astro/TS 类型、单元测试、内容校验、简谱检查、单套字体子集构建）并核对 `dist` 静态产物与链接。历史 `design-lab` 原型、旧版暗色星空壳与 React 依赖已于 2026-12-16 退役，清理依据见[源码清理](source-tree-cleanup.md)。
 
 Worker 使用各自的锁文件。兼容浏览器套件需要先对 workers/console 和 workers/library-gateway 分别执行 npm ci，测试以本地 Miniflare、模拟 D1 和 R2 运行。各 Worker 的 npm run check 与 npm test 保留为独立步骤。
 
@@ -44,9 +41,7 @@ Worker 使用各自的锁文件。兼容浏览器套件需要先对 workers/cons
 
 ### 历史浏览器用例
 
-[149 项逐例登记](browser-contracts.tsv)保留起点文件、原断言、原生产对照结果和替代范围。61 项原有契约进入兼容或专用 Kindle 门禁。5 项由现行浏览器用例替代。其余按部分替代、继续保留、历史外壳或待迁移记录。旧测试文件保留。可单独使用根 Playwright 配置执行全量历史对照，旧布局、动画与资源断言仍会报告失败。
-
-Lab 的 P1/P2 阶段脚本依赖当时的首页原型和真实数据，应配合对应历史快照使用。现行 Lab 验收使用两种资源场景、独立样稿、书目、插画和卷页，并在禁用外部网络请求的双引擎中实际打开离线 EPUB。保留 [旧首页构图、源稿和数据](../archive/2026-12/design-lab/26-retired-home-prototypes.md)。
+[149 项逐例登记](browser-contracts.tsv)保留统一前端迁移起点的原断言与替代台账。2026-12-16 清理中，绑定已退役旧壳（`CategoryAccordion`、`BlogSearch`、`SiteHeader`、`Layout.astro` 等）的失效浏览器用例已移除；仍有持续价值的断言（简谱、匿名点赞、无 JS 分享元数据、永久链接跳转、`robots.txt`/`sitemap.xml`/404、文章稳定性）已并入 `playwright.compat.config.ts`，同时补齐 `/blog/category/[category]/`、友链蜜罐/限额、评论自动续期与 `profile.js` 回归。历史 Lab 原型留档见 [旧首页构图、源稿和数据](../archive/2026-12/design-lab/26-retired-home-prototypes.md)。
 
 ### 真实 Kindle 书籍
 
@@ -73,7 +68,7 @@ node scripts/measure-site.mjs dist .tmp/performance.json --verify-budgets
 
 | 事项 | 影响 | 归属及下一步 |
 | --- | --- | --- |
-| 未完全覆盖的历史契约 | 旧断言仍会红，少量现行复杂操作缺乏等价门禁 | 按逐项登记补长目录触摸与自动跟随、所有系列数据组合、组图滚轮与下载弹层 |
+| 遗留站点配置清理 | 部分旧首页/分类文案字段仅被作者工具与 Console 配置编辑器读取，已不影响线上页面 | 在后续单独批次评估并平稳退役对应 D1 配置草稿与前端表单项 |
 | 文楷与背景字节 | 移动首屏仍会请求数百 KiB 的文楷和纹样 | 字体与图像维护者基于实际冷加载，评估分区子集及纹样规格并核对字形与像素 |
-| 兼容与实验阅读器不同 | Lab 仍有独立试读界面与一套验证脚本 | 保留试验差异，先整理共用适配器的契约，再评估替换旧脚手架 |
+| `site-tokens.css` 暗色默认值 | 仍供文章、档案、阅读器与 Console 读取字号与动效 token（各表面局部覆写色彩） | 后续单独批次抽离纯排版/动效 token，移除历史暗色 `:root` 默认色 |
 | 部署和数据边界 | 远端真实 OAuth、数据权限和 CDN 请求需要发布验证 | 只使用经过批准的预览或生产验收窗口，线上存储与配置另行授权 |

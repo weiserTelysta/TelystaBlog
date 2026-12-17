@@ -1,5 +1,5 @@
 import { LINK_EXCHANGE_RESOURCE } from '../../../shared/contracts/linkExchange';
-import { authError } from './auth.js';
+import { authError } from './auth-copy.js';
 import { bind, button, el, word } from './ui.js';
 
 export async function renderLinkExchange(context) {

@@ -3,8 +3,10 @@ import sharp from 'sharp';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const file = (name) => resolve('src/vespers', name);
-export async function renderVespers() {
+export async function renderVespers(options = {}) {
 	let html = await readFile(file('index.html'), 'utf8');
+	const headMeta = typeof options.headMeta === 'string' ? options.headMeta : '';
+	html = html.replace('<!-- HEAD_META -->', () => headMeta);
 	for (const name of ['palettes.css', 'stage.css']) {
 		const css = await readFile(file(name), 'utf8');
 		html = html.replace('<link rel="stylesheet" href="' + name + '" />', () => '<style>' + css + '</style>');
@@ -28,11 +30,12 @@ export async function renderVespers() {
 		['fonts/cormorantgaramond.woff2', 'font/woff2'],
 		['fonts/notoserifsc.woff2', 'font/woff2'],
 		['../../public/brand/telysta-wordmark.woff2', 'font/woff2'],
-		['telysta.webp', 'image/webp'],
 	]) {
 		const src = await readFile(file(name), 'base64');
 		html = html.replaceAll(name, 'data:' + mime + ';base64,' + src);
 	}
+	const favicon = await readFile(file('../../public/favicon-32x32.png'), 'base64');
+	html = html.replace('href="favicon.png"', 'href="data:image/png;base64,' + favicon + '"');
 	// The source sheet is white artwork on black. Store luminance only as alpha
 	// so dark edge pixels never form a box or bleed into the neighbouring tile.
 	const { data, info } = await sharp(file('telysta.png'))

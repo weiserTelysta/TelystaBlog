@@ -1,0 +1,242 @@
+import { bind, button, el, field } from './ui.js';
+import { authError, authText, label, syncPasswordEye } from './auth-copy.js';
+
+export async function renderProfile({
+	container,
+	user,
+	api,
+	profileUpdated,
+	onOpenReset
+}) {
+	container.replaceChildren();
+	const status = el('p', '', 'form-status');
+	status.setAttribute('role', 'status');
+	const grid = el('div', '', 'profile-grid');
+
+	const identityCard = el('section', '', 'console-panel profile-card');
+	identityCard.append(el('h2', ['账户资料', 'Profile']));
+
+	let currentAvatarUrl = user.avatarUrl || null;
+	const avatarBlock = el('div', '', 'profile-avatar-block');
+	const avatarThumb = el('div', '', 'profile-avatar-thumb');
+	const renderAvatarThumb = () => {
+		avatarThumb.replaceChildren();
+		if (currentAvatarUrl) {
+			const img = document.createElement('img');
+			img.src = currentAvatarUrl;
+			img.alt = user.displayName || user.username || '';
+			img.addEventListener('error', () => {
+				currentAvatarUrl = null;
+				renderAvatarThumb();
+			});
+			avatarThumb.append(img);
+		} else {
+			const initial = [...(user.displayName || user.username || '·').trim()][0] || '·';
+			avatarThumb.append(el('span', initial.toUpperCase(), 'profile-avatar-initial'));
+		}
+	};
+	renderAvatarThumb();
+
+	const avatarControls = el('div', '', 'profile-avatar-controls');
+	const avatarInput = document.createElement('input');
+	avatarInput.type = 'file';
+	avatarInput.accept = 'image/png,image/jpeg,image/webp';
+	avatarInput.hidden = true;
+	const uploadAvatarBtn = button(label('uploadAvatar'), () => {
+		avatarInput.value = '';
+		avatarInput.click();
+	});
+	const removeAvatarBtn = button(
+		label('removeAvatar'),
+		async () => {
+			removeAvatarBtn.disabled = true;
+			uploadAvatarBtn.disabled = true;
+			try {
+				const res = await api('profile/avatar', { method: 'DELETE' });
+				currentAvatarUrl = res.avatarUrl || null;
+				user.avatarUrl = currentAvatarUrl;
+				renderAvatarThumb();
+				removeAvatarBtn.hidden = !currentAvatarUrl;
+				profileUpdated({ ...user, avatarUrl: currentAvatarUrl }, user.id);
+				bind(status, label('removedAvatar'));
+			} catch (error) {
+				status.textContent = authError(error);
+			} finally {
+				removeAvatarBtn.disabled = false;
+				uploadAvatarBtn.disabled = false;
+			}
+		},
+		'text-button'
+	);
+	removeAvatarBtn.hidden = !currentAvatarUrl;
+
+	avatarInput.addEventListener('change', async () => {
+		const selected = avatarInput.files?.[0];
+		if (!selected) return;
+		status.textContent = '';
+		try {
+			const { openAvatarCropper } = await import('./avatar-cropper.js');
+			const uploaded = await openAvatarCropper(selected, {
+				onUpload: async (blob) => {
+					const res = await api('profile/avatar', {
+						method: 'PUT',
+						headers: { 'Content-Type': blob.type || 'image/webp' },
+						body: blob
+					});
+					return res;
+				}
+			});
+			if (uploaded && 'avatarUrl' in uploaded) {
+				currentAvatarUrl = uploaded.avatarUrl || null;
+				user.avatarUrl = currentAvatarUrl;
+				renderAvatarThumb();
+				removeAvatarBtn.hidden = !currentAvatarUrl;
+				profileUpdated({ ...user, avatarUrl: currentAvatarUrl }, user.id);
+				bind(status, label('savedAvatar'));
+			}
+		} catch (error) {
+			status.textContent = authError(error);
+		}
+	});
+
+	const avatarButtons = el('div', '', 'profile-avatar-actions');
+	avatarButtons.append(uploadAvatarBtn, removeAvatarBtn);
+	avatarControls.append(
+		avatarButtons,
+		el('p', label('avatarHint'), 'field-help'),
+		avatarInput
+	);
+	avatarBlock.append(avatarThumb, avatarControls);
+
+	const form = el('form');
+	form.method = 'post';
+	form.action = './api/profile';
+	const name = el('input');
+	name.value = user.displayName || user.username || '';
+	name.maxLength = 40;
+	name.required = true;
+	const save = button(label('saveProfile'), () => {}, 'primary');
+	save.type = 'submit';
+	const details = el('dl', '', 'account-details');
+	for (const [key, value] of [
+		['username', user.username || ''],
+		['email', user.email]
+	]) {
+		details.append(el('dt', label(key)), el('dd', value));
+	}
+	const saveActions = el('div', '', 'form-actions');
+	saveActions.append(save);
+	form.append(
+		field(label('displayName'), name, label('profileHint')),
+		saveActions
+	);
+	identityCard.append(avatarBlock, details, form);
+	grid.append(identityCard);
+	container.append(status, grid);
+
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		save.disabled = true;
+		try {
+			const result = await api('profile', {
+				method: 'PATCH',
+				body: JSON.stringify({ displayName: name.value })
+			});
+			profileUpdated(result, user.id);
+			bind(status, label('savedProfile'));
+		} catch (error) {
+			status.textContent = authError(error);
+		} finally {
+			save.disabled = false;
+		}
+	});
+
+	const securityCard = el('section', '', 'console-panel profile-card');
+	securityCard.append(el('h2', ['登录安全', 'Security']));
+	if (user.needsSetup) {
+		const reset = el('a', label('reset'));
+		reset.href = '?view=reset';
+		reset.addEventListener('click', (event) => {
+			event.preventDefault();
+			onOpenReset(user.email);
+		});
+		securityCard.append(reset);
+		grid.append(securityCard);
+		return;
+	}
+
+	const change = el('form', '', 'account-password-form');
+	change.method = 'post';
+	change.action = './api/auth/password';
+	function passwordField(key) {
+		const input = el('input');
+		input.type = 'password';
+		input.autocomplete =
+			key === 'currentPassword' ? 'current-password' : 'new-password';
+		input.required = true;
+		input.maxLength = 512;
+		const wrap = el('div', '', 'password-field'),
+			toggle = button('', () => {
+				input.type = input.type === 'password' ? 'text' : 'password';
+				syncPasswordEye(toggle, input);
+			});
+		syncPasswordEye(toggle, input);
+		bind(
+			toggle,
+			() => authText()[input.type === 'password' ? 'show' : 'hide'],
+			'aria-label'
+		);
+		wrap.append(input, toggle);
+		const group = field(label(key), input);
+		group.append(wrap);
+		wrap.prepend(input);
+		return { group, input };
+	}
+
+	const current = passwordField('currentPassword'),
+		next = passwordField('newPassword'),
+		submit = button(label('changePassword'), () => {});
+	submit.type = 'submit';
+	const pwActions = el('div', '', 'form-actions');
+	pwActions.append(submit);
+	change.append(
+		current.group,
+		next.group,
+		el('p', label('passwordHelp'), 'field-help'),
+		pwActions
+	);
+	change.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		if (
+			[...next.input.value].length < 6 ||
+			[...next.input.value].length > 128
+		) {
+			next.input.setCustomValidity(authText().passwordHelp);
+			next.input.reportValidity();
+			return;
+		}
+		submit.disabled = true;
+		try {
+			const result = await api('auth/password', {
+				method: 'POST',
+				body: JSON.stringify({
+					currentPassword: current.input.value,
+					password: next.input.value
+				})
+			});
+			current.input.value = '';
+			next.input.value = '';
+			profileUpdated(result.user, user.id);
+			bind(status, label('changedPassword'));
+		} catch (error) {
+			status.textContent = authError(error);
+		} finally {
+			submit.disabled = false;
+		}
+	});
+	next.input.addEventListener('input', () =>
+		next.input.setCustomValidity('')
+	);
+	securityCard.append(change);
+	grid.append(securityCard);
+}

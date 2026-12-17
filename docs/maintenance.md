@@ -8,7 +8,7 @@
 - `src/content`：Markdown 文章和资源条目。
 - `src/lib`：查找、验证、计数、排序、URL 和运行时逻辑。
 - `src/components`：页面渲染与局部交互状态。
-- `src/styles`：全局字体、色彩、排版和玻璃表面规则。
+- `src/styles`：文章、档案、书室、评论、点赞与阅读器样式；核心暖纸变量与壳层样式在 `src/editorial/styles/` 与 `shared/browser/editorial-tokens.css`。
 - `scripts`：确定性的维护命令。
 
 不要把长期文案写进复杂组件，也不要把数据整理逻辑放进配置文件。
@@ -30,7 +30,7 @@
 - `src/editorial/data/loaders/gallery.ts`：从资源条目和 CDN 清单读取画廊封面、组图与下载信息。
 - `src/lib/resources/resourceDisplayPolicy.ts`：展示已发布插画与两款明确收录的 Minecraft 皮肤，排除 Character、头像和文章配图。
 - `src/editorial/features/lightbox/gallery.ts`：正式 Gallery 的全屏查看器、组图导航与逐张下载。旧看图器见 [历史画廊记录](archive/2026-09/resource-gallery-2026-09-05.md)。
-- `src/components/blog/BlogSearch.astro`、`src/lib/blogSearch.ts`：简约搜索交互、匹配与命中句；`src/pages/blog/search-index.json.ts` 在构建时生成已发布文章索引，不要手改生成文件。
+- `src/editorial/screens/Essays.astro`、`src/lib/blogSearch.ts`：手记与系列索引、站内筛选与检索辅助；`src/pages/blog/search-index.json.ts` 在构建时生成已发布文章索引，不要手改生成文件。
 - 正式栏目使用 `src/editorial/layouts/EditorialLayout.astro` 声明的品牌图标。历史头像与问候配置仍由作者工具读取，见[源码清理清单](engineering/source-tree-cleanup.md)。
 - 首页路由将正式内容交给 `src/editorial/screens/Home.astro`，共享布局负责侧栏、移动导航、背景和回到顶部。
 - `src/lib/ebooks/libraryAccess.ts` 在书架、受保护详情和阅读器内复核权限。收到跨标签页账户事件时重新检查，按最新的会话响应更新目录。
@@ -122,12 +122,11 @@ R2 素材的增量 WebP、清单和上传流程见 [cdn-assets.md](cdn-assets.md
 
 ## 视觉维护
 
-网站已经具有稳定风格。UI 修改应调用项目 Skill `$telysta-design-guardian`，并遵守：
+网站视觉规范以根目录 [DESIGN.md](../DESIGN.md) 为准，日常修改遵守：
 
-- 阅读优先，保持深蓝黑、低饱和、留白和轻薄玻璃。
+- 阅读优先，保持暖纸、暖墨、克制留白与共享变量。
 - ACG 只作为身份信号。
 - 不把资源页改成商城或重型图库。
-- 不因修复一个状态而大规模重排页面。
 - 保留键盘焦点、原生语义和 reduced-motion。
 
 当前职责与清理规则见 [架构说明](architecture.md)，早期设计背景见 [历史记录](archive/project-knowledge.md)。

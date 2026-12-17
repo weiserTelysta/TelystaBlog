@@ -14,6 +14,11 @@ export function can(user: User | null, capability: Capability) {
  if (capability === 'restricted:read') return user.role === 'admin' || user.restricted_access === 1;
  return capabilities[user.role].includes(capability);
 }
+export const AVATAR_KEY_PATTERN = /^avatars\/([a-f0-9-]{36})\/([a-f0-9-]{36})\.(webp|png|jpg)$/;
+export function avatarUrlFor(key: string | null | undefined): string | null {
+ if (!key || !AVATAR_KEY_PATTERN.test(key)) return null;
+ return '/console/api/' + key;
+}
 export function publicDisplayName(user: Pick<User, 'id' | 'display_name' | 'username'>) { return user.display_name?.trim() || user.username || '读者 ' + user.id.replaceAll('-', '').slice(0, 6); }
 export function normalizeEmail(value: unknown) {
  if (typeof value !== 'string') return null;
