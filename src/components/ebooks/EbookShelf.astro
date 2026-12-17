@@ -6,6 +6,7 @@ import { EBOOK_PAGE_CONFIG as copy } from '../../config/pages/ebooks';
 import { EBOOKS_PAGE_SIZE, LIBRARY_CLASSES } from '../../config/library';
 import { getPublishedEbookEntries, toEbook } from '../../lib/ebooks/ebooks';
 import { booksInCategory, ebookShelfHref, paginateShelf, shelfBooklists, shelfCategories } from '../../lib/ebooks/shelf';
+import { buildShelfSeoDescription, buildShelfSeoTitle } from '../../lib/seoMetadata';
 import '../../styles/ebooks.scss';
 type Props = { page?: number; category?: string; booklist?: string };
 const { page = 1, category, booklist } = Astro.props;
@@ -16,10 +17,18 @@ const booklists = category && !booklist ? shelfBooklists(all, category) : [];
 const visiblePage = Math.min(page, Math.max(1, Math.ceil(books.length / EBOOKS_PAGE_SIZE)));
 const { items, pageCount, total } = paginateShelf(books, visiblePage);
 const label = booklist ? `${booklist} · ${books[0]?.clcName || booklist}` : category ? LIBRARY_CLASSES[category] : '全部藏书';
-const baseTitle = copy.hero.title;
-const title = booklist || category ? `${label} · ${baseTitle}` : baseTitle;
+const seoTitle = buildShelfSeoTitle({ category, booklist, label, total, page: visiblePage });
+const seoDescription = buildShelfSeoDescription({
+	category,
+	booklist,
+	label,
+	total,
+	page: visiblePage,
+	booklistCount: booklists.length,
+	sampleTitles: books.slice(0, 3).map(book => book.title),
+});
 ---
-<EditorialLayout title={page === 1 ? title : `${title} · ${page}`} description={copy.meta.description} initialPalette="warm" initialSection="library" initialPattern="auto">
+<EditorialLayout title={seoTitle} description={seoDescription} initialPalette="warm" initialSection="library" initialPattern="auto">
 	<div class="lab-stage ebook-page ebook-shelf" data-ebook-shelf data-category={category || ''} data-booklist={booklist || ''} data-page={page}>
 		<h1 class="ebook-sr-only">{copy.hero.title}</h1>
 		<div class="ebook-tools">

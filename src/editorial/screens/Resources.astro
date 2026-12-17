@@ -17,7 +17,13 @@ const series = options(resources.map((item) => item.series));
 const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.some((item) => !item.series));
 ---
 
-<EditorialLayout title="Resources" description="Telysta 收藏的互联网文献与公开资源。" initialPalette="warm" initialSection="resources" initialPattern="auto">
+<EditorialLayout
+	title="Resources · 互联网数字文献与公开参考档案"
+	description="Telysta 公开数字文献与参考资料目录，系统收录经史料核对与可检索全文转录的早期互联网文化档案（含《元素法典》四卷完整归档、历史评述与原件校验下载）。"
+	initialPalette="warm"
+	initialSection="resources"
+	initialPattern="auto"
+>
 	<script is:inline>
 		const params = new URLSearchParams(location.search);
 		if (['all', 'illustration', 'image', 'music', 'video', 'project', 'other'].includes(params.get('type')) || location.hash === '#works') {

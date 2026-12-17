@@ -6,6 +6,7 @@ import ArticleAside from '../article/ArticleAside.astro';
 import EditionBlock from './EditionBlock.astro';
 import type { ArchiveEdition } from '../../lib/archiveEdition';
 import type { Archive, ArchiveVolume } from '../../config/content/archives';
+import { buildArchiveVolumeSeoDescription, buildArchiveVolumeSeoTitle } from '../../lib/seoMetadata';
 import '../../styles/archives.scss';
 
 interface Props {
@@ -34,8 +35,8 @@ const outline = edition
 	: volume.sections.map(section => ({ slug: section.id, text: section.title, depth: 2 }));
 ---
 <ArchiveLayout
-	title={`${volume.title} · ${archive.title}`}
-	description={volume.description}
+	title={buildArchiveVolumeSeoTitle(volume.title, archive.title)}
+	description={buildArchiveVolumeSeoDescription(volume.title, volume.description, archive.title)}
 	archiveId={archive.id}
 	archiveTitle={archive.title}
 	volumes={archive.volumes}

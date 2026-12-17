@@ -5,8 +5,9 @@ import { buildStructuredData, serializeStructuredData } from '@site/lib/structur
 import { renderVespers } from '../vespers/bundle.mjs';
 
 if (!Astro.site) throw new Error('Home metadata requires Astro site configuration.');
-const title = 'Telysta';
-const description = SITE_CONFIG.home.description;
+const title = 'Telysta — Vademecum Telystae · 随笔、画廊、书室与数字档案';
+const description =
+	'Telysta（Vademecum Telystae）是 Weiser 的个人写作与数字藏书空间，收录原创随笔、读书笔记、专题系列、角色画廊、千余册中图分类公开电子书室与《元素法典》历史文献档案。';
 const canonical = resolveCanonicalUrl('/', Astro.site);
 const shareImage = resolveShareImage(undefined, Astro.site);
 const structuredData = buildStructuredData({
