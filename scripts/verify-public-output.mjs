@@ -118,9 +118,9 @@ async function verify(directory) {
 	}
 	const robots = await readFile(path.join(directory, 'robots.txt'), 'utf8');
 	assert(robots.split(/\r?\n/).includes('Sitemap: ' + publicOrigin + '/sitemap.xml'), 'Missing sitemap directive');
-	const allowedLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]+)\$$/gm)].map(match => match[1]));
+	const disallowedPrefixes = [...robots.matchAll(/^Disallow:\s*(\S+)$/gm)].map((match) => match[1]);
 	for (const href of librarySitemapPaths) {
-		assert(allowedLibraryPaths.has(href), 'Sitemap book, category or booklist is blocked by robots.txt: ' + href);
+		assert(!disallowedPrefixes.some((prefix) => href.startsWith(prefix)), 'Sitemap book, category or booklist is blocked by robots.txt: ' + href);
 	}
 	const library = JSON.parse(await readFile(path.join(directory, 'api/library-catalog.json'), 'utf8'));
 	assert.equal(library.books.length, library.publicBooks);

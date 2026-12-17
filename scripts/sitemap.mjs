@@ -55,9 +55,15 @@ export default function singleSitemap(include) {
   'astro:build:done': async ({ dir, pages }) => {
    if (!site) throw new Error('A canonical site URL is required for sitemap.');
    const paths = pages.map(page => '/' + page.pathname.replace(/^\/+/, ''));
-   const robots = await readFile(new URL('robots.txt', dir), 'utf8');
-   // The crawler allowlist and sitemap must agree on which library routes are public.
-   const publicLibraryPaths = new Set([...robots.matchAll(/^Allow: (\/ebooks\/[^\r\n$]+)\$$/gm)].map(match => match[1]));
+   const searchIndex = JSON.parse(await readFile(new URL('ebooks/search-index.json', dir), 'utf8'));
+   // Derive public library routes directly from the generated public search index (which tracks getPublishedEbookEntries).
+   const publicLibraryPaths = new Set();
+   for (const book of searchIndex ?? []) {
+    if (book.href) publicLibraryPaths.add(book.href);
+    const letter = typeof book.clcCode === 'string' ? book.clcCode.match(/^[A-Z]/)?.[0] : undefined;
+    if (letter) publicLibraryPaths.add(`/ebooks/clc/${letter}/`);
+    if (typeof book.clcCode === 'string' && book.clcCode) publicLibraryPaths.add(`/ebooks/booklists/${book.clcCode}/`);
+   }
    for (const booklist of editorialBooklists) {
     if (!BOOKLIST_PATH.test(booklist) || !publicLibraryPaths.has(booklist) || !paths.includes(booklist)) {
      throw new Error('Sitemap booklist must be a generated, public booklist: ' + booklist);

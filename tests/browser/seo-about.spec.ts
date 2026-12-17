@@ -9,32 +9,26 @@ test('robots 与 sitemap 指向可抓取的正式页面，元信息与 JSON-LD �
 	const general = rules.split('\n\n').find(group => group.startsWith('User-agent: *'));
 	expect(rules.match(/^User-agent:/gm)).toHaveLength(1);
 	expect(general).toContain('Content-Signal: search=yes,ai-input=yes,ai-train=yes');
-	expect(general).toContain('Crawl-delay: 5');
-	for (const excludedPath of ['/console', '/telysta-console', '/ebooks/']) {
+	expect(general).not.toContain('Crawl-delay:');
+	for (const excludedPath of ['/console', '/telysta-console', '/ebooks/read/', '/library/invited/']) {
 		expect(general).toContain(`Disallow: ${excludedPath}`);
 	}
+	expect(general).not.toMatch(/^Disallow:\s*\/ebooks\/$/m);
 	const sitemap = await request.get('/sitemap.xml');
 	expect(sitemap.ok()).toBe(true);
 	const xml = await sitemap.text();
 	const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-	const libraryRulePaths = [...rules.matchAll(/^Allow: (\/ebooks\/[^\n$]*)\$$/gm)].map(match => match[1]);
 	const libraryUrls = urls.filter(url => url.startsWith('https://telysta.com/ebooks/'));
 	const publicIndex = await (await request.get('/ebooks/search-index.json')).json() as Array<{ href: string }>;
 	expect(urls).toContain('https://telysta.com/about/');
 	expect(urls).not.toContain('https://telysta.com/blog/search-index.json');
 	expect(urls).toContain('https://telysta.com/library/');
 	expect(urls).toContain('https://telysta.com/links/');
-	const expectedBooklists = new Set<string>(submittedBooklists);
-	const expectedSitemapLibrary = libraryRulePaths.filter(path =>
-		path !== '/ebooks/' && (!path.startsWith('/ebooks/booklists/') || expectedBooklists.has(path))
-	);
-	expect(libraryUrls.map(url => new URL(url).pathname).sort()).toEqual(expectedSitemapLibrary.sort());
+	const sitemapPaths = new Set(libraryUrls.map(url => new URL(url).pathname));
 	expect(await (await request.get('/ebooks/')).text()).toContain('rel="canonical" href="https://telysta.com/library/"');
-	expect(new Set(libraryRulePaths).size).toBe(libraryRulePaths.length);
-	const allowed = new Set(libraryRulePaths);
-	expect(publicIndex.every(book => allowed.has(book.href))).toBe(true);
-	expect(allowed.has('/ebooks/WEISER2c9bb8942cfd/')).toBe(false);
-	expect(libraryRulePaths.some(path => /\/(?:page|read)\//.test(path))).toBe(false);
+	expect(publicIndex.every(book => sitemapPaths.has(book.href))).toBe(true);
+	expect(sitemapPaths.has('/ebooks/WEISER2c9bb8942cfd/')).toBe(false);
+	expect(libraryUrls.some(url => /\/(?:page|read)\//.test(url))).toBe(false);
 	const sampledPatterns = submittedBooklists.length > 0
 		? [/\/ebooks\/WEISER/, /\/ebooks\/clc\//, /\/ebooks\/booklists\//]
 		: [/\/ebooks\/WEISER/, /\/ebooks\/clc\//];

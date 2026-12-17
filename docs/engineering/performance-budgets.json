@@ -7,12 +7,15 @@
   "cls": 0.03,
   "routes": {
     "/": {
-      "html": 552960,
+      "html": 409600,
       "js": 0,
       "css": 0,
       "images": 0,
       "fonts": 0,
       "cls": 0.01
+    },
+    "/blog/WEISER190b0e73295e/": {
+      "css": 112640
     }
   }
 }

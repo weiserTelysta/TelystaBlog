@@ -1,5 +1,6 @@
 ---
 import type { LibraryBook } from '../../../../shared/contracts/libraryCatalog';
+import { ebookHref } from '@site/lib/ebooks/ebookSchema';
 
 interface Props {
 	book?: LibraryBook;
@@ -9,7 +10,7 @@ interface Props {
 const { book, eager = false } = Astro.props;
 ---
 <li>
-	<button type="button" class="book-card" data-open-book={book?.id}>
+	<a class="book-card" href={book ? ebookHref(book.id) : undefined} data-book-link={book?.id}>
 		<div class="t-media t-media--book-cover book-card__cover" data-non-naked aria-hidden="true">
 			{book?.cover ? (
 				<img src={book.cover} alt="" width={book.coverWidth} height={book.coverHeight}
@@ -21,5 +22,5 @@ const { book, eager = false } = Astro.props;
 			<p class="book-card__author">{book ? book.authors.join('、') || '未署作者' : ''}</p>
 			<span class="book-card__formats">{book?.formats.join(' / ')}</span>
 		</div>
-	</button>
+	</a>
 </li>
