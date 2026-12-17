@@ -15,8 +15,8 @@ interface Props {
 const { resource, detail } = Astro.props;
 ---
 <ArchiveLayout
-	title={`${resource.title} · Resources`}
-	description={resource.description}
+	title={`${resource.title}（${resource.subtitle ?? '数字文献档案'}）· Resources`}
+	description={`${resource.description} 本站完整归档四卷 20221120 中文原件与可检索在线转录，保留原始段落、配图、编者注与投稿者署名。`}
 	archiveId={resource.slug}
 	archiveTitle={resource.title}
 	volumes={detail.volumes}

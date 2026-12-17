@@ -1,5 +1,6 @@
 ---
 import EditorialLayout from '@editorial-layout';
+import { buildCategorySeoDescription, buildCategorySeoTitle } from '@site/lib/seoMetadata';
 import SectionSearch from '../components/SectionSearch.astro';
 import { essayHref } from '../data/publication';
 import { BLOG_CATEGORIES } from '@site/config/content/blogCategories';
@@ -67,24 +68,30 @@ const initialVisibleCount =
 		? essays.length
 		: (categoryCounts.get(resolvedInitialCategory) ?? 0);
 
-const pageTitle =
+const headingTitle =
 	resolvedInitialView === 'series'
 		? 'Series'
 		: initialCategoryMeta
 			? `${initialCategoryMeta.subtitle} · Essays`
 			: 'Essays';
+const pageTitle =
+	resolvedInitialView === 'series'
+		? `Series · 专题文章系列与合集目录（共 ${seriesList.length} 组）`
+		: initialCategoryMeta
+			? buildCategorySeoTitle(initialCategoryMeta.subtitle, initialVisibleCount)
+			: `Essays · 个人随笔、读书笔记与技术手记（共 ${essays.length} 篇）`;
 const pageDescription =
 	resolvedInitialView === 'series'
-		? 'Weiser 的专题文章系列与合集目录。'
+		? `Telysta（Weiser）的专题文章系列与连续写作合集，现收录 ${seriesList.length} 组主题系列，涵盖历史文明梳理、读书长评、技术构建实践与原创角色设定观察，按章节脉络完整归档。`
 		: initialCategoryMeta
-			? initialCategoryMeta.description
-			: 'Weiser 的随笔、技术笔记、专题文章与系列目录。';
+			? buildCategorySeoDescription(initialCategoryMeta.subtitle, initialCategoryMeta.description, initialVisibleCount)
+			: `Telysta（Weiser）的个人手记与文章总目录，现收录 ${essays.length} 篇随笔、读书笔记、历史观察与技术开发记录，按年月脉络归档并支持分类筛选与检索。`;
 const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 ---
 
 <EditorialLayout title={pageTitle} description={pageDescription} initialPalette="warm" initialSection={pageSection} initialPattern="auto">
 	<div class="lab-stage section-index essays-page" data-writing-root data-default-view={resolvedInitialView} data-default-category={resolvedInitialCategory}>
-		<h1 class="lab-visually-hidden">{pageTitle}</h1>
+		<h1 class="lab-visually-hidden">{headingTitle}</h1>
 
 		<!-- Unified Single-Row Top Toolbar: View Switcher (手记 / 系列) + Compact Dropdown Filter (Essays only) + Search/Range -->
 		<header class="writing-head">

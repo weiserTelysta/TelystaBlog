@@ -27,7 +27,13 @@ items.forEach((item, order) => {
 });
 ---
 
-<EditorialLayout title="Gallery" description="Telysta 的公开插画、角色作品与图片档案。" initialPalette="warm" initialSection="gallery" initialPattern="auto">
+<EditorialLayout
+	title={`Gallery · 原创角色插画与视觉作品画廊（共 ${items.length} 件）`}
+	description={`Telysta 公开视觉画廊，现收录 ${items.length} 件原创角色插画委托、立绘设定与视觉图像档案，支持按类别与题材筛选，并提供原比例高清看图、元信息查阅与原图保存。`}
+	initialPalette="warm"
+	initialSection="gallery"
+	initialPattern="auto"
+>
 	<div class="lab-stage section-index gallery-wrap">
 		<header class="gallery-head">
 			<h1 class="lab-visually-hidden">Gallery</h1>

@@ -34,7 +34,13 @@ interface Props {
 const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 ---
 
-<EditorialLayout title="Prologue" initialPalette="warm" initialSection="prologue" initialPattern="auto">
+<EditorialLayout
+	title="Prologue"
+	description="Vademecum Telystae 序章页：Weiser 的个人自序随想、近期更新文章、全站动态公告与按日推荐的公开电子书目，由此通往手记、画廊、中图分类书室与数字文献档案。"
+	initialPalette="warm"
+	initialSection="prologue"
+	initialPattern="auto"
+>
 	<div class="lab-stage prologue-page" data-display-hash={fingerprint} data-display-revision={publishedDisplay.revision}>
 		<!-- 1. Balanced 7:5 Opening: Personal Preface on Left + Feathered OC Character Stage on Right -->
 		<header class="prologue-hero">

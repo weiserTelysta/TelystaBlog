@@ -16,6 +16,8 @@ import {
 	type SeriesNavigation,
 } from '../../lib/blogPosts';
 import { getBlogSeriesById } from '../../lib/blogSeriesUtils';
+import { BLOG_CATEGORIES } from '../../config/content/blogCategories';
+import { buildArticleSeoDescription, buildArticleSeoTitle } from '../../lib/seoMetadata';
 import publishedAuthors from '../../../data/post-authors.json';
 import { isPublishedPostAuthor } from '../../../shared/contracts/postPublicationSource';
 import '../../components/article/ArticleImageViewer.scss';
@@ -52,8 +54,15 @@ const publication = attribution?.sha256 === entry.data.sourceHash &&
 	? { revision: attribution.revision, author: attribution.author } : undefined;
 const author = publication?.author;
 const series = getBlogSeriesById(post.series);
+const categoryMeta = BLOG_CATEGORIES.find((item) => item.id === post.category);
 const { Content, headings } = await render(entry);
 const articleTitle = post.title;
+const seoTitle = buildArticleSeoTitle(post.title, series?.title ?? categoryMeta?.subtitle);
+const seoDescription = buildArticleSeoDescription(post.description, {
+	categorySubtitle: categoryMeta?.subtitle,
+	seriesTitle: series?.title,
+	excerpt: post.excerpt,
+});
 const tocHeadings = headings.filter(
 	(heading) =>
 		heading.depth >= ARTICLE_PAGE_CONFIG.toc.minDepth &&
@@ -64,8 +73,8 @@ const hasMath = typeof entry.body === 'string' && /(?:\$\$[\s\S]+?\$\$|(?<!\\)\$
 ---
 
 <EditorialLayout
-	title={post.title}
-	description={post.description}
+	title={seoTitle}
+	description={seoDescription}
 	shareImage={post.cover}
 	shareImageAlt={post.title}
 	article={{ title: articleTitle, publishedAt: post.publishedAt, updatedAt: post.updatedAt, tags: post.tags, author }}

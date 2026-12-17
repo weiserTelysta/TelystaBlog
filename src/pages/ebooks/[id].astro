@@ -10,6 +10,7 @@ import { getPublishedEbookEntries } from '../../lib/ebooks/ebooks';
 import '../../styles/editorial-ebook.scss';
 import ProtectedBookView from '../../components/ebooks/ProtectedBookView.astro';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from '../../lib/ebooks/readerLinks';
+import { buildBookSeoDescription, buildBookSeoTitle } from '../../lib/seoMetadata';
 export async function getStaticPaths() {
 	return (await getPublishedEbookEntries({ includeProtected: true })).map(entry => ({ params: { id: entry.data.id }, props: { entry } }));
 }
@@ -18,8 +19,10 @@ const { entry } = Astro.props;
 const book = entry.data;
 const restricted = book.access === 'protected';
 const title = restricted ? '受保护书籍' : book.title;
+const seoTitle = restricted ? '受保护书籍' : buildBookSeoTitle(book);
+const seoDescription = restricted ? '请使用受邀账户查看书目。' : buildBookSeoDescription(book);
 ---
-<EditorialLayout title={title} description={restricted ? '请使用受邀账户查看书目。' : book.description} shareImage={restricted ? undefined : book.cover} shareImageAlt={title} initialSection="library" noIndex={restricted}>
+<EditorialLayout title={seoTitle} description={seoDescription} shareImage={restricted ? undefined : book.cover} shareImageAlt={title} initialSection="library" noIndex={restricted}>
 	<article class="lab-stage ebook-detail-page" data-book-lastmod={restricted ? undefined : (book.updatedAt ?? book.publishedAt)?.toISOString()}>
 		<EditorialBreadcrumb items={[{ label: '书室', href: '/library/' }]} class="ebook-detail-page__crumb" />
 		{restricted ? <ProtectedBookView id={book.id} /> : <div class="ebook-detail">
