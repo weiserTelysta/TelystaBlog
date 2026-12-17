@@ -55,13 +55,14 @@ export default function singleSitemap(include) {
   'astro:build:done': async ({ dir, pages }) => {
    if (!site) throw new Error('A canonical site URL is required for sitemap.');
    const paths = pages.map(page => '/' + page.pathname.replace(/^\/+/, ''));
-   const catalog = JSON.parse(await readFile(new URL('api/library-catalog.json', dir), 'utf8'));
-   // Derive public library routes directly from the generated public catalog.
+   const searchIndex = JSON.parse(await readFile(new URL('ebooks/search-index.json', dir), 'utf8'));
+   // Derive public library routes directly from the generated public search index (which tracks getPublishedEbookEntries).
    const publicLibraryPaths = new Set();
-   for (const book of catalog.books ?? []) publicLibraryPaths.add(`/ebooks/${book.id}/`);
-   for (const cls of catalog.classes ?? []) {
-    publicLibraryPaths.add(`/ebooks/clc/${cls.letter}/`);
-    for (const bl of cls.booklists ?? []) publicLibraryPaths.add(`/ebooks/booklists/${bl.code}/`);
+   for (const book of searchIndex ?? []) {
+    if (book.href) publicLibraryPaths.add(book.href);
+    const letter = typeof book.clcCode === 'string' ? book.clcCode.match(/^[A-Z]/)?.[0] : undefined;
+    if (letter) publicLibraryPaths.add(`/ebooks/clc/${letter}/`);
+    if (typeof book.clcCode === 'string' && book.clcCode) publicLibraryPaths.add(`/ebooks/booklists/${book.clcCode}/`);
    }
    for (const booklist of editorialBooklists) {
     if (!BOOKLIST_PATH.test(booklist) || !publicLibraryPaths.has(booklist) || !paths.includes(booklist)) {
