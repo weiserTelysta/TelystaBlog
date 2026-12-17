@@ -9,11 +9,15 @@ interface Props {
 	essays: EditorialEssay[];
 	seriesList?: EditorialSeries[];
 	initialView?: 'essays' | 'series';
+	initialCategory?: string;
 }
 
-const { essays, seriesList = [], initialView = 'essays' } = Astro.props;
+const { essays, seriesList = [], initialView = 'essays', initialCategory = 'all' } = Astro.props;
 const hasSeries = seriesList.length > 0;
 const resolvedInitialView: 'essays' | 'series' = hasSeries && initialView === 'series' ? 'series' : 'essays';
+const initialCategoryMeta = BLOG_CATEGORIES.find((cat) => cat.id === initialCategory);
+const resolvedInitialCategory = initialCategoryMeta ? initialCategoryMeta.id : 'all';
+const initialCategoryLabel = initialCategoryMeta?.subtitle ?? '全部';
 
 interface MonthGroup {
 	key: string;
@@ -50,16 +54,36 @@ const initialSeriesRange =
 		? `01 — ${String(seriesList.length).padStart(2, '0')}`
 		: String(seriesList.length).padStart(2, '0');
 
-const pageTitle = resolvedInitialView === 'series' ? 'Series' : 'Essays';
+const yearVisible = new Map<number, boolean>(
+	yearGroups.map((yg) => {
+		const yearItems = yg.months.flatMap((mg) => mg.items);
+		const hasVisible =
+			resolvedInitialCategory === 'all' || yearItems.some((essay) => essay.category === resolvedInitialCategory);
+		return [yg.year, hasVisible];
+	}),
+);
+const initialVisibleCount =
+	resolvedInitialCategory === 'all'
+		? essays.length
+		: (categoryCounts.get(resolvedInitialCategory) ?? 0);
+
+const pageTitle =
+	resolvedInitialView === 'series'
+		? 'Series'
+		: initialCategoryMeta
+			? `${initialCategoryMeta.subtitle} · Essays`
+			: 'Essays';
 const pageDescription =
 	resolvedInitialView === 'series'
 		? 'Weiser 的专题文章系列与合集目录。'
-		: 'Weiser 的随笔、技术笔记、专题文章与系列目录。';
+		: initialCategoryMeta
+			? initialCategoryMeta.description
+			: 'Weiser 的随笔、技术笔记、专题文章与系列目录。';
 const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 ---
 
 <EditorialLayout title={pageTitle} description={pageDescription} initialPalette="warm" initialSection={pageSection} initialPattern="auto">
-	<div class="lab-stage section-index essays-page" data-writing-root data-default-view={resolvedInitialView}>
+	<div class="lab-stage section-index essays-page" data-writing-root data-default-view={resolvedInitialView} data-default-category={resolvedInitialCategory}>
 		<h1 class="lab-visually-hidden">{pageTitle}</h1>
 
 		<!-- Unified Single-Row Top Toolbar: View Switcher (手记 / 系列) + Compact Dropdown Filter (Essays only) + Search/Range -->
@@ -106,19 +130,19 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 							<summary class="cat-drawer__summary section-filter">
 								<span class="cat-drawer__label">分类</span>
 								<span class="cat-drawer__dot" aria-hidden="true">·</span>
-								<strong data-essay-current>全部</strong>
+								<strong data-essay-current>{initialCategoryLabel}</strong>
 								<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
 									<path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
 								</svg>
 							</summary>
 							<nav class="cat-drawer__panel surface-damask" aria-label="文章分类筛选">
-								<button type="button" class="cat-option section-filter" data-cat-btn="all" data-cat-label="全部" aria-pressed="true">
+								<button type="button" class="cat-option section-filter" data-cat-btn="all" data-cat-label="全部" aria-pressed={resolvedInitialCategory === 'all' ? 'true' : 'false'}>
 									<span>全部</span><span class="cat-option__count">{essays.length}</span>
 								</button>
 								{BLOG_CATEGORIES.map((cat) => {
 									const count = categoryCounts.get(cat.id) ?? 0;
 									return (
-										<button type="button" class="cat-option section-filter" data-cat-btn={cat.id} data-cat-label={cat.subtitle} aria-pressed="false">
+										<button type="button" class="cat-option section-filter" data-cat-btn={cat.id} data-cat-label={cat.subtitle} aria-pressed={resolvedInitialCategory === cat.id ? 'true' : 'false'}>
 											<span>{cat.subtitle}</span>{count > 0 && <span class="cat-option__count">{count}</span>}
 										</button>
 									);
@@ -126,12 +150,12 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 							</nav>
 						</details>
 
-						<button type="button" class="section-action writing-clear" data-essay-clear hidden>重置</button>
+						<button type="button" class="section-action writing-clear" data-essay-clear hidden={resolvedInitialCategory === 'all'}>重置</button>
 
 						{yearGroups.length > 1 && (
 							<nav class="essays-years" aria-label="年份跳转">
 								{yearGroups.map((yg) => (
-									<a href={`#year-${yg.year}`} data-year-jump={yg.year}>{yg.year}</a>
+									<a href={`#year-${yg.year}`} data-year-jump={yg.year} hidden={!yearVisible.get(yg.year)}>{yg.year}</a>
 								))}
 							</nav>
 						)}
@@ -163,8 +187,10 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			<div class="essays-timeline" data-essay-stream>
 				{yearGroups.map((yg) => {
 					const yearItems = yg.months.flatMap((mg) => mg.items);
+					const hasInitialVisible =
+						resolvedInitialCategory === 'all' || yearItems.some((essay) => essay.category === resolvedInitialCategory);
 					return (
-						<section class="year-section" id={`year-${yg.year}`} data-year-group={yg.year} aria-labelledby={`year-title-${yg.year}`}>
+						<section class="year-section" id={`year-${yg.year}`} data-year-group={yg.year} aria-labelledby={`year-title-${yg.year}`} hidden={!hasInitialVisible}>
 							<h2 class="year-section__heading" id={`year-title-${yg.year}`}>{yg.year}</h2>
 
 							<ol class="year-section__list">
@@ -174,6 +200,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 										data-essay-item
 										data-category={essay.category}
 										data-search={`${essay.title} ${essay.titleEn || ''} ${essay.excerpt} ${essay.categorySubtitle} ${essay.tags.join(' ')}`.toLowerCase()}
+										hidden={resolvedInitialCategory !== 'all' && essay.category !== resolvedInitialCategory}
 									>
 										<article class="essay-card">
 											<h3 class="essay-card__title">
@@ -195,7 +222,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 					);
 				})}
 
-				<div class="section-empty" data-essay-empty hidden>
+				<div class="section-empty" data-essay-empty hidden={initialVisibleCount > 0}>
 					<p role="status">未寻到相关手记。</p>
 					<button type="button" class="section-action" data-essay-reset>恢复全部</button>
 				</div>
@@ -861,6 +888,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	const root = document.querySelector<HTMLElement>('[data-writing-root]');
 	if (root) {
 		const defaultView = (root.dataset.defaultView === 'series' ? 'series' : 'essays') as 'essays' | 'series';
+		const defaultCategory = root.dataset.defaultCategory || 'all';
 		const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-view-tab]'));
 		const panels = {
 			essays: root.querySelector<HTMLElement>('[data-view-panel="essays"]'),
@@ -888,7 +916,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		const validEssayCats = new Set(essayCatBtns.map((b) => b.dataset.catBtn || 'all'));
 
 		let activeView: 'essays' | 'series' = defaultView;
-		let essayCategory = 'all';
+		let essayCategory = defaultCategory;
 		let essayQuery = '';
 
 		function closeDrawers() {
@@ -918,7 +946,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			else url.searchParams.delete('view');
 
 			if (activeView === 'essays') {
-				if (essayCategory !== 'all') url.searchParams.set('category', essayCategory);
+				if (essayCategory !== defaultCategory) url.searchParams.set('category', essayCategory);
 				else url.searchParams.delete('category');
 				if (essayQuery) url.searchParams.set('q', essayQuery);
 				else url.searchParams.delete('q');
@@ -991,13 +1019,13 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 					? requestedView
 					: defaultView;
 
-			const catParam = params.get('category') || 'all';
+			const catParam = params.get('category') || defaultCategory;
 			const qParam = (params.get('q') || '').trim();
 			if (activeView === 'essays') {
-				essayCategory = validEssayCats.has(catParam) ? catParam : 'all';
+				essayCategory = validEssayCats.has(catParam) ? catParam : defaultCategory;
 				essayQuery = qParam;
 			} else {
-				essayCategory = 'all';
+				essayCategory = defaultCategory;
 				essayQuery = '';
 			}
 			if (searchInput && searchInput.value !== essayQuery) searchInput.value = essayQuery;

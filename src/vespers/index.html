@@ -3,8 +3,10 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
-		<meta name="robots" content="noindex,nofollow" />
-		<title>Telysta · 夜廊</title>
+		<meta name="description" content="Weiser 的个人写作空间，记录学习、开发、阅读、生活和缓慢成形的想法。" />
+		<link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+		<title>Telysta</title>
+		<!-- HEAD_META -->
 		<link rel="stylesheet" href="palettes.css" />
 		<style>
 			@font-face {
@@ -299,46 +301,11 @@
 							d="M-286 -124Q-264 -309 0 -401Q264 -309 286 -124 M-287 -120Q-236 -303 0 -348Q236 -303 287 -120"
 							opacity=".58"
 						/>
-						<path d="M0 -480L22 -413L0 -368L-22 -413Z M0 -454V-315" />
+						<path d="M0 -462L11 -446L0 -430L-11 -446Z" opacity=".72" />
 					</g>
 					<use href="#pier" />
 					<use href="#pier" transform="scale(-1,1)" />
-					<use href="#star" y="-413" />
-				</g>
-				<path id="semicircle" d="M-300 -120A300 300 0 0 1 300 -120" />
-				<g id="vault-round">
-					<g fill="none">
-						<use href="#semicircle" stroke="var(--arch-shade)" stroke-width="17" opacity=".8" />
-						<use href="#semicircle" stroke="var(--arch-trim)" stroke-width="11" opacity=".22" />
-						<use
-							href="#semicircle"
-							stroke="var(--arch-crest)"
-							stroke-width="8.5"
-							stroke-dasharray="1.3 5.4"
-							opacity=".82"
-						/>
-						<use href="#semicircle" stroke="var(--arch-crest)" stroke-width="1" />
-						<path
-							d="M-308 -120A308 308 0 0 1 308 -120 M-314 -120A314 314 0 0 1 314 -120 M-292 -120A292 292 0 0 1 292 -120 M-279 -120A279 279 0 0 1 279 -120"
-							stroke="url(#line)"
-							stroke-width="1.05"
-						/>
-						<path
-							d="M-326 -120A326 326 0 0 1 326 -120 M-274 -120A274 274 0 0 1 274 -120"
-							stroke="var(--arch-trim)"
-							stroke-width="1.1"
-							opacity=".74"
-						/>
-						<path
-							d="M-289 -120A289 289 0 0 1 289 -120"
-							stroke="var(--moulding)"
-							stroke-dasharray="3 14"
-							stroke-width="1.4"
-						/>
-					</g>
-					<use href="#pier" />
-					<use href="#pier" transform="scale(-1 1)" />
-					<use href="#round-crown" />
+					<use href="#star" transform="translate(0 -446) scale(.52)" opacity=".75" />
 				</g>
 			</defs>
 		</svg>
@@ -346,12 +313,39 @@
 			><style>
 				main {
 					display: none;
-				}</style
-			><a href="/">返回首页</a></noscript
+				}
+				.stage-noscript {
+					max-width: 480px;
+					margin: 14vh auto;
+					padding: 0 24px;
+					line-height: 2.1;
+				}
+				.stage-noscript ul {
+					list-style: none;
+					padding: 0;
+					margin: 20px 0 0;
+				}
+				.stage-noscript a {
+					text-decoration: underline;
+					text-underline-offset: 4px;
+				}
+			</style>
+			<nav class="stage-noscript" aria-label="站点目录">
+				<h1>Telysta</h1>
+				<p>首页交互舞台需要 JavaScript，你也可以直接进入各栏目：</p>
+				<ul>
+					<li><a href="/prologue/">I · 序章（Prologue）</a></li>
+					<li><a href="/essays/">II · 手记</a></li>
+					<li><a href="/gallery/">III · 画廊</a></li>
+					<li><a href="/library/">IV · 书室</a></li>
+					<li><a href="/resources/">V · 资源</a></li>
+					<li><a href="/links/">VI · 友链</a></li>
+				</ul>
+			</nav></noscript
 		>
 		<main>
 			<header lang="en">
-				<a href="/" class="brand" aria-label="返回首页">Telysta</a>
+				<a href="/" class="brand" aria-label="Telysta 首页">Telysta</a>
 				<div class="aux">
 					<div class="sky-picker">
 						<button id="open-sky" aria-expanded="false" aria-controls="sky-panel" aria-label="选择配色">
@@ -363,13 +357,6 @@
 						<section id="sky-panel" lang="zh-CN" aria-label="配色与动效" hidden>
 							<div class="setting-caption">配色</div>
 							<div id="pick-sky" role="group" aria-label="星空配色"></div>
-							<section id="reading-room-options" hidden>
-								<div class="setting-caption">书室建筑</div>
-								<div id="setting" role="group" aria-label="书室建筑">
-									<button data-set="worlds">圆拱</button><button data-set="dome">圆厅</button
-									><button data-set="arcade">尖拱</button><button data-set="sky">露台</button>
-								</div>
-							</section>
 							<button id="motion" aria-pressed="false">暂停动效</button>
 						</section>
 					</div>
@@ -397,6 +384,7 @@
 			</header>
 			<div id="announce" aria-live="polite"></div>
 			<div class="scene"></div>
+			<nav id="rail" aria-label="章节进度"></nav>
 		</main>
 		<div id="stops" aria-hidden="true"></div>
 		<dialog id="chapters" aria-labelledby="index-title">

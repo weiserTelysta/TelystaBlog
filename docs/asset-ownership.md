@@ -2,9 +2,9 @@
 
 | 位置 | 所有权和生成方式 | 保留规则 |
 | --- | --- | --- |
-| `src/assets/fonts`、`public/fonts` | 原字体、LongCang 专用子集及 OFL 许可。`scripts/web-fonts.mjs` 使用站点文本生成 `.astro/*web-fonts` 中的 WOFF2 | 原字体及许可证保持配对；缓存可重建 |
-| `public/brand`、`public/patterns` | 根应用的正式品牌和纹样。Design Lab 通过 `scripts/lab-public-assets.mjs` 引用同源文件。Console 独立打包时复制同一品牌侧影、站点图标与 MonteCarlo 字标子集。图形和字标组合由 `shared/browser/brand-lockup.css` 维护 | 保留已发布 URL、原比例与出处 |
-| `public/featured`、`public/favicons` | Design Lab 样板媒体与正式站点的 OC 标签图，头像资产配置维护在 `src/config/pages/homeProfiles.ts` | 有外链或浏览器缓存风险，按 URL 保留，删除需单独访问核查 |
+| `src/assets/fonts`、`public/fonts` | 源字体及 OFL 许可。`scripts/web-fonts.mjs` 使用站点文本生成 `.astro/editorial-web-fonts` 中的 WOFF2 子集 | 原字体及许可证保持配对；缓存可重建 |
+| `public/brand`、`public/patterns` | 根应用的正式品牌与洛可可纹样。Console 独立打包时复制同一品牌侧影与 MonteCarlo 字标子集。图形和字标组合由 `shared/browser/brand-lockup.css` 维护 | 保留已发布 URL、原比例与出处 |
+| `public/favicons` | 正式站点的 OC 标签页图标，头像资产配置维护在 `src/config/pages/homeProfiles.ts` | 有外链或浏览器缓存风险，按 URL 保留，删除需单独访问核查 |
 | 根 favicon、`public/apple-touch-icon.png` | 由 `scripts/prepare-favicons.ts` 从 `telysta` 头像配置生成。公开站使用它作为默认图标和 Apple 主屏幕图标，Console 独立打包时复制 192px 版本 | 保留约定的文件名与图标尺寸 |
 | `src/assets/images` | 站点立绘、档案封面、角色图、纹样小装饰和历史变体。`series` 封面也由 Console 浏览器资产编译复制，索引允许动态命名 | 名称未直接出现在源码时仍需检查目录复制、动态引用及生成源 |
 | `src/content/scores`、`src/generated/scores` | 简谱原始输入与 SVG／JSON 派生，使用 `score:render`、`score:check` | 成对维护，保留输入及生成指纹 |
@@ -17,4 +17,4 @@
 
 Gallery 图片字段见 [媒体条目](resource-content-guide.md)。档案版本、原件和许可见 [文献档案](resource-archives.md)。
 
-`node scripts/inventory-assets.mjs` 输出 Git 跟踪目录的字节大小和 SHA-256。92 项登记文件在本轮未发现字节完全相同的副本。这个检查不判断画面相似程度或外部链接。R2、私有书库、本地缓存与历史生产地址按上表独立管理。
+`node scripts/inventory-assets.mjs` 输出 Git 跟踪目录的字节大小和 SHA-256。定期运行即可核对是否有重复静态资产；该检查不判断画面相似程度或外部链接。R2、私有书库、本地缓存与历史生产地址按上表独立管理。

@@ -1,12 +1,12 @@
-// Run with node src/vespers/check.mjs dist/vespers/index.html.
+// Run with node src/vespers/check.mjs dist/index.html.
 // Load the bundle at an intercepted origin so this test never opens the live site.
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const html = await readFile(process.argv[2], 'utf8');
 const origin = 'https://vespers.test/';
-const routes = ['about', 'essays', 'gallery', 'library', 'resources', 'links'];
-const ids = ['prologue', ...routes.slice(1)];
+const routes = ['prologue', 'essays', 'gallery', 'library', 'resources', 'links'];
+const ids = [...routes];
 const sizes = [
 	[320, 568],
 	[390, 844],
@@ -45,9 +45,14 @@ async function audit(engine) {
 		const active = page.locator('.shot:not([inert])');
 		const chapter = () => active.getAttribute('data-chapter');
 		const key = (k) => page.keyboard.press(k);
+		assert.equal(await page.title(), 'Telysta');
+		assert.equal(await page.locator('meta[name="robots"]').count(), 0);
+		assert(!html.includes('夜廊'), 'Homepage bundle must not contain retired 夜廊 wording');
 		assert.equal(await page.locator('html').getAttribute('data-sky'), 'candle');
 		assert.equal(await page.locator('#stops>div').count(), ids.length);
+		assert.equal(await page.locator('#rail button').count(), ids.length);
 		assert.equal(await page.locator('footer,.enter').count(), 0);
+		assert((await page.locator('link[rel="icon"]').getAttribute('href'))?.startsWith('data:image/png;base64,'));
 		const problems = [];
 		for (const [width, height] of sizes) {
 			await page.setViewportSize({ width, height });
@@ -59,6 +64,10 @@ async function audit(engine) {
 					const $ = (s) => document.querySelector(s);
 					const cast = $('.cast');
 					const r = cast.getBoundingClientRect();
+					const headerBottom = $('header').getBoundingClientRect().bottom;
+					const rail = $('#rail');
+					const railRect = rail.getBoundingClientRect();
+					const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 					const invalid = [...document.querySelectorAll('h1 span,.chapter,p,.cast,header button:not([hidden])')]
 						.filter((el) => {
 							const b = el.getBoundingClientRect();
@@ -68,11 +77,20 @@ async function audit(engine) {
 								b.right > innerWidth + 1 ||
 								b.bottom > innerHeight + 1 ||
 								b.top < -1 ||
-								(!el.closest('header') && b.top < $('header').getBoundingClientRect().bottom - 1) ||
-								(el.closest('article') && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)
+								(!el.closest('header') && b.top < headerBottom - 1) ||
+								(el.closest('article') && (overlaps(b, r) || overlaps(b, railRect)))
 							);
 						})
 						.map((el) => el.tagName + ':' + el.className);
+					if (
+						railRect.left < -1 ||
+						railRect.right > innerWidth + 1 ||
+						railRect.top < headerBottom - 1 ||
+						railRect.bottom > innerHeight + 1 ||
+						overlaps(railRect, r)
+					) {
+						invalid.push('NAV:rail');
+					}
 					const circles = [...document.querySelectorAll('.shot ellipse')].filter(
 						(el) => el.getAttribute('rx') === el.getAttribute('ry') && Number(el.getAttribute('rx')) > 60,
 					);
@@ -90,8 +108,10 @@ async function audit(engine) {
 					};
 				});
 				assert.equal(result.id, id);
+				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
-				assert.equal(result.link, origin + routes[i] + '/');
+				if (id === 'library') assert.equal(await active.locator('use[href="#terrace"]').count(), 1);
+				assert.equal(result.link, origin + (routes[i] ? routes[i] + '/' : ''));
 				if (result.bad.length || result.overflow || !result.clickable || result.stretched)
 					problems.push({ width, id, ...result });
 			}
@@ -103,22 +123,33 @@ async function audit(engine) {
 		await page.mouse.wheel(0, 82);
 		await page.waitForTimeout(240);
 		assert.equal(await chapter(), 'essays');
-		await page.mouse.wheel(0, 132);
-		await page.waitForTimeout(230);
+		// Simulate a long macOS trackpad inertia stream: must advance strictly ONE chapter (never 2+).
+		await page.evaluate(async () => {
+			const main = document.querySelector('main');
+			const inertia = [75, 62, 50, 40, 32, 25, 19, 15, 11, 8, 6, 5, 4, 3, 2, 2, 1, 1, 1, 1, 1];
+			for (const d of inertia) {
+				main.dispatchEvent(new WheelEvent('wheel', { deltaY: d, cancelable: true, bubbles: true }));
+				await new Promise((r) => setTimeout(r, 16));
+			}
+		});
 		assert.equal(await chapter(), 'gallery');
-		await key('ArrowRight');
+		// After a genuine pause (>120ms), the next deliberate wheel gesture responds immediately.
+		await page.waitForTimeout(160);
+		await page.mouse.wheel(0, 72);
+		assert.equal(await chapter(), 'library');
 		await page.click('#open-sky');
-		for (const backdrop of ['dome', 'arcade', 'sky', 'worlds']) {
-			await page.click('#setting [data-set="' + backdrop + '"]');
-			assert.equal(await active.getAttribute('data-set'), backdrop);
-		}
-		await page.click('#pick-sky [data-sky=lapis]');
+		assert.equal(await page.locator('#pick-sky button').count(), 3);
+		await page.click('#pick-sky [data-sky=winter]');
 		await key('Escape');
 		await page.goto(origin);
-		assert.equal(await page.locator('html').getAttribute('data-sky'), 'lapis');
+		assert.equal(await page.locator('html').getAttribute('data-sky'), 'winter');
 		await page.click('#menu');
 		await page.locator('dialog .entry button').nth(4).click();
 		assert.equal(await chapter(), 'resources');
+		await page.locator('#rail button').nth(2).click();
+		assert.equal(await chapter(), 'gallery');
+		assert.equal(await page.locator('#rail button[aria-current="step"]').count(), 1);
+		assert.equal(await page.locator('#rail button').nth(2).getAttribute('aria-current'), 'step');
 		await key('End');
 		await key('ArrowDown');
 		assert.equal(await chapter(), 'links');
@@ -171,6 +202,15 @@ async function audit(engine) {
 		assert.equal(await wheel.evaluate((node) => getComputedStyle(node).animationPlayState), 'paused');
 		await key('Escape');
 		await key('Home');
+		// Stress hover + rapid cross-scene transitions across all 6 acts in motion mode (WebKit stability).
+		for (let step = 0; step < ids.length; step++) {
+			await page.locator('#rail button').nth(step).click();
+			await page.waitForTimeout(260);
+			await active.locator('.cast').hover({ force: true });
+			await page.waitForTimeout(140);
+		}
+		await page.locator('#rail button').nth(0).click();
+		await page.waitForTimeout(700);
 		assert.equal(await page.locator('.shot').count(), 1);
 		// Stress only the test fixture, with new destinations sharing existing scenery.
 		content = html.replace(
@@ -184,6 +224,22 @@ async function audit(engine) {
 		assert.equal(await active.locator('.chapter').textContent(), 'XII');
 		assert.equal(await active.locator('.cast').getAttribute('href'), '/folio-12/');
 		assert.equal(await page.locator('dialog .entry').count(), 12);
+		assert.equal(await page.locator('#rail button').count(), 12);
+		assert.equal(await page.locator('#rail').getAttribute('data-dense'), 'true');
+		for (const [w, h] of [
+			[1360, 850],
+			[320, 568],
+			[568, 320],
+		]) {
+			await page.setViewportSize({ width: w, height: h });
+			const railFits = await page.evaluate(() => {
+				const rail = document.querySelector('#rail').getBoundingClientRect();
+				const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
+				return rail.left >= -1 && rail.right <= innerWidth + 1 && rail.top >= headerBottom - 1 && rail.bottom <= innerHeight + 1;
+			});
+			assert(railFits, `Extended 12-chapter rail overflowed at ${w}x${h}`);
+		}
+		await page.setViewportSize({ width: 1360, height: 850 });
 		await page.click('#menu');
 		await page.locator('dialog .entry button').nth(6).click();
 		assert.equal(await chapter(), 'folio-7');

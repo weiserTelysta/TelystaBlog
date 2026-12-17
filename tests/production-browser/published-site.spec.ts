@@ -13,7 +13,7 @@ async function verifyCurrent(menu:import('@playwright/test').Locator,id:'essays'
 	if(publishedDisplay.sections.includes(id)) await expect(link).toHaveAttribute('aria-current','page');
 	else await expect(link).toHaveCount(0);
 }
-const sections = ['/', '/about/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/', '/links/'];
+const sections = ['/prologue/', '/about/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/', '/links/'];
 const routes = [...sections, '/resources/quintessence/', '/resources/quintessence/1/', '/ebooks/', '/ebooks/read/', article];
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -91,6 +91,13 @@ for (const width of [390, 900, 1440]) {
 				missingAssets.push(url.pathname);
 			}
 		});
+		const homeResponse = await page.goto('/');
+		expect(homeResponse?.status(), '/').toBe(200);
+		await expect(page).toHaveTitle('Telysta');
+		await expect(page.locator('link[rel="canonical"]'), '/').toHaveAttribute('href', 'https://telysta.com/');
+		await expect(page.locator('meta[name="robots"]'), '/').toHaveCount(0);
+		await expect(page.locator('link[rel="icon"]'), '/').toHaveAttribute('href', /^data:image\/png;base64,/);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth), '/').toBeLessThanOrEqual(width);
 		for (const route of routes) {
 			const response = await page.goto(route);
 			expect(response?.status(), route).toBe(200);
@@ -107,22 +114,32 @@ for (const width of [390, 900, 1440]) {
 	});
 }
 
-test('夜廊试用只经头像进入，保留主站首页和常规导航', async ({ page }) => {
+test('首页六幕舞台直通序章与各栏目，侧栏和移动抽屉品牌标返回首页', async ({ page }) => {
 	for (const width of [1440, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await page.goto('/');
-		const entry = page.getByRole('link', { name: '进入夜廊' });
-		await expect(entry).toBeVisible();
-		await expect(entry).toHaveAttribute('data-astro-prefetch', 'false');
-		await entry.click();
-		await expect(page).toHaveURL(/\/vespers\/$/);
-		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+		await expect(page).toHaveTitle('Telysta');
+		await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+		await expect(page.locator('body')).not.toContainText('夜廊');
 		await expect(page.getByText(/今夕何夕/)).toBeVisible();
 		await page.getByRole('button', { name: '打开章节目录' }).click();
 		await page.getByRole('button', { name: '切换至画廊' }).click();
 		await expect(page.locator('.mountain-city')).toHaveCount(1);
 		await expect(page.getByRole('link', { name: '进入画廊' })).toHaveAttribute('href', '/gallery/');
-		await page.getByRole('link', { name: '返回首页' }).click();
+		await page.getByRole('link', { name: 'Telysta 首页' }).click();
+		await expect(page.locator('.shot:not([inert])')).toHaveAttribute('data-chapter', 'prologue');
+		await page.getByRole('link', { name: '进入序章' }).click();
+		await expect(page).toHaveURL(/\/prologue\/$/);
+		if (width >= 1440) {
+			const backHome = page.getByRole('complementary', { name: 'Primary navigation' }).getByRole('link', { name: 'Telysta 首页' });
+			await expect(backHome).toHaveAttribute('data-astro-prefetch', 'false');
+			await backHome.click();
+		} else {
+			await page.getByRole('button', { name: '打开站点导航' }).click();
+			const backHome = page.locator('[data-mobile-drawer]').getByRole('link', { name: 'Telysta 首页' });
+			await expect(backHome).toHaveAttribute('data-astro-prefetch', 'false');
+			await backHome.click();
+		}
 		await expect(page).toHaveURL('/');
 	}
 });
@@ -133,7 +150,7 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
 	const toggle = sidebar.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await expect(sidebar.getByRole('link', { name: '进入夜廊' })).toHaveAttribute('href', '/vespers/');
+	await expect(sidebar.getByRole('link', { name: 'Telysta 首页' })).toHaveAttribute('href', '/');
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
 	await expect(compactLinks.locator('.nav-link__short')).toHaveText(shown.map(item=>item.shortCode));
 	await expect(compactLinks.locator('.nav-link__full')).toHaveText(shown.map(item=>publishedDisplay.labels?.[item.id]??item.label));
@@ -174,11 +191,11 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await verifyCurrent(compactLinks,'essays');
 });
 
-test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好', async ({ page }) => {
+test('序章侧栏每次进入时收起，并保留其他栏目的开合偏好', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
 	const toggle = sidebar.locator('[data-sidebar-toggle]');
-	const homeLink = sidebar.getByRole('link', { name: 'Vademecum Telystae Home' });
+	const prologueLink = sidebar.locator('[data-nav-section="prologue"]');
 	await page.goto('/resources/');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -186,8 +203,8 @@ test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好',
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await homeLink.click();
-	await expect(page).toHaveURL('/');
+	await prologueLink.click();
+	await expect(page).toHaveURL('/prologue/');
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -211,7 +228,7 @@ test('首页侧栏每次进入时收起，并保留其他栏目的开合偏好',
 	await expect(page).toHaveURL(/\/resources\/?$/);
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await page.goBack();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/prologue/');
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -222,8 +239,8 @@ test('新标签各自抽选 OC，刷新与站内导航保留第一次的图标',
 	await second.addInitScript(() => { Math.random = () => 0.999999; });
 	const firstIcon = '/favicons/' + profiles[0].id + '-48.png';
 	const lastIcon = '/favicons/' + profiles.at(-1)!.id + '-48.png';
-	await page.goto('/');
-	await second.goto('/');
+	await page.goto('/prologue/');
+	await second.goto('/prologue/');
 	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
 	await expect(second.locator('link[rel="icon"]')).toHaveAttribute('href', lastIcon);
 	await page.evaluate(() => { window.name = 'reroll'; });
@@ -238,14 +255,14 @@ test('新标签各自抽选 OC，刷新与站内导航保留第一次的图标',
 test('随机图标加载失败时保留默认图标', async ({ page }) => {
 	await page.route('**/favicons/*-48.png', route => route.abort());
 	const failed = page.waitForEvent('requestfailed', { predicate: request => /\/favicons\//.test(request.url()) });
-	await page.goto('/');
+	await page.goto('/prologue/');
 	await failed;
 	await expect(page.locator('link[rel="icon"][sizes="192x192"]')).toHaveAttribute('href', '/favicon-192x192.png?v=telysta-oc');
 });
 
-test('首页和列表的桌面导航覆盖展开，版心和当前栏目纹样保持一致', async ({ page }) => {
+test('序章和列表的桌面导航覆盖展开，版心和当前栏目纹样保持一致', async ({ page }) => {
 	await page.setViewportSize({ width: 1324, height: 900 });
-	for (const path of ['/', '/series/', '/library/', '/resources/']) {
+	for (const path of ['/prologue/', '/series/', '/library/', '/resources/']) {
 		await page.goto(path);
 		await page.evaluate(() => document.fonts.ready);
 		const nav = page.getByRole('complementary', { name: 'Primary navigation' });
@@ -617,9 +634,14 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		expect(offset).toBeLessThanOrEqual(2);
 	});
 
-	test('桌面关闭 JavaScript 后首页侧栏仍收起，且可以访问辅助链接', async ({ page }) => {
+	test('桌面关闭 JavaScript 后首页提供静态栏目目录，序章侧栏仍收起并可访问辅助链接', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/');
+		const stageNav = page.getByRole('navigation', { name: '站点目录' });
+		await expect(stageNav).toBeVisible();
+		await expect(stageNav).not.toContainText('夜廊');
+		await stageNav.getByRole('link', { name: /序章/ }).click();
+		await expect(page).toHaveURL('/prologue/');
 		await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'collapsed');
 		await expect(page.locator('[data-sidebar-toggle]')).toBeDisabled();
 		const fallback = page.locator('[data-mobile-navigation-fallback]');
@@ -725,9 +747,9 @@ for (const width of [390, 1440]) {
 	});
 }
 
-test('R2 连续丝绸提花不出现矩形底块覆盖（首页更新、系列列表、文章引用）', async ({ page }) => {
+test('R2 连续丝绸提花不出现矩形底块覆盖（序章更新、系列列表、文章引用）', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.goto('/');
+	await page.goto('/prologue/');
 	const updateLink = page.locator('.bulletin-queue__link').first();
 	if (publishedDisplay.autoFill || publishedDisplay.announcements.length) {
 		await updateLink.hover();
@@ -776,7 +798,7 @@ test('R6 元素法典移除文内编者注索引并保留正文编者注与全�
 
 test('R7 面包屑按五类场景出现或缺席，且含稳定可点击路径', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
-	for (const topRoute of ['/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/']) {
+	for (const topRoute of ['/prologue/', '/essays/', '/series/', '/gallery/', '/library/', '/resources/']) {
 		await page.goto(topRoute);
 		await expect(page.locator('[data-editorial-breadcrumb]'), topRoute).toHaveCount(0);
 	}
@@ -799,12 +821,12 @@ test('R7 面包屑按五类场景出现或缺席，且含稳定可点击路径',
 	await expect(volCrumb.getByRole('link', { name: '元素法典' })).toHaveAttribute('href', '/resources/quintessence/');
 });
 
-test('R8 首页建站夜数按北京时间动态计算并随跨零点递增', async ({ page }) => {
+test('R8 序章建站夜数按北京时间动态计算并随跨零点递增', async ({ page }) => {
 	await page.addInitScript(() => {
 		const fixed = Date.parse('2026-12-07T12:00:00+08:00');
 		Date.now = () => fixed;
 	});
-	await page.goto('/');
+	await page.goto('/prologue/');
 	const age = page.locator('time[data-first-star-age]');
 	await expect(age).toHaveText('197');
 	await expect(age).toHaveAttribute('datetime', 'P197D');
@@ -835,10 +857,10 @@ test('R9 Essays / Gallery / Series 筛选支持下拉收起、反选复位、重
 	await expect(page.locator('[data-g-type="all"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('首页导语字重一致、Resources 精简、Essays/Series 单行整合、阅读页去分割线并下移章节目录、法典聚焦历史意义', async ({ page }) => {
+test('序章导语字重一致、Resources 精简、Essays/Series 单行整合、阅读页去分割线并下移章节目录、法典聚焦历史意义', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 
-	await page.goto('/');
+	await page.goto('/prologue/');
 	const letterStyles = await page.locator('.prologue-letter p').evaluateAll((nodes) =>
 		nodes.map((node) => {
 			const style = getComputedStyle(node);

@@ -9,15 +9,12 @@
     "public",
     "dist",
     "workers",
-    "design-lab",
     "docs/archive"
   ],
   "compilerOptions": {
     "paths": {
       "@site/*": ["./src/*"],
       "@editorial-layout": ["./src/editorial/layouts/EditorialLayout.astro"]
-    },
-    "jsx": "react-jsx",
-    "jsxImportSource": "react"
+    }
   }
 }

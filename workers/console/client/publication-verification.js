@@ -1,5 +1,5 @@
 import { loadTurnstile } from './turnstile.js';
-import { authError } from './auth.js';
+import { authError } from './auth-copy.js';
 import { bind, button, el, field } from './ui.js';
 
 export const errors = {

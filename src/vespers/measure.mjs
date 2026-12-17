@@ -3,7 +3,7 @@
 // This records observations, not a device-independent animation budget.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-const url = process.argv[2] ?? 'http://127.0.0.1:4321/vespers/';
+const url = process.argv[2] ?? 'http://127.0.0.1:4321/';
 const browser = await chromium.launch();
 try {
 	for (const [width, height, cpu] of [

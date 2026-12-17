@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
 import ts from 'typescript';
 
-const roots = ['src', 'shared', 'design-lab', 'workers', 'scripts', 'tests'];
+const roots = ['src', 'shared', 'workers', 'scripts', 'tests'];
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...roots])
 	.toString().split('\0').filter((path) => /\.(?:ts|tsx|mjs|js|astro|css|scss|html)$/.test(path) && existsSync(path));
 const sourcePaths = new Set(files);
@@ -14,7 +14,7 @@ function resolveImport(file, specifier) {
 	let path;
 	if (specifier.startsWith('@site/')) path = 'src/' + specifier.slice(6);
 	else if (specifier === '@editorial-layout') {
-		path = file.startsWith('design-lab/') ? 'design-lab/src/components/LabLayout.astro' : 'src/editorial/layouts/EditorialLayout.astro';
+		path = 'src/editorial/layouts/EditorialLayout.astro';
 	} else if (specifier.startsWith('.')) path = posix.normalize(posix.join(dirname(file), specifier));
 	if (!path) return;
 	return extensions.map((suffix) => path + suffix).find((candidate) => sourcePaths.has(candidate))
@@ -63,7 +63,7 @@ function visit(path) {
 for (const path of files.filter(entry)) visit(path);
 
 const components = files.filter((path) => (
-	(/^(?:src\/(?:layouts|components|editorial)|design-lab\/src\/components)\/.+\.(?:astro|tsx)$/.test(path)) ||
+	(/^src\/(?:layouts|components|editorial)\/.+\.(?:astro|tsx)$/.test(path)) ||
 	/^workers\/console\/(?:client\/|public\/(?:index\.html|style\.css)$)/.test(path)
 )).sort().map((path) => ({
 	path,

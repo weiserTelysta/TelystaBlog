@@ -7,7 +7,7 @@ type Publisher = {
 };
 
 async function production(env: ConsoleEnv) {
-	const url = new URL('/', env.SITE_ORIGIN);
+	const url = new URL('/prologue/', env.SITE_ORIGIN);
 	url.searchParams.set('publication-check', crypto.randomUUID());
 	const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(6000) });
 	if (!response.ok) {

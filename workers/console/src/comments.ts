@@ -1,5 +1,5 @@
 import { readQuote } from '../../../shared/contracts/quoteSelector';
-import { nowSeconds } from './auth';
+import { nowSeconds, refreshToken } from './auth';
 import { avatarUrlFor } from './avatars';
 import { body, HttpError, json } from './http';
 import { can, publicDisplayName, type User } from './permissions';
@@ -14,7 +14,7 @@ function message(value: unknown) {
  if (typeof value !== 'string' || !value.trim() || [...value.trim()].length > 4000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) throw new HttpError(400, '评论应为1–4000个字符。');
  return value.trim();
 }
-function signedIn(user: User | null): asserts user is User { if (!user || user.status !== 'active' || user.email_verified_at == null) throw new HttpError(401, '请先验证邮箱。'); }
+function signedIn(user: User | null): asserts user is User { if (!user || user.status !== 'active' || user.email_verified_at == null) throw new HttpError(401, '请先验证邮箱。', 'SESSION_REQUIRED'); }
 function writeOrigin(request: Request, env: ConsoleEnv) {
  const allowed: readonly string[] = [env.SITE_ORIGIN, env.CONSOLE_ORIGIN];
  if (!allowed.includes(request.headers.get('Origin') || '')) throw new HttpError(403, '请求来源无效。');
@@ -63,18 +63,20 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
  if (url.pathname === '/api/comments') {
   const kind = url.searchParams.get('kind'), id = url.searchParams.get('id') || '';
   if (!['post','ebook'].includes(kind || '') || !ID.test(id)) throw new HttpError(400, '讨论编号无效。');
-  const document = await thread(env, kind + '_' + id, user);
   if (request.method === 'GET') {
+   const document = await thread(env, kind + '_' + id, user);
    const cursor = url.searchParams.get('before') || '';
    const match = cursor ? /^(\d{1,12})\.([a-f0-9-]{36})$/.exec(cursor) : null;
    if (cursor && !match) throw new HttpError(400, '分页位置无效。');
    const before = match ? Number(match[1]) : Number.MAX_SAFE_INTEGER, beforeId = match?.[2] || 'z';
    const records = await env.DB.prepare(`SELECT ${selected} FROM ${joined} WHERE ${publicWhere} AND (c.created_at<?2 OR (c.created_at=?2 AND c.id<?3)) ORDER BY c.created_at DESC,c.id DESC LIMIT 21`).bind(document.id, before, beforeId).all<CommentRow>();
    const page = records.results.slice(0,20), last = page.at(-1);
-   return json({ records: page.map(row => publicComment(row,user)), nextCursor: records.results.length > 20 && last ? `${last.created_at}.${last.id}` : null, viewer: user ? { id: user.id, displayName: publicDisplayName(user), avatarUrl: avatarUrlFor(user.avatar_key) } : null });
+   const refreshAvailable = !user && Boolean(refreshToken(request.headers.get('Cookie')));
+   return json({ records: page.map(row => publicComment(row,user)), nextCursor: records.results.length > 20 && last ? `${last.created_at}.${last.id}` : null, viewer: user ? { id: user.id, displayName: publicDisplayName(user), avatarUrl: avatarUrlFor(user.avatar_key) } : null, refreshAvailable });
   }
   if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
   signedIn(user);
+  const document = await thread(env, kind + '_' + id, user);
   const input = await body(request,20000), text = message(input.body);
   let parent: string | null = null;
   if (input.parentId !== undefined && input.parentId !== null) {

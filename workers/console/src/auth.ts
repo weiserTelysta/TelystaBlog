@@ -3,7 +3,7 @@ import { initializeOwner, ownerEntry } from './ownerSetup';
 import { authenticatedSession, clearSessionCookies, nowSeconds, refreshToken, revokeCookieSession, rotateSession, sessionView } from './authTokens';
 import { sendChallenge } from './emailChallenges';
 import { handleCredentials, usernameAvailability } from './credentialAuth';
-export { SESSION_COOKIE, authenticatedSession, sessionUser, sessionView, audit, nowSeconds, sessionToken, tokenHash, randomToken } from './authTokens';
+export { SESSION_COOKIE, authenticatedSession, sessionUser, sessionView, audit, nowSeconds, refreshToken, sessionToken, tokenHash, randomToken } from './authTokens';
 
 export async function cleanupAuth(env: ConsoleEnv) {
  const now = nowSeconds();
@@ -27,11 +27,19 @@ export async function handleAuth(request: Request, env: ConsoleEnv, path: string
  if (path === '/api/auth/username' && request.method === 'GET') return usernameAvailability(request,env,new URL(request.url).searchParams.get('value') || '',adminEntry);
  if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
  if (path === '/api/auth/refresh') {
-  if (refreshToken(cookies)) {
+  const hasRefresh = Boolean(refreshToken(cookies));
+  if (hasRefresh) {
    const limited = await env.AUTH_LIMITER.limit({ key: 'refresh:' + (request.headers.get('CF-Connecting-IP') || 'unknown') });
    if (!limited.success) throw new HttpError(429, '尝试较多，请稍后重试。');
   }
-  return rotateSession(env, cookies);
+  try {
+   return await rotateSession(env, cookies);
+  } catch (error) {
+   if (hasRefresh && error instanceof HttpError && error.status === 401) {
+    return clearSessionCookies(env, json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, 401));
+   }
+   throw error;
+  }
  }
  if (path === '/api/auth/logout') {
   await revokeCookieSession(env, cookies);

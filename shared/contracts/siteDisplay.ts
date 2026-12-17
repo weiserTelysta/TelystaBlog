@@ -1,6 +1,6 @@
 /** Single source for the static shell, publication snapshots and owner controls. */
 export const SITE_SECTIONS = [
-	{ id: 'prologue', label: 'Prologue', name: '序章', shortCode: 'Pr', href: '/' },
+	{ id: 'prologue', label: 'Prologue', name: '序章', shortCode: 'Pr', href: '/prologue/' },
 	{ id: 'essays', label: 'Essays', name: '手记', shortCode: 'Es', href: '/essays/' },
 	{ id: 'gallery', label: 'Gallery', name: '画廊', shortCode: 'Ga', href: '/gallery/' },
 	{ id: 'library', label: 'Library', name: '书室', shortCode: 'Li', href: '/library/' },
@@ -32,7 +32,7 @@ export function shortDate(date: string) {
 export function validDestination(value: string) {
 	if (value.length > 320 || /[\s\\\u0000-\u001f\u007f]|%(?:2f|5c|2e|25)|\.\./i.test(value)) return false;
 	if (
-		!/^\/(?:(?:essays|series|gallery|library|resources|links|about|blog|ebooks)\/[^?#]*)?(?:[?#].*)?$/.test(value)
+		!/^\/(?:(?:prologue|essays|series|gallery|library|resources|links|about|blog|ebooks)\/[^?#]*)?(?:[?#].*)?$/.test(value)
 	)
 		return false;
 	try {

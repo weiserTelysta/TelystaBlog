@@ -5,7 +5,6 @@ import ResourceSources from '../components/ResourceSources.astro';
 import ReactionButton from '@site/components/ReactionButton.astro';
 import { archiveHref } from '@site/config/content/archiveIds';
 import { getResourceMetadata, type ResourceCatalogItem, type ResourceDetailContent } from '../data/resourceCatalog';
-import { publicFrontend } from '../data/publication';
 import '@site/styles/archives.scss';
 
 interface Props {
@@ -29,7 +28,7 @@ const { resource, detail } = Astro.props;
 			{resource.subtitle && <p class="archive-document__subtitle" lang="en">{resource.subtitle}</p>}
 			<div class="archive-document__metadata">
 				<p>{getResourceMetadata(resource)}</p>
-				{publicFrontend && <ReactionButton kind="resource" id={resource.slug} />}
+				<ReactionButton kind="resource" id={resource.slug} />
 			</div>
 		</header>
 

@@ -100,12 +100,9 @@ jobs:
       - run: npm ci
       - run: npm run docs:check
       - run: npm run check
-      - run: node scripts/verify-frontend-isolation.mjs
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:production
       - run: node scripts/measure-site.mjs dist performance-report.json --verify-budgets
-      - run: npm run lab:check
-      - run: node design-lab/verify/verify-resources-scenario-b.mjs
 
   compatibility:
     needs: publication-policy

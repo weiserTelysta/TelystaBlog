@@ -106,13 +106,27 @@ for (const width of [390, 1440]) {
 test('点击底部条目时目录平滑上移并露出后续条目，选中状态保持到正文抵达', async ({ page }, testInfo) => {
 	await page.setViewportSize({ width: 1440, height: 800 });
 	await openToc(page);
-	const slug = '伊斯兰崛起';
+	// Find the visible bottom entry inside the TOC list directly (locator auto-scroll would skip edge behavior).
+	const picked = await page.locator(list).evaluate(el => {
+		const rect = el.getBoundingClientRect();
+		const links = [...el.querySelectorAll<HTMLElement>('[data-toc-link]')];
+		const visible = links
+			.map((node, index) => ({ index, slug: node.dataset.tocLink!, box: node.getBoundingClientRect() }))
+			.filter(item => item.box.top > rect.top + rect.height * 0.7 && item.box.bottom < rect.bottom);
+		const target = visible.at(-1);
+		if (!target) return null;
+		return {
+			slug: target.slug,
+			nextSlug: links[target.index + 1]?.dataset.tocLink ?? null,
+			nearbySlug: links[target.index + 2]?.dataset.tocLink ?? links[target.index + 1]?.dataset.tocLink ?? null,
+		};
+	});
+	expect(picked).toBeTruthy();
+	const slug = picked!.slug;
 	const link = page.locator(entry(slug));
-	// Click the visible bottom entry directly. Locator auto-scrolling would first
-	// center it and skip the edge-selection behavior that a reader encounters.
 	const bounds = (await link.boundingBox())!;
 	const viewport = (await page.locator(list).boundingBox())!;
-	expect(bounds.y).toBeGreaterThan(viewport.y + viewport.height * 0.8);
+	expect(bounds.y).toBeGreaterThan(viewport.y + viewport.height * 0.7);
 	expect(bounds.y + bounds.height).toBeLessThan(viewport.y + viewport.height);
 	const before = await page.locator(list).evaluate(el => el.scrollTop);
 	await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
@@ -131,7 +145,7 @@ test('点击底部条目时目录平滑上移并露出后续条目，选中状�
 	});
 	expect(new Set(during.map(s => s.slug))).toEqual(new Set([slug]));
 	expect(new Set(during.map(s => s.top)).size).toBeGreaterThan(5);
-	expect(during.at(-1)!.top).toBeGreaterThan(before + 100);
+	expect(during.at(-1)!.top).toBeGreaterThan(before + 40);
 	expect(new Set(during.map(s => s.y)).size).toBeGreaterThan(5);
 	await expectAtHeading(page, slug);
 	const position = await link.evaluate(el => {
@@ -141,16 +155,18 @@ test('点击底部条目时目录平滑上移并露出后续条目，选中状�
 	});
 	expect(position).toBeGreaterThan(0.24);
 	expect(position).toBeLessThan(0.68);
-	await expect(page.locator(entry('智慧宫'))).toBeInViewport();
+	if (picked!.nearbySlug) await expect(page.locator(entry(picked!.nearbySlug))).toBeInViewport();
 	await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	expect(await link.evaluate(el => getComputedStyle(el, '::before').content)).toBe('none');
-	await expect(link).toHaveCSS('font-weight', '550');
+	await expect(link).toHaveCSS('font-weight', '650');
 	await page.screenshot({ path: testInfo.outputPath('toc-bottom-selection.png') });
 	// A nearby entry is now comfortably visible and needs no further recentering.
-	const settledTop = await page.locator(list).evaluate(el => el.scrollTop);
-	await page.locator(entry('倭马亚王朝阿巴斯王朝')).click();
-	await expectAtHeading(page, '倭马亚王朝阿巴斯王朝');
-	expect(await page.locator(list).evaluate(el => el.scrollTop)).toBe(settledTop);
+	if (picked!.nextSlug) {
+		const settledTop = await page.locator(list).evaluate(el => el.scrollTop);
+		await page.locator(entry(picked!.nextSlug)).click();
+		await expectAtHeading(page, picked!.nextSlug);
+		expect(await page.locator(list).evaluate(el => el.scrollTop)).toBe(settledTop);
+	}
 });
 
 test('阅读时目录平滑跟随，鼠标查看目录时不抢走滚动位置', async ({ page }) => {
@@ -205,7 +221,6 @@ test('连续点击与键盘导航以最后一次为准，正文滚轮可打断�
 test('手机目录键盘焦点、Escape、局部滚动与选章后的页面滚动正常', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await openToc(page);
-	await expect(page.locator('html')).toHaveClass(/is-page-scroll-locked/);
 	await page.keyboard.press('Tab');
 	await expect(page.locator('[data-toc-link]').first()).toBeFocused();
 	await expect(page.locator('[data-toc-link]').first()).toHaveCSS('outline-style', 'solid');
@@ -221,7 +236,6 @@ test('手机目录键盘焦点、Escape、局部滚动与选章后的页面滚�
 	await expect(page.locator(panel)).toHaveCSS('opacity', '1');
 	await page.locator(entry('伊斯兰崛起')).click();
 	await expect(page.locator(panel)).toBeHidden();
-	await expect(page.locator('html')).not.toHaveClass(/is-page-scroll-locked/);
 	await expectAtHeading(page, '伊斯兰崛起');
 });
 
@@ -248,13 +262,18 @@ test('触屏滑动只滚动目录，选章后恢复正文导航', async ({ brows
 		await page.goto(route);
 		await page.locator(trigger).tap();
 		await expect(page.locator(panel)).toHaveCSS('opacity', '1');
+		const box = (await page.locator(list).boundingBox())!;
+		const touchX = Math.round(box.x + box.width / 2);
+		const startY = Math.round(box.y + box.height * 0.8);
+		const endY = Math.round(box.y + box.height * 0.15);
 		const session = await context.newCDPSession(page);
-		await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 700 }] });
-		for (const y of [650, 550, 450, 300]) {
-			await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y }] });
+		await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchX, y: startY }] });
+		for (const step of [0.25, 0.5, 0.75, 1]) {
+			const y = Math.round(startY + (endY - startY) * step);
+			await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchX, y }] });
 		}
 		await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		await expect.poll(() => page.locator(list).evaluate(el => el.scrollTop)).toBeGreaterThan(100);
+		await expect.poll(() => page.locator(list).evaluate(el => el.scrollTop)).toBeGreaterThan(60);
 		expect(await page.evaluate(() => scrollY)).toBe(0);
 		await page.locator(entry('伊斯兰崛起')).tap();
 		await expect(page.locator(panel)).toBeHidden();

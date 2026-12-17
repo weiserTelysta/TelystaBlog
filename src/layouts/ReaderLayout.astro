@@ -1,0 +1,40 @@
+---
+import ShareMetadata from '../components/site/ShareMetadata.astro';
+import SiteIcons from '../components/site/SiteIcons.astro';
+import { SITE_CONFIG } from '../config/site';
+
+type Props = {
+	title?: string;
+	description?: string;
+	noIndex?: boolean;
+};
+
+const {
+	title = SITE_CONFIG.defaultTitle,
+	description = SITE_CONFIG.defaultDescription,
+	noIndex = false,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="preconnect" href="https://assets.telysta.com" crossorigin />
+		<SiteIcons />
+		<meta name="description" content={description} />
+		{noIndex && <meta name="robots" content="noindex, nofollow" />}
+		<title>{title}</title>
+		<ShareMetadata title={title} description={description} />
+		<style is:global>
+			*, *::before, *::after { box-sizing: border-box; }
+			html, body { margin: 0; padding: 0; height: 100%; }
+			body { font-family: var(--font-body, system-ui, -apple-system, sans-serif); }
+			a { color: inherit; text-decoration: none; }
+		</style>
+	</head>
+	<body class="is-reading">
+		<slot />
+	</body>
+</html>

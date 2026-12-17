@@ -1,5 +1,6 @@
 import { commentReturnTo } from './returnTo.js';
-import { initAuthentication, authError } from './auth.js';
+import { initAuthentication } from './auth.js';
+import { authError } from './auth-copy.js';
 import {
 	el,
 	button,

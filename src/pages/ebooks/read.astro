@@ -1,9 +1,18 @@
 ---
-import Layout from '../../layouts/Layout.astro';
+import ReaderLayout from '../../layouts/ReaderLayout.astro';
 import '../../styles/reader.scss';
 ---
-<Layout title="在线阅览 · 书室" description="在书室中阅读电子书。" starfield={false} readingMode noIndex>
+<ReaderLayout title="在线阅览 · 书室" description="在书室中阅读电子书。" noIndex>
 	<main class="library-reader" data-library-reader data-reader-theme="paper">
+		<script is:inline>
+			try {
+				var t = localStorage.getItem('vt.reader.theme');
+				if (t === 'sepia' || t === 'night') {
+					document.body.dataset.readerTheme = t;
+					document.currentScript.parentElement.dataset.readerTheme = t;
+				}
+			} catch {}
+		</script>
 		<header class="reader-bar">
 			<a href="/library/" class="reader-back" data-reader-back>Library</a>
 			<h1 data-reader-title>在线阅览</h1>
@@ -50,7 +59,7 @@ import '../../styles/reader.scss';
 			<nav aria-label="书籍目录" data-reader-chapters></nav>
 		</dialog>
 	</main>
-</Layout>
+</ReaderLayout>
 <script>
 	import { initLibraryReader } from '../../lib/ebooks/readerClient';
 	initLibraryReader();

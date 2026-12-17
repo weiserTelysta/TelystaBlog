@@ -1,0 +1,146 @@
+import { icon, locale } from './ui.js';
+
+export const copy = {
+	zh: {
+		login: '登录',
+		register: '创建账户',
+		reset: '找回密码',
+		owner: '设置站主账户',
+		identifier: '用户名或邮箱',
+		username: '用户名',
+		email: '邮箱',
+		password: '密码',
+		code: '六位验证码',
+		send: '获取验证码',
+		expiry: '5 分钟内有效',
+		passwordHelp: '至少 6 个字符，可使用空格与中文。',
+		usernameHelp: '以字母开头，3–24位字母、数字、下划线或短横线。',
+		show: '显示密码',
+		hide: '隐藏密码',
+		registerSubmit: '验证邮箱并创建账户',
+		resetSubmit: '重置密码',
+		ownerSubmit: '保存并进入控制台',
+		back: '返回登录',
+		sent: '验证码已发送，五分钟内有效。',
+		working: '正在处理…',
+		sending: '正在发送…',
+		resetDone: '密码已重置，请使用新密码登录。',
+		checking: '正在检查用户名…',
+		available: '用户名可用',
+		unavailable: '这个用户名不可使用，请换一个。',
+		failed: '操作未完成，请检查输入或稍后重试。',
+		setupHint: '首次设置请使用专属初始化入口。',
+		loading: '正在读取账户…',
+		profile: '账户设置',
+		displayName: '昵称',
+		profileHint: '公开署名使用昵称或用户名，不公开邮箱。',
+		saveProfile: '保存昵称',
+		savedProfile: '昵称已保存。',
+		currentPassword: '当前密码',
+		newPassword: '新密码',
+		changePassword: '修改密码',
+		changedPassword: '密码已修改，其他设备已退出。',
+		remember: '保持登录（30 天）',
+		avatar: '个人头像',
+		uploadAvatar: '上传并裁切头像',
+		removeAvatar: '移除头像',
+		avatarHint: '支持 PNG、JPEG、WebP（上限 2 MB），站内直传并自动覆盖旧头像。',
+		savedAvatar: '头像已更新。',
+		removedAvatar: '头像已移除。'
+	},
+	en: {
+		login: 'Sign in',
+		register: 'Create account',
+		reset: 'Reset password',
+		owner: 'Set up owner account',
+		identifier: 'Username or email',
+		username: 'Username',
+		email: 'Email',
+		password: 'Password',
+		code: 'Verification code',
+		send: 'Send code',
+		expiry: 'Valid for 5 minutes',
+		passwordHelp: 'At least 6 characters. Spaces and Unicode are welcome.',
+		usernameHelp:
+			'3–24 letters, numbers, underscores or hyphens; start with a letter.',
+		show: 'Show password',
+		hide: 'Hide password',
+		registerSubmit: 'Verify email and create account',
+		resetSubmit: 'Reset password',
+		ownerSubmit: 'Save and enter console',
+		back: 'Back to sign in',
+		sent: 'Code sent. It expires in five minutes.',
+		working: 'Working…',
+		sending: 'Sending…',
+		resetDone: 'Password reset. Sign in with your new password.',
+		checking: 'Checking username…',
+		available: 'Username available',
+		unavailable: 'This username is unavailable. Choose another.',
+		failed:
+			'Unable to complete this action. Check your details or try again later.',
+		setupHint: 'Use your private initialization link for first-time setup.',
+		loading: 'Loading your account…',
+		profile: 'Account settings',
+		displayName: 'Display name',
+		profileHint:
+			'Public credit uses your display name or username, never your email.',
+		saveProfile: 'Save display name',
+		savedProfile: 'Display name saved.',
+		currentPassword: 'Current password',
+		newPassword: 'New password',
+		changePassword: 'Change password',
+		changedPassword: 'Password changed. Other devices are signed out.',
+		remember: 'Stay signed in for 30 days',
+		avatar: 'Avatar',
+		uploadAvatar: 'Upload & crop avatar',
+		removeAvatar: 'Remove avatar',
+		avatarHint:
+			'PNG, JPEG or WebP up to 2 MB. Stored on-site and automatically replaces your previous avatar.',
+		savedAvatar: 'Avatar updated.',
+		removedAvatar: 'Avatar removed.'
+	}
+};
+
+export const errors = {
+	AVATAR_FORMAT_INVALID: 'Only PNG, JPEG or WebP images are supported.',
+	USERNAME_INVALID:
+		'Use 3–24 letters, numbers, underscores or hyphens, starting with a letter.',
+	USERNAME_TAKEN: 'This username is unavailable. Choose another.',
+	USERNAME_REQUIRED: 'Choose a username to complete account recovery.',
+	PASSWORD_INVALID: 'Use no more than 128 characters and no null characters.',
+	PASSWORD_WEAK: 'Use at least 6 characters and avoid common passwords.',
+	EMAIL_INVALID: 'Enter a valid email address.',
+	CODE_INVALID: 'This code is incorrect or expired. Request a new one.',
+	LOGIN_INVALID: 'The username, email or password is incorrect.',
+	CURRENT_PASSWORD_INVALID: 'Your current password is incorrect.',
+	ACCOUNT_EXISTS:
+		'This email already has an account. Sign in or reset its password.',
+	OWNER_SETUP_REQUIRED:
+		'Use your private initialization link to set up the owner account.',
+	OWNER_INITIALIZED:
+		'The owner account is already set up. Sign in with its password.',
+	HTTP_400: 'Check the details you entered.',
+	HTTP_401: 'Sign in again to continue.',
+	HTTP_403: 'You do not have permission to do this.',
+	HTTP_409: 'The account state changed. Check your details and try again.',
+	HTTP_413: 'The request is too large.',
+	HTTP_429: 'Too many attempts. Please wait and try again.',
+	HTTP_503: 'The service is temporarily unavailable. Try again later.'
+};
+
+export const authError = (error) =>
+	locale() === 'en'
+		? errors[error.code] || copy.en.failed
+		: error.message || copy.zh.failed;
+
+export const authText = () => copy[locale()];
+export const label = (key) => () => copy[locale()][key];
+
+export function syncPasswordEye(toggle, input) {
+	toggle.replaceChildren(icon(input.type === 'password' ? 'eye' : 'eyeOff'));
+	toggle.setAttribute(
+		'aria-label',
+		copy[locale()][input.type === 'password' ? 'show' : 'hide']
+	);
+	toggle.setAttribute('aria-pressed', String(input.type !== 'password'));
+}
