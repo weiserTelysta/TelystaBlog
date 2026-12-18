@@ -111,7 +111,28 @@ async function audit(engine) {
 				assert.equal(result.id, id);
 				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
-				if (id === 'library') assert.equal(await active.locator('use[href="#terrace"]').count(), 1);
+				if (id === 'library') {
+					assert.equal(await active.locator('use[href="#rotunda"]').count(), 1);
+					assert.equal(await page.locator('#stencils #rotunda').count(), 1);
+					assert.equal(await page.locator('#rotunda use[href="#book-wall"]').count(), 2);
+					assert.equal(await page.locator('#rotunda use[href="#stair"]').count(), 2);
+					// A wider view of the distant shelves on phones must not pull
+					// the ground plane away from the reader.
+					const centered = await active.evaluate((scene) => {
+						const center = (el) => el.left + el.width / 2;
+						const reader = scene.querySelector('.cast').getBoundingClientRect();
+						const floor = scene.querySelector('use[href="#reading-dais"]').getBoundingClientRect();
+						const pool = scene.querySelector('.portal-pool').getBoundingClientRect();
+						const caption = scene.querySelector('article').getBoundingClientRect();
+						return (
+							Math.abs(center(reader) - center(floor)) < 1 &&
+							Math.abs(pool.top + pool.height / 2 - (floor.top + floor.height / 2)) < 2 &&
+							Math.abs(center(reader) - center(caption)) < 1 &&
+							reader.bottom < caption.top
+						);
+					});
+					assert(centered, `${width}×${height}: library platform or caption misaligned`);
+				}
 				assert.equal(result.link, origin + (routes[i] ? routes[i] + '/' : ''));
 				if (result.bad.length || result.overflow || !result.clickable || result.stretched)
 					problems.push({ width, id, ...result });
@@ -162,6 +183,37 @@ async function audit(engine) {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.goto(origin + '?motion');
 		await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion:reduce)').matches);
+		// The light inside the mask and the blurred rim breathe together.
+		// The mask itself must stay opaque so the floor never shows through.
+		const samples = await page.evaluate(() => {
+			const pulses = document
+				.querySelector('.cast')
+				.getAnimations({ subtree: true })
+				.filter((anim) => anim.animationName === 'breathe');
+			for (const pulse of pulses) pulse.pause();
+			const opacity = (selector) => Number(getComputedStyle(document.querySelector(selector)).opacity);
+			return [0, 0.46, 1].map((progress) => {
+				for (const pulse of pulses) pulse.currentTime = progress * pulse.effect.getTiming().duration;
+				return { glow: opacity('.rim'), light: opacity('.luster'), body: opacity('.person') };
+			});
+		});
+		assert.deepEqual(samples[0], samples[2]);
+		assert(samples[0].glow < samples[1].glow);
+		assert(samples[0].light < samples[1].light && samples[1].light < 0.6);
+		assert(samples.every((sample) => sample.body === 1));
+		const lighting = () =>
+			active.evaluate((shot) =>
+				['.contour', '.portal-ring', '.portal-pool'].map((s) => Number(getComputedStyle(shot.querySelector(s)).opacity)),
+			);
+		await page.mouse.move(10, 10);
+		const idle = await lighting();
+		await active.locator('.cast').hover({ force: true });
+		await page.waitForTimeout(1100);
+		const lit = await lighting();
+		assert(lit.every((value, i) => value > idle[i]) && lit[1] < 0.7 && lit[2] < 0.4);
+		await page.mouse.move(10, 10);
+		await page.waitForTimeout(1350);
+		assert.deepEqual(await lighting(), idle);
 		const sequence = await page.evaluate(() => {
 			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
 			const actors = [...document.querySelectorAll('.cast')];
@@ -201,6 +253,7 @@ async function audit(engine) {
 		await page.click('#open-sky');
 		await page.click('#motion');
 		assert.equal(await wheel.evaluate((node) => getComputedStyle(node).animationPlayState), 'paused');
+		await page.click('#motion');
 		await key('Escape');
 		await key('Home');
 		// Stress hover + rapid cross-scene transitions across all 6 acts in motion mode (WebKit stability).
