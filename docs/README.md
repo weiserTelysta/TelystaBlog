@@ -48,6 +48,7 @@
 
 现行规范与阶段记录各有入口。[Design Lab 实验、方案与验收档案](archive/2026-12/design-lab/README.md) 保留全部原有阶段资料。
 
+- [2026-12-18 紧急修复：暂时隐藏首页人物剪影与公开页面品牌入口](emergency-2026-12-18-home-silhouettes-and-brand.md)：展示开关、影响范围、验证与恢复步骤。
 - [阶段日志](stage-log.md)：按日期检索全部变更。
 - [Mirelle 全量迁移](mirelle-rename-2026-10-04.md)：名称、网址、ID 与 R2。
 - [导航两列与系列中文标题](archive/2026-10/home-series-language-2026-10-03.md)。

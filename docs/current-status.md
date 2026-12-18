@@ -2,6 +2,8 @@
 
 统一前端的当前路由与发布契约见 [架构](architecture.md)。下面带日期的条目为当期发布和验收记录。
 
+2026-12-18（紧急展示处理）：首页六幕的六份人物剪影全部暂时隐藏、不展现；公开页面左上角 Telysta 品牌入口与移动端抽屉品牌标一并隐藏，移动端导航改用无品牌的两线按钮，首页 `Telysta` 花体字签名、正文立绘与全部源素材保留。开关集中在 [`src/config/siteVisibility.ts`](../src/config/siteVisibility.ts)，恢复方式、实现范围和验证记录见 [紧急修复记录](emergency-2026-12-18-home-silhouettes-and-brand.md)。
+
 2026-12-17：六幕交互舞台正式启用为站点首页 `/`（去除「夜廊」称谓），原序章页迁至 `/prologue/`（`fix/comments-refresh-and-link-honeypot`）：
 - **首页与序章路由切换**：`src/pages/index.astro` 直接输出自包含单文件六幕舞台（含 canonical、Open Graph、JSON-LD、sitemap/RSS 元数据与无脚本目录，零外部子资源请求，标题统一为 `Telysta`）；原 `Home.astro` 迁至 `src/pages/prologue.astro`（`/prologue/`），首页第一幕人物剪影直达 `/prologue/`；删除 `src/pages/vespers.astro` 并在 `public/_redirects` 为 `/vespers` 与 `/vespers/` 配置 301 重定向至 `/`。
 - **导航、Worker 与度量同步**：`SITE_SECTIONS` 中 `prologue` 链接指向 `/prologue/`，`EditorialLayout.astro` 桌面侧栏与移动抽屉品牌标统一返回 `/`（并移除旧版 `.sidebar__vespers` / `.mobile-vespers` 冗余入口）；`workers/console/src/syncStatus.ts` 与 `workers/publisher/src/publication.ts` 的首页展示指纹校验同步指向 `/prologue/`；`scripts/sitemap.mjs`、`scripts/verify-public-output.mjs`、`scripts/measure-site.mjs` 与 `docs/engineering/performance-budgets.json` 同步覆盖 `/`（零子资源自包含预算）与 `/prologue/`。

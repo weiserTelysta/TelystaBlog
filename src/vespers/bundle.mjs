@@ -4,15 +4,32 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const file = (name) => resolve('src/vespers', name);
 export async function renderVespers(options = {}) {
+	const showSilhouettes = options.showSilhouettes;
+	if (typeof showSilhouettes !== 'boolean') {
+		throw new Error('renderVespers requires the showSilhouettes boolean from SITE_VISIBILITY.');
+	}
 	let html = await readFile(file('index.html'), 'utf8');
 	const headMeta = typeof options.headMeta === 'string' ? options.headMeta : '';
 	html = html.replace('<!-- HEAD_META -->', () => headMeta);
 	for (const name of ['palettes.css', 'stage.css']) {
-		const css = await readFile(file(name), 'utf8');
+		let css = await readFile(file(name), 'utf8');
+		if (name === 'stage.css' && !showSilhouettes) {
+			// Emergency hide: ship no silhouette mask or figure paint when disabled.
+			css = css.replace(
+				/\n\/\* @site-visibility:figure:start \*\/[\s\S]*?\/\* @site-visibility:figure:end \*\//,
+				'',
+			);
+			if (css.includes('silhouettes.webp')) throw new Error('人物剪影已关闭，但样式仍引用剪影精灵表');
+		}
 		html = html.replace('<link rel="stylesheet" href="' + name + '" />', () => '<style>' + css + '</style>');
 	}
 	for (const name of ['scenery.js', 'stage.js']) {
-		const js = await readFile(file(name), 'utf8');
+		let js = await readFile(file(name), 'utf8');
+		if (name === 'stage.js') {
+			const token = '/* @site-visibility:homepageSilhouettes */ true';
+			if (!js.includes(token)) throw new Error('stage.js 缺少首页剪影展示开关');
+			js = js.replace(token, '/* @site-visibility:homepageSilhouettes */ ' + String(showSilhouettes));
+		}
 		html = html.replace('<script src="' + name + '"></script>', () => '<script>' + js + '</script>');
 	}
 	const face = '../../src/assets/fonts/Cinzel-VariableFont_wght.ttf';
@@ -36,18 +53,20 @@ export async function renderVespers(options = {}) {
 	}
 	const favicon = await readFile(file('../../public/favicon-32x32.png'), 'base64');
 	html = html.replace('href="favicon.png"', 'href="data:image/png;base64,' + favicon + '"');
-	// The source sheet is white artwork on black. Store luminance only as alpha
-	// so dark edge pixels never form a box or bleed into the neighbouring tile.
-	const { data, info } = await sharp(file('telysta.png'))
-		.greyscale()
-		.linear(255 / 246, -6)
-		.raw()
-		.toBuffer({ resolveWithObject: true });
-	const mask = await sharp({ create: { width: info.width, height: info.height, channels: 3, background: '#fff' } })
-		.joinChannel(data, { raw: { width: info.width, height: info.height, channels: 1 } })
-		.webp({ quality: 80, alphaQuality: 70, effort: 6 })
-		.toBuffer();
-	html = html.replace('silhouettes.webp', 'data:image/webp;base64,' + mask.toString('base64'));
+	if (showSilhouettes) {
+		// The source sheet is white artwork on black. Store luminance only as alpha
+		// so dark edge pixels never form a box or bleed into the neighbouring tile.
+		const { data, info } = await sharp(file('telysta.png'))
+			.greyscale()
+			.linear(255 / 246, -6)
+			.raw()
+			.toBuffer({ resolveWithObject: true });
+		const mask = await sharp({ create: { width: info.width, height: info.height, channels: 3, background: '#fff' } })
+			.joinChannel(data, { raw: { width: info.width, height: info.height, channels: 1 } })
+			.webp({ quality: 80, alphaQuality: 70, effort: 6 })
+			.toBuffer();
+		html = html.replace('silhouettes.webp', 'data:image/webp;base64,' + mask.toString('base64'));
+	}
 	if (/<script src=|<link rel="stylesheet"|url\((?!["']?(?:data:|#))/.test(html)) {
 		throw new Error('页面仍在引用外部资源');
 	}

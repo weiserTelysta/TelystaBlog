@@ -1,3 +1,6 @@
+// Emergency visibility switches come from src/config/siteVisibility.ts via bundle.mjs.
+// The literal fallback keeps this raw source usable on its own.
+const silhouettesVisible = /* @site-visibility:homepageSilhouettes */ true;
 // A chapter can reuse an existing scene without extending the sprite sheet.
 // id and href identify the destination; scene selects its independent art direction.
 const pages = [
@@ -89,6 +92,7 @@ const root = document.documentElement,
 	skyButton = $('#open-sky'),
 	dial = $('dialog'),
 	stage = $('.scene');
+root.dataset.silhouettes = silhouettesVisible ? 'shown' : 'hidden';
 const reduce = matchMedia('(prefers-reduced-motion:reduce)');
 const cached = new Map();
 function preference(key, value) {
@@ -156,7 +160,7 @@ function prepare(i) {
 	const art = scenes.indexOf(pages[i].scene);
 	if (art < 0) throw new Error('Unknown scene');
 	if (spare?.art === art) return spare;
-	if (!cached.has(art)) cached.set(art, Atelier.paint(art));
+	if (!cached.has(art)) cached.set(art, Atelier.paint(art, silhouettesVisible));
 	const world = document.createElement('div');
 	world.className = 'world';
 	world.innerHTML = cached.get(art);
@@ -195,9 +199,11 @@ function cut(i) {
 	for (const n of [...stage.children]) if (n !== old) n.remove();
 	const { name, title, href, inscription } = page;
 	const actor = target.querySelector('.cast');
-	actor.setAttribute('aria-label', '进入' + name);
-	actor.href = destination(href);
-	if (page.scene === 'essays') actor.setAttribute('aria-description', 'Telysta 的生日是 10 月 11 日，星图为天秤座。');
+	if (actor) {
+		actor.setAttribute('aria-label', '进入' + name);
+		actor.href = destination(href);
+		if (page.scene === 'essays') actor.setAttribute('aria-description', 'Telysta 的生日是 10 月 11 日，星图为天秤座。');
+	}
 	const caption = document.createElement('article');
 	caption.lang = 'en';
 	caption.innerHTML =
@@ -229,7 +235,7 @@ function cut(i) {
 		return;
 	}
 	if (!old) {
-		animate(actor, [{ opacity: 0 }, { opacity: 1 }], 870, 120);
+		if (actor) animate(actor, [{ opacity: 0 }, { opacity: 1 }], 870, 120);
 		return;
 	}
 	// No transform is applied to the cast or its parent. The silhouette disappears before the next one fades in.
@@ -249,10 +255,12 @@ function cut(i) {
 		};
 	};
 	const outgoing = prev('.cast');
-	const opacity = getComputedStyle(outgoing).opacity;
-	outgoing.getAnimations().forEach((a) => a.cancel());
-	outgoing.style.opacity = '0';
-	animate(outgoing, [{ opacity }, { opacity: 0 }], 148, 0, 'cubic-bezier(.2,.62,.35,1)');
+	if (outgoing) {
+		const opacity = getComputedStyle(outgoing).opacity;
+		outgoing.getAnimations().forEach((a) => a.cancel());
+		outgoing.style.opacity = '0';
+		animate(outgoing, [{ opacity }, { opacity: 0 }], 148, 0, 'cubic-bezier(.2,.62,.35,1)');
+	}
 	hide(prev('.sparkles'), 330, 30);
 	hide(prev('.props'), 385, 52, cameraOut);
 	hide(prev('.close'), 355, 50, 'scale(1.06)');
@@ -282,7 +290,7 @@ function cut(i) {
 	reveal(here('.props'), cameraIn, 815, 65);
 	reveal(here('.close'), 'scale(1.09)', 930, 68);
 	reveal(here('.sparkles'), 'scale(.96)', 790, 130);
-	animate(actor, [{ opacity: 0 }, { opacity: 1 }], 530, 315, 'cubic-bezier(.32,0,.24,1)');
+	if (actor) animate(actor, [{ opacity: 0 }, { opacity: 1 }], 530, 315, 'cubic-bezier(.32,0,.24,1)');
 	reveal(q('.chapter'), typeIn, 490, 205);
 	reveal(q('h1 span'), typeIn, 630, 240);
 	reveal(q('h1 .second'), typeIn, 660, 295);
