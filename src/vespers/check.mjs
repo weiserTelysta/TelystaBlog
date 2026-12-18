@@ -45,6 +45,7 @@ async function audit(engine) {
 		const active = page.locator('.shot:not([inert])');
 		const chapter = () => active.getAttribute('data-chapter');
 		const key = (k) => page.keyboard.press(k);
+		const silhouettes = (await page.locator('html').getAttribute('data-silhouettes')) === 'shown';
 		assert.equal(await page.title(), 'Telysta — Vademecum Telystae · 随笔、画廊、书室与数字档案');
 		assert.equal(await page.locator('meta[name="robots"]').count(), 0);
 		assert(!html.includes('夜廊'), 'Homepage bundle must not contain retired 夜廊 wording');
@@ -54,6 +55,11 @@ async function audit(engine) {
 		assert.equal(await page.locator('#rail button').count(), ids.length);
 		assert.equal(await page.locator('footer,.enter').count(), 0);
 		assert((await page.locator('link[rel="icon"]').getAttribute('href'))?.startsWith('data:image/png;base64,'));
+		if (!silhouettes) {
+			// Emergency hide: no character actors or silhouette-derived paint is rendered or shipped.
+			assert.equal(await page.locator('.cast,.person,.contour,.rim,.luster,.figure').count(), 0);
+			assert(!html.includes('silhouettes.webp') && !html.includes('data:image/webp'), 'Hidden silhouettes must not be embedded in the page');
+		}
 		const problems = [];
 		for (const [width, height] of sizes) {
 			await page.setViewportSize({ width, height });
@@ -64,7 +70,7 @@ async function audit(engine) {
 					await document.fonts.ready;
 					const $ = (s) => document.querySelector(s);
 					const cast = $('.cast');
-					const r = cast.getBoundingClientRect();
+					const r = cast?.getBoundingClientRect() ?? null;
 					const headerBottom = $('header').getBoundingClientRect().bottom;
 					const rail = $('#rail');
 					const railRect = rail.getBoundingClientRect();
@@ -79,7 +85,7 @@ async function audit(engine) {
 								b.bottom > innerHeight + 1 ||
 								b.top < -1 ||
 								(!el.closest('header') && b.top < headerBottom - 1) ||
-								(el.closest('article') && (overlaps(b, r) || overlaps(b, railRect)))
+								(el.closest('article') && ((r && overlaps(b, r)) || overlaps(b, railRect)))
 							);
 						})
 						.map((el) => el.tagName + ':' + el.className);
@@ -88,7 +94,7 @@ async function audit(engine) {
 						railRect.right > innerWidth + 1 ||
 						railRect.top < headerBottom - 1 ||
 						railRect.bottom > innerHeight + 1 ||
-						overlaps(railRect, r)
+						(r && overlaps(railRect, r))
 					) {
 						invalid.push('NAV:rail');
 					}
@@ -101,14 +107,16 @@ async function audit(engine) {
 					});
 					return {
 						id: $('.shot').dataset.chapter,
-						link: cast.href,
+						hasCast: Boolean(cast),
+						link: cast?.href ?? null,
 						bad: invalid,
 						stretched,
-						clickable: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a') === cast,
+						clickable: Boolean(r) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a') === cast,
 						overflow: document.documentElement.scrollWidth > innerWidth,
 					};
 				});
 				assert.equal(result.id, id);
+				assert.equal(result.hasCast, silhouettes, `${width}×${height} ${id}: silhouette visibility mismatch`);
 				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
 				if (id === 'library') {
@@ -120,21 +128,23 @@ async function audit(engine) {
 					// the ground plane away from the reader.
 					const centered = await active.evaluate((scene) => {
 						const center = (el) => el.left + el.width / 2;
-						const reader = scene.querySelector('.cast').getBoundingClientRect();
+						const reader = scene.querySelector('.cast')?.getBoundingClientRect() ?? null;
 						const floor = scene.querySelector('use[href="#reading-dais"]').getBoundingClientRect();
 						const pool = scene.querySelector('.portal-pool').getBoundingClientRect();
 						const caption = scene.querySelector('article').getBoundingClientRect();
 						return (
-							Math.abs(center(reader) - center(floor)) < 1 &&
 							Math.abs(pool.top + pool.height / 2 - (floor.top + floor.height / 2)) < 2 &&
-							Math.abs(center(reader) - center(caption)) < 1 &&
-							reader.bottom < caption.top
+							Math.abs(center(pool) - center(caption)) < 1 &&
+							(!reader ||
+								(Math.abs(center(reader) - center(floor)) < 1 &&
+									Math.abs(center(reader) - center(caption)) < 1 &&
+									reader.bottom < caption.top))
 						);
 					});
 					assert(centered, `${width}×${height}: library platform or caption misaligned`);
 				}
-				assert.equal(result.link, origin + (routes[i] ? routes[i] + '/' : ''));
-				if (result.bad.length || result.overflow || !result.clickable || result.stretched)
+				if (silhouettes) assert.equal(result.link, origin + (routes[i] ? routes[i] + '/' : ''));
+				if (result.bad.length || result.overflow || (silhouettes && !result.clickable) || result.stretched)
 					problems.push({ width, id, ...result });
 			}
 		}
@@ -183,55 +193,61 @@ async function audit(engine) {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.goto(origin + '?motion');
 		await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion:reduce)').matches);
-		// The light inside the mask and the blurred rim breathe together.
-		// The mask itself must stay opaque so the floor never shows through.
-		const samples = await page.evaluate(() => {
-			const pulses = document
-				.querySelector('.cast')
-				.getAnimations({ subtree: true })
-				.filter((anim) => anim.animationName === 'breathe');
-			for (const pulse of pulses) pulse.pause();
-			const opacity = (selector) => Number(getComputedStyle(document.querySelector(selector)).opacity);
-			return [0, 0.46, 1].map((progress) => {
-				for (const pulse of pulses) pulse.currentTime = progress * pulse.effect.getTiming().duration;
-				return { glow: opacity('.rim'), light: opacity('.luster'), body: opacity('.person') };
+		if (silhouettes) {
+			// The light inside the mask and the blurred rim breathe together.
+			// The mask itself must stay opaque so the floor never shows through.
+			const samples = await page.evaluate(() => {
+				const pulses = document
+					.querySelector('.cast')
+					.getAnimations({ subtree: true })
+					.filter((anim) => anim.animationName === 'breathe');
+				for (const pulse of pulses) pulse.pause();
+				const opacity = (selector) => Number(getComputedStyle(document.querySelector(selector)).opacity);
+				return [0, 0.46, 1].map((progress) => {
+					for (const pulse of pulses) pulse.currentTime = progress * pulse.effect.getTiming().duration;
+					return { glow: opacity('.rim'), light: opacity('.luster'), body: opacity('.person') };
+				});
 			});
-		});
-		assert.deepEqual(samples[0], samples[2]);
-		assert(samples[0].glow < samples[1].glow);
-		assert(samples[0].light < samples[1].light && samples[1].light < 0.6);
-		assert(samples.every((sample) => sample.body === 1));
-		const lighting = () =>
-			active.evaluate((shot) =>
-				['.contour', '.portal-ring', '.portal-pool'].map((s) => Number(getComputedStyle(shot.querySelector(s)).opacity)),
-			);
-		await page.mouse.move(10, 10);
-		const idle = await lighting();
-		await active.locator('.cast').hover({ force: true });
-		await page.waitForTimeout(1100);
-		const lit = await lighting();
-		assert(lit.every((value, i) => value > idle[i]) && lit[1] < 0.7 && lit[2] < 0.4);
-		await page.mouse.move(10, 10);
-		await page.waitForTimeout(1350);
-		assert.deepEqual(await lighting(), idle);
-		const sequence = await page.evaluate(() => {
-			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-			const actors = [...document.querySelectorAll('.cast')];
-			if (actors.length !== 2)
-				throw new Error('Expected outgoing and incoming figures, got ' + actors.length + ' at ' + location.hash);
-			const timing = (el) =>
-				el
-					.getAnimations()
-					.find((anim) => anim.effect.getTiming().iterations === 1)
-					?.effect.getTiming();
-			return [
-				timing(actors[0])?.duration,
-				timing(document.querySelector('.props'))?.duration,
-				timing(actors[1])?.delay,
-			];
-		});
-		console.log(engine.name(), 'exit figure / props / next figure starts (ms)', sequence);
-		assert(sequence[0] < sequence[1] && sequence[0] < sequence[2]);
+			assert.deepEqual(samples[0], samples[2]);
+			assert(samples[0].glow < samples[1].glow);
+			assert(samples[0].light < samples[1].light && samples[1].light < 0.6);
+			assert(samples.every((sample) => sample.body === 1));
+			const lighting = () =>
+				active.evaluate((shot) =>
+					['.contour', '.portal-ring', '.portal-pool'].map((s) => Number(getComputedStyle(shot.querySelector(s)).opacity)),
+				);
+			await page.mouse.move(10, 10);
+			const idle = await lighting();
+			await active.locator('.cast').hover({ force: true });
+			await page.waitForTimeout(1100);
+			const lit = await lighting();
+			assert(lit.every((value, i) => value > idle[i]) && lit[1] < 0.7 && lit[2] < 0.4);
+			await page.mouse.move(10, 10);
+			await page.waitForTimeout(1350);
+			assert.deepEqual(await lighting(), idle);
+			const sequence = await page.evaluate(() => {
+				document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+				const actors = [...document.querySelectorAll('.cast')];
+				if (actors.length !== 2)
+					throw new Error('Expected outgoing and incoming figures, got ' + actors.length + ' at ' + location.hash);
+				const timing = (el) =>
+					el
+						.getAnimations()
+						.find((anim) => anim.effect.getTiming().iterations === 1)
+						?.effect.getTiming();
+				return [
+					timing(actors[0])?.duration,
+					timing(document.querySelector('.props'))?.duration,
+					timing(actors[1])?.delay,
+				];
+			});
+			console.log(engine.name(), 'exit figure / props / next figure starts (ms)', sequence);
+			assert(sequence[0] < sequence[1] && sequence[0] < sequence[2]);
+		} else {
+			assert.equal(await page.locator('.cast,.person,.contour,.rim,.luster,.figure').count(), 0);
+			assert.equal(await active.locator('.portal-ring').count(), 1);
+			await key('ArrowDown');
+		}
 		assert.equal(await page.locator('.shot[inert] .far').evaluate((el) => el.getAnimations().length), 0);
 		await page.waitForTimeout(350);
 		assert.equal(await active.locator('.moon').count(), 5);
@@ -260,8 +276,10 @@ async function audit(engine) {
 		for (let step = 0; step < ids.length; step++) {
 			await page.locator('#rail button').nth(step).click();
 			await page.waitForTimeout(260);
-			await active.locator('.cast').hover({ force: true });
-			await page.waitForTimeout(140);
+			if (silhouettes) {
+				await active.locator('.cast').hover({ force: true });
+				await page.waitForTimeout(140);
+			}
 		}
 		await page.locator('#rail button').nth(0).click();
 		await page.waitForTimeout(700);
@@ -276,7 +294,12 @@ async function audit(engine) {
 		await key('End');
 		assert.equal(await chapter(), 'folio-12');
 		assert.equal(await active.locator('.chapter').textContent(), 'XII');
-		assert.equal(await active.locator('.cast').getAttribute('href'), '/folio-12/');
+		if (silhouettes) {
+			assert.equal(await active.locator('.cast').getAttribute('href'), '/folio-12/');
+		} else {
+			assert.equal(await active.locator('.cast,.figure').count(), 0);
+			assert.equal(await page.locator('dialog .entry a').last().getAttribute('href'), '/folio-12/');
+		}
 		assert.equal(await page.locator('dialog .entry').count(), 12);
 		assert.equal(await page.locator('#rail button').count(), 12);
 		assert.equal(await page.locator('#rail').getAttribute('data-dense'), 'true');

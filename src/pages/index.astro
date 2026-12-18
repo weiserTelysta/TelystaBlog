@@ -2,6 +2,7 @@
 import { SITE_CONFIG } from '@site/config/site';
 import { resolveCanonicalUrl, resolveShareImage } from '@site/lib/shareMetadata';
 import { buildStructuredData, serializeStructuredData } from '@site/lib/structuredData';
+import { SITE_VISIBILITY } from '@site/config/siteVisibility';
 import { renderVespers } from '../vespers/bundle.mjs';
 
 if (!Astro.site) throw new Error('Home metadata requires Astro site configuration.');
@@ -44,6 +45,9 @@ const metaLines = [
 	`<meta name="twitter:image:alt" content="${escapeAttr(shareImage.alt)}" />`,
 ].filter(Boolean);
 
-const document = await renderVespers({ headMeta: metaLines.join('\n\t\t') });
+const document = await renderVespers({
+	headMeta: metaLines.join('\n\t\t'),
+	showSilhouettes: SITE_VISIBILITY.homepageSilhouettes,
+});
 ---
 <Fragment set:html={document} />

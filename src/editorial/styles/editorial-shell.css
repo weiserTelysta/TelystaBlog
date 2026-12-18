@@ -664,6 +664,15 @@ html[data-sidebar='collapsed'] .sidebar__toggle:hover .sidebar__toggle-icon {
 	padding: 0;
 }
 
+.mobile-nav-glyph {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 24px;
+	color: var(--ink);
+}
+
 .mobile-header [data-mobile-open]:focus-visible {
 	outline: 1px solid var(--accent);
 	outline-offset: 1px;
@@ -767,6 +776,10 @@ html[data-sidebar='collapsed'] .sidebar__toggle:hover .sidebar__toggle-icon {
 	align-items: center;
 	justify-content: space-between;
 	margin-bottom: 28px;
+}
+
+.mobile-drawer__head--brandless {
+	justify-content: flex-end;
 }
 
 .mobile-drawer__brand {

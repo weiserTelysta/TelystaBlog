@@ -15,7 +15,8 @@ try {
 		await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
 		for (const visit of ['first', 'repeat']) {
 			await page.goto(url);
-			await page.waitForSelector('.cast');
+			// Characters can be hidden by the emergency visibility switch; the stage itself still paints.
+			await page.waitForSelector('.shot');
 			await page.evaluate(() => document.fonts.ready);
 			await page.waitForTimeout(1300);
 			const result = await page.evaluate(async () => {

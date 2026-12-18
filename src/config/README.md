@@ -6,6 +6,7 @@
 
 | 想修改什么 | 文件 / 字段 |
 | --- | --- |
+| 临时隐藏首页人物剪影或公开页面品牌入口 | `siteVisibility.ts` 的 `homepageSilhouettes` / `brandEntry`（应急展示开关，见[紧急修复记录](../../docs/emergency-2026-12-18-home-silhouettes-and-brand.md)） |
 | 网站名称、默认简介和分享图 | `site.ts` |
 | Prologue 和 About 文案 | [正式页面文案](../editorial/data/siteContent.ts) |
 | 正式侧栏和移动导航 | [栏目导航配置](../editorial/data/directions.ts)的 `PRIMARY_NAV` 和 `SECONDARY_NAV` |
