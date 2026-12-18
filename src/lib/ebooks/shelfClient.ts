@@ -1,6 +1,7 @@
 import { checkLibrarySession, getLibraryCatalog, initLibraryAccess, isLibraryUnlocked, type LibraryBook } from './libraryAccess';
 import { EBOOKS_PAGE_SIZE } from '../../config/library';
 import { BOOK_FILE_LINK_REL, fileDownloadHref } from './readerLinks';
+import { formatEbookAuthors } from './metadata';
 import { booksInCategory, ebookShelfHref, filterShelf, paginateShelf, shelfBooklists, shelfCategories, shelfPageNumbers, sortShelfBooks } from './shelf';
 
 type SearchBook = LibraryBook;
@@ -21,7 +22,7 @@ function bookCard(book: SearchBook) {
 	} else cover.append(element('span', 'ebook-cover-placeholder', book.title));
 	const copy = element('div', 'ebook-card__copy'), title = element('h2'), link = element('a', '', book.title);
 	link.href = book.href; link.title = book.title; title.append(link);
-	const authors = element('p', 'ebook-card__authors', book.authors.join('、') + (book.authorStatus === 'partial-collection' ? ' 等' : ''));
+	const authors = element('p', 'ebook-card__authors', formatEbookAuthors(book.authors, book.authorStatus));
 	authors.title = authors.textContent || '';
 	const formats = element('ul', 'ebook-formats'); formats.setAttribute('aria-label', `${book.title}的格式`);
 	for (const file of book.files) {

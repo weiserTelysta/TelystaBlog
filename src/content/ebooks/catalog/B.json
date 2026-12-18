@@ -358,8 +358,8 @@
           "authors": [
             "中华书局编辑部 编"
           ],
-          "authorStatus": "partial-collection",
-          "description": "《诸子百家系列套装（全20册）》；中华书局编辑部 编 等。先秦哲学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《诸子百家系列套装（全20册）》；中华书局编辑部 编。先秦哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -1590,8 +1590,8 @@
           "authors": [
             "[美] 隆·麦罗·杜奎特 编"
           ],
-          "authorStatus": "partial-collection",
-          "description": "《仪式魔法全书（上册）：西方秘法传统完整指南》；[美] 隆·麦罗·杜奎特 编 等。迷信术数，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《仪式魔法全书（上册）：西方秘法传统完整指南》；[美] 隆·麦罗·杜奎特 编。迷信术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1609,8 +1609,8 @@
           "authors": [
             "[美] 隆·麦罗·杜奎特 编"
           ],
-          "authorStatus": "partial-collection",
-          "description": "《仪式魔法全书（下册）：西方秘法传统完整指南》；[美] 隆·麦罗·杜奎特 编 等。迷信术数，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《仪式魔法全书（下册）：西方秘法传统完整指南》；[美] 隆·麦罗·杜奎特 编。迷信术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1683,12 +1683,12 @@
         },
         {
           "id": "WEISERe68dbeefd0da",
-          "title": "Sheng ming zhi shu ka ba la xi fang shen mi xue de mo fa gen ben = Paths of wisdom a guide to the magical cabala",
+          "title": "生命之树卡巴拉：西方神秘学的魔法根本",
           "authors": [
-            "John Michael Greer"
+            "[美] 约翰·麦克·格里尔"
           ],
           "authorStatus": "verified",
-          "description": "《Sheng ming zhi shu ka ba la xi fang shen mi xue de mo fa gen ben = Paths of wisdom a guide to the magical cabala》；John Michael Greer。迷信术数，PDF 格式。",
+          "description": "《生命之树卡巴拉：西方神秘学的魔法根本》；[美] 约翰·麦克·格里尔。迷信术数，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -1698,7 +1698,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/a1e7383d037b69669f2abb7666d102b1f86248083c87ee2c9ccf10ae30fda4ec.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "潘淑婷"
         },
         {
           "id": "WEISER2d9632f941d8",
@@ -2225,12 +2226,12 @@
         },
         {
           "id": "WEISER778b33ff66bb",
-          "title": "海德格尔文集 第28卷 哲学论稿(从本有而来) ([德]海德格尔 孙周兴译)",
+          "title": "海德格尔文集 第28卷：哲学论稿（从本有而来）",
           "authors": [
-            "[德]海德格尔 孙周兴译"
+            "[德] 马丁·海德格尔"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《海德格尔文集 第28卷 哲学论稿(从本有而来) ([德]海德格尔 孙周兴译)》；[德]海德格尔 孙周兴译。德国哲学，PDF 格式。",
+          "authorStatus": "verified",
+          "description": "《海德格尔文集 第28卷：哲学论稿（从本有而来）》；[德] 马丁·海德格尔。德国哲学，PDF 格式。",
           "files": [
             {
               "format": "PDF",
@@ -2240,7 +2241,8 @@
           ],
           "draft": false,
           "cover": "https://library-files.telysta.com/covers/f1ca4e0f17fe866047ab64d1ad795439051030d4615af91bd7b1a4ec32d8bd52.webp",
-          "access": "public"
+          "access": "public",
+          "translator": "孙周兴"
         },
         {
           "id": "WEISER41e6f8340c04",
@@ -2347,10 +2349,10 @@
           "id": "WEISER95500c5f7063",
           "title": "人性的，太人性的：一本献给自由精灵的书",
           "authors": [
-            "[德] 弗里德里希·尼采 杨恒达译"
+            "[德] 弗里德里希·尼采"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《人性的，太人性的：一本献给自由精灵的书》；[德] 弗里德里希·尼采 杨恒达译。德国哲学，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《人性的，太人性的：一本献给自由精灵的书》；[德] 弗里德里希·尼采。德国哲学，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -2362,7 +2364,8 @@
           "cover": "https://library-files.telysta.com/covers/094b18b0584641e434e0a86f4da7ef3365e787cbb3198082d2dd44c36c2f4b97.webp",
           "language": "zh",
           "publisher": "中国人民大学出版社",
-          "access": "public"
+          "access": "public",
+          "translator": "杨恒达"
         },
         {
           "id": "WEISERc1d5034e9452",

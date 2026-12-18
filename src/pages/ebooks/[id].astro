@@ -10,6 +10,7 @@ import { getPublishedEbookEntries } from '../../lib/ebooks/ebooks';
 import '../../styles/editorial-ebook.scss';
 import ProtectedBookView from '../../components/ebooks/ProtectedBookView.astro';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from '../../lib/ebooks/readerLinks';
+import { formatEbookAuthors } from '../../lib/ebooks/metadata';
 import { buildBookSeoDescription, buildBookSeoTitle } from '../../lib/seoMetadata';
 export async function getStaticPaths() {
 	return (await getPublishedEbookEntries({ includeProtected: true })).map(entry => ({ params: { id: entry.data.id }, props: { entry } }));
@@ -36,7 +37,7 @@ const clcHref = clcLetter
 			<div>
 				<header class="ebook-header"><h1>{book.title}</h1></header>
 				<dl>
-					<dt>作者／编者</dt><dd>{book.authors.join('、')}{book.authorStatus === 'partial-collection' && ' 等'}</dd>
+					<dt>作者／编者</dt><dd>{formatEbookAuthors(book.authors, book.authorStatus)}</dd>
 					{book.translator && <><dt>译者</dt><dd>{book.translator}</dd></>}
 					{book.publisher && <><dt>出版社</dt><dd>{book.publisher}</dd></>}
 					{book.publicationYear && <><dt>出版年份</dt><dd>{book.publicationYear}</dd></>}

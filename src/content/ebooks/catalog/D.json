@@ -48,12 +48,12 @@
         },
         {
           "id": "WEISER20bc77c5bd28",
-          "title": "新阶级 对共产主义制度的分析 (米洛万·吉拉斯Milovan Djilas外部参考译)",
+          "title": "新阶级：对共产主义制度的分析",
           "authors": [
-            "米洛万·吉拉斯Milovan Djilas外部参考译"
+            "[南斯拉夫] 米洛万·吉拉斯"
           ],
-          "authorStatus": "unreviewed",
-          "description": "《新阶级 对共产主义制度的分析 (米洛万·吉拉斯Milovan Djilas外部参考译)》；米洛万·吉拉斯Milovan Djilas外部参考译。政治学、政治理论，EPUB 格式。",
+          "authorStatus": "verified",
+          "description": "《新阶级：对共产主义制度的分析》；[南斯拉夫] 米洛万·吉拉斯。政治学、政治理论，EPUB 格式。",
           "files": [
             {
               "format": "EPUB",
@@ -62,7 +62,7 @@
             }
           ],
           "draft": false,
-          "language": "en-US",
+          "language": "zh-CN",
           "access": "public"
         },
         {

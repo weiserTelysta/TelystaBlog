@@ -1,3 +1,5 @@
+import { formatEbookAuthorClause } from './ebooks/metadata';
+
 const SITE_SUFFIX_LEN = ' · Telysta'.length;
 const MIN_FULL_TITLE = 28;
 const MAX_FULL_TITLE = 66;
@@ -58,9 +60,12 @@ export function buildBookSeoTitle(book: BookSeoInput): string {
 	const title = cleanText(book.title);
 	const wrapped = `《${title}》`;
 	const primaryAuthor = cleanText(book.authors[0]);
+	const needsEtAl =
+		(book.authors.length > 1 || book.authorStatus === 'partial-collection') &&
+		!/(?:等|编|主编|选编|选注|整理|编译|编著|点校)$/.test(primaryAuthor);
 	const authorTag =
 		primaryAuthor && primaryAuthor !== '佚名'
-			? ` — ${primaryAuthor}${book.authors.length > 1 || book.authorStatus === 'partial-collection' ? '等' : ''}`
+			? ` — ${primaryAuthor}${needsEtAl ? '等' : ''}`
 			: '';
 	const formats = [...new Set(book.files.map((file) => file.format.toUpperCase()))].slice(0, 2).join('/');
 	const formatSuffix = formats ? `（${formats} 电子书）` : '（电子书）';
@@ -89,9 +94,7 @@ export function buildBookSeoTitle(book: BookSeoInput): string {
 export function buildBookSeoDescription(book: BookSeoInput): string {
 	const title = cleanText(book.title);
 	const authors = book.authors.map(cleanText).filter(Boolean).join('、');
-	const authorClause = authors
-		? `${authors}${book.authorStatus === 'partial-collection' ? '等' : ''}著`
-		: '佚名编著';
+	const authorClause = formatEbookAuthorClause(book.authors.map(cleanText), book.authorStatus);
 	const translatorClause = cleanText(book.translator) ? `，${cleanText(book.translator)}译` : '';
 	const pubParts = [cleanText(book.publisher), book.publicationYear ? `${book.publicationYear}年` : ''].filter(Boolean);
 	const pubClause = pubParts.length ? `（${pubParts.join('，')}）` : '';

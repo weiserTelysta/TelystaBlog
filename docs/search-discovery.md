@@ -52,3 +52,10 @@ Cloudflare对应zone的 `is_robots_txt_managed` 与 `bot_preference_sync_enabled
 - `data/seo/crawler-policy.json` 增补排除 `/api/library-catalog.json`、`/api/site-bulletin.json`、`/ebooks/search-index.json` 与 `/library/invited/`，避免非正文索引 JSON 被采集。
 - `src/lib/structuredData.ts` 补全 `/essays/`、`/library/`、`/resources/` 的 `@type: "CollectionPage"` 输出。
 - 配套 Cloudflare 控制台操作清单（关闭 Managed `robots.txt` / AI Crawl Control 拦截、对档案页关闭 Email Obfuscation、为 `library-files.telysta.com/books/*` 配置 WAF Rate Limiting）见 [Cloudflare 生产构建](cloudflare-builds.md#静态缓存头ai-抓取策略与-cloudflare-控制台核对清单)。
+
+### 2026-12-17 更新：精简 `robots.txt`、移除 `Crawl-delay` 与书室单开页贯通
+
+- `robots.txt` 由原先 1,382 行（48 KB）的 `Disallow: /ebooks/` 反向枚举白名单精简为 13 行（<400 B），精确排除 `/ebooks/read/`、`/library/invited/`、`/console`、`/telysta-console` 与非正文 JSON 索引；受保护书目继续依赖页面 `noindex` 与服务端鉴权，不再通过 `robots.txt` 逐条枚举。
+- 移除 `Crawl-delay: 5`，避免 Bingbot 遍历 1,103 个 URL 时被每页 5 秒的抓取节流拖慢收录。
+- `scripts/sitemap.mjs` 改为直接读取 `dist/ebooks/search-index.json` 推导公开书目路由，与 `robots.txt` 解耦。
+- `/library/` 取消抽屉改为原生 `<a href="/ebooks/WEISER.../">` 卡片直达单开页，并补齐 `<noscript>` 静态分类（`/ebooks/clc/A..Z/`）与分页入口，彻底消除千页孤岛。
