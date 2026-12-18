@@ -1153,7 +1153,7 @@ ${sequence(40, (i) => {
 		[422, 167],
 		[118, 59],
 	];
-	function paint(i) {
+	function paint(i, silhouettesVisible = true) {
 		seed = 107 + i;
 		const [far, front, wisps] = chamber(i);
 		const size = [24.4, 23.4, 24.7, 24.6, 24.7, 25.3][i];
@@ -1162,7 +1162,11 @@ ${sequence(40, (i) => {
 		const contour = '<div class="contour" aria-hidden="true"><div class="rim"><div class="figure"></div></div></div>';
 		const body = '<div class="figure"><span class="luster"></span></div>';
 		const bird = i === 5 ? '<div class="figure bird"></div>' : '';
-		const actor = `<a class="cast p${i}" style="--size:${size}%;--col:${(i % 3) * 50}%;--row:${i < 3 ? 0 : 100}%">${contour}<div class="person">${body}${glow}${bird}</div></a>`;
+		// Emergency hide: keep the six scenes but render no character actor
+		// (nor silhouette-derived decoration such as the small bird).
+		const actor = silhouettesVisible
+			? `<a class="cast p${i}" style="--size:${size}%;--col:${(i % 3) * 50}%;--row:${i < 3 ? 0 : 100}%">${contour}<div class="person">${body}${glow}${bird}</div></a>`
+			: '';
 		const bg =
 			rect(-1350, -300, 4520, 1740, 'var(--sky-edge)') +
 			oval(1040, 531, 960, 696, 'url(#radiance)', 0.68) +

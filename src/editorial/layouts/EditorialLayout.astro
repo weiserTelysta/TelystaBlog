@@ -14,6 +14,7 @@ import MobileNavigationLinks from '../components/MobileNavigationLinks.astro';
 import ShareMetadata from '@site/components/site/ShareMetadata.astro';
 import SiteIcons from '@site/components/site/SiteIcons.astro';
 import { SITE_CONFIG } from '@site/config/site';
+import { SITE_VISIBILITY } from '@site/config/siteVisibility';
 import type { ArticleMetadata } from '@site/lib/structuredData';
 import {
 	PATTERNS,
@@ -68,6 +69,7 @@ const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const navActiveSection: SectionId = initialSection === 'series' ? 'essays' : initialSection;
 const sidebarWideQuery = '(min-width: 1440px)';
 const isPrologue = Astro.url.pathname === '/prologue/' || Astro.url.pathname === '/prologue';
+const showBrandEntry = SITE_VISIBILITY.brandEntry;
 const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与每日藏书 · Telysta' : `${title} · Telysta`;
 ---
 
@@ -77,6 +79,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 	data-palette={initialPalette}
 	data-section={initialSection}
 	data-logo={initialLogo}
+	data-brand-entry={showBrandEntry ? 'visible' : 'hidden'}
 	data-pattern={initialPattern}
 	data-active-pattern={ssrPatternKey}
 	data-sidebar={isPrologue ? 'collapsed' : 'expanded'}
@@ -134,19 +137,39 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			<div class="pattern-backdrop__calm"></div>
 		</div>
 
-		<!-- Mobile navigation trigger uses the top-left portrait brand mark. -->
+		<!-- Mobile navigation trigger: portrait brand mark when visible, neutral menu glyph when hidden. -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
 			<button
 				type="button"
 				class="ui-control ui-control--text"
 				data-mobile-open
-				aria-label="打开站点导航"
-				aria-haspopup="dialog"
+			aria-label="打开站点导航"
+			aria-haspopup="dialog"
 				aria-controls="lab-mobile-drawer"
 				aria-expanded="false"
-			><BrandIdentity /></button>
+			>
+				{showBrandEntry ? (
+					<BrandIdentity />
+				) : (
+					<span class="mobile-nav-glyph" aria-hidden="true">
+						<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+							<path d="M2 7.5H26M8 15.5H26" />
+						</svg>
+					</span>
+				)}
+			</button>
 			<details class="mobile-navigation-fallback" data-mobile-navigation-fallback>
-				<summary class="ui-control ui-control--text" aria-label="站点导航"><BrandIdentity /></summary>
+				<summary class="ui-control ui-control--text" aria-label="站点导航">
+					{showBrandEntry ? (
+						<BrandIdentity />
+					) : (
+						<span class="mobile-nav-glyph" aria-hidden="true">
+							<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+								<path d="M2 7.5H26M8 15.5H26" />
+							</svg>
+						</span>
+					)}
+				</summary>
 				<div class="mobile-navigation-fallback__panel surface-damask navigation-damask">
 					<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection} />
 				</div>
@@ -157,8 +180,10 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 		<!-- Mobile Navigation Drawer (Pure English, Focus-Trapped, Section Damask Surface) -->
 		<dialog id="lab-mobile-drawer" class="mobile-drawer surface-damask navigation-damask" aria-label="Site navigation" data-mobile-drawer data-motion-drawer="start">
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
-				<div slot="heading" class="mobile-drawer__head">
-					<a href="/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
+				<div slot="heading" class:list={['mobile-drawer__head', !showBrandEntry && 'mobile-drawer__head--brandless']}>
+					{showBrandEntry && (
+						<a href="/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
+					)}
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
 			</MobileNavigationLinks>
@@ -169,9 +194,11 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			<aside id="editorial-sidebar" class="sidebar surface-damask navigation-damask" aria-label="Primary navigation">
 				<div>
 					<div class="sidebar__header">
-						<a href="/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 首页">
-							<BrandLogo variant={initialLogo} />
-						</a>
+						{showBrandEntry && (
+							<a href="/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 首页">
+								<BrandLogo variant={initialLogo} />
+							</a>
+						)}
 					</div>
 
 					<nav class="sidebar__nav" aria-label="Main sections">
