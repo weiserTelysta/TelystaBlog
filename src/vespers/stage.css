@@ -34,10 +34,10 @@
 }
 /* @site-visibility:figure:end */
 .p5 .figure:not(.bird) {
-	clip-path: polygon(21% 0, 100% 0, 100% 100%, 0 100%, 0 16%, 15% 16%, 16% 11%, 21% 11%);
+	clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%, 0 15.6%, 22% 15.6%);
 }
 .p5 .bird {
-	clip-path: polygon(0 0, 21% 0, 21% 11%, 16% 11%, 15% 16%, 0 16%);
+	clip-path: inset(0 78% 84.4% 0);
 	animation: flight 6s cubic-bezier(0.43, 0.02, 0.22, 0.97) infinite;
 }
 .shot .act {
@@ -350,50 +350,30 @@ main {
 	cursor: pointer;
 }
 
-/* The light fades inside the opaque paper mask. The scene never shows
-   through the dress. Hover can reverse without restarting the breath. */
+/* Keep the paper white in every palette. Only the contour breathes. */
 .person .figure {
-	background-color: color-mix(in srgb, var(--paper) 90%, var(--base));
-	transition: background-color 850ms ease-in-out;
-}
-.luster {
-	position: absolute;
-	inset: 0;
-	--low: 0.07;
-	--high: 0.51;
-	opacity: 0.29;
-	background: linear-gradient(155deg, white, var(--paper) 68%);
+	background-color: #fff;
 }
 .contour {
 	opacity: 0.61;
 	transition: opacity 1s ease-in-out;
 }
 .rim {
-	--low: 0.4;
-	--high: 0.84;
 	opacity: 0.62;
 	filter: blur(5px) drop-shadow(0 0 19px var(--glow-veil));
-}
-.luster,
-.rim {
 	animation: breathe 5.6s ease-in-out infinite;
 }
 @keyframes breathe {
 	0%,
 	100% {
-		opacity: var(--low);
+		opacity: 0.4;
 	}
 	46% {
-		opacity: var(--high);
+		opacity: 0.84;
 	}
 }
 .cast:focus-visible {
 	outline: none;
-}
-.cast:is(:hover, :focus-visible, :active) .person .figure {
-	background-color: color-mix(in srgb, var(--paper) 95%, var(--base));
-	transition-duration: 560ms;
-	transition-timing-function: cubic-bezier(0.3, 0.15, 0.32, 1);
 }
 .cast:is(:hover, :focus-visible, :active) .contour {
 	opacity: 0.95;

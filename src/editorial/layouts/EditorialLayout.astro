@@ -21,7 +21,6 @@ import {
 	PRIMARY_NAV,
 	SECONDARY_NAV,
 	SECTION_PATTERN_MAP,
-	type LogoVariantId,
 	type PaletteId,
 	type PatternMode,
 	type SectionId,
@@ -36,7 +35,6 @@ interface Props {
 	noIndex?: boolean;
 	initialPalette?: PaletteId;
 	initialSection?: SectionId;
-	initialLogo?: LogoVariantId;
 	initialPattern?: PatternMode;
 	fullscreenMode?: boolean;
 	allowSidebarOverride?: boolean;
@@ -52,7 +50,6 @@ const {
 	noIndex = false,
 	initialPalette = 'warm',
 	initialSection = 'prologue',
-	initialLogo = 'silhouette',
 	initialPattern = 'auto',
 	fullscreenMode = false,
 	allowSidebarOverride = false,
@@ -78,7 +75,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 	lang="zh-CN"
 	data-palette={initialPalette}
 	data-section={initialSection}
-	data-logo={initialLogo}
+	data-logo="wordmark"
 	data-brand-entry={showBrandEntry ? 'visible' : 'hidden'}
 	data-pattern={initialPattern}
 	data-active-pattern={ssrPatternKey}
@@ -137,14 +134,14 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			<div class="pattern-backdrop__calm"></div>
 		</div>
 
-		<!-- Mobile navigation trigger: portrait brand mark when visible, neutral menu glyph when hidden. -->
+		<!-- Mobile navigation trigger: text wordmark when visible, neutral menu glyph when hidden. -->
 		<header class:list={['mobile-header', Astro.slots.has('reading-navigation') && 'mobile-header--reading']}>
 			<button
 				type="button"
 				class="ui-control ui-control--text"
 				data-mobile-open
-			aria-label="打开站点导航"
-			aria-haspopup="dialog"
+				aria-label="打开站点导航"
+				aria-haspopup="dialog"
 				aria-controls="lab-mobile-drawer"
 				aria-expanded="false"
 			>
@@ -182,7 +179,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
 				<div slot="heading" class:list={['mobile-drawer__head', !showBrandEntry && 'mobile-drawer__head--brandless']}>
 					{showBrandEntry && (
-						<a href="/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo previewMode /></a>
+						<a href="/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo /></a>
 					)}
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
@@ -196,7 +193,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 					<div class="sidebar__header">
 						{showBrandEntry && (
 							<a href="/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 首页">
-								<BrandLogo variant={initialLogo} />
+								<BrandLogo />
 							</a>
 						)}
 					</div>

@@ -57,7 +57,7 @@ async function audit(engine) {
 		assert((await page.locator('link[rel="icon"]').getAttribute('href'))?.startsWith('data:image/png;base64,'));
 		if (!silhouettes) {
 			// Emergency hide: no character actors or silhouette-derived paint is rendered or shipped.
-			assert.equal(await page.locator('.cast,.person,.contour,.rim,.luster,.figure').count(), 0);
+			assert.equal(await page.locator('.cast,.person,.contour,.rim,.figure').count(), 0);
 			assert(!html.includes('silhouettes.webp') && !html.includes('data:image/webp'), 'Hidden silhouettes must not be embedded in the page');
 		}
 		const problems = [];
@@ -108,6 +108,7 @@ async function audit(engine) {
 					return {
 						id: $('.shot').dataset.chapter,
 						hasCast: Boolean(cast),
+						white: !cast || getComputedStyle($('.person .figure')).backgroundColor === 'rgb(255, 255, 255)',
 						link: cast?.href ?? null,
 						bad: invalid,
 						stretched,
@@ -116,6 +117,7 @@ async function audit(engine) {
 					};
 				});
 				assert.equal(result.id, id);
+				assert(result.white);
 				assert.equal(result.hasCast, silhouettes, `${width}×${height} ${id}: silhouette visibility mismatch`);
 				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
@@ -194,8 +196,7 @@ async function audit(engine) {
 		await page.goto(origin + '?motion');
 		await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion:reduce)').matches);
 		if (silhouettes) {
-			// The light inside the mask and the blurred rim breathe together.
-			// The mask itself must stay opaque so the floor never shows through.
+			// Only the backlight pulses. The new silhouettes stay white.
 			const samples = await page.evaluate(() => {
 				const pulses = document
 					.querySelector('.cast')
@@ -205,12 +206,12 @@ async function audit(engine) {
 				const opacity = (selector) => Number(getComputedStyle(document.querySelector(selector)).opacity);
 				return [0, 0.46, 1].map((progress) => {
 					for (const pulse of pulses) pulse.currentTime = progress * pulse.effect.getTiming().duration;
-					return { glow: opacity('.rim'), light: opacity('.luster'), body: opacity('.person') };
+					return { glow: opacity('.rim'), color: getComputedStyle(document.querySelector('.person .figure')).backgroundColor, body: opacity('.person') };
 				});
 			});
 			assert.deepEqual(samples[0], samples[2]);
 			assert(samples[0].glow < samples[1].glow);
-			assert(samples[0].light < samples[1].light && samples[1].light < 0.6);
+			assert(samples.every((sample) => sample.color === 'rgb(255, 255, 255)'));
 			assert(samples.every((sample) => sample.body === 1));
 			const lighting = () =>
 				active.evaluate((shot) =>
@@ -244,7 +245,7 @@ async function audit(engine) {
 			console.log(engine.name(), 'exit figure / props / next figure starts (ms)', sequence);
 			assert(sequence[0] < sequence[1] && sequence[0] < sequence[2]);
 		} else {
-			assert.equal(await page.locator('.cast,.person,.contour,.rim,.luster,.figure').count(), 0);
+			assert.equal(await page.locator('.cast,.person,.contour,.rim,.figure').count(), 0);
 			assert.equal(await active.locator('.portal-ring').count(), 1);
 			await key('ArrowDown');
 		}
