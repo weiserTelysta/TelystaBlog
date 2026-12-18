@@ -1,6 +1,6 @@
 # 2026-12-18 紧急修复：暂时隐藏首页人物剪影与公开页面品牌入口
 
-> 状态：展示层紧急处理中。本次只关闭公开展示，不删除源素材、配置历史或 Git 记录，随时可以按下方步骤恢复。
+> 状态：已于 2026-12-18 上线并完成线上核对。本次只关闭公开展示，不删除源素材、配置历史或 Git 记录，随时可以按下方步骤恢复。
 
 ## 处理范围
 
@@ -41,4 +41,8 @@
 
 ## 发布记录
 
-（发布完成后在此补充提交 SHA、Cloudflare Pages 构建与线上核对结果。）
+- **修复提交**：`78d996ef853472027e0cf7c8ecf71fef8cfb37b1`（分支 `hotfix/2026-12-18-hide-home-silhouettes-and-brand`）；PR [#20](https://github.com/weiserTelysta/TelystaBlog/pull/20) 合入 `main`，合并提交 `94a92d400f1fc512df6409b058c3fd312b021d91`。
+- **GitHub Actions**：PR 的 `Verify production frontend` 全部通过（Publication policy、Cloudflare Pages 预览、production、compatibility）；合并后 `Verify main`（run [50293218691](https://github.com/weiserTelysta/TelystaBlog/actions/runs/50293218691)）的 `workers` 与 `build` 均成功。
+- **Cloudflare Pages**：生产部署 `2d96dcf1-ce7e-4941-8435-d7c09cd1816e`，来源 `94a92d4`，部署地址 <https://2d96dcf1.telystablog.pages.dev>；自定义域 <https://telysta.com/> 于 2026-12-18 20:17（Asia/Shanghai）前后生效，线上首页 `meta[name="telysta-commit"]` 为 `94a92d400f1fc512df6409b058c3fd312b021d91`。
+- **线上核对（Chromium + WebKit，无控制台或网络错误）**：`/` 返回 214,811 字节，HTML 不含 `silhouettes.webp` 或 `data:image/webp`，`data-silhouettes="hidden"`；六幕逐一检查 `.cast/.person/.contour/.rim/.luster/.figure` 均为 0，章节菜单、右侧星尘轨、方向键、配色与 `Telysta` 签名进入 `/prologue/` 均正常。`/prologue/`、`/resources/`、`/essays/`、`/library/`、`/gallery/`、`/links/`、`/about/`、`/series/` 及文章页 `data-brand-entry="hidden"`，桌面侧栏收起/展开均无品牌链接或品牌标且导航仍可用；390px 移动端两线按钮可见、抽屉无品牌链接且可导航至 `/resources/`。
+- **记录提交**：本段发布记录为文档跟进提交，提交信息带 `[CF-Pages-Skip]`，不改变已验证的生产代码；若 Cloudflare 仍触发构建，页面内容与 `94a92d4` 相同，仅 `telysta-commit` 会指向该文档提交。
