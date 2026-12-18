@@ -1,8 +1,12 @@
 # Stage Log
 
+## 2026-12-18：以抽象白影和文字标临时恢复导航
+
+- 重新开启首页人物和公开页面品牌入口。六幕采用纯文字生成的独立素材，画师原图未参与生成。侧栏与移动抽屉使用花体 Telysta，收起侧栏显示 T。
+
 ## 2026-12-18：紧急隐藏首页人物剪影与公开页面品牌入口
 
-- **紧急展示处理**：新增 [`src/config/siteVisibility.ts`](../src/config/siteVisibility.ts) 统一开关，当前 `homepageSilhouettes: false`、`brandEntry: false`。首页六幕不再渲染六份人物剪影及同源小鸟、轮廓光、人物内光与精灵表；公开页面（`/prologue/`、`/resources/` 等所有 `EditorialLayout` 页面）隐藏桌面侧栏品牌入口与移动抽屉品牌链接，移动端左上角改为无品牌的两线导航按钮，`<noscript>` 同样保留可用导航。保留首页 `Telysta` 花体字签名、正文角色立绘、favicon、Console 与全部源素材。
+- **紧急展示处理**：新增 [`src/config/siteVisibility.ts`](../src/config/siteVisibility.ts) 统一开关，紧急下架时为 `homepageSilhouettes: false`、`brandEntry: false`。首页六幕不再渲染六份人物剪影及同源小鸟、轮廓光、人物内光与精灵表；公开页面（`/prologue/`、`/resources/` 等所有 `EditorialLayout` 页面）隐藏桌面侧栏品牌入口与移动抽屉品牌链接，移动端左上角改为无品牌的两线导航按钮，`<noscript>` 同样保留可用导航。保留首页 `Telysta` 花体字签名、正文角色立绘、favicon、Console 与全部源素材。
 - **实现与验证**：`index.astro` → `renderVespers` → `bundle.mjs`/`stage.js`/`scenery.js` 注入开关并保护人物缺失时的动画路径；关闭时首页单文件约 366 KB → 214 KB，HTML 不含 `silhouettes.webp` 或 `data:image/webp` 蒙版。`src/vespers/check.mjs` 覆盖隐藏态并同时保留恢复后的完整人物断言；`src/vespers/measure.mjs` 改为等待 `.shot`；生产浏览器测试与兼容用例已同步。详见 [紧急修复记录](emergency-2026-12-18-home-silhouettes-and-brand.md)。
 
 ## 2026-12-17：六幕舞台升格为正式首页 `/`、序章迁至 `/prologue/`

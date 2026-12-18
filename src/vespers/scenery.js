@@ -1145,22 +1145,23 @@ ${sequence(40, (i) => {
 		const aura = mist(1040, 532, 303, 277, i === 0 ? 0.24 : 0.085);
 		return [hall + back + aura, front + portalRing(), rays];
 	}
+	// Coordinates in the packed 512px masks: palm, nib, fingers, book, lantern, dove.
 	const pins = [
-		[453, 56],
-		[105, 202],
-		[449, 30],
-		[133, 81],
-		[422, 167],
-		[118, 59],
+		[433, 83],
+		[92, 235],
+		[479, 10],
+		[127, 99],
+		[466, 206],
+		[91, 79],
 	];
 	function paint(i, silhouettesVisible = true) {
 		seed = 107 + i;
 		const [far, front, wisps] = chamber(i);
-		const size = [24.4, 23.4, 24.7, 24.6, 24.7, 25.3][i];
+		const size = [24.4, 21.8, 24.7, 24.6, 26, 25.3][i];
 		const [x, y] = pins[i];
 		const glow = `<span class="${i === 0 ? 'palm' : 'glint'}" style="left:${(x / 5.12).toFixed(2)}%;top:${(y / 5.12).toFixed(2)}%"></span>`;
 		const contour = '<div class="contour" aria-hidden="true"><div class="rim"><div class="figure"></div></div></div>';
-		const body = '<div class="figure"><span class="luster"></span></div>';
+		const body = '<div class="figure"></div>';
 		const bird = i === 5 ? '<div class="figure bird"></div>' : '';
 		// Emergency hide: keep the six scenes but render no character actor
 		// (nor silhouette-derived decoration such as the small bird).

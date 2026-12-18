@@ -230,198 +230,46 @@ html[data-sidebar='collapsed'] .sidebar {
 	color: var(--ink);
 }
 
-.sidebar__brand-link:hover .brand-mark__a-full,
-.sidebar__brand-link:hover .brand-mark__a-mini,
-.sidebar__brand-link:hover .brand-mark__c-word {
-	color: var(--accent);
-}
-
-.sidebar__brand-link:hover .brand-mark__b-art,
-.sidebar__brand-link:hover .brand-mark__b-mini,
-.sidebar__brand-link:hover .brand-mark__c-mark {
-	background-color: var(--accent);
-}
-
-/* THREE RESTRAINED LOGO CANDIDATES (Zero-jump smooth crossfade on sidebar collapse) */
 .brand-mark {
+	--wordmark-size: 40px;
 	display: block;
-	width: 100%;
-}
-
-.brand-mark__a,
-.brand-mark__b,
-.brand-mark__c {
-	display: none;
-}
-
-html[data-logo='wordmark'] .brand-mark:not([data-logo-preview]) .brand-mark__a,
-.brand-mark[data-logo-preview][data-logo-variant='wordmark'] .brand-mark__a {
-	display: block;
-}
-
-html[data-logo='silhouette'] .brand-mark:not([data-logo-preview]) .brand-mark__b,
-.brand-mark[data-logo-preview][data-logo-variant='silhouette'] .brand-mark__b {
-	display: block;
-}
-
-html[data-logo='emblem'] .brand-mark:not([data-logo-preview]) .brand-mark__c,
-.brand-mark[data-logo-preview][data-logo-variant='emblem'] .brand-mark__c {
-	display: flex;
-}
-
-/* Logo A */
-.brand-mark__a {
 	position: relative;
-	height: 36px;
+	height: 56px;
+	line-height: 56px;
 }
 
-.brand-mark__a-full {
-	display: inline-block;
-	font-family: var(--font-display);
-	font-size: 22px;
-	font-weight: var(--title-weight);
-	letter-spacing: -0.015em;
-	line-height: 36px;
-	color: var(--ink);
-	white-space: nowrap;
+.brand-mark__full,
+.brand-mark__mini {
+	display: block;
 	transition:
 		opacity var(--dur-crossfade) var(--ease-editorial),
 		transform var(--dur-crossfade) var(--ease-editorial);
 }
 
-.brand-mark__a-mini {
+.brand-mark__mini {
 	position: absolute;
-	left: 22px;
-	top: 50%;
-	transform: translate(-50%, -50%) scale(0.84);
+	inset: 0 auto 0 0;
+	width: 44px;
+	font: 400 37px/56px var(--font-script);
+	text-align: center;
+	color: var(--accent);
 	opacity: 0;
-	pointer-events: none;
-	font-family: var(--font-script);
-	font-size: 30px;
-	line-height: 1;
-	color: var(--ink);
-	transition:
-		opacity var(--dur-crossfade) var(--ease-editorial),
-		transform var(--dur-crossfade) var(--ease-editorial);
-}
-
-/* Logo B (Approved default: Refined monochrome lifted-chin silhouette + MonteCarlo Telysta) */
-.brand-mark__b {
-	position: relative;
-	height: 54px;
-	width: 100%;
-	overflow: hidden;
-}
-
-.brand-mark__b-full.telysta-lockup {
-	position: absolute;
-	left: 0;
-	top: 0;
-	display: block;
-	width: 148px;
-	height: 54px;
-	transform-origin: left center;
-	transition:
-		opacity var(--dur-crossfade) var(--ease-editorial),
-		transform var(--dur-sidebar) var(--ease-editorial);
-}
-
-.brand-mark__b-art {
-	transition: background-color var(--dur-micro) var(--ease-editorial);
-}
-
-/* Anchored to collapsed 64px rail center (10px pad + 6px + 16px = 32px) so it never drifts sideways */
-.brand-mark__b-mini {
-	position: absolute;
-	left: 6px;
-	top: 11px;
-	width: 32px;
-	height: 32px;
 	transform: scale(0.84);
-	opacity: 0;
-	pointer-events: none;
-	background-color: color-mix(in srgb, var(--accent) 68%, var(--ink));
-	-webkit-mask-image: url('/brand/telysta-profile-mark.png');
-	mask-image: url('/brand/telysta-profile-mark.png');
-	-webkit-mask-size: contain;
-	mask-size: contain;
-	-webkit-mask-repeat: no-repeat;
-	mask-repeat: no-repeat;
-	-webkit-mask-position: center;
-	mask-position: center;
-	transition:
-		opacity var(--dur-crossfade) var(--ease-editorial) 60ms,
-		transform var(--dur-sidebar) var(--ease-editorial) 30ms,
-		background-color var(--dur-micro) var(--ease-editorial);
 }
 
-/* Logo C */
-.brand-mark__c {
-	align-items: center;
-	gap: 9px;
-	height: 36px;
-}
-
-.brand-mark__c-mark {
-	flex-shrink: 0;
-	width: 28px;
-	height: 28px;
-	background-color: color-mix(in srgb, var(--accent) 68%, var(--ink));
-	-webkit-mask-image: url('/brand/telysta-profile-mark.png');
-	mask-image: url('/brand/telysta-profile-mark.png');
-	-webkit-mask-size: contain;
-	mask-size: contain;
-	-webkit-mask-repeat: no-repeat;
-	mask-repeat: no-repeat;
-	-webkit-mask-position: center;
-	mask-position: center;
-	transition: transform var(--dur-sidebar) var(--ease-editorial);
-}
-
-.brand-mark__c-word {
-	font-family: var(--font-display);
-	font-size: 18px;
-	font-weight: var(--title-weight);
-	letter-spacing: -0.01em;
-	line-height: 1;
-	color: var(--ink);
-	white-space: nowrap;
-	transition:
-		opacity var(--dur-crossfade) var(--ease-editorial),
-		transform var(--dur-crossfade) var(--ease-editorial);
-}
-
-/* Smooth Brand Morph when Collapsed (Zero display:none popping!) */
-html[data-sidebar='collapsed'] .sidebar .brand-mark__a-full {
+html[data-sidebar='collapsed'] .sidebar .brand-mark__full {
 	opacity: 0;
 	transform: translateX(-8px);
-	pointer-events: none;
 }
 
-html[data-sidebar='collapsed'] .sidebar .brand-mark__a-mini {
-	opacity: 1;
-	transform: translate(-50%, -50%) scale(1);
-}
-
-html[data-sidebar='collapsed'] .sidebar .brand-mark__b-full {
-	opacity: 0;
-	transform: translateX(-10px) scale(0.92);
-	pointer-events: none;
-}
-
-html[data-sidebar='collapsed'] .sidebar .brand-mark__b-mini {
+html[data-sidebar='collapsed'] .sidebar .brand-mark__mini {
 	opacity: 1;
 	transform: scale(1);
 }
 
-html[data-sidebar='collapsed'] .sidebar .brand-mark__c-mark {
-	transform: translateX(8px);
-}
-
-html[data-sidebar='collapsed'] .sidebar .brand-mark__c-word {
-	opacity: 0;
-	transform: translateX(-8px);
-	pointer-events: none;
+.sidebar__brand-link:hover .brand-mark,
+.mobile-drawer__brand:hover .brand-mark {
+	opacity: 0.78;
 }
 
 /* PURE-ENGLISH NAVIGATION + MONTECARLO CALLIGRAPHY COLLAPSED RAIL */

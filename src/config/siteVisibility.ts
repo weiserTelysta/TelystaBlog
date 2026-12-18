@@ -7,13 +7,13 @@
  */
 export const SITE_VISIBILITY = {
 	/**
-	 * 首页六幕舞台上的人物剪影（六份人物剪影与该精灵表内的小鸟）。
+	 * 首页六幕舞台上的人物剪影（独立生成的抽象白影与小鸟）。
 	 * 关闭后六幕舞台、文字、星阵与导航仍正常展示，只是不再渲染人物入口。
 	 */
-	homepageSilhouettes: false,
+	homepageSilhouettes: true,
 	/**
-	 * 公开页面左上角的 Telysta 标志入口：桌面侧栏品牌链接、移动端抽屉品牌链接。
-	 * 移动端左上角保留无品牌的导航按钮，以免影响菜单使用。
+	 * 公开页面左上角的 Telysta 花体文字入口：桌面侧栏品牌链接、移动端抽屉品牌链接。
+	 * 关闭时移动端左上角保留无品牌的导航按钮，以免影响菜单使用。
 	 */
-	brandEntry: false,
+	brandEntry: true,
 } as const;

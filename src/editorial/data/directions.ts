@@ -1,7 +1,6 @@
 import { SITE_SECTIONS } from '../../../shared/contracts/siteDisplay';
 import { publishedDisplay } from '@site/editorial/data/siteDisplay';
 export type PaletteId = 'warm' | 'cool' | 'nocturne';
-export type LogoVariantId = 'wordmark' | 'silhouette' | 'emblem';
 export type SectionId = 'prologue' | 'essays' | 'series' | 'gallery' | 'library' | 'resources' | 'salon' | 'links' | 'about';
 export type PatternKey =
 	| 'rococo-filigree'
