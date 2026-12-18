@@ -183,22 +183,37 @@ async function audit(engine) {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.goto(origin + '?motion');
 		await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion:reduce)').matches);
-		// Sample both ends of the breathing cycle. Only the backlight should pulse.
+		// The light inside the mask and the blurred rim breathe together.
+		// The mask itself must stay opaque so the floor never shows through.
 		const samples = await page.evaluate(() => {
-			const rim = document.querySelector('.rim');
-			const pulse = rim.getAnimations().find((a) => a.animationName === 'breathe');
-			pulse.pause();
-			return [0, 0.46].map((progress) => {
-				pulse.currentTime = progress * pulse.effect.getTiming().duration;
-				return {
-					glow: Number(getComputedStyle(rim).opacity),
-					body: getComputedStyle(document.querySelector('.person')).opacity,
-					color: getComputedStyle(document.querySelector('.person .figure')).backgroundColor,
-				};
+			const pulses = document
+				.querySelector('.cast')
+				.getAnimations({ subtree: true })
+				.filter((anim) => anim.animationName === 'breathe');
+			for (const pulse of pulses) pulse.pause();
+			const opacity = (selector) => Number(getComputedStyle(document.querySelector(selector)).opacity);
+			return [0, 0.46, 1].map((progress) => {
+				for (const pulse of pulses) pulse.currentTime = progress * pulse.effect.getTiming().duration;
+				return { glow: opacity('.rim'), light: opacity('.luster'), body: opacity('.person') };
 			});
 		});
+		assert.deepEqual(samples[0], samples[2]);
 		assert(samples[0].glow < samples[1].glow);
-		assert(samples.every((sample) => sample.body === '1' && sample.color === samples[0].color));
+		assert(samples[0].light < samples[1].light && samples[1].light < 0.6);
+		assert(samples.every((sample) => sample.body === 1));
+		const lighting = () =>
+			active.evaluate((shot) =>
+				['.contour', '.portal-ring', '.portal-pool'].map((s) => Number(getComputedStyle(shot.querySelector(s)).opacity)),
+			);
+		await page.mouse.move(10, 10);
+		const idle = await lighting();
+		await active.locator('.cast').hover({ force: true });
+		await page.waitForTimeout(1100);
+		const lit = await lighting();
+		assert(lit.every((value, i) => value > idle[i]) && lit[1] < 0.7 && lit[2] < 0.4);
+		await page.mouse.move(10, 10);
+		await page.waitForTimeout(1350);
+		assert.deepEqual(await lighting(), idle);
 		const sequence = await page.evaluate(() => {
 			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
 			const actors = [...document.querySelectorAll('.cast')];
@@ -238,6 +253,7 @@ async function audit(engine) {
 		await page.click('#open-sky');
 		await page.click('#motion');
 		assert.equal(await wheel.evaluate((node) => getComputedStyle(node).animationPlayState), 'paused');
+		await page.click('#motion');
 		await key('Escape');
 		await key('Home');
 		// Stress hover + rapid cross-scene transitions across all 6 acts in motion mode (WebKit stability).

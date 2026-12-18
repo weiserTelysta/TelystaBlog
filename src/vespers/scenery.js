@@ -95,16 +95,16 @@ ${sequence(40, (i) => {
 	}
 	function circles() {
 		return (
-			ring(1040, 665, 157, 23, 0, 0.76) +
-			ring(1040, 665, 169, 27, 0, 0.26) +
+			ring(1040, 665, 157, 23, 0, 0.4) +
+			ring(1040, 665, 169, 27, 0, 0.18) +
 			ring(1040, 665, 206, 33, 0, 0.25) +
 			ring(1040, 665, 213, 34, 0, 0.17) +
 			sequence(72, (i) =>
 				point(
 					1040 + 191 * Math.cos((i * Math.PI) / 36),
 					665 + 30 * Math.sin((i * Math.PI) / 36),
-					i % 6 === 0 ? 1.6 : 0.6,
-					0.9,
+					i % 6 === 0 ? 1.4 : 0.6,
+					0.55,
 				),
 			) +
 			ring(1040, 551, 242, 62, -21, 0.55) +
@@ -1124,11 +1124,15 @@ ${sequence(40, (i) => {
 		);
 	}
 	function portalRing() {
+		// Two tapered reflections move along the inlay instead of lighting its entire circumference.
+		const gleam =
+			mist(162, 0, 12, 42, 0.78) +
+			oval(162, 0, 1.5, 5, gold, 0.93) +
+			path('M161 0A161 161 0 0 0 130 -97A163 163 0 0 1 163 0Z', gold, 0.65);
 		return group(
-			`<ellipse class="portal-pool" cx="1040" cy="665" rx="198" ry="32" fill="url(#aura)" opacity="0"/>` +
-				`<ellipse class="portal-glow" cx="1040" cy="665" rx="162" ry="24.5" fill="none" stroke="var(--star)" stroke-width="2.2" opacity="0"/>` +
-				`<ellipse class="portal-glow-outer" cx="1040" cy="665" rx="196" ry="30.5" fill="none" stroke="var(--glow-veil)" stroke-width="3.2" opacity="0"/>` +
-				ring(1040, 665, 162, 24.5, 0, 0.56) +
+			`<ellipse class="portal-pool" cx="1040" cy="665" rx="198" ry="32" fill="url(#aura)"/>` +
+				ring(1040, 665, 162, 24.5, 0, 0.42) +
+				place(1040, 665, turn(gleam + place(0, 0, gleam, 1, 180), 24, 3), '1 .151') +
 				place(1040, 665, turn(chain(190, 12) + ticks(205, 108, 9, 0.44), -63), '1 .159'),
 			'class="portal-ring"',
 		);
@@ -1155,9 +1159,10 @@ ${sequence(40, (i) => {
 		const size = [24.4, 23.4, 24.7, 24.6, 24.7, 25.3][i];
 		const [x, y] = pins[i];
 		const glow = `<span class="${i === 0 ? 'palm' : 'glint'}" style="left:${(x / 5.12).toFixed(2)}%;top:${(y / 5.12).toFixed(2)}%"></span>`;
-		const shot = `<div class="figure"></div>`;
-		const contour = `<div class="contour" aria-hidden="true"><div class="rim">${shot}</div></div>`;
-		const actor = `<a class="cast p${i}" style="--size:${size}%;--col:${(i % 3) * 50}%;--row:${i < 3 ? 0 : 100}%">${contour}<div class="person">${shot}${glow}${i === 5 ? '<div class="figure bird"></div>' : ''}</div></a>`;
+		const contour = '<div class="contour" aria-hidden="true"><div class="rim"><div class="figure"></div></div></div>';
+		const body = '<div class="figure"><span class="luster"></span></div>';
+		const bird = i === 5 ? '<div class="figure bird"></div>' : '';
+		const actor = `<a class="cast p${i}" style="--size:${size}%;--col:${(i % 3) * 50}%;--row:${i < 3 ? 0 : 100}%">${contour}<div class="person">${body}${glow}${bird}</div></a>`;
 		const bg =
 			rect(-1350, -300, 4520, 1740, 'var(--sky-edge)') +
 			oval(1040, 531, 960, 696, 'url(#radiance)', 0.68) +

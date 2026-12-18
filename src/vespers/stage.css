@@ -28,8 +28,7 @@
 }
 
 .figure {
-	background-color: color-mix(in srgb, var(--paper) 94%, var(--base));
-	transition: background-color 450ms ease;
+	background-color: var(--glow-core);
 	mask: url('silhouettes.webp') var(--col) var(--row) / 300% 200% no-repeat;
 }
 .p5 .figure:not(.bird) {
@@ -314,6 +313,12 @@ main {
 .world .far {
 	isolation: isolate;
 }
+/* Keep the static book wall out of WebKit's animated foreground repaints. */
+@media (prefers-reduced-motion: no-preference) {
+	.shot[data-location='library'] .far {
+		will-change: transform;
+	}
+}
 .veil {
 	position: absolute;
 	inset: 0;
@@ -343,73 +348,71 @@ main {
 	cursor: pointer;
 }
 
-/* Keep the opaque artwork above its own glow. Only the duplicate mask pulses. */
+/* The light fades inside the opaque paper mask. The scene never shows
+   through the dress. Hover can reverse without restarting the breath. */
+.person .figure {
+	background-color: color-mix(in srgb, var(--paper) 90%, var(--base));
+	transition: background-color 850ms ease-in-out;
+}
+.luster {
+	position: absolute;
+	inset: 0;
+	--low: 0.07;
+	--high: 0.51;
+	opacity: 0.29;
+	background: linear-gradient(155deg, white, var(--paper) 68%);
+}
 .contour {
-	opacity: 0.48;
-	transition: opacity 450ms ease;
+	opacity: 0.61;
+	transition: opacity 1s ease-in-out;
 }
 .rim {
-	filter:
-		drop-shadow(0 0 4px color-mix(in srgb, var(--star) 65%, transparent))
-		drop-shadow(0 0 15px color-mix(in srgb, var(--glow-veil) 47%, transparent));
-	opacity: 0.7;
-	animation: breathe 4.6s ease-in-out infinite;
+	--low: 0.4;
+	--high: 0.84;
+	opacity: 0.62;
+	filter: blur(5px) drop-shadow(0 0 19px var(--glow-veil));
+}
+.luster,
+.rim {
+	animation: breathe 5.6s ease-in-out infinite;
 }
 @keyframes breathe {
 	0%,
 	100% {
-		opacity: 0.38;
+		opacity: var(--low);
 	}
 	46% {
-		opacity: 1;
-	}
-}
-@media (hover: hover) {
-	.cast:hover .contour {
-		opacity: 0.94;
+		opacity: var(--high);
 	}
 }
 .cast:focus-visible {
 	outline: none;
 }
-.cast:focus-visible .contour {
-	opacity: 1;
+.cast:is(:hover, :focus-visible, :active) .person .figure {
+	background-color: color-mix(in srgb, var(--paper) 95%, var(--base));
+	transition-duration: 560ms;
+	transition-timing-function: cubic-bezier(0.3, 0.15, 0.32, 1);
+}
+.cast:is(:hover, :focus-visible, :active) .contour {
+	opacity: 0.95;
+	transition-duration: 660ms;
+	transition-timing-function: cubic-bezier(0.3, 0.15, 0.32, 1);
 }
 .portal-ring {
-	opacity: 0.78;
-	transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	opacity: 0.48;
+	transition: opacity 1s ease-in-out;
 }
-.portal-pool,
-.portal-glow,
-.portal-glow-outer {
-	opacity: 0;
-	transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+.portal-pool {
+	opacity: 0.14;
+	transition: opacity 1.2s ease-in-out;
 }
-@media (hover: hover) {
-	.world:has(.cast:hover) .portal-ring {
-		opacity: 1;
-	}
-	.world:has(.cast:hover) .portal-pool {
-		opacity: 0.56;
-	}
-	.world:has(.cast:hover) .portal-glow {
-		opacity: 0.9;
-	}
-	.world:has(.cast:hover) .portal-glow-outer {
-		opacity: 0.36;
-	}
+.world:has(.cast:hover, .cast:focus-visible, .cast:active) .portal-ring {
+	opacity: 0.66;
+	transition-duration: 850ms;
 }
-.world:has(.cast:focus-visible) .portal-ring {
-	opacity: 1;
-}
-.world:has(.cast:focus-visible) .portal-pool {
-	opacity: 0.6;
-}
-.world:has(.cast:focus-visible) .portal-glow {
-	opacity: 0.94;
-}
-.world:has(.cast:focus-visible) .portal-glow-outer {
-	opacity: 0.42;
+.world:has(.cast:hover, .cast:focus-visible, .cast:active) .portal-pool {
+	opacity: 0.36;
+	transition-duration: 950ms;
 }
 .palm,
 .glint {
@@ -426,7 +429,6 @@ main {
 	);
 	transform: translate(-50%, -50%);
 	animation: halo 4.2s ease-in-out infinite;
-	transition: filter 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .palm:after,
 .glint:after {
