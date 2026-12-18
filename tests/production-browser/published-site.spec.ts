@@ -108,7 +108,7 @@ for (const width of [390, 900, 1440]) {
 	});
 }
 
-test('首页六幕舞台直通序章与各栏目，侧栏和移动抽屉品牌标返回首页', async ({ page }) => {
+test('首页六幕舞台隐藏人物剪影后仍可切换栏目，公开页面隐藏品牌入口且导航可用', async ({ page }) => {
 	for (const width of [1440, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await page.goto('/');
@@ -116,25 +116,36 @@ test('首页六幕舞台直通序章与各栏目，侧栏和移动抽屉品牌�
 		await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 		await expect(page.locator('body')).not.toContainText('夜廊');
 		await expect(page.locator('html')).toHaveAttribute('data-sky', 'candle');
+		await expect(page.locator('html')).toHaveAttribute('data-silhouettes', 'hidden');
 		await expect(page.getByText(/今夕何夕/)).toBeVisible();
-		await expect(page.getByRole('link', { name: '进入序章' })).toHaveAttribute('href', '/prologue/');
+		await expect(page.locator('.cast, .person, .contour, .rim, .luster, .figure')).toHaveCount(0);
+		await expect(page.getByRole('link', { name: '进入序章' })).toHaveCount(0);
 		await page.getByRole('button', { name: '打开章节目录' }).click();
 		await page.getByRole('button', { name: '切换至画廊' }).click();
 		await expect(page.locator('.mountain-city')).toHaveCount(1);
-		await expect(page.getByRole('link', { name: '进入画廊' })).toHaveAttribute('href', '/gallery/');
+		await expect(page.locator('.cast, .figure')).toHaveCount(0);
+		await expect(page.getByRole('link', { name: '进入画廊' })).toHaveCount(0);
 		await page.getByRole('link', { name: 'Telysta 序章' }).click();
 		await expect(page).toHaveURL(/\/prologue\/$/);
+		await expect(page.locator('html')).toHaveAttribute('data-brand-entry', 'hidden');
+		await expect(page.locator('.sidebar__brand-link, .brand-mark, .telysta-lockup, .site-identity__mark')).toHaveCount(0);
 		if (width >= 1440) {
-			const backHome = page.getByRole('complementary', { name: 'Primary navigation' }).getByRole('link', { name: 'Telysta 首页' });
-			await expect(backHome).toHaveAttribute('data-astro-prefetch', 'false');
-			await backHome.click();
+			const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
+			await expect(sidebar.getByRole('link', { name: 'Telysta 首页' })).toHaveCount(0);
+			await expect(sidebar.locator('[data-nav-section="prologue"]')).toHaveAttribute('aria-current', 'page');
+			await sidebar.locator('[data-nav-section="resources"]').click();
+			await expect(page).toHaveURL(/\/resources\/$/);
 		} else {
-			await page.getByRole('button', { name: '打开站点导航' }).click();
-			const backHome = page.locator('[data-mobile-drawer]').getByRole('link', { name: 'Telysta 首页' });
-			await expect(backHome).toHaveAttribute('data-astro-prefetch', 'false');
-			await backHome.click();
+			const menu = page.getByRole('button', { name: '打开站点导航' });
+			await expect(menu.locator('.mobile-nav-glyph')).toBeVisible();
+			await menu.click();
+			const dialog = page.locator('[data-mobile-drawer]');
+			await expect(dialog).toHaveJSProperty('open', true);
+			await expect(dialog.locator('.mobile-drawer__brand, .brand-mark, .telysta-lockup')).toHaveCount(0);
+			await expect(dialog.getByRole('link', { name: 'Telysta 首页' })).toHaveCount(0);
+			await dialog.locator('[data-nav-section="resources"]').click();
+			await expect(page).toHaveURL(/\/resources\/$/);
 		}
-		await expect(page).toHaveURL('/');
 	}
 });
 
@@ -144,7 +155,9 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
 	const toggle = sidebar.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await expect(sidebar.getByRole('link', { name: 'Telysta 首页' })).toHaveAttribute('href', '/');
+	await expect(page.locator('html')).toHaveAttribute('data-brand-entry', 'hidden');
+	await expect(sidebar.locator('.sidebar__brand-link, .brand-mark, .telysta-lockup')).toHaveCount(0);
+	await expect(sidebar.getByRole('link', { name: 'Telysta 首页' })).toHaveCount(0);
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
 	await expect(compactLinks.locator('.nav-link__short')).toHaveText(shown.map(item=>item.shortCode));
 	await expect(compactLinks.locator('.nav-link__full')).toHaveText(shown.map(item=>publishedDisplay.labels?.[item.id]??item.label));
@@ -164,6 +177,7 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(utilityLinks.getByRole('link', { name: 'About' })).toHaveCSS('pointer-events', 'auto');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(sidebar.locator('.sidebar__brand-link, .brand-mark, .telysta-lockup')).toHaveCount(0);
 	await verifyCurrent(sidebar,'resources');
 	await expect(sidebar.getByRole('link', { name: 'About' })).toBeVisible();
 	await page.reload();
@@ -286,17 +300,19 @@ test('序章和列表的桌面导航覆盖展开，版心和当前栏目纹样�
 	}
 });
 
-test('移动端点击左上头像打开导航，不显示 Menu 按钮，并支持 Escape 关闭', async ({ page }) => {
+test('移动端点击左上无品牌导航按钮打开菜单，不显示 Menu 字样或品牌标，并支持 Escape 关闭', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 900 });
 	await page.goto('/resources/');
 	const menu = page.getByRole('button', { name: '打开站点导航' });
 	await expect(menu).toBeVisible();
-	await expect(menu.locator('.site-identity__mark')).toBeVisible();
+	await expect(menu.locator('.mobile-nav-glyph')).toBeVisible();
+	await expect(page.locator('.mobile-header .site-identity__mark, .mobile-header .brand-mark, .mobile-header .telysta-lockup')).toHaveCount(0);
 	await expect(page.locator('.mobile-header')).not.toContainText('Menu');
 	await menu.focus();
 	await page.keyboard.press('Enter');
 	const dialog = page.locator('[data-mobile-drawer]');
 	await expect(dialog).toHaveJSProperty('open', true);
+	await expect(dialog.locator('.mobile-drawer__brand, .brand-mark, .telysta-lockup')).toHaveCount(0);
 	const activePattern = await page.locator('[data-pat-layer][data-active="1"]').evaluate(node => getComputedStyle(node, '::after').maskImage);
 	expect(activePattern).toContain('/patterns/rococo-');
 	expect(await dialog.evaluate(node => getComputedStyle(node, '::after').maskImage)).toBe(activePattern);
@@ -694,7 +710,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 	}
 
 	for (const width of [320, 390, 900]) {
-		test('移动端 Logo 提供原生导航 · ' + width + 'px', async ({ page }) => {
+		test('移动端导航按钮提供原生导航并继续隐藏品牌标 · ' + width + 'px', async ({ page }) => {
 			await page.setViewportSize({ width, height: 740 });
 			await page.goto('/resources/');
 			await expect(page.getByRole('button', { name: '打开站点导航' })).toHaveCount(0);
@@ -703,6 +719,8 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 			const target=shown.find(item=>item.id==='gallery')??shown[0];
 			const gallery=fallback.locator('[data-nav-section="'+target.id+'"]');
 			await expect(logo).toBeVisible();
+			await expect(logo.locator('.mobile-nav-glyph')).toBeVisible();
+			await expect(page.locator('.mobile-header .site-identity__mark, .mobile-header .brand-mark, .mobile-header .telysta-lockup')).toHaveCount(0);
 			await expect(gallery).not.toBeVisible();
 			await logo.focus();
 			await page.keyboard.press('Enter');
