@@ -24,20 +24,19 @@ for (const profile of HOME_PROFILES) {
 			await sharp(source).resize(size, size, { fit: 'cover' }).png().toFile(`public/favicons/${profile.id}-${size}.png`);
 		}
 	}
-	if (isSiteAvatar) await writeSiteIcons(source);
+	if (isSiteAvatar) await writeSiteIcons();
 }
 console.log('Generated favicon variants and the Telysta site icons.');
 
-async function writeSiteIcons(source: string | Buffer) {
-	const small = await sharp(source).resize(32, 32).png().toBuffer();
-	// A single PNG image directory entry for browsers that request /favicon.ico.
-	const icoHeader = Buffer.from([0, 0, 1, 0, 1, 0, 32, 32, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0]);
-	icoHeader.writeUInt32LE(small.length, 14);
-
+async function writeSiteIcons() {
+	// Public tab / favorites icons come from the official Telysta · Camellia III.7
+	// pack, never from the legacy R2 profile portraits. The flower emblem is the
+	// tab logo; the official character portrait is the favorites / app icon.
+	const portrait = 'public/brand/telysta-camellia-avatar.png';
 	await Promise.all([
-		fs.writeFile('public/favicon-32x32.png', small),
-		fs.writeFile('public/favicon.ico', Buffer.concat([icoHeader, small])),
-		sharp(source).resize(192, 192).png({ palette: true }).toFile('public/favicon-192x192.png'),
-		sharp(source).resize(180, 180).flatten({ background: '#f7f2e9' }).png({ palette: true }).toFile('public/apple-touch-icon.png'),
+		fs.copyFile('public/brand/Telysta-Camellia-32.png', 'public/favicon-32x32.png'),
+		fs.copyFile('public/brand/favicon.ico', 'public/favicon.ico'),
+		sharp(portrait).resize(192, 192).png({ palette: true, quality: 100, compressionLevel: 9, effort: 10 }).toFile('public/favicon-192x192.png'),
+		sharp(portrait).resize(180, 180).png({ palette: true, quality: 100, compressionLevel: 9, effort: 10 }).toFile('public/apple-touch-icon.png'),
 	]);
 }

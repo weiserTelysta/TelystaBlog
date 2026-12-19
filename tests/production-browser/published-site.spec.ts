@@ -4,7 +4,6 @@ import { SITE_SECTIONS } from '../../shared/contracts/siteDisplay';
 import { expect, test } from '@playwright/test';
 import { permalinkFor } from '../helpers/post-routes';
 import type { LightboxEntry } from '../../src/editorial/features/lightbox/types';
-import { HOME_PROFILES } from '../../src/config/pages/homeProfiles';
 
 const article = permalinkFor('/blog/reading/history/2026-11-3-拜占庭的赠礼/');
 const shown=publishedDisplay.sections.map(id=>SITE_SECTIONS.find(item=>item.id===id)!);
@@ -91,15 +90,25 @@ for (const width of [390, 900, 1440]) {
 		await expect(page.locator('link[rel="canonical"]'), '/').toHaveAttribute('href', 'https://telysta.com/');
 		await expect(page.locator('meta[name="robots"]'), '/').toHaveCount(0);
 		await expect(page.locator('link[rel="icon"]'), '/').toHaveAttribute('href', /^data:image\/png;base64,/);
+		await expect(page.locator('link[rel="icon"]'), '/').toHaveCount(1);
+		await expect(page.locator('link[rel="apple-touch-icon"]'), '/').toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth), '/').toBeLessThanOrEqual(width);
 		for (const route of routes) {
 			const response = await page.goto(route);
 			expect(response?.status(), route).toBe(200);
 			const canonicalPath = route === '/ebooks/' ? '/library/' : route;
 			await expect(page.locator('link[rel="canonical"]'), route).toHaveAttribute('href', 'https://telysta.com' + canonicalPath);
-			expect(await response!.text(), route).toContain('href="/favicon-192x192.png?v=telysta-oc"');
-			await expect(page.locator('link[rel="icon"][sizes="48x48"]'), route).toHaveAttribute('href', /^\/favicons\/[a-z0-9-]+-48\.png$/);
-			await expect(page.locator('link[rel="apple-touch-icon"]'), route).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-oc');
+			const html = await response!.text();
+			expect(html, route).toContain('href="/brand/favicon.svg?v=telysta-camellia-3-7"');
+			expect(html, route).not.toContain('telysta:tab-avatar');
+			await expect(page.locator('link[rel="icon"][type="image/svg+xml"]'), route).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="16x16"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-16.png?v=telysta-camellia-3-7');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="48x48"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-48.png?v=telysta-camellia-3-7');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="64x64"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-64.png?v=telysta-camellia-3-7');
+			await expect(page.locator('link[rel="icon"][href*="/favicons/"]'), route).toHaveCount(0);
+			await expect(page.locator('link[rel="icon"][href*="favicon-192x192"]'), route).toHaveCount(0);
+			await expect(page.locator('link[rel="apple-touch-icon"]'), route).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
 			await expect(page.locator('[data-lab-dock]')).toHaveCount(0);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBeLessThanOrEqual(width);
 		}
@@ -234,32 +243,52 @@ test('序章侧栏每次进入时收起，并保留其他栏目的开合偏好',
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('新标签各自抽选 OC，刷新与站内导航保留第一次的图标', async ({ page, context }) => {
-	const profiles = HOME_PROFILES.filter(({ enabled }) => enabled !== false);
+test('新标签统一使用 Camellia 素材图标，不再随机抽选旧角色头像', async ({ page, context }) => {
+	const legacyRequests: string[] = [];
+	page.on('request', request => { if (/\/favicons\//.test(new URL(request.url()).pathname)) legacyRequests.push(request.url()); });
 	const second = await context.newPage();
-	await page.addInitScript(() => { Math.random = () => window.name === 'reroll' ? 0.999999 : 0; });
-	await second.addInitScript(() => { Math.random = () => 0.999999; });
-	const firstIcon = '/favicons/' + profiles[0].id + '-48.png';
-	const lastIcon = '/favicons/' + profiles.at(-1)!.id + '-48.png';
 	await page.goto('/prologue/');
 	await second.goto('/prologue/');
-	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
-	await expect(second.locator('link[rel="icon"]')).toHaveAttribute('href', lastIcon);
-	await page.evaluate(() => { window.name = 'reroll'; });
+	for (const tab of [page, second]) {
+		await expect(tab.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+		await expect(tab.locator('link[rel="icon"][type="image/png"][sizes="32x32"]')).toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
+		await expect(tab.locator('link[rel="icon"][href*="/favicons/"]')).toHaveCount(0);
+		await expect(tab.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
+	}
 	await page.reload();
-	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
 	await page.goto('/resources/');
-	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
 	await page.goBack();
-	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', firstIcon);
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+	expect(legacyRequests).toEqual([]);
 });
 
-test('随机图标加载失败时保留默认图标', async ({ page }) => {
+test('旧角色 favicon 不可用也不影响新的标签页与收藏图标', async ({ page }) => {
 	await page.route('**/favicons/*-48.png', route => route.abort());
-	const failed = page.waitForEvent('requestfailed', { predicate: request => /\/favicons\//.test(request.url()) });
+	const legacyRequests: string[] = [];
+	page.on('request', request => { if (/\/favicons\//.test(new URL(request.url()).pathname)) legacyRequests.push(request.url()); });
 	await page.goto('/prologue/');
-	await failed;
-	await expect(page.locator('link[rel="icon"][sizes="192x192"]')).toHaveAttribute('href', '/favicon-192x192.png?v=telysta-oc');
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+	await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
+	expect(legacyRequests).toEqual([]);
+});
+
+test('Camellia 标签页图标与正式人物收藏图标均可访问', async ({ request }) => {
+	for (const path of [
+		'/brand/favicon.ico?v=telysta-camellia-3-7',
+		'/brand/favicon.svg?v=telysta-camellia-3-7',
+		'/brand/Telysta-Camellia-16.png?v=telysta-camellia-3-7',
+		'/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7',
+		'/brand/Telysta-Camellia-48.png?v=telysta-camellia-3-7',
+		'/brand/Telysta-Camellia-64.png?v=telysta-camellia-3-7',
+		'/apple-touch-icon.png?v=telysta-camellia-3-7',
+		'/favicon-192x192.png?v=telysta-camellia-3-7',
+	]) {
+		const response = await request.get(path);
+		expect(response.status(), path).toBe(200);
+		expect((await response.body()).byteLength, path).toBeGreaterThan(0);
+	}
 });
 
 test('序章和列表的桌面导航覆盖展开，版心和当前栏目纹样保持一致', async ({ page }) => {
