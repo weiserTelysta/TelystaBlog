@@ -54,7 +54,10 @@ async function audit(engine) {
 		assert.equal(await page.locator('#stops>div').count(), ids.length);
 		assert.equal(await page.locator('#rail button').count(), ids.length);
 		assert.equal(await page.locator('footer,.enter').count(), 0);
-		assert((await page.locator('link[rel="icon"]').getAttribute('href'))?.startsWith('data:image/png;base64,'));
+		assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/brand/favicon.svg?v=telysta-camellia-3-7');
+		assert.equal(await page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]').getAttribute('href'), '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
+		assert.equal(await page.locator('link[rel="icon"][href*="/favicons/"]').count(), 0);
+		assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'), '/apple-touch-icon.png?v=telysta-camellia-3-7');
 		if (!silhouettes) {
 			// Emergency hide: no character actors or silhouette-derived paint is rendered or shipped.
 			assert.equal(await page.locator('.cast,.person,.contour,.rim,.figure').count(), 0);

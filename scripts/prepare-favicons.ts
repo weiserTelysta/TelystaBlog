@@ -10,6 +10,10 @@ await fs.mkdir('public/favicons', { recursive: true });
 for (const profile of HOME_PROFILES) {
 	const isSiteAvatar = profile.id === 'telysta';
 	if (profile.enabled === false && !isSiteAvatar) continue;
+	if (isSiteAvatar) {
+		await writeSiteIcons();
+		continue;
+	}
 	const filename = decodeURIComponent(new URL(profile.avatar.src, 'https://assets.telysta.com/').pathname.split('/').at(-1)!);
 	let source: string | Buffer;
 	if (profile.avatar.src.startsWith('/media/')) source = await fs.readFile(path.join('public', profile.avatar.src));
@@ -24,7 +28,6 @@ for (const profile of HOME_PROFILES) {
 			await sharp(source).resize(size, size, { fit: 'cover' }).png().toFile(`public/favicons/${profile.id}-${size}.png`);
 		}
 	}
-	if (isSiteAvatar) await writeSiteIcons();
 }
 console.log('Generated favicon variants and the Telysta site icons.');
 
@@ -35,6 +38,8 @@ async function writeSiteIcons() {
 	const portrait = 'public/brand/telysta-camellia-avatar.png';
 	await Promise.all([
 		fs.copyFile('public/brand/Telysta-Camellia-32.png', 'public/favicon-32x32.png'),
+		fs.copyFile('public/brand/Telysta-Camellia-32.png', 'public/favicons/telysta-32.png'),
+		fs.copyFile('public/brand/Telysta-Camellia-48.png', 'public/favicons/telysta-48.png'),
 		fs.copyFile('public/brand/favicon.ico', 'public/favicon.ico'),
 		sharp(portrait).resize(192, 192).png({ palette: true, quality: 100, compressionLevel: 9, effort: 10 }).toFile('public/favicon-192x192.png'),
 		sharp(portrait).resize(180, 180).png({ palette: true, quality: 100, compressionLevel: 9, effort: 10 }).toFile('public/apple-touch-icon.png'),
