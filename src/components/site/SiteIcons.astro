@@ -1,30 +1,9 @@
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=telysta-oc" />
-<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=telysta-oc" />
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=telysta-oc" />
-
-<script>
-	import { HOME_PROFILES } from '../../config/pages/homeProfiles';
-
-	const avatars = HOME_PROFILES.filter(({ enabled }) => enabled !== false);
-	const storageKey = 'telysta:tab-avatar';
-	let savedId: string | null = null;
-	try { savedId = sessionStorage.getItem(storageKey); } catch {}
-
-	const avatar = avatars.find(({ id }) => id === savedId)
-		?? avatars[Math.floor(Math.random() * avatars.length)];
-	if (avatar) {
-		try { sessionStorage.setItem(storageKey, avatar.id); } catch {}
-		const href = '/favicons/' + encodeURIComponent(avatar.id) + '-48.png';
-		const image = new Image();
-		image.onload = () => {
-			const link = document.createElement('link');
-			link.rel = 'icon';
-			link.type = 'image/png';
-			link.sizes.add('48x48');
-			link.href = href;
-			document.head.querySelectorAll('link[rel="icon"]').forEach((fallback) => fallback.remove());
-			document.head.append(link);
-		};
-		image.src = href;
-	}
-</script>
+<!-- Tab logo: Telysta · Camellia III.7 asset icon set. -->
+<link rel="icon" href="/brand/favicon.ico?v=telysta-camellia-3-7" sizes="16x16 32x32 48x48 64x64" />
+<link rel="icon" href="/brand/favicon.svg?v=telysta-camellia-3-7" type="image/svg+xml" sizes="any" />
+<link rel="icon" type="image/png" sizes="16x16" href="/brand/Telysta-Camellia-16.png?v=telysta-camellia-3-7" />
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7" />
+<link rel="icon" type="image/png" sizes="48x48" href="/brand/Telysta-Camellia-48.png?v=telysta-camellia-3-7" />
+<link rel="icon" type="image/png" sizes="64x64" href="/brand/Telysta-Camellia-64.png?v=telysta-camellia-3-7" />
+<!-- Favorites / home-screen icon: official Camellia III.7 character portrait, not the legacy R2 avatar. -->
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=telysta-camellia-3-7" />
