@@ -89,8 +89,10 @@ for (const width of [390, 900, 1440]) {
 		await expect(page).toHaveTitle(/^Telysta — Vademecum Telystae/);
 		await expect(page.locator('link[rel="canonical"]'), '/').toHaveAttribute('href', 'https://telysta.com/');
 		await expect(page.locator('meta[name="robots"]'), '/').toHaveCount(0);
-		await expect(page.locator('link[rel="icon"]'), '/').toHaveAttribute('href', /^data:image\/png;base64,/);
-		await expect(page.locator('link[rel="icon"]'), '/').toHaveCount(1);
+		await expect(page.locator('link[rel="icon"]'), '/').toHaveCount(6);
+		await expect(page.locator('link[rel="icon"][type="image/svg+xml"]'), '/').toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+		await expect(page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]'), '/').toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
+		await expect(page.locator('link[rel="icon"][href*="/favicons/"]'), '/').toHaveCount(0);
 		await expect(page.locator('link[rel="apple-touch-icon"]'), '/').toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth), '/').toBeLessThanOrEqual(width);
 		for (const route of routes) {
