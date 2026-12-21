@@ -1,0 +1,56 @@
+---
+import "../../../shared/browser/camellia.css";
+import EditorialLayout from '@editorial-layout';
+import colors from '../../../shared/browser/camellia.css?raw';
+const uses:Record<string,[string,string]>={
+	wine:['酒红','签名与轮廓，文章章题、登录按钮'],
+	red:['赤丹红','山茶花瓣，当前栏目与书室页码'],
+	shell:['贝壳粉','发带，选中文字的底色'],
+	pearl:['珍珠白','花心与瓣间留白，书封衬底'],
+	porcelain:['瓷白','内页纸色，深色背景上的反白字'],
+};
+const samples=Array.from(colors.matchAll(/--camellia-(\w+):\s*(#[0-9a-f]{6})/gi),([,id,hex])=>({id,hex,name:uses[id][0],use:uses[id][1]}));
+---
+<EditorialLayout title="Telysta 色板 · 山茶花徽与页面用色" description="从重瓣赤丹的花瓣、发带到书页，查看 Telysta 山茶标志的五种标准色与页面用法，复制色值或下载 CSS。" initialSection="resources">
+	<main-palette class="lab-stage">
+		<header><a href="/resources/">资源目录</a><a href={'data:text/css;charset=utf-8,'+encodeURIComponent(colors)} download="telysta-camellia.css">下载 CSS</a></header>
+		<div class="spread">
+			<section>
+				<h1>Telysta 色板</h1>
+				{samples.map(({id,hex,name,use})=><button data-hex={hex} title={'复制'+name+'色值'}>
+					<i style={'background:var(--camellia-'+id+')'}></i>
+					<b>{name}</b><code>{hex}</code><small>{use}</small>
+				</button>)}
+				<p role="status">选择色样复制色值</p>
+			</section>
+		</div>
+	</main-palette>
+</EditorialLayout>
+<script>
+	import {onPage} from '@site/editorial/scripts/page';
+	onPage('main-palette', () => {
+		const status = document.querySelector('main-palette p')!;
+		document.querySelectorAll<HTMLButtonElement>('main-palette button').forEach(button => {
+			button.onclick = async () => {
+				const hex = button.dataset.hex!;
+				try { await navigator.clipboard.writeText(hex); status.textContent = '已复制 ' + hex; }
+				catch { status.textContent = '请手动复制 ' + hex; }
+			};
+		});
+	});
+</script>
+<style>
+main-palette.lab-stage{display:block;max-width:42rem;margin-inline:auto;padding-block:clamp(2rem,7vh,6rem)}
+header{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:1rem}
+.spread{padding-block:clamp(32px,7vh,90px)}
+h1{font:500 1.75rem/1.4 var(--font-editorial-title);letter-spacing:.08em;margin:0 0 1.4rem}
+button{display:grid;grid-template-columns:23% 1fr auto;gap:.36rem 1.1rem;align-items:center;width:100%;background:none;border:none;border-top:1px solid var(--rule);padding:14px 0;text-align:left;color:var(--ink);cursor:pointer}
+b{font:500 19px var(--font-editorial-title);letter-spacing:.08em}
+i{grid-row:span 2;height:100%;min-height:56px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 10%,transparent)}
+code{font-size:14px;color:var(--accent)}
+small{grid-column:2/-1;line-height:1.6}
+small,p,a{color:var(--ink-secondary);font-size:14px}
+p{border-top:1px solid var(--rule);padding-top:16px;margin:0;text-align:right;color:var(--ink-muted)}
+button:hover,a:hover{color:var(--camellia-red)}
+@media(max-width:800px){button{gap:.4rem .8rem}}
+</style>

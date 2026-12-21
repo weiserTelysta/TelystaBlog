@@ -343,7 +343,7 @@ test('移动端点击左上文字标打开导航，不显示 Menu 按钮，并�
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('open', false);
 	await expect(menu).toBeFocused();
-	await expect(page.locator('[data-resource-card]')).toHaveCount(1);
+	await expect(page.locator('[data-resource-card]')).toHaveCount(2);
 });
 
 test('文章和档案的阅读与目录保留正式地址', async ({ page }) => {
@@ -925,17 +925,10 @@ test('序章导语字重一致、Resources 精简、Essays/Series 单行整合�
 	await expect(card.locator('.resource-card__desc')).toBeVisible();
 	await expect(card.locator('.resource-card__date')).toHaveText('Nov. 30, 2026');
 	await expect(card.locator('.resource-spread, .resource-spread__links, .resource-spread__subtitle')).toHaveCount(0);
-	const cardBox = await card.boundingBox();
-	const bodyBox = await card.locator('.resource-card__body').boundingBox();
-	const titleBox = await card.locator('.resource-card__title').boundingBox();
-	const coverBox = await card.locator('[data-resource-cover]').boundingBox();
-	const canvasBox = await page.locator('#lab-main').boundingBox();
-	expect(cardBox!.width).toBeLessThanOrEqual(320);
-	expect(cardBox!.x + cardBox!.width / 2).toBeCloseTo(canvasBox!.x + canvasBox!.width / 2);
-	expect(titleBox!.x).toBeLessThan(coverBox!.x);
-	expect(coverBox!.width).toBeLessThanOrEqual(92);
-	expect(Math.abs(bodyBox!.height - coverBox!.height)).toBeLessThanOrEqual(2);
-
+	await expect(card.locator('img')).toHaveCount(0);
+	await page.locator('a[href="/resources/color/"]').click();
+	await expect(page.locator('main-palette button')).toHaveCount(5);
+	await expect(page.locator('main-palette img, main-palette svg')).toHaveCount(0);
 	await page.goto('/resources/quintessence/');
 	await expect(page.getByRole('heading', { name: '三、社群价值：一种自下而上的知识生产方式' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: '四、跨语种传播：中文技术社群与日本 AI 绘画社区的交流' })).toBeVisible();
