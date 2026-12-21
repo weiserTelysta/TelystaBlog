@@ -58,3 +58,18 @@ test('样式预加载未通知完成时仍能从舞台进入序章', async ({pag
 	await expect(page.locator('.prologue-page')).toBeVisible();
 	expect(await page.evaluate(() => performance.timeOrigin)).toEqual(started);
 });
+
+test('舞台截图回调失效时依然可以进入序章', async ({page}) => {
+	await page.addInitScript(() => {
+		if (location.pathname !== '/') return;
+		const pending = new Promise<void>(() => {});
+		Object.defineProperty(document, 'startViewTransition', {
+			configurable: true,
+			value: () => ({ready: pending, updateCallbackDone: pending, finished: pending, skipTransition() {}}),
+		});
+	});
+	await page.goto('/#scene=gallery&sky=candle');
+	await page.getByRole('link', {name:'Telysta 序章'}).click();
+	await expect(page).toHaveURL(/\/prologue\/$/);
+	await expect(page.locator('.prologue-page')).toBeVisible();
+});
