@@ -1,3 +1,4 @@
+import { imageName, manifestPath, manifestText } from '../../shared/contracts/articleImages';
 import fs from 'node:fs';
 import path from 'node:path';
 import { LineCounter, parseDocument } from 'yaml';
@@ -456,6 +457,24 @@ export function validateMarkdownBody(
 		}
 	}
 
+	// Private uploads exist only in R2 until the production postbuild.
+	// A missing or stale manifest must never exempt a reference from path checks.
+	const attachments = new Set<string>();
+	const id = 'WEISER' + document.frontmatter.uuid;
+	if (document.kind === 'post' && /^WEISER[a-f0-9]{12}$/.test(id)) {
+		const prefix = '/blog_imgs/' + id + '/';
+		const names = new Set<string>();
+		for (const node of nodes) {
+			if (node.type !== 'image' || !node.url.startsWith(prefix)) continue;
+			const file = node.url.slice(prefix.length);
+			if (imageName.test(file)) names.add(file);
+		}
+		if (names.size && names.size <= 40) {
+			const manifest = path.join(rootDir, manifestPath(id));
+			if (fs.existsSync(manifest) && fs.readFileSync(manifest,'utf8') === manifestText([...names].sort()))
+				for (const name of names) attachments.add(prefix + name);
+		}
+	}
 	const definitions = new Map<string, string>();
 	for (const node of nodes) {
 		if (node.type === 'definition' && !definitions.has(node.identifier)) definitions.set(node.identifier, node.url);
@@ -463,7 +482,7 @@ export function validateMarkdownBody(
 	for (const node of nodes) {
 		const reference = node.type === 'image' ? node.url
 			: node.type === 'imageReference' ? definitions.get(node.identifier) : undefined;
-		if (!reference) continue;
+		if (!reference || (node.type === 'image' && attachments.has(reference))) continue;
 		const issue = validateLocalPath(
 			reference,
 			document.filePath,

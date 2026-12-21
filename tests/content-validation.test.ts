@@ -556,3 +556,19 @@ async function writeMarkdown(
 		.join('\n');
 	await fs.writeFile(filePath, `---\n${yaml}\n---\n${body}`, 'utf8');
 }
+
+test('私有文章配图必须有同篇且完整的发布清单', async () => {
+	const rootDir = await createTemporaryContentRoot();
+	const uuid = 'abcd1200face';
+	const file = 'b'.repeat(64)+'.png';
+	await writePost(rootDir,'attachment.md',{uuid},'![图](/blog_imgs/WEISER'+uuid+'/'+file+')\n');
+	const missing = () => runContentValidation(rootDir).issues.some(issue=>issue.code==='local-path-missing');
+	assert.ok(missing());
+	const directory=path.join(rootDir,'data/blog-assets/attachments');
+	await fs.mkdir(directory,{recursive:true});
+	const write = (images:string[]) => fs.writeFile(path.join(directory,'WEISER'+uuid+'.json'),JSON.stringify({images},null,2)+'\n');
+	await write([file,'c'.repeat(64)+'.jpg']);
+	assert.ok(missing());
+	await write([file]);
+	assert.equal(missing(),false);
+});
