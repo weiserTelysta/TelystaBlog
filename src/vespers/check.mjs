@@ -2,6 +2,7 @@
 // Load the bundle at an intercepted origin so this test never opens the live site.
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 const html = await readFile(process.argv[2], 'utf8');
 const origin = 'https://vespers.test/';
@@ -37,6 +38,9 @@ async function audit(engine) {
 		await page.route('**/*', (route) => {
 			if (route.request().isNavigationRequest() && route.request().url().startsWith(origin))
 				return route.fulfill({ contentType: 'text/html', body: content });
+			const url = new URL(route.request().url());
+			if (url.origin === new URL(origin).origin && /^\/(?:_astro|brand|fonts)\//.test(url.pathname))
+				return route.fulfill({ path: join(dirname(process.argv[2]), url.pathname) });
 			errors.push(route.request().url().slice(0, 120));
 			return route.abort();
 		});
@@ -54,10 +58,10 @@ async function audit(engine) {
 		assert.equal(await page.locator('#stops>div').count(), ids.length);
 		assert.equal(await page.locator('#rail button').count(), ids.length);
 		assert.equal(await page.locator('footer,.enter').count(), 0);
-		assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/brand/favicon.svg?v=telysta-camellia-3-7');
-		assert.equal(await page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]').getAttribute('href'), '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
+		assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/brand/favicon.svg?v=telysta-camellia-3-10');
+		assert.equal(await page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]').getAttribute('href'), '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-10');
 		assert.equal(await page.locator('link[rel="icon"][href*="/favicons/"]').count(), 0);
-		assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'), '/apple-touch-icon.png?v=telysta-camellia-3-7');
+		assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'), '/apple-touch-icon.png?v=telysta-camellia-3-10');
 		if (!silhouettes) {
 			// Emergency hide: no character actors or silhouette-derived paint is rendered or shipped.
 			assert.equal(await page.locator('.cast,.person,.contour,.rim,.figure').count(), 0);
@@ -125,20 +129,17 @@ async function audit(engine) {
 				assert.equal(await active.locator('.portal-ring').count(), 1);
 				if (id === 'gallery') assert.equal(await active.locator('.mountain-city').count(), 1);
 				if (id === 'library') {
-					assert.equal(await active.locator('use[href="#rotunda"]').count(), 1);
-					assert.equal(await page.locator('#stencils #rotunda').count(), 1);
-					assert.equal(await page.locator('#rotunda use[href="#book-wall"]').count(), 2);
-					assert.equal(await page.locator('#rotunda use[href="#stair"]').count(), 2);
-					// A wider view of the distant shelves on phones must not pull
+					assert.equal(await active.locator('.loose-leaves').count(), 1);
+					// A wider view of the lake on phones must not pull
 					// the ground plane away from the reader.
 					const centered = await active.evaluate((scene) => {
 						const center = (el) => el.left + el.width / 2;
 						const reader = scene.querySelector('.cast')?.getBoundingClientRect() ?? null;
-						const floor = scene.querySelector('use[href="#reading-dais"]').getBoundingClientRect();
+						const floor = scene.querySelector('.portal-ring').getBoundingClientRect();
 						const pool = scene.querySelector('.portal-pool').getBoundingClientRect();
 						const caption = scene.querySelector('article').getBoundingClientRect();
 						return (
-							Math.abs(pool.top + pool.height / 2 - (floor.top + floor.height / 2)) < 2 &&
+							Math.abs(center(pool) - center(floor)) < 1 &&
 							Math.abs(center(pool) - center(caption)) < 1 &&
 							(!reader ||
 								(Math.abs(center(reader) - center(floor)) < 1 &&

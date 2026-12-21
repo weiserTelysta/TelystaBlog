@@ -1,4 +1,3 @@
-import PhotoSwipe from 'photoswipe';
 import { ICONS } from './icons';
 import { disposeLightbox, isLightboxOpen, trackLightbox } from './session';
 import '@site/styles/reactions.scss';
@@ -37,7 +36,11 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 	};
 	boundGalleryContainers.set(container, record);
 
-	function openEntry(item: LightboxEntry, trigger: HTMLElement) {
+	let selection = 0;
+	async function openEntry(item: LightboxEntry, trigger: HTMLElement) {
+		const request = ++selection;
+		const { default: PhotoSwipe } = await import('photoswipe');
+		if (request !== selection || containerAbort.signal.aborted || !trigger.isConnected) return;
 		if (isLightboxOpen()) return;
 
 		const thumbnail = trigger.querySelector('img');
@@ -400,7 +403,10 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 			const item = record.entries.find((entry) => entry.id === id);
 			if (!item?.plates.length) return;
 			event.preventDefault();
-			openEntry(item, trigger);
+			openEntry(item, trigger).catch(() => {
+				if (trigger.isConnected && !containerAbort.signal.aborted && trigger instanceof HTMLAnchorElement)
+					location.assign(trigger.href);
+			});
 		},
 		{ signal: containerAbort.signal },
 	);

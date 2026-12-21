@@ -21,6 +21,12 @@ function bookCard(book: SearchBook) {
 	} else cover.append(element('span', 'ebook-cover-placeholder', book.title));
 	const copy = element('div', 'ebook-card__copy'), title = element('h2'), link = element('a', '', book.title);
 	link.href = book.href; link.title = book.title; title.append(link);
+	if (book.access === 'protected') {
+		for (const anchor of [cover, link]) {
+			anchor.dataset.astroReload = '';
+			anchor.dataset.astroPrefetch = 'false';
+		}
+	}
 	const authors = element('p', 'ebook-card__authors', book.authors.join('、') + (book.authorStatus === 'partial-collection' ? ' 等' : ''));
 	authors.title = authors.textContent || '';
 	const formats = element('ul', 'ebook-formats'); formats.setAttribute('aria-label', `${book.title}的格式`);
@@ -33,6 +39,9 @@ function bookCard(book: SearchBook) {
 }
 
 export function initEbookShelf() {
+	const route = new AbortController();
+	document.addEventListener('astro:before-swap', () => route.abort(), { once: true });
+
 	const root = document.querySelector<HTMLElement>('[data-ebook-shelf]');
 	if (!root) return;
 	const form = root.querySelector<HTMLFormElement>('[data-shelf-search]')!;
@@ -147,7 +156,7 @@ export function initEbookShelf() {
 		clearTimeout(timer); formatLabel.textContent = format.value || '全部格式';
 		formatPicker.open = false; formatTrigger.focus(); void apply();
 	});
-	document.addEventListener('pointerdown', event => { if (!formatPicker.contains(event.target as Node)) formatPicker.open = false; });
+	document.addEventListener('pointerdown', event => { if (!formatPicker.contains(event.target as Node)) formatPicker.open = false; }, { signal: route.signal });
 	formatPicker.addEventListener('keydown', event => {
 		if (event.key === 'Escape' && formatPicker.open) { event.preventDefault(); event.stopPropagation(); formatPicker.open = false; formatTrigger.focus(); }
 	});
@@ -163,8 +172,8 @@ export function initEbookShelf() {
 		formatMenu.style.top = `${Math.max(8, Math.min(trigger.bottom + 10, innerHeight - menu.height - 8))}px`;
 	}
 	formatPicker.addEventListener('toggle', positionFormatMenu);
-	window.addEventListener('resize', positionFormatMenu);
-	window.addEventListener('scroll', positionFormatMenu, { passive: true });
+	window.addEventListener('resize', positionFormatMenu, { signal: route.signal });
+	window.addEventListener('scroll', positionFormatMenu, { signal: route.signal, passive: true });
 	clear.addEventListener('click', () => { clearTimeout(timer); query.value = ''; format.value = ''; void apply(); query.focus(); });
 	pager.addEventListener('click', event => {
 		const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-filter-page]');
@@ -189,8 +198,8 @@ export function initEbookShelf() {
 		const page = Math.max(1, Math.trunc(Number(params.get('page')) || Number(location.pathname.match(/\/page\/(\d+)\/$/)?.[1]) || 1));
 		if (isFiltering() || index) void apply(page, 'none');
 	}
-	window.addEventListener('popstate', restoreFromUrl);
-	window.addEventListener('library-access-change', () => { index = undefined; void apply(currentPage, 'none'); });
+	window.addEventListener('popstate', restoreFromUrl, { signal: route.signal });
+	window.addEventListener('library-access-change', () => { index = undefined; void apply(currentPage, 'none'); }, { signal: route.signal });
 	initLibraryAccess();
 	void checkLibrarySession();
 	restoreFromUrl();

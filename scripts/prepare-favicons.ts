@@ -32,7 +32,7 @@ for (const profile of HOME_PROFILES) {
 console.log('Generated favicon variants and the Telysta site icons.');
 
 async function writeSiteIcons() {
-	// Public tab / favorites icons come from the official Telysta · Camellia III.7
+	// Public tab / favorites icons come from the official Telysta · Camellia III.10
 	// pack, never from the legacy R2 profile portraits. The flower emblem is the
 	// tab logo; the official character portrait is the favorites / app icon.
 	const portrait = 'public/brand/telysta-camellia-avatar.png';

@@ -2,7 +2,7 @@ import { PATTERNS, SECTION_PATTERN_MAP, type SectionId } from '../data/direction
 
 const patternById = new Map<string, (typeof PATTERNS)[number]>(PATTERNS.map((pattern) => [pattern.id, pattern]));
 
-export function mountEditorialBackground(root: HTMLElement) {
+export function mountEditorialBackground(root: HTMLElement, signal?: AbortSignal) {
 	const layers = Array.from(document.querySelectorAll<HTMLElement>('[data-pat-layer]'));
 	if (layers.length !== 2) return;
 	let active = layers[0];
@@ -42,5 +42,7 @@ export function mountEditorialBackground(root: HTMLElement) {
 	}
 
 	render(true);
-	new MutationObserver(() => render()).observe(root, { attributeFilter: ['data-pattern', 'data-section'] });
+	const observer = new MutationObserver(() => render());
+	signal?.addEventListener('abort', () => { observer.disconnect(); cancelAnimationFrame(pendingFrame); });
+	observer.observe(root, { attributeFilter: ['data-pattern', 'data-section'] });
 }

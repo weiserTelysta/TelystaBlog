@@ -125,40 +125,43 @@ const { id, label, placeholder } = Astro.props;
 </style>
 
 <script>
-	const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
-		navigator.platform || navigator.userAgent;
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-section-search]', (signal) => {
+		const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+			navigator.platform || navigator.userAgent;
 
-	for (const search of document.querySelectorAll('[data-section-search]')) {
-		const input = search.querySelector('input')!;
-		const clearButton = search.querySelector('button')!;
-		const shortcut = search.querySelector('kbd')!;
-		shortcut.textContent = /Mac|iPhone|iPod|iPad/i.test(platform) ? '⌘ K' : 'Ctrl K';
+		for (const search of document.querySelectorAll('[data-section-search]')) {
+			const input = search.querySelector('input')!;
+			const clearButton = search.querySelector('button')!;
+			const shortcut = search.querySelector('kbd')!;
+			shortcut.textContent = /Mac|iPhone|iPod|iPad/i.test(platform) ? '⌘ K' : 'Ctrl K';
 
-		function clearSearch() {
-			if (!input.value) return;
-			input.value = '';
-			input.dispatchEvent(new Event('input', { bubbles: true }));
+			function clearSearch() {
+				if (!input.value) return;
+				input.value = '';
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+			}
+
+			clearButton.addEventListener('click', () => {
+				input.focus();
+				clearSearch();
+			});
+
+			input.addEventListener('keydown', (event) => {
+				if (event.key !== 'Escape' || event.isComposing) return;
+				event.preventDefault();
+				event.stopPropagation();
+				clearSearch();
+				input.blur();
+			});
+
+			document.addEventListener('keydown', (event) => {
+				if ((!event.metaKey && !event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing ||
+					event.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;
+				event.preventDefault();
+				input.focus();
+				input.select();
+			}, { signal });
 		}
-
-		clearButton.addEventListener('click', () => {
-			input.focus();
-			clearSearch();
-		});
-
-		input.addEventListener('keydown', (event) => {
-			if (event.key !== 'Escape' || event.isComposing) return;
-			event.preventDefault();
-			event.stopPropagation();
-			clearSearch();
-			input.blur();
-		});
-
-		document.addEventListener('keydown', (event) => {
-			if ((!event.metaKey && !event.ctrlKey) || event.altKey || event.shiftKey || event.isComposing ||
-				event.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;
-			event.preventDefault();
-			input.focus();
-			input.select();
-		});
-	}
+	});
 </script>

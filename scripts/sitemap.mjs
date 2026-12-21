@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import submittedBooklists from '../data/seo/sitemap-booklists.json' with { type: 'json' };
 
-const PUBLIC_ENTRY_POINTS = new Set(['/', '/prologue/', '/about/', '/blog/', '/essays/', '/library/', '/gallery/', '/resources/', '/series/', '/links/']);
+const PUBLIC_ENTRY_POINTS = new Set(['/', '/prologue/', '/about/', '/essays/', '/library/', '/gallery/', '/resources/', '/series/', '/links/']);
 const ARTICLE_PATH = /^\/blog\/WEISER[0-9a-f]{12}\/$/;
 const BOOK_PATH = /^\/ebooks\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\/$/;
 const CATEGORY_PATH = /^\/ebooks\/clc\/[A-Z]\/$/;

@@ -164,327 +164,9 @@ ${sequence(40, (i) => {
 			place(0, length, line('M0-46L12 0L0 46L-12 0Z M0-23L7 0L0 23L-7 0Z', warm, 0.92, 0.84) + glint(0, 0, 1))
 		);
 	}
-	// The reading room is drawn about x = 0. The back wall curves towards the
-	// viewer on both sides, above and below the same eye line.
-	const wallScale = (x) => 0.8 + (x / 646) ** 2;
-	const wallY = (x, y) => Math.round(434 + (y - 475) * wallScale(x));
-	const cornice = (y) => `M-1300 ${wallY(1300, y)}Q0 ${2 * wallY(0, y) - wallY(1300, y)} 1300 ${wallY(1300, y)}`;
 	const brass = 'var(--moulding)';
-	const stone = 'var(--pier-inset)';
 	const reflect = (art) => both(art, 0);
 
-	// Group the gilt bindings by colour so each shelf is only a few paths.
-	function bindings() {
-		const leather = [glass, 'var(--pier)', 'var(--flute)', 'var(--arch-base)', 'var(--glass-trim)', brass];
-		const spines = leather.map(() => '');
-		let bands = '',
-			titles = '',
-			gleam = '';
-		for (let x = 0; x < 194;) {
-			const width = Math.floor(4 + rand() * 7);
-			const h = Math.round(13 + rand() * 9);
-			const lean = rand() < 0.12 && x > 5 ? -4 : 0;
-			x -= lean;
-			const tone = Math.floor(rand() ** 1.35 * leather.length);
-			spines[tone] += `M${x} 0l${lean} -${h}h${width}l${-lean} ${h}Z`;
-			bands += `M${x + lean} ${3 - h}h${width}M${x} -2h${width}`;
-			gleam += `M${x + 1} 0l${lean} -${h}`;
-			if (rand() > 0.38) titles += `M${x + lean + 1} ${6 - h}h${width - 2}`;
-			x += width + (rand() < 0.18 ? 4 : 1);
-		}
-		return (
-			spines.map((d, i) => path(d, leather[i], i === 5 ? 0.23 : 0.53)).join('') +
-			line(gleam, warm, 0.65, 0.23) +
-			line(bands, warm, 0.64, 0.45) +
-			line(titles, gold, 1.2, 0.4) +
-			rect(0, 0, 200, 4, stone) +
-			line('M0 0H200M0 3H200', edge, 0.8, 0.52)
-		);
-	}
-
-	function fanlight() {
-		const fan = 'M0 100A100 100 0 0 1 200 100';
-		return (
-			path(fan + 'V100H0Z', night) +
-			oval(100, 76, 89, 75, 'url(#radiance)', 0.52) +
-			line(fan, 'url(#line)', 10, 0.29) +
-			line(fan + 'M6 100A94 94 0 0 1 194 100M-6 100A106 106 0 0 1 206 100', warm, 1.4, 0.78) +
-			`<path d="${fan}" fill="none" stroke="${brass}" stroke-dasharray="3 6" stroke-width="9" opacity=".59"/>` +
-			place(
-				100,
-				100,
-				seq(9, (j) =>
-					place(
-						0,
-						0,
-						line('M0 0Q-26 -45 0 -81Q26 -45 0 0', brass, 0.98, 0.7) +
-							path('M0 -19Q-17 -49 0 -73Q17 -49 0 -19', glass, 0.55) +
-							ref('star', 0, -61, 0.3, 0.8),
-						1,
-						j * 20 - 80,
-					),
-				),
-			) +
-			line('M10 100A90 90 0 0 1 190 100M0 100H200', edge, 1.25, 0.8)
-		);
-	}
-
-	function parapet() {
-		const rail = seq(16, (n) => {
-			const x = n * 12 + 10;
-			return `M${x} 210v27m0 -22q-4 8 0 17q4 -9 0 -17`;
-		});
-		return (
-			rect(0, 207, 200, 45, shade, 0.65) +
-			line(rail, brass, 1.24, 0.8) +
-			rect(0, 237, 200, 13, stone) +
-			line('M0 207H200M0 211H200M0 236H200M0 241H200M0 249H200', warm, 1.22, 0.88) +
-			'<path d="M0 245H200" stroke="var(--arch-trim)" stroke-width="4" stroke-dasharray="1 4"/>'
-		);
-	}
-
-	function stacks() {
-		const pier =
-			rect(-10, 78, 20, 315, 'url(#column)') +
-			line('M-10 81V393M10 81V393M-6 82V392M5 82V392', edge, 1, 0.85) +
-			[84, 238, 386]
-				.map((y) =>
-					place(
-						0,
-						y,
-						path('M-18-13H18L12 3V11H-12V3Z', stone) +
-							line('M-18-13H18L12 3V11H-12V3ZM-17-9H17M-13 3H13M-14 7H14', brass, 1.1, 0.85) +
-							ref('star', 0, -3, 0.39, 0.96),
-					),
-				)
-				.join('');
-		const posts = [222, 381, 575, 827, 1220];
-		const wall = posts
-			.slice(1)
-			.map((b, j) => {
-				const a = posts[j];
-				// Project each shelf at its own elevation so adjoining bays meet at every post.
-				const band = (base, art) => {
-					const y = wallY(a, base);
-					const slope = (wallY(b, base) - y) / 200;
-					return group(
-						art,
-						`transform="matrix(${(b - a) / 200} ${slope} 0 ${wallScale((a + b) / 2).toFixed(3)} ${a} ${y})"`,
-					);
-				};
-				return (
-					path(`M${a} ${wallY(a, 311)}L${b} ${wallY(b, 311)}V${wallY(b, 610)}L${a} ${wallY(a, 610)}Z`, night) +
-					band(311, ref('fanlight', 0, -100)) +
-					seq(11, (k) => band(k < 5 ? 329 + 24 * k : 477 + 24 * (k - 5), ref('binding-' + ((k + j) % 6)))) +
-					band(448, ref('balcony', 0, -237))
-				);
-			})
-			.join('');
-		return wall + posts.map((x) => place(x, wallY(x, 211), pier, wallScale(x))).join('');
-	}
-
-	function cupola() {
-		const rise = (x, y) => Math.round(y - (434 - y) * (x / 788) ** 2);
-		const arc = (y) => `M-960 ${rise(960, y)}Q0 ${2 * y - rise(960, y)} 960 ${rise(960, y)}`;
-		const pane = 'M-12 0V-41A12 12 0 0 1 12-41V0Z';
-		const glasswork =
-			path(pane, 'url(#clerestory)') +
-			line(pane + 'M-15 0V-41A15 15 0 0 1 15-41V0M-13-38H13M0-53V0M0-37L11-19L0-2L-11-19Z', shade, 1.25, 0.95) +
-			line(pane, warm, 0.9, 0.9) +
-			mist(0, -21, 42, 51, 0.83);
-		const ribs = seq(9, (j) => {
-			const x = 20 + j * 40;
-			return `M${x} ${rise(x, 105)}Q${x * 0.52} -12 0 -18`;
-		});
-		const drum = arc(105) + 'V-1100H-960Z';
-		return (
-			`<defs><g id="dome-light">${glasswork}</g></defs>` +
-			path(arc(176) + 'V-1100H-960Z', shade) +
-			path(drum, 'url(#radiance)', 0.6) +
-			reflect(line(ribs, night, 7, 0.67) + line(ribs, edge, 3, 0.4) + line(ribs, warm, 0.8, 0.8)) +
-			seq(6, (j) => line(arc(21 + j * 14), brass, 0.63, 0.36)) +
-			line(arc(105) + arc(164), night, 14) +
-			`<path d="${arc(105) + arc(164)}" stroke="${edge}" fill="none" stroke-width="7" stroke-dasharray="2 4" opacity=".68"/>` +
-			line([99, 101, 110, 159, 168, 172, 177].map(arc).join(''), warm, 1.1, 0.8) +
-			seq(25, (i) => {
-				const x = (i - 12) * 40;
-				return group(
-					ref('dome-light'),
-					`transform="matrix(1 ${-x / 1110} 0 ${(0.83 * wallScale(x)).toFixed(3)} ${x} ${rise(x, 157)})"`,
-				);
-			})
-		);
-	}
-
-	// Leave the middle bay open. Every arch, shelf and floor seam of the
-	// long gallery behind it converges on the same distant reading lamp.
-	function nave() {
-		const arch = 'M-220 126V-25a220 220 0 0 1 440 0V126';
-		const span =
-			line(arch, 'var(--arch-shade)', 19) +
-			line(arch, edge, 12, 0.28) +
-			line(
-				'M-209 126V-25a209 209 0 0 1 418 0V126' + arch + 'M-228 126V-25a228 228 0 0 1 456 0V126',
-				warm,
-				1.25,
-				0.84,
-			) +
-			`<path d="${arch}" stroke="${brass}" stroke-dasharray="2 7" stroke-width="8" opacity=".64" fill="none"/>` +
-			reflect(
-				rect(210, -25, 20, 151, 'url(#column)') +
-					line(
-						'M210-25V123M215-25V123M225-25V123M200-27H231M203-22H231M206-16H231M206 117H234M201 125H234',
-						brass,
-						1.65,
-						0.88,
-					) +
-					ref('star', 217, -21, 0.56) +
-					place(181, -150, filigree(152), 0.82),
-			);
-		const rays = seq(21, (j) => {
-			const a = (j * Math.PI) / 20;
-			return `M0 0L${Math.round(220 * Math.cos(a))} ${Math.round(-25 - 220 * Math.sin(a))}`;
-		});
-		const hall =
-			path(arch + 'Z', 'url(#radiance)') +
-			line(rays, brass, 0.8, 0.49) +
-			reflect(path('M0 0L221-26V127Z', shade) + line('M0 0L221-26M0 0L221 106M0 0L221 126', edge, 1.2));
-		const scales = [0.09, 0.135, 0.19, 0.26, 0.36, 0.49, 0.66, 0.83, 1];
-		const aisle = scales
-			.slice(1)
-			.map((s, i) => {
-				const a = scales[i],
-					k = (s - a) / 200;
-				// At this distance a book projects to less than a pixel. Draw only the shelf edges.
-				const shelves =
-					s < 0.6
-						? line(
-								seq(6, (j) => {
-									const y = j * 21 - 4;
-									return `M${220 * a} ${y * a}L${220 * s} ${y * s}`;
-								}),
-								brass,
-								0.85,
-								0.53,
-							)
-						: seq(6, (j) => {
-								const y = j * 21 - 4;
-								return group(
-									ref('binding-' + j),
-									`transform="matrix(${220 * k} ${y * k} 0 ${s * 0.8} ${220 * a} ${y * a})"`,
-								);
-							});
-				return (
-					reflect(shelves) +
-					line(`M${-220 * s} ${126 * s}h${440 * s}`, edge, 0.85, 0.7) +
-					ref('reading-arch', 0, 0, s, 0.19 + 0.81 * s)
-				);
-			})
-			.join('');
-		return (
-			`<defs><g id="reading-arch">${span}</g></defs>` +
-			place(
-				0,
-				434,
-				hall +
-					aisle +
-					oval(0, 0, 297, 288, 'url(#radiance)', 0.67) +
-					mist(0, -12, 152, 140, 0.35) +
-					mist(0, -6, 62, 68, 0.24),
-			)
-		);
-	}
-
-	// One quarter-turn stair. Both flights follow the same rise, with foreshortened
-	// treads at the landing and the nearer rail flaring out into the reading circle.
-	function stair() {
-		const count = 24;
-		const step = (j, dy, near = true) => {
-			const t = j / count;
-			const x = 212 + 566 * t - 219 * t * t + (near ? 96 + 8 * t : 0);
-			const y = near ? 618 - 212 * t : 578 - 184 * t;
-			return Math.round(x) + ' ' + Math.round(y + dy);
-		};
-		const through = (dy, near = true) => 'M' + seq(count + 1, (j) => step(j, dy, near) + ' ');
-		// Consolidate the treads, risers and lit edges into three paths.
-		const treads = through(0, false) + 'L' + seq(count + 1, (j) => step(count - j, 0) + ' ') + 'Z';
-		const risers = seq(count, (j) => `M${step(j + 1, 0, false)}L${step(j + 1, 0)}v8L${step(j + 1, 8, false)}Z`);
-		const lips = seq(count, (j) => `M${step(j + 1, 0, false)}L${step(j + 1, 0)}`);
-		const rail = (near) =>
-			line(through(-43, near), shade, 5) +
-			line(through(-44, near) + through(-40, near) + through(-32, near), brass, 1.08, 0.89) +
-			line(
-				seq(count, (j) => `M${step(j, -40, near)}v42m0 -12q-6 -6 0 -17q6 11 0 17`),
-				edge,
-				0.98,
-				0.72,
-			);
-		const newel =
-			rect(-8, -51, 16, 65, 'url(#column)') +
-			line('M-8 -51H8V12H-8ZM-11 -50H11M-10 -45H10M-10 7H10M-12 12H12', brass, 1.6) +
-			oval(0, -59, 6, 8, 'url(#satellite)') +
-			mist(0, -60, 40, 40, 0.5);
-		return (
-			rail(false) +
-			path(treads, night) +
-			path(risers, stone) +
-			line(lips, edge, 1.24, 0.91) +
-			line(through(7), shade, 23) +
-			line(through(-5) + through(0) + through(14) + through(17), edge, 1.13, 0.77) +
-			rail(true) +
-			place(308, 618, newel) +
-			place(212, 578, newel) +
-			place(559, 394, newel, 0.87)
-		);
-	}
-
-	function dais() {
-		const tiles = seq(40, (j) => {
-			const angle = (j * Math.PI) / 20;
-			const vertex = (r, offset = 0) =>
-				Math.round(Math.sin(angle) * r + Math.cos(angle) * offset) +
-				' ' +
-				Math.round(-Math.cos(angle) * r + Math.sin(angle) * offset);
-			return `M${vertex(243)}L${vertex(295, 15)}L${vertex(392)}L${vertex(295, -15)}Z`;
-		});
-		const inlay = path(tiles, edge, 0.12) + line(tiles, brass, 2.14, 0.62);
-		return (
-			oval(0, 665, 406, 80, 'url(#foot-shadow)', 0.71) +
-			oval(0, 665, 366, 63, 'var(--floor-mid)', 0.94) +
-			oval(0, 660, 369, 64, 'url(#radiance)', 0.4) +
-			[246, 349, 360, 366, 386].map((r) => ring(0, 665, r, r * 0.175, 0, 0.48)).join('') +
-			place(0, 665, inlay, '.91 .16')
-		);
-	}
-
-	function marbleFloor() {
-		return (
-			rect(-1700, 433, 3400, 900, 'url(#ground)') +
-			oval(0, 623, 980, 202, 'url(#radiance)', 0.36) +
-			[590, 605, 819, 1230].map((r) => ring(0, 665, r, r * 0.18, 0, 0.37)).join('') +
-			seq(29, (j) => line(`M0 434L${(j - 14) * 260} 1180`, edge, 0.8, 0.25)) +
-			reflect(
-				path('M0 434L809 1200H0Z', 'var(--floor)', 0.12) +
-					line('M0 434L809 1200M0 434L764 1200M0 434L729 1200', brass, 1.15, 0.52),
-			) +
-			reflect(
-				oval(306, 666, 27, 103, 'url(#aura)', 0.17) +
-					oval(214, 646, 31, 127, 'url(#aura)', 0.11) +
-					line('M301 628V783M316 632V793M292 663H322M200 600V749M221 592V748', brass, 1.28, 0.16) +
-					oval(482, 682, 57, 166, 'url(#aura)', 0.19) +
-					line(
-						'M381 634V893M396 634V890M575 660V910M589 660V900M656 787V946M667 787V946M744 787V946M358 845Q405 763 575 668M387 841Q442 765 586 677',
-						brass,
-						1.45,
-						0.19,
-					),
-			) +
-			seq(7, (j) => line(cornice(541 + 12 * j + j * j * 2.5), brass, 0.75, 0.26))
-		);
-	}
-
-	// The folio uses the same ink as the petals in the gallery. The spine
-	// stays still while individual folds catch the light.
 	function folio() {
 		const leaf = seq(8, (j) => {
 			const d = `M0 32 Q${6 + j * 4} ${-16 + j * 3} ${36 + 10 * j} ${-47 + 8 * j} Q${18 + 7 * j} ${-18 + 8 * j} 0 32`;
@@ -509,86 +191,6 @@ ${sequence(40, (i) => {
 				glint(0, 35, 0.64) +
 				glint(0, 74, 0.57),
 		);
-	}
-
-	function colonnade() {
-		const side =
-			path('M670-100H1550V1300H670Z', night, 0.5) +
-			rect(655, -76, 89, 846, shade, 0.9) +
-			path('M673 262L698 121L724 262V648L698 708L673 648Z', stone, 0.7) +
-			line(
-				'M655-100V770H744V-100 M664-100V751H736V-100 M673 262L698 121L724 262V648L698 708L673 648Z M679 264L698 161L718 264V644L698 683L679 644Z',
-				edge,
-				1.22,
-				0.72,
-			) +
-			line('M698-82V121M698 229V614M677 398H719M671 406H726M677 414H719', brass, 0.91, 0.64) +
-			place(698, 406, filigree(0), 1.7) +
-			path('M639 714H759V780H639Z', shade) +
-			line('M652 704H745M647 712H751M638 718H758M649 731H747M649 739H747M641 766H755M634 780H764', warm, 1.5, 0.65);
-		return reflect(side);
-	}
-
-	function readingRoom() {
-		seed = 315;
-		const room =
-			marbleFloor() +
-			nave() +
-			reflect(ref('book-wall', 0, 0, 1, 0.81)) +
-			cupola() +
-			reflect(oval(445, 581, 288, 148, 'url(#foot-shadow)', 0.92) + ref('stair')) +
-			colonnade() +
-			oval(0, 405, 650, 340, 'url(#radiance)', 0.21) +
-			mist(0, 148, 386, 170, 0.4) +
-			reflect(mist(295, 406, 156, 190, 0.33) + mist(488, 385, 180, 182, 0.24));
-		return (
-			'<radialGradient id="foot-shadow"><stop stop-color="var(--void)"/><stop offset="1" stop-color="var(--void)" stop-opacity="0"/></radialGradient>' +
-			'<linearGradient id="clerestory" x2="0" y2="1">' +
-			'<stop stop-color="var(--glass-trim)"/><stop offset=".48" stop-color="var(--sky-halo)"/>' +
-			'<stop offset=".87" stop-color="var(--glow-core)"/><stop offset="1" stop-color="var(--arch-trim)"/></linearGradient>' +
-			seq(6, (i) => `<g id="binding-${i}">${bindings()}</g>`) +
-			`<g id="fanlight">${fanlight()}</g><g id="balcony">${parapet()}</g><g id="book-wall">${stacks()}</g>` +
-			`<g id="stair">${stair()}</g><g id="reading-dais">${dais()}</g><g id="rotunda">${room}</g>`
-		);
-	}
-
-	function library() {
-		if (!document.getElementById('rotunda'))
-			document.querySelector('#stencils defs').insertAdjacentHTML('beforeend', readingRoom());
-		seed = 110;
-		const lamps = reflect(
-			[247, 480]
-				.map((x, j) =>
-					place(x, -50, filigree(356 - j * 24) + mist(0, 356 - j * 24, 98, 127, 0.89), 1.12 + j * 0.32),
-				)
-				.join(''),
-		);
-		// Long hairlines share the gallery's ribbon ink. Their glints travel
-		// independently of the static, much more detailed wall.
-		const leaves = seq(8, (j) => {
-			const d = `M-550 ${501 - j * 18}C-321 ${292 + j * 12} -244 ${520 + j * 10} -62 490 S197 ${298 + j * 18} 529 ${403 - j * 13}`;
-			return line(d, 'url(#ribbon)', j ? 0.72 : 1.52, j ? 0.28 : 0.72);
-		});
-		const stardust = stipple(386, () => {
-			const x = (rand() - 0.5) * 901;
-			return [x, 429 - 63 * Math.sin(x / 135) + (rand() - rand()) * 55];
-		});
-		const light =
-			group(leaves + stardust, 'opacity=".83"') +
-			[
-				[-303, 406],
-				[305, 353],
-				[-466, 372],
-				[414, 465],
-			]
-				.map(([x, y], j) => motion('shine', glint(x, y, j % 2 ? 0.6 : 0.89), -1.5 * j))
-				.join('');
-		const roomLayer = (art) => group(art, 'class="library-depth"');
-		return [
-			roomLayer(ref('rotunda', 1040)) + ref('reading-dais', 1040),
-			roomLayer(place(1040, 0, lamps) + folio()) + portalRing(),
-			place(1040, 0, light),
-		];
 	}
 
 	function milkyWay() {
@@ -693,9 +295,6 @@ ${sequence(40, (i) => {
 		return seq(steps, (j) =>
 			place(0, 0, ref('star', 0, -r, j % 3 ? 0.41 : 0.78, 0.78) + point(0, -r + 12, 1.2, 0.95), 1, (360 * j) / steps),
 		);
-	}
-	function starWheel(r, speed) {
-		return outline(0, 0, r, 0.5) + outline(0, 0, r - 7, 0.5) + turn(ticks(r, 108, 9) + chain(r - 4, 12), speed);
 	}
 	function fineDust(x, y, d, a, n) {
 		return stipple(n, () => {
@@ -1075,32 +674,6 @@ ${sequence(40, (i) => {
 			line('M180 738H1900', 'url(#ribbon)', 0.75, 0.22);
 		return [overlook + group(trail + arcs + wake, 'class="flight-path"'), birds, pennons];
 	}
-	function procession() {
-		// Successive pointed ribs softly kindle towards the viewer; no vertical center bar.
-		const arches = [0.24, 0.3, 0.38, 0.49, 0.64, 0.81, 1.04, 1.4]
-			.map((s, j) =>
-				group(
-					motion(
-						'kindle',
-						line('M-297 -115Q-297 -317 0 -449Q297 -317 297 -115', gold, 1.85, 0.72) +
-							both(glint(302, -117, 1.15), 0),
-						-8.5 + j * 0.58,
-					),
-					`transform="${plane(s)}"`,
-				),
-			)
-			.join('');
-		const threads = both(
-			seq(3, (j) =>
-				line(`M1040 525Q${1220 + j * 82} ${265 + j * 50} 1825 ${395 - j * 55}`, 'url(#ribbon)', 1.13, 0.48 - j * 0.09),
-			),
-		);
-		// Soft vanishing-point sanctuary rose glow deepening the pointed nave without harsh beams.
-		const sanctuary = place(1040, 502, mist(0, 0, 155, 140, 0.28) + ref('rose-window', 0, 0, 0.24, 0.44));
-		return [sanctuary + arches, threads, ''];
-	}
-	// Project one circular orbit twice and clip it at the equator. The back half
-	// passes behind the character, and the front half passes over the hem.
 	function sweep(near, i) {
 		const period = [29, -43, 36, -48, 52, 39][i];
 		const tail = seq(5, (k) =>
@@ -1137,22 +710,65 @@ ${sequence(40, (i) => {
 			'class="portal-ring"',
 		);
 	}
+	// A single opening onto the lake. The sky and stars remain visible through the crescent.
+	function threshold() {
+		const arch = 'M708 685V392Q708 173 1040 64Q1372 173 1372 392V685';
+		const reveal = path(arch + 'H2600V-500H-500V685Z', night, .73) +
+			line(arch, warm, 2, .68) +
+			both(line('M694 685V392Q694 164 1040 51 M683 641H728M687 633H724M694 440H715',edge,1,.56)
+				+place(771,-6,filigree(365)) + glint(771,359,.86));
+		const moon = place(1040,263,mist(0,0,315,287,.64)
+			+ outline(0,0,143,.32) + outline(0,0,150,.18)
+			+ path('M58 -93A110 110 0 1 0 106 30A100 100 0 1 1 58 -93',gold,.96)
+			+ line('M0 -193V-97 M-6 -153L0 -168L6 -153L0 -137Z',warm,1,.89)
+			+ glint(0,-97,1.25) + motion('shine',glint(33,-23,2.2)) + glint(85,24,.7)
+			+ turn(chain(143,10),-140));
+		const trail = stipple(520,()=>{
+			const t=rand()*Math.PI*1.65, r=155+rand()*42;
+			return [1040+Math.cos(t)*r,260+Math.sin(t)*r];
+		});
+		return [nightSea(true)+reveal+mist(1040,555,462,158,.27),moon+portalRing(),trail];
+	}
+
+	function library() {
+		// Loose leaves follow the wind over the lake. Leave the horizon open.
+		const flight = seq(26, i => {
+			const t = (i + rand() * .55) / 26;
+			const x = 70 + t * 1940;
+			const y = 380 - 148 * Math.sin(t * 7.5 + .65) + (rand() - .5) * 115;
+			const angle = Math.cos(t * 7.5) * -32 + rand() * 42 - 21;
+			const leaf = path('M-27 -3 Q-9 -20 20 -6 L29 6 Q9 -3 -13 10Z', warm, .38)
+				+ line('M-27 -3 Q-9 -20 20 -6 M-13 10 Q11 -4 29 6', gold, 1.1, .79)
+				+ line('M-13 -5 Q-3 -10 12 -6 M-9 -2 Q1 -7 17 -4', night, 1, .45);
+			return place(x, y, leaf, .27 + rand() * .65, angle);
+		});
+		const wind = seq(4, i => line(
+			`M-90 ${337+i*23} C490 1 660 719 1215 ${474+i*5} S1800 110 2220 ${302+i*21}`,
+			warm, 1, .24 - i * .05
+		));
+		return [
+			nightSea(true) + wind + mist(1040, 510, 417, 234, .44),
+			folio() + portalRing(),
+			motion('dust', group(flight, 'class="loose-leaves"')),
+		];
+	}
 	function chamber(i) {
+		if (i === 0) return threshold();
 		if (i === 3) return library();
-		const hall = i === 0 ? ref('palace') : i === 2 ? ref('palace', 0, 0, 1, 0.17) : nightSea(i === 1);
-		const details = { 0: procession, 1: moonlight, 2: salon, 4: orrery, 5: passage };
+		const hall = i === 2 ? ref('palace', 0, 0, 1, 0.17) : nightSea(i === 1);
+		const details = { 1: moonlight, 2: salon, 4: orrery, 5: passage };
 		const [back, front, rays] = details[i]();
-		const aura = mist(1040, 532, 303, 277, i === 0 ? 0.24 : 0.085);
+		const aura = mist(1040, 532, 303, 277, 0.085);
 		return [hall + back + aura, front + portalRing(), rays];
 	}
 	// Coordinates in the packed 512px masks: palm, nib, fingers, book, lantern, dove.
 	const pins = [
-		[433, 83],
-		[92, 235],
-		[479, 10],
-		[127, 99],
-		[466, 206],
-		[91, 79],
+		[438, 80],
+		[108, 198],
+		[453, 24],
+		[163, 142],
+		[424, 157],
+		[72, 29],
 	];
 	function paint(i, silhouettesVisible = true) {
 		seed = 107 + i;
@@ -1186,7 +802,7 @@ ${sequence(40, (i) => {
 			glaze(front + (i === 2 ? '' : wisps) + sweep(false, i), 'props') +
 			glaze(fire() + drift + sweep(true, i), 'sparkles') +
 			actor +
-			glaze(i === 2 ? wisps : i === 0 ? both(place(1633, 0, filigree(504))) : '', 'close')
+			glaze(i === 2 ? wisps : '', 'close')
 		);
 	}
 	return { paint, libraryOfForms };
