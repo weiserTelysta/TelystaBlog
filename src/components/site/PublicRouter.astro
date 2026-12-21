@@ -11,7 +11,7 @@ import { ClientRouter } from 'astro:transitions';
 	const pages = new Map<string, { until: number; result: Promise<Document | null> }>();
 	const revision = () => document.querySelector<HTMLMetaElement>('meta[name="telysta-commit"]')?.content;
 	async function prepare(url: URL) {
-		const response = await fetch(url.pathname, { credentials: 'omit', redirect: 'manual' });
+		const response = await fetch(url.pathname, { credentials: 'omit', redirect: 'manual', signal: AbortSignal.timeout(3500) });
 		if (response.status !== 200 || !response.headers.get('content-type')?.includes('text/html') ||
 			/private|no-store/i.test(response.headers.get('cache-control') ?? '')) return null;
 		const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -38,7 +38,15 @@ import { ClientRouter } from 'astro:transitions';
 			hint.as = 'style';
 			hint.href = href;
 			styles.push(new Promise<void>(resolve => {
-				hint.onload = hint.onerror = () => { hint.remove(); resolve(); };
+				// Preloads are advisory. WebKit may coalesce a request without notifying
+				// the hint. The real stylesheet links still travel with the next head.
+				const done = () => {
+					clearTimeout(deadline);
+					hint.remove();
+					resolve();
+				};
+				const deadline = window.setTimeout(done, 160);
+				hint.onload = hint.onerror = done;
 				document.head.append(hint);
 			}));
 		}

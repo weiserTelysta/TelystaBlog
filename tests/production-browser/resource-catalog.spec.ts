@@ -40,3 +40,21 @@ test('多页目录按检索结果分页，刷新仍定位到原页', async ({ pa
 	await expect(page.locator('[data-compact-page]')).toHaveText('2 / 3');
 	expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('样式预加载未通知完成时仍能从舞台进入序章', async ({page}) => {
+	await page.addInitScript(() => {
+		for (const name of ['load', 'error']) {
+			document.addEventListener(name, event => {
+				if (event.target instanceof HTMLLinkElement && event.target.rel === 'preload' && event.target.as === 'style') {
+					event.stopImmediatePropagation();
+				}
+			}, true);
+		}
+	});
+	await page.goto('/');
+	const started = await page.evaluate(() => performance.timeOrigin);
+	await page.getByRole('link', { name: 'Telysta 序章' }).click();
+	await expect(page).toHaveURL(/\/prologue\/$/);
+	await expect(page.locator('.prologue-page')).toBeVisible();
+	expect(await page.evaluate(() => performance.timeOrigin)).toEqual(started);
+});
