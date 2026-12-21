@@ -1,4 +1,5 @@
 ---
+import PublicRouter from '../components/site/PublicRouter.astro';
 import { SITE_CONFIG } from '@site/config/site';
 import { resolveCanonicalUrl, resolveShareImage } from '@site/lib/shareMetadata';
 import { buildStructuredData, serializeStructuredData } from '@site/lib/structuredData';
@@ -45,9 +46,15 @@ const metaLines = [
 	`<meta name="twitter:image:alt" content="${escapeAttr(shareImage.alt)}" />`,
 ].filter(Boolean);
 
-const document = await renderVespers({
+const stagePage = await renderVespers({
 	headMeta: metaLines.join('\n\t\t'),
 	showSilhouettes: SITE_VISIBILITY.homepageSilhouettes,
 });
+const head = stagePage.split('<head>')[1].split('</head>')[0];
+const body = stagePage.split('<body>')[1].split('</body>')[0];
 ---
-<Fragment set:html={document} />
+<!doctype html>
+<html lang="zh-CN" data-sky="candle">
+	<head><Fragment set:html={head} /><PublicRouter /></head>
+	<body><Fragment set:html={body} /></body>
+</html>

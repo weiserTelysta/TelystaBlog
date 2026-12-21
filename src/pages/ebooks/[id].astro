@@ -12,15 +12,25 @@ import ProtectedBookView from '../../components/ebooks/ProtectedBookView.astro';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from '../../lib/ebooks/readerLinks';
 import { buildBookSeoDescription, buildBookSeoTitle } from '../../lib/seoMetadata';
 export async function getStaticPaths() {
-	return (await getPublishedEbookEntries({ includeProtected: true })).map(entry => ({ params: { id: entry.data.id }, props: { entry } }));
+	const entries = await getPublishedEbookEntries({ includeProtected: true });
+	const editions = new Map<string, string[]>();
+	for (const {data} of entries) {
+		if (data.access === 'protected') continue;
+		const ids = editions.get(data.title) ?? [];
+		ids.push(data.id);
+		editions.set(data.title, ids);
+	}
+	return entries.map(entry => ({ params: {id: entry.data.id}, props: {entry, editions: editions.get(entry.data.title) ?? []} }));
 }
-type Props = { entry: CollectionEntry<'ebooks'> };
+type Props = { editions: string[]; entry: CollectionEntry<'ebooks'> };
 const { entry } = Astro.props;
 const book = entry.data;
 const restricted = book.access === 'protected';
 const title = restricted ? '受保护书籍' : book.title;
-const seoTitle = restricted ? '受保护书籍' : buildBookSeoTitle(book);
-const seoDescription = restricted ? '请使用受邀账户查看书目。' : buildBookSeoDescription(book);
+const edition = !restricted && Astro.props.editions.length > 1
+	? '馆藏 ' + book.id.slice(-6).toUpperCase() : '';
+const seoTitle = restricted ? '受保护书籍' : buildBookSeoTitle(book) + (edition ? ' · '+edition : '');
+const seoDescription = restricted ? '请使用受邀账户查看书目。' : (edition ? edition + '。' : '') + buildBookSeoDescription(book);
 const isAutoDesc = /^《.+》；.+格式。$/.test((book.description ?? '').trim());
 const summaryText = !restricted ? (book.notes?.trim() || (!isAutoDesc ? book.description?.trim() : '')) : '';
 const clcLetter = book.clcCode?.match(/^[A-Z]/)?.[0];
@@ -36,6 +46,7 @@ const clcHref = clcLetter
 			<div>
 				<header class="ebook-header"><h1>{book.title}</h1></header>
 				<dl>
+					{edition && <><dt>馆藏版本</dt><dd>{edition}　{Astro.props.editions.filter(id => id !== book.id).map(id => <a href={'/ebooks/'+id+'/'}>另见馆藏 {id.slice(-6).toUpperCase()}</a>)}</dd></>}
 					<dt>作者／编者</dt><dd>{book.authors.join('、')}{book.authorStatus === 'partial-collection' && ' 等'}</dd>
 					{book.translator && <><dt>译者</dt><dd>{book.translator}</dd></>}
 					{book.publisher && <><dt>出版社</dt><dd>{book.publisher}</dd></>}
@@ -44,7 +55,7 @@ const clcHref = clcLetter
 				</dl>
 				{book.authorStatus === 'partial-collection' && <p class="ebook-detail__note">合集含多位作者，此处列出已核实的署名。</p>}
 				<div class="ebook-reading-links">
-					{book.files.map(file => { const link = readingLink(book.id, file); return <a class="ui-control ui-control--primary" href={link.href} target={link.target} rel={link.rel}>{link.label}</a>; })}
+					{book.files.map(file => { const link = readingLink(book.id, file); return <a class="ui-control ui-control--primary" data-astro-reload data-astro-prefetch="false" href={link.href} target={link.target} rel={link.rel}>{link.label}</a>; })}
 					<DiscussionLink />
 					<ReactionButton kind="ebook" id={book.id} />
 				</div>

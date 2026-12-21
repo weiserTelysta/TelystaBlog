@@ -112,7 +112,7 @@ function moving() {
 function saveUrl() {
 	const params = new URLSearchParams({ scene: pages[index].id, sky: root.dataset.sky });
 	try {
-		history.replaceState(null, '', '#' + params);
+		history.replaceState(history.state, '', '#' + params);
 	} catch {}
 }
 function setPanel(open) {
@@ -160,7 +160,7 @@ function prepare(i) {
 	const art = scenes.indexOf(pages[i].scene);
 	if (art < 0) throw new Error('Unknown scene');
 	if (spare?.art === art) return spare;
-	if (!cached.has(art)) cached.set(art, Atelier.paint(art, silhouettesVisible));
+	if (!cached.has(art)) cached.set(art, window.TelystaArt.paint(art, silhouettesVisible));
 	const world = document.createElement('div');
 	world.className = 'world';
 	world.innerHTML = cached.get(art);
@@ -172,7 +172,7 @@ function queueNext(i) {
 	if (next < 0 || navigator.connection?.saveData) return;
 	pending = setTimeout(() => {
 		const warm = () => {
-			if (index !== i || document.hidden) return;
+			if (!stage.isConnected || index !== i || document.hidden) return;
 			spare = prepare(next);
 		};
 		if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 1400 });
@@ -343,7 +343,7 @@ function read() {
 }
 const brand = $('.brand');
 brand.href = destination('/prologue/');
-$('#stencils defs').insertAdjacentHTML('beforeend', Atelier.libraryOfForms());
+$('#stencils defs').insertAdjacentHTML('beforeend', window.TelystaArt.libraryOfForms());
 if (rail && pages.length > 8) rail.dataset.dense = 'true';
 pages.forEach(({ name, href }, i) => {
 	stops.append(document.createElement('div'));
@@ -390,8 +390,16 @@ pages.forEach(({ name, href }, i) => {
 	row.append(select, link);
 	dial.append(row);
 });
+const controller = new AbortController();
+const {signal} = controller;
+document.addEventListener('astro:before-swap', () => {
+	controller.abort();
+	clearTimeout(pending);
+	cached.clear();
+	delete window.TelystaArt;
+}, {once:true});
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-window.addEventListener('scroll', followScroll, { passive: true });
+window.addEventListener('scroll', followScroll, { signal, passive: true });
 $('#menu').onclick = () => {
 	$('#menu').setAttribute('aria-expanded', 'true');
 	dial.showModal();
@@ -428,13 +436,13 @@ function settle() {
 }
 reduce.addEventListener('change', () => {
 	if (reduce.matches) settle();
-});
-document.addEventListener('visibilitychange', () => root.toggleAttribute('data-sleep', document.hidden));
+}, {signal});
+document.addEventListener('visibilitychange', () => root.toggleAttribute('data-sleep', document.hidden), {signal});
 for (const name of ['focusin', 'pointerdown'])
 	document.addEventListener(name, (e) => {
 		if (!e.target.closest('.sky-picker')) setPanel(false);
-	});
-window.addEventListener('hashchange', read);
+	}, {signal});
+window.addEventListener('hashchange', read, {signal});
 document.addEventListener('keydown', (e) => {
 	if (dial.open || e.altKey || e.metaKey || e.ctrlKey || e.isComposing) return;
 	if (e.key === 'Escape' && !skyPanel.hidden) {
@@ -457,7 +465,7 @@ document.addEventListener('keydown', (e) => {
 	if (!Object.hasOwn(directions, e.key)) return;
 	e.preventDefault();
 	goTo(index + directions[e.key]);
-});
+}, {signal});
 // Strictly one chapter per deliberate gesture: absorb continuous macOS trackpad
 // inertia (16ms ticks) so one flick never skips multiple pages, while unlocking
 // immediately after a real pause (>95ms), direction reversal, or a fresh flick once decayed.

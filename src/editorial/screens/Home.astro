@@ -520,73 +520,77 @@ const { latestEssay, siteBulletins, dailyBooks } = Astro.props;
 
 <script>
 	import { motionAllowed } from '../scripts/motion';
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-oc-stage]', (signal) => {
+		const portraitStage = document.querySelector<HTMLElement>('[data-oc-stage]');
+		const portraitCaption = portraitStage?.querySelector<HTMLElement>('[data-oc-caption]');
+		const portraitSwitch = portraitStage?.querySelector<HTMLButtonElement>('[data-oc-switch]');
+		if (portraitStage && portraitCaption && portraitSwitch) {
+			const stage = portraitStage;
+			const caption = portraitCaption;
+			const trigger = portraitSwitch;
+			const slides = Array.from(stage.querySelectorAll<HTMLElement>('[data-oc-slide]'));
+			const halo = stage.querySelector<HTMLElement>('[data-oc-halo]');
+			const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+			const hoverViewport = matchMedia('(hover: hover) and (pointer: fine)');
+			let portraitVisible = !('IntersectionObserver' in window);
+			let current = slides[0];
+			let loading = false;
+			let timer: number | undefined;
+			trigger.hidden = false;
 
-	const portraitStage = document.querySelector<HTMLElement>('[data-oc-stage]');
-	const portraitCaption = portraitStage?.querySelector<HTMLElement>('[data-oc-caption]');
-	const portraitSwitch = portraitStage?.querySelector<HTMLButtonElement>('[data-oc-switch]');
-	if (portraitStage && portraitCaption && portraitSwitch) {
-		const stage = portraitStage;
-		const caption = portraitCaption;
-		const trigger = portraitSwitch;
-		const slides = Array.from(stage.querySelectorAll<HTMLElement>('[data-oc-slide]'));
-		const halo = stage.querySelector<HTMLElement>('[data-oc-halo]');
-		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-		const hoverViewport = matchMedia('(hover: hover) and (pointer: fine)');
-		let portraitVisible = !('IntersectionObserver' in window);
-		let current = slides[0];
-		let loading = false;
-		let timer: number | undefined;
-		trigger.hidden = false;
+			async function switchPortrait() {
+				if (loading) return;
+				const candidates = slides.filter((slide) => slide.dataset.ocName !== current.dataset.ocName);
+				const next = candidates[Math.floor(Math.random() * candidates.length)];
+				const image = next?.querySelector('img');
+				if (!image) return;
 
-		async function switchPortrait() {
-			if (loading) return;
-			const candidates = slides.filter((slide) => slide.dataset.ocName !== current.dataset.ocName);
-			const next = candidates[Math.floor(Math.random() * candidates.length)];
-			const image = next?.querySelector('img');
-			if (!image) return;
-
-			loading = true;
-			try {
-				if (!image.hasAttribute('src') && image.dataset.src) image.src = image.dataset.src;
-				await image.decode();
-				current.classList.remove('is-active');
-				current.setAttribute('aria-hidden', 'true');
-				next.classList.add('is-active');
-				next.setAttribute('aria-hidden', 'false');
-				current = next;
-				const name = next.dataset.ocName || '';
-				caption.textContent = name;
-				trigger.setAttribute('aria-label', `切换角色，当前为 ${name}`);
-				halo?.style.setProperty('--oc-glow', next.dataset.ocGlow || 'transparent');
-			} catch {
-				image.removeAttribute('src');
-			} finally {
-				loading = false;
+				loading = true;
+				try {
+					if (!image.hasAttribute('src') && image.dataset.src) image.src = image.dataset.src;
+					await image.decode();
+					current.classList.remove('is-active');
+					current.setAttribute('aria-hidden', 'true');
+					next.classList.add('is-active');
+					next.setAttribute('aria-hidden', 'false');
+					current = next;
+					const name = next.dataset.ocName || '';
+					caption.textContent = name;
+					trigger.setAttribute('aria-label', `切换角色，当前为 ${name}`);
+					halo?.style.setProperty('--oc-glow', next.dataset.ocGlow || 'transparent');
+				} catch {
+					image.removeAttribute('src');
+				} finally {
+					loading = false;
+				}
 			}
-		}
 
-		function syncTimer() {
-			window.clearInterval(timer);
-			if (!motionAllowed() || document.hidden || !portraitVisible) return;
-			if ((hoverViewport.matches && stage.matches(':hover')) || trigger.matches(':focus-visible')) return;
-			timer = window.setInterval(switchPortrait, 6800);
-		}
+			function syncTimer() {
+				window.clearInterval(timer);
+				if (signal.aborted || !motionAllowed() || document.hidden || !portraitVisible) return;
+				if ((hoverViewport.matches && stage.matches(':hover')) || trigger.matches(':focus-visible')) return;
+				timer = window.setInterval(switchPortrait, 6800);
+			}
 
-		if ('IntersectionObserver' in window) {
-			new IntersectionObserver(([entry]) => {
-				portraitVisible = entry.intersectionRatio >= 0.35;
-				syncTimer();
-			}, { threshold: 0.35 }).observe(stage);
+			if ('IntersectionObserver' in window) {
+				const observer = new IntersectionObserver(([entry]) => {
+					portraitVisible = entry.intersectionRatio >= 0.35;
+					syncTimer();
+				}, { threshold: 0.35 });
+				observer.observe(stage);
+				signal.addEventListener('abort', () => observer.disconnect());
+			}
+			signal.addEventListener('abort', () => window.clearInterval(timer));
+			trigger.addEventListener('click', switchPortrait);
+			stage.addEventListener('mouseenter', syncTimer);
+			stage.addEventListener('mouseleave', syncTimer);
+			stage.addEventListener('focusin', syncTimer);
+			stage.addEventListener('focusout', () => requestAnimationFrame(syncTimer));
+			document.addEventListener('visibilitychange', syncTimer, { signal });
+			reducedMotion.addEventListener('change', syncTimer, { signal });
+			hoverViewport.addEventListener('change', syncTimer, { signal });
+			syncTimer();
 		}
-		trigger.addEventListener('click', switchPortrait);
-		stage.addEventListener('mouseenter', syncTimer);
-		stage.addEventListener('mouseleave', syncTimer);
-		stage.addEventListener('focusin', syncTimer);
-		stage.addEventListener('focusout', () => requestAnimationFrame(syncTimer));
-		document.addEventListener('visibilitychange', syncTimer);
-		reducedMotion.addEventListener('change', syncTimer);
-		hoverViewport.addEventListener('change', syncTimer);
-		syncTimer();
-	}
-
+	});
 </script>

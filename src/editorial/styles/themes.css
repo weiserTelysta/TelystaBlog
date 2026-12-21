@@ -1,3 +1,4 @@
+@import '../../../shared/browser/camellia.css';
 @import '../../../shared/browser/editorial-tokens.css';
 
 /* ============================================================================
@@ -74,7 +75,7 @@
 	--is-dark: 0;
 
 	--bg: var(--telysta-paper);
-	--bg-elevated: var(--telysta-paper-raised);
+	--bg-elevated: var(--camellia-pearl);
 	--mat-bg: var(--telysta-paper-mat);
 	--mat-border: oklch(89.2% 0.012 75);
 
@@ -91,8 +92,8 @@
 	--rule-strong: var(--telysta-rule-strong);
 
 	--accent: var(--telysta-accent);
-	--accent-rgb: 113 47 54;
-	--accent-wash: var(--telysta-accent-wash);
+	--accent-rgb: 112 7 36;
+	--accent-wash: color-mix(in srgb, var(--camellia-shell) 35%, transparent);
 
 	/* Warm Cream Silk Jacquard Relief (Champagne-almond weave + sunlit ivory silk catchlight, zero grey soot) */
 	--pattern-ink: var(--telysta-damask-ink);
@@ -105,37 +106,4 @@
 	--title-tracking: -0.02em;
 	--body-leading: 1.92;
 	--prose-leading: 1.98;
-}
-
-/* Subtle Temperature-Locked Section Variations within Warm Cream Family */
-[data-palette='warm'][data-section='essays'] {
-	--bg: oklch(97.4% 0.011 79);
-	--accent: oklch(41.2% 0.100 22);
-}
-[data-palette='warm'][data-section='series'] {
-	--bg: oklch(97.2% 0.012 75);
-	--accent: oklch(41.5% 0.095 26);
-}
-[data-palette='warm'][data-section='gallery'] {
-	--bg: oklch(97.0% 0.011 74);
-	--bg-atmosphere:
-		radial-gradient(ellipse 72% 60% at 18% 16%, oklch(95.8% 0.018 68 / 0.65), transparent 64%),
-		radial-gradient(ellipse 68% 58% at 86% 24%, oklch(96.4% 0.015 80 / 0.55), transparent 64%);
-	--accent: oklch(41.5% 0.095 16);
-}
-[data-palette='warm'][data-section='library'],
-[data-palette='warm'][data-section='resources'] {
-	--bg: oklch(97.2% 0.012 80);
-	--bg-atmosphere:
-		radial-gradient(ellipse 74% 60% at 18% 16%, oklch(96.0% 0.018 82 / 0.65), transparent 64%),
-		radial-gradient(ellipse 68% 56% at 84% 24%, oklch(96.4% 0.015 72 / 0.55), transparent 64%);
-	--accent: oklch(40.8% 0.078 44);
-}
-[data-palette='warm'][data-section='salon'] {
-	--bg: oklch(98.0% 0.007 46);
-	--accent: oklch(42.2% 0.098 14);
-}
-[data-palette='warm'][data-section='links'] {
-	--bg: oklch(97.9% 0.006 76);
-	--accent: oklch(41.5% 0.084 26);
 }

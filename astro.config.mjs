@@ -31,7 +31,7 @@ export default defineConfig({
     remotePatterns: [{ protocol: 'https', hostname: 'assets.telysta.com', pathname: '/covers/**' }],
   },
   prefetch: {
-    prefetchAll: true,
+    prefetchAll: false,
     defaultStrategy: 'hover',
   },
   devToolbar: {

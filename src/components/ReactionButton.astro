@@ -12,8 +12,10 @@ const { kind, id } = Astro.props as { kind: ReactionKind; id: string };
 </span>
 <script>
 	import { bindReactionControl, type ReactionKind } from '../lib/reactionsClient';
-
-	for (const host of document.querySelectorAll<HTMLElement>('[data-reaction-kind][data-reaction-id]')) {
-		bindReactionControl(host, host.dataset.reactionKind as ReactionKind, host.dataset.reactionId!);
-	}
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-reaction-kind]', () => {
+		for (const host of document.querySelectorAll<HTMLElement>('[data-reaction-kind][data-reaction-id]')) {
+			bindReactionControl(host, host.dataset.reactionKind as ReactionKind, host.dataset.reactionId!);
+		}
+	});
 </script>

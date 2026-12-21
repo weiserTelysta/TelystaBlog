@@ -1,5 +1,6 @@
 ---
 import EditorialLayout from '@editorial-layout';
+import '../styles/resource-folio.css';
 import ResourceCard from '../components/ResourceCard.astro';
 import { getResourceMetadata, type ResourceCatalogItem } from '../data/resourceCatalog';
 
@@ -7,16 +8,12 @@ interface Props {
 	resources: ResourceCatalogItem[];
 }
 
-const resources: ResourceCatalogItem[] = [{
-	slug:'color', title:'Telysta 色板', category:'视觉设计', year:'2026', updatedAt:'2026-12-21',
-	description:'重瓣赤丹的五种颜色。查看它们在标志和页面中的用法，复制色值或下载样式表。',
-	tags:['山茶','配色','CSS'], detailContent:{kind:'collection',sections:[]},
-}, ...Astro.props.resources];
-const hasToolbar = resources.length > 3;
+const { resources } = Astro.props;
 const collator = new Intl.Collator('zh-Hans');
 const options = (values: (string | undefined)[]) =>
 	[...new Set(values.filter((value): value is string => Boolean(value)))].sort(collator.compare);
-const categories = options(resources.map((item) => item.category));
+const categories = new Map<string, number>();
+for (const { category } of resources) categories.set(category, (categories.get(category) ?? 0) + 1);
 const series = options(resources.map((item) => item.series));
 const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.some((item) => !item.series));
 ---
@@ -36,73 +33,103 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		}
 		}
 	</script>
-	<div class="lab-stage section-index resources-compact" data-compact-directory>
-		<h1>资源目录</h1>
-
-		{hasToolbar && (
-			<div class="compact-toolbar" data-compact-toolbar hidden>
-				<div class="compact-facets">
-					{categories.length > 1 && (
-						<label>
-							<span class="lab-visually-hidden">资源分类</span>
-							<select data-compact-category>
-								<option value="">全部分类</option>
-								{categories.map((category) => <option value={category}>{category}</option>)}
-							</select>
-						</label>
-					)}
-					{hasSeriesFilter && (
-						<label>
-							<span class="lab-visually-hidden">资源系列</span>
-							<select data-compact-series>
-								<option value="">全部系列</option>
-								{series.map((name) => <option value={name}>{name}</option>)}
-							</select>
-						</label>
-					)}
-					<span role="status" data-compact-count></span>
-				</div>
-				<input type="search" aria-label="搜索资源" placeholder="搜索资源" autocomplete="off" data-compact-search />
+	<div class="lab-stage section-index resources-compact resource-folio" data-compact-directory>
+		<div class="directory-index">
+			<h1>资源目录</h1>
+			<nav aria-label="资源分类" data-compact-categories class:list={{ extensive: categories.size > 4 }}>
+				{[['', resources.length] as const, ...categories].map(([category, count]) => (
+					<button type="button" data-compact-category={category} aria-pressed={!category}>
+						{category || '全部'}<small>{count}</small>
+					</button>
+				))}
+			</nav>
+		</div>
+		<div class="folio-leaf">
+			<div class="compact-toolbar" data-compact-toolbar>
+				<input type="search" aria-label="搜索资源" placeholder="搜索名称、标签或格式" autocomplete="off" data-compact-search />
+				{hasSeriesFilter && (
+					<select aria-label="资源系列" data-compact-series>
+						<option value="">全部系列</option>
+						{series.map((name) => <option value={name}>{name}</option>)}
+					</select>
+				)}
+				<span role="status" data-compact-count>{resources.length} 项资源</span>
 			</div>
-		)}
 
-		<ul class="compact-grid" data-resources-grid role="list">
-			{resources.map((resource, index) => (
-				<li
-					data-compact-item={resource.slug}
-					data-category={resource.category}
-					data-series={resource.series}
-					data-search={[
-						resource.title, resource.subtitle, getResourceMetadata(resource),
-						resource.year, resource.series, resource.description, ...resource.tags,
-					].filter(Boolean).join(' ')}
-				>
-					<ResourceCard resource={resource} number={index+1} />
-				</li>
-			))}
-		</ul>
+			<ul class="compact-grid" data-resources-grid role="list">
+				{resources.map((resource, index) => (
+					<li
+						data-compact-item={resource.slug}
+						data-category={resource.category}
+						data-series={resource.series}
+						data-search={[
+							resource.title, resource.subtitle, getResourceMetadata(resource),
+							resource.year, resource.format, resource.series, resource.description, ...resource.tags,
+						].filter(Boolean).join(' ')}
+					>
+						<ResourceCard resource={resource} number={index+1} />
+					</li>
+				))}
+			</ul>
 
-		{resources.length === 0 && <p class="compact-empty">暂未收录资源。</p>}
-		{hasToolbar && (
-			<>
-				<p class="compact-empty" data-compact-empty hidden>
-					未寻到相关资源。 <button type="button" data-compact-reset>恢复全部</button>
-				</p>
-				<nav class="compact-paging" aria-label="资源目录分页" data-compact-paging hidden>
-					<button type="button" data-compact-prev>上一页</button>
-					<span data-compact-page></span>
-					<button type="button" data-compact-next>下一页 →</button>
-				</nav>
-			</>
-		)}
+			<p class="compact-empty" data-compact-empty hidden>
+				未寻到相关资源。 <button type="button" data-compact-reset>恢复全部</button>
+			</p>
+			<nav class="compact-paging" aria-label="资源目录分页" data-compact-paging hidden>
+				<button type="button" data-compact-prev>上一页</button>
+				<span data-compact-page></span>
+				<button type="button" data-compact-next>下一页</button>
+			</nav>
+
+		</div>
 	</div>
 </EditorialLayout>
 
 <style>
 
-	.resources-compact {
+	.resources-compact.resource-folio {
 		container-type: inline-size;
-		color: var(--ink);
+		grid-template-columns: minmax(10rem, 21%) minmax(0,1fr);
+		gap: 7%;
+		max-width: 70rem;
+		padding-block-start: clamp(2rem, 7vh, 5rem);
+	}
+	.directory-index h1 {
+		margin: 0 0 1.6rem;
+		color: var(--camellia-wine);
+		font: 400 1.85rem/1.5 var(--font-editorial-title);
+		letter-spacing: .18em;
+	}
+	.directory-index nav:not([hidden]) { display: grid; gap: .36rem; }
+	.directory-index nav button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: .65rem;
+		text-align: left;
+		font: 400 1.05rem/1.5 var(--font-editorial-title);
+		letter-spacing: .06em;
+		text-decoration: none;
+		color: var(--ink-secondary);
+	}
+	.directory-index nav button[aria-pressed=true] { color: var(--camellia-red); }
+	.directory-index small { font: italic .92rem Georgia, serif; }
+	@media (scripting: none) {
+		.directory-index nav:not([hidden]), .compact-toolbar[data-compact-toolbar] { display:none; }
+	}
+	.compact-paging[hidden] { display:none; }
+	.folio-leaf {border-top:0}
+	@media (max-width:850px) {
+		.resources-compact.resource-folio {padding-block-start:1rem}
+		.directory-index nav:not([hidden]) {display:flex; flex-wrap:wrap; gap:0 1.3rem}
+		.directory-index nav.extensive:not([hidden]) {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			white-space: nowrap;
+			scrollbar-width: thin;
+		}
+		.directory-index h1 {margin-bottom:.8rem;font-size:1.55rem}
+		.directory-index nav button {font-size:.98rem;gap:.38rem}
 	}
 
 	.compact-toolbar,
@@ -117,16 +144,9 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 	.compact-toolbar {
 		justify-content: space-between;
-		margin-block-end: 26px;
+		margin-block-end: 0;
 		padding-block-end: 6px;
 		border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
-	}
-
-	.compact-facets {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 6px 18px;
 	}
 
 	.compact-toolbar input,
@@ -150,7 +170,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 	}
 
 	.compact-toolbar input {
-		inline-size: min(210px, 100%);
+		inline-size: min(22rem, 65%); border:0;
 	}
 
 	.compact-toolbar input::placeholder {
@@ -167,9 +187,18 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		cursor: pointer;
 	}
 
-	.resources-compact {max-width:52rem;margin:auto;padding-block:clamp(52px,14vh,160px)}
-	h1 {margin:0 0 2rem;font:500 1.35rem var(--font-editorial-title);color:var(--accent);letter-spacing:.18em}
-	.compact-grid {margin:0;padding:0;list-style:none;border-top:1px solid var(--accent)}
+	.compact-grid {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.compact-grid li:not([hidden]) ~ li:not([hidden]) {
+		border-top: 1px solid var(--folio-rule);
+	}
+
+	.compact-toolbar { padding-block-start: .5rem; border-bottom: 4px double var(--folio-rule); }
+
 	.resources-compact :focus-visible {
 		outline: 1px solid var(--accent);
 		outline-offset: 4px;
@@ -177,7 +206,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 	.compact-paging {
 		justify-content: center;
-		margin-block-start: 36px;
+		margin-block: 18px;
 	}
 
 	.compact-empty {
@@ -222,7 +251,9 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 		if (toolbar) {
 			const search = toolbar.querySelector<HTMLInputElement>('[data-compact-search]')!;
-			const category = toolbar.querySelector<HTMLSelectElement>('[data-compact-category]');
+			const nav = document.querySelector<HTMLElement>('[data-compact-categories]')!;
+			const categories = Array.from(nav.querySelectorAll<HTMLButtonElement>('[data-compact-category]'));
+			let category = '';
 			const series = toolbar.querySelector<HTMLSelectElement>('[data-compact-series]');
 			const count = toolbar.querySelector<HTMLElement>('[data-compact-count]')!;
 			const empty = document.querySelector<HTMLElement>('[data-compact-empty]')!;
@@ -241,10 +272,17 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 			function update(mode: 'replaceState' | 'pushState') {
 				const terms = normalize(search.value).split(/\s+/).filter(Boolean);
 				const matches = items.filter(({ element, text }) =>
-					(!category?.value || category.value === element.dataset.category) &&
+					(!category || category === element.dataset.category) &&
 					(!series?.value || series.value === element.dataset.series) &&
 					terms.every((term) => text.includes(term)),
 				);
+				for (const button of categories) {
+					const active = category === button.dataset.compactCategory;
+					button.setAttribute('aria-pressed', String(active));
+					if (active && nav.scrollWidth > nav.clientWidth) {
+						nav.scrollLeft += button.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+					}
+				}
 				const pages = Math.max(1, Math.ceil(matches.length / pageSize));
 				page = Math.min(page, pages);
 				const visible = new Set(matches.slice((page - 1) * pageSize, page * pageSize));
@@ -258,7 +296,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 				const url = new URL(location.href);
 				for (const [key, value] of Object.entries({
-					q: search.value.trim(), category: category?.value, series: series?.value, page: page > 1 ? String(page) : '',
+					q: search.value.trim(), category, series: series?.value, page: page > 1 ? String(page) : '',
 				})) {
 					if (value) url.searchParams.set(key, value);
 					else url.searchParams.delete(key);
@@ -270,10 +308,11 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 			function restore() {
 				const params = new URLSearchParams(location.search);
 				search.value = params.get('q') ?? '';
-				for (const [key, select] of [['category', category], ['series', series]] as const) {
-					if (!select) continue;
-					select.value = params.get(key) ?? '';
-					if (select.selectedIndex < 0) select.selectedIndex = 0;
+				const requested = params.get('category');
+				category = categories.find(button => button.dataset.compactCategory === requested)?.dataset.compactCategory ?? '';
+				if (series) {
+					series.value = params.get('series') ?? '';
+					if (series.selectedIndex < 0) series.selectedIndex = 0;
 				}
 				page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
 				update('replaceState');
@@ -283,15 +322,21 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 				page = 1;
 				update('replaceState');
 			});
-			for (const select of [category, series]) {
-				select?.addEventListener('change', () => {
+			for (const button of categories) {
+				button.addEventListener('click', () => {
+					category = button.dataset.compactCategory ?? '';
+					if (series) series.value = '';
 					page = 1;
 					update('pushState');
 				});
 			}
+			series?.addEventListener('change', () => {
+				page = 1;
+				update('pushState');
+			});
 			empty.querySelector('button')?.addEventListener('click', () => {
 				search.value = '';
-				if (category) category.value = '';
+				category = '';
 				if (series) series.value = '';
 				page = 1;
 				update('pushState');
@@ -319,7 +364,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 			}, { signal });
 			window.addEventListener('popstate', restore, { signal });
 			restore();
-			toolbar.hidden = false;
+
 		}
 	});
 </script>

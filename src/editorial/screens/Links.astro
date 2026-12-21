@@ -231,24 +231,27 @@ const curatedCategories = [...new Set(CURATED_LINKS.map((item) => item.category)
 </style>
 
 <script>
-	const root = document.querySelector<HTMLElement>('[data-links-root]');
-	for (const avatar of root?.querySelectorAll<HTMLImageElement>('[data-link-avatar]') ?? []) {
-		const showMonogram = () => { avatar.hidden = true; };
-		avatar.addEventListener('error', showMonogram, { once: true });
-		if (avatar.complete && avatar.naturalWidth === 0) showMonogram();
-	}
-
-	const filters = root?.querySelector<HTMLElement>('[data-curated-filters]');
-	if (root && filters) {
-		const buttons = filters.querySelectorAll<HTMLButtonElement>('[data-curated-filter]');
-		const items = root.querySelectorAll<HTMLElement>('[data-curated-item]');
-		for (const button of buttons) {
-			button.addEventListener('click', () => {
-				const category = button.dataset.curatedFilter;
-				for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
-				for (const item of items) item.hidden = !!category && item.dataset.curatedCat !== category;
-			});
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-links-root]', () => {
+		const root = document.querySelector<HTMLElement>('[data-links-root]');
+		for (const avatar of root?.querySelectorAll<HTMLImageElement>('[data-link-avatar]') ?? []) {
+			const showMonogram = () => { avatar.hidden = true; };
+			avatar.addEventListener('error', showMonogram, { once: true });
+			if (avatar.complete && avatar.naturalWidth === 0) showMonogram();
 		}
-		filters.hidden = false;
-	}
+
+		const filters = root?.querySelector<HTMLElement>('[data-curated-filters]');
+		if (root && filters) {
+			const buttons = filters.querySelectorAll<HTMLButtonElement>('[data-curated-filter]');
+			const items = root.querySelectorAll<HTMLElement>('[data-curated-item]');
+			for (const button of buttons) {
+				button.addEventListener('click', () => {
+					const category = button.dataset.curatedFilter;
+					for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
+					for (const item of items) item.hidden = !!category && item.dataset.curatedCat !== category;
+				});
+			}
+			filters.hidden = false;
+		}
+	});
 </script>

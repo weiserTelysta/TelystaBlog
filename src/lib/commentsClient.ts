@@ -79,6 +79,9 @@ export function initCloudComments() {
 }
 
 function initDiscussion(root: HTMLElement) {
+
+	const route = new AbortController();
+	document.addEventListener('astro:before-swap', () => route.abort(), { once: true });
 	const locale = document.documentElement.lang.startsWith('en') ? 'en' : 'zh';
 	const t = copy[locale];
 	const list = root.querySelector<HTMLElement>('[data-comments-list]')!;
@@ -191,6 +194,9 @@ function initDiscussion(root: HTMLElement) {
 
 	function updateViewer(next: Viewer) {
 		const changed = viewer?.id !== next?.id;
+		if (changed && viewer) {
+			try { sessionStorage.removeItem(draftKey(viewer.id)); } catch { /* optional */ }
+		}
 		viewer = next;
 		if (next) refreshBlocked = false;
 		form.hidden = !next;
@@ -210,6 +216,9 @@ function initDiscussion(root: HTMLElement) {
 					if (pending) showQuote(readQuote(JSON.parse(pending)));
 				} catch { /* session storage is optional */ }
 				placeComposer(null);
+				if (!quote && !restricted) {
+					try { input.value = sessionStorage.getItem(draftKey(next.id)) || ''; } catch { /* optional */ }
+				}
 			}
 			updateCounter();
 		}
@@ -560,7 +569,13 @@ function initDiscussion(root: HTMLElement) {
 			try { sessionStorage.setItem(quoteKey, JSON.stringify(quote)); } catch { /* The fallback still works. */ }
 		});
 	}
-	input.addEventListener('input', updateCounter);
+	function draftKey(author: string) { return 'telysta.draft.' + author + '.' + root.dataset.threadId; }
+	input.addEventListener('input', () => {
+		updateCounter();
+		if (viewer && !replyTarget && !quote && !restricted) {
+			try { sessionStorage.setItem(draftKey(viewer.id), input.value); } catch { /* optional */ }
+		}
+	});
 	cancel.addEventListener('click', () => {
 		if (submitting) return;
 		const trigger = replyTarget?.trigger;
@@ -591,6 +606,9 @@ function initDiscussion(root: HTMLElement) {
 			});
 			if (viewer?.id !== author) return;
 			const focusInForm = form.contains(document.activeElement) || document.activeElement === document.body;
+			if (!parentId && !quote) {
+				try { sessionStorage.removeItem(draftKey(author)); } catch { /* optional */ }
+			}
 			input.value = '';
 			switchDraft(null);
 			const loaded = await load();
@@ -613,13 +631,14 @@ function initDiscussion(root: HTMLElement) {
 			clearAccess();
 			void load();
 		}
-	});
+	}, { signal: route.signal });
 	window.addEventListener('library-access-change', () => {
 		refreshBlocked = false;
 		if (restricted) clearAccess();
 		void load();
-	});
-	document.addEventListener('visibilitychange', () => { if (!document.hidden) void load(false, true); });
-	window.setInterval(() => { if (!document.hidden) void load(false, true); }, 30000);
+	}, { signal: route.signal });
+	document.addEventListener('visibilitychange', () => { if (!document.hidden) void load(false, true); }, { signal: route.signal });
+	const poll = window.setInterval(() => { if (!document.hidden) void load(false, true); }, 30000);
+	route.signal.addEventListener('abort', () => clearInterval(poll));
 	void load();
 }

@@ -9,7 +9,8 @@ import '../styles/damask-silk.css';
 import '../styles/media.css';
 import BrandLogo from '../components/BrandLogo.astro';
 import BrandIdentity from '../components/BrandIdentity.astro';
-import SidebarToggle from '../components/SidebarToggle.astro';
+import PublicRouter from '@site/components/site/PublicRouter.astro';
+import '../styles/folio.css';
 import MobileNavigationLinks from '../components/MobileNavigationLinks.astro';
 import ShareMetadata from '@site/components/site/ShareMetadata.astro';
 import SiteIcons from '@site/components/site/SiteIcons.astro';
@@ -50,9 +51,9 @@ const {
 	noIndex = false,
 	initialPalette = 'warm',
 	initialSection = 'prologue',
-	initialPattern = 'auto',
+	initialPattern = 'none',
 	fullscreenMode = false,
-	allowSidebarOverride = false,
+
 } = Astro.props;
 
 const ssrPatternKey = initialPattern === 'none' ? 'none' : initialPattern === 'auto' ? SECTION_PATTERN_MAP[initialSection] : initialPattern;
@@ -64,7 +65,7 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 }));
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const navActiveSection: SectionId = initialSection === 'series' ? 'essays' : initialSection;
-const sidebarWideQuery = '(min-width: 1440px)';
+
 const isPrologue = Astro.url.pathname === '/prologue/' || Astro.url.pathname === '/prologue';
 const showBrandEntry = SITE_VISIBILITY.brandEntry;
 const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与每日藏书 · Telysta' : `${title} · Telysta`;
@@ -79,7 +80,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 	data-brand-entry={showBrandEntry ? 'visible' : 'hidden'}
 	data-pattern={initialPattern}
 	data-active-pattern={ssrPatternKey}
-	data-sidebar={isPrologue ? 'collapsed' : 'expanded'}
+	data-sidebar="collapsed"
 	data-sidebar-reset-on-entry={isPrologue ? '' : undefined}
 	data-fullscreen={fullscreenMode ? '1' : undefined}
 	data-overlay-sidebar=""
@@ -97,25 +98,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 		<link rel="sitemap" href="/sitemap.xml" />
 		<link rel="alternate" type="application/rss+xml" title="Telysta" href="/rss.xml" />
 		<ShareMetadata title={pageTitle} description={description} image={shareImage} imageAlt={shareImageAlt} article={article} />
-		{!isPrologue && <script is:inline define:vars={{ allowSidebarOverride, sidebarWideQuery }}>
-			(() => {
-				const params = new URLSearchParams(location.search);
-				const root = document.documentElement;
-				const saved = (key) => {
-					try { return localStorage.getItem(key); } catch { return null; }
-				};
-				const wideSidebar = matchMedia(sidebarWideQuery);
-				const applySidebarPreference = () => {
-					const key = wideSidebar.matches ? 'vt.v4.sidebar.wide' : 'vt.v4.sidebar.compact';
-					root.dataset.sidebarPreferenceKey = key;
-					const choice = (allowSidebarOverride ? params.get('sidebar') : null) || saved(key);
-					const defaultSidebar = allowSidebarOverride && wideSidebar.matches ? 'expanded' : 'collapsed';
-					root.dataset.sidebar = choice === 'expanded' || choice === 'collapsed' ? choice : defaultSidebar;
-				};
-				applySidebarPreference();
-				wideSidebar.addEventListener('change', applySidebarPreference);
-			})();
-		</script>}
+		{!noIndex && <PublicRouter />}
 		<slot name="head" />
 	</head>
 	<body>
@@ -220,6 +203,8 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 						{utilityNav.map((item) => (
 							<a
 								class="nav-link nav-link--secondary"
+								data-astro-reload={item.id === 'console'}
+								data-astro-prefetch="false"
 								href={item.href}
 								data-tip={item.label}
 								aria-label={item.label}
@@ -247,10 +232,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 						))}
 					</nav>
 
-					<div class="sidebar__toggle-wrap">
-						<SidebarToggle />
 					</div>
-				</div>
 			</aside>
 
 			<main id="lab-main" class="main-canvas">
@@ -283,11 +265,15 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			import { observeReveals } from '../scripts/motion';
 			import { mountNavigation } from '../scripts/navigation';
 
-			const root = document.documentElement;
-			mountNavigation(root);
-			mountEditorialBackground(root);
-			mountBackToTop();
-			observeReveals();
+			import { onPage } from '../scripts/page';
+			onPage('#lab-main', (signal) => {
+				const root = document.documentElement;
+				const destroy = mountNavigation(root);
+				mountEditorialBackground(root, signal);
+				mountBackToTop(signal);
+				observeReveals();
+				return destroy;
+			});
 		</script>
 	</body>
 </html>

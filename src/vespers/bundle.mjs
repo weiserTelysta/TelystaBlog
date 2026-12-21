@@ -30,7 +30,7 @@ export async function renderVespers(options = {}) {
 			if (!js.includes(token)) throw new Error('stage.js 缺少首页剪影展示开关');
 			js = js.replace(token, '/* @site-visibility:homepageSilhouettes */ ' + String(showSilhouettes));
 		}
-		html = html.replace('<script src="' + name + '"></script>', () => '<script>' + js + '</script>');
+		html = html.replace('<script src="' + name + '"></script>', () => (name === 'stage.js' ? '<script data-astro-rerun>(()=>{\n' + js + '\n})()</script>' : '<script data-astro-rerun>window.TelystaArt=(()=>{'+js+';return Atelier;})()</script>'));
 	}
 	const face = '../../src/assets/fonts/Cinzel-VariableFont_wght.ttf';
 	const glyphs = await subsetFont(
@@ -54,27 +54,14 @@ export async function renderVespers(options = {}) {
 	if (showSilhouettes) {
 		// The source sheet is white artwork on black. Store luminance only as alpha
 		// so dark edge pixels never form a box or bleed into the neighbouring tile.
-		const { data, info } = await sharp(file('muses.png'))
+		const { data, info } = await sharp(file('telysta.png'))
 			.greyscale()
 			.linear(255 / 222, -16)
 			.raw()
 			.toBuffer({ resolveWithObject: true });
-		// Pack the unequal gutters of the new 3 × 2 sheet into square mask cells.
-		// Source bounds are exclusive on the right and bottom. Allow a few pixels below each hem.
-		if (info.width !== 1536 || info.height !== 1024) throw new Error('Unexpected muses atlas size');
-		const frames = [
-			[20, 26, 441, 496], [520, 41, 1000, 497], [1019, 16, 1507, 497],
-			[97, 537, 462, 1001], [500, 549, 984, 988], [1072, 516, 1516, 1001],
-		];
-		const alpha = Buffer.alloc(data.length);
-		frames.forEach(([left, top, right, bottom], i) => {
-			const x = (i % 3) * 512 + Math.floor((512 - (right - left)) / 2);
-			const y = Math.floor(i / 3) * 512 + 490 - (bottom - top);
-			for (let row = 0; row < bottom - top; row++) {
-				const start = (top + row) * info.width + left;
-				data.copy(alpha, (y + row) * info.width + x, start, start + right - left);
-			}
-		});
+		if (info.width !== 1536 || info.height !== 1024) throw new Error('Unexpected Telysta atlas size');
+		// Telysta is already aligned to six equal 512px cells.
+		const alpha = data;
 		const mask = await sharp({ create: { width: info.width, height: info.height, channels: 3, background: '#fff' } })
 			.joinChannel(alpha, { raw: { width: info.width, height: info.height, channels: 1 } })
 			.webp({ quality: 80, alphaQuality: 70, effort: 6 })

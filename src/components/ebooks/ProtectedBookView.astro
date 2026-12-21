@@ -6,7 +6,7 @@ const { id } = Astro.props;
 	<h1 data-book-lock-title>受保护书籍</h1>
 	<p role="status" data-book-state>这份书目暂未向访客开放。</p>
 	<div class="ebook-reading-links" data-library-access-help>
-		<a class="ui-control ui-control--primary" href="/console/">登录账户</a>
+		<a class="ui-control ui-control--primary" href="/console/" data-astro-reload data-astro-prefetch="false">登录账户</a>
 		<a class="ui-control ui-control--text" href="/">返回首页</a>
 	</div>
 	<div data-book-content hidden></div>

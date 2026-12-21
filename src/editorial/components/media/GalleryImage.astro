@@ -21,7 +21,7 @@ const imageAttributes = {
 	decoding: 'async',
 } as const;
 const width = Math.min(item.width, 720);
-const widths = [...[360, 540].filter((size) => size < width), width];
+const widths = [...[256, 360, 540].filter((size) => size < width), width];
 const canResize = responsiveSizes && !item.pixelArt && item.width > 360
 	&& /^https:\/\/assets\.telysta\.com\/covers\/[^?#]+\.webp$/i.test(item.coverSrc);
 ---
