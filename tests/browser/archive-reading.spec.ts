@@ -7,10 +7,10 @@ for (const width of [390, 1440]) {
 		await page.route('**/console/api/reactions?**', route => route.fulfill({ json: { liked: false, count: 3 } }));
 		await page.goto('/resources/');
 		const cards = page.locator('[data-resource-card]');
-		await expect(cards).toHaveCount(1);
-		await expect(cards).toContainText('元素法典');
-		await expect(cards.locator('img')).toHaveCount(1);
-		await expect(cards.locator('img')).toHaveCSS('object-fit', 'cover');
+		await expect(cards).toHaveCount(2);
+		await expect(cards).toContainText(['Telysta 色板','元素法典']);
+		await expect(cards.locator('img')).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Telysta 色板' })).toHaveAttribute('href', '/resources/color/');
 		await page.screenshot({ path: info.outputPath(`resources-${width}.png`) });
 		await page.getByRole('link', { name: '元素法典', exact: true }).click();
 		await expect(page.getByRole('heading', { name: '元素法典', exact: true })).toBeVisible();
