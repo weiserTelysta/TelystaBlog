@@ -83,6 +83,21 @@ import { ClientRouter } from 'astro:transitions';
 	});
 	document.addEventListener('astro:before-preparation', (event) => {
 		if (native(event.to)) return event.preventDefault();
+		// The full-screen SVG stage can stall the browser's snapshot step. If the
+		// original stage is still showing, follow the actual link. A later click,
+		// history traversal or a completed swap must never trigger this fallback.
+		if (document.documentElement.hasAttribute('data-sky') && event.navigationType === 'push'
+			&& !event.formData && section(event.to)) {
+			const stage = document.body;
+			const target = event.to.href;
+			const timeout = window.setTimeout(() => {
+				if (document.body === stage && !event.signal.aborted && !event.defaultPrevented
+					&& location.pathname === event.from.pathname) location.assign(target);
+			}, 1500);
+			const clear = () => clearTimeout(timeout);
+			document.addEventListener('astro:before-swap', clear, { once: true, signal: event.signal });
+			event.signal.addEventListener('abort', clear, { once: true });
+		}
 		const load = event.loader;
 		event.loader = async () => {
 			const root = document.documentElement;
@@ -119,6 +134,7 @@ import { ClientRouter } from 'astro:transitions';
 		@keyframes page-in {from{opacity:.12;transform:translateY(12px)}}
 	}
 	@media (prefers-reduced-motion:reduce) {
+		html[data-sky] { view-transition-name: none; }
 		::view-transition-group(*), ::view-transition-new(*), ::view-transition-old(*) {animation:none!important}
 	}
 </style>
