@@ -6,6 +6,11 @@ const purifier = createDOMPurify(window);
 purifier.addHook('uponSanitizeAttribute', (node, attribute) => {
 	if (node.nodeName === 'IMG' && attribute.attrName === 'src') {
 		try {
+			const image = /^\/blog_imgs\/(WEISER[a-f0-9]{12})\/([a-f0-9]{64}\.(?:jpg|png|webp))$/.exec(attribute.attrValue);
+			if (image) {
+				attribute.attrValue = './api/documents/post_' + image[1] + '/images/' + image[2];
+				return;
+			}
 			const url = new URL(attribute.attrValue, location.origin);
 			if (
 				!['https:', 'data:'].includes(url.protocol) ||

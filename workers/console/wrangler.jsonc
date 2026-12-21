@@ -90,6 +90,7 @@
     }
   },
   "r2_buckets": [
+    { "binding": "ARTICLE_IMAGES", "bucket_name": "telysta-private-article-images" },
     {
       "binding": "LIBRARY_BUCKET",
       "bucket_name": "telysta-library"

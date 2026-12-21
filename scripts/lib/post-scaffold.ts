@@ -11,7 +11,7 @@ import {
 	BLOG_SERIES_IDS,
 	type BlogSeriesId,
 } from '../../src/config/content/blogSeries';
-import { postDirectoryForCategory } from '../../shared/contracts/postPaths.mjs';
+import { normalizePostSlug, postDirectoryForCategory } from '../../shared/contracts/postPaths.mjs';
 import { createPostUuid } from './post-identity';
 
 export type CreatePostOptions = {
@@ -153,16 +153,7 @@ export function parseCreatePostArgs(argv: string[]): CreatePostCliInput {
 	};
 }
 
-export function normalizePostSlug(value: string): string {
-	return value
-		.normalize('NFKC')
-		.trim()
-		.toLocaleLowerCase('zh-CN')
-		.replace(/[\s_]+/g, '-')
-		.replace(/[^\p{Letter}\p{Number}-]+/gu, '-')
-		.replace(/-+/g, '-')
-		.replace(/^-|-$/g, '');
-}
+export { normalizePostSlug };
 
 export function getShanghaiDate(now = new Date()): string {
 	const parts = new Intl.DateTimeFormat('en-CA', {
@@ -181,6 +172,7 @@ export function completeCreatePostOptions(input: CreatePostCliInput): CreatePost
 	const titleEn = input.titleEn?.trim() ?? '';
 	const description = input.description?.trim() ?? '';
 	const descriptionEn = input.descriptionEn?.trim() ?? '';
+	const date = input.date?.trim() || getShanghaiDate();
 	const normalizedSlug = normalizePostSlug(input.slug?.trim() || title);
 
 	return {
@@ -189,8 +181,8 @@ export function completeCreatePostOptions(input: CreatePostCliInput): CreatePost
 		description,
 		descriptionEn,
 		category: input.category as BlogCategoryId,
-		slug: normalizedSlug,
-		date: input.date?.trim() || getShanghaiDate(),
+		slug: input.slug?.trim() || !normalizedSlug ? normalizedSlug : date + '-' + normalizedSlug,
+		date,
 		tags: input.tags ?? [],
 		...(input.series ? { series: input.series } : {}),
 		...(input.seriesOrder !== undefined ? { seriesOrder: input.seriesOrder } : {}),
@@ -205,16 +197,8 @@ export function validateCreatePostOptions(options: CreatePostOptions): Validatio
 		errors.push('中文文章标题不能为空。');
 	}
 
-	if (!options.titleEn) {
-		errors.push('英文文章标题不能为空。');
-	}
-
 	if (!options.description) {
 		errors.push('中文文章摘要不能为空。');
-	}
-
-	if (!options.descriptionEn) {
-		errors.push('英文文章摘要不能为空。');
 	}
 
 	if (!BLOG_CATEGORY_IDS.includes(options.category)) {
@@ -286,9 +270,9 @@ export function renderPostTemplate(template: string, options: CreatePostOptions)
 	const frontmatter: Record<string, unknown> = {
 		uuid: createPostUuid(),
 		title: options.title,
-		titleEn: options.titleEn,
+		...(options.titleEn ? { titleEn: options.titleEn } : {}),
 		description: options.description,
-		descriptionEn: options.descriptionEn,
+		...(options.descriptionEn ? { descriptionEn: options.descriptionEn } : {}),
 		publishedAt: options.date,
 		updatedAt: options.date,
 		category: options.category,

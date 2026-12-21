@@ -21,7 +21,7 @@ const failures = {
 };
 
 export function mountPublicationDialog(dialog, {
-	id, api, current, record, hasUnsavedChanges, reload, downloadPublication, checkPublication,
+	id, api, current, record, hasUnsavedChanges, prepareDraft, reload, downloadPublication, checkPublication,
 }) {
 	const endpoint = 'documents/' + encodeURIComponent(id) + '/publication';
 	const post = (path, data) => api(path, { method: 'POST', body: JSON.stringify(data) });
@@ -34,7 +34,11 @@ export function mountPublicationDialog(dialog, {
 	heading.id = 'publication-dialog-title';
 	dialog.setAttribute('aria-labelledby', heading.id);
 
-	const trigger = button(['发布', 'Publish'], event => open(event.currentTarget), 'quiet-button');
+	const trigger = button(['发布', 'Publish'], async event => {
+		const opener = event.currentTarget;
+		if (gate?.enabled && !conflict && !(await prepareDraft())) return;
+		open(opener);
+	}, 'quiet-button');
 	trigger.classList.add('editor-publish');
 	const progress = el('div', '', 'publication-status-row');
 	const details = button('', event => open(event.currentTarget), 'publication-status-button');

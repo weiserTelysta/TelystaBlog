@@ -44,3 +44,6 @@ __pycache__/
 .tasks/
 .task/
 .task
+
+# Private article image staging
+.article-images/

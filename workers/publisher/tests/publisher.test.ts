@@ -31,10 +31,11 @@ const queued: Job = {
 	merged_sha: null, error_code: null, updated_at: 0,
 };
 
-function fixture(settings?:string) {
+function fixture(settings?:string, assetPath?:string) {
 	const branch = settings?'codex/publish/DISPLAY/r3':'codex/publish/WEISER0abc123def45/r3';
 	const snapshot = snapshotFor();
 	const changes = settings ? [{filename:'data/site-display.json',status:'modified'}] : [{ filename: articlePath, status: 'added' }, { filename: AUTHORS_PATH, status: 'modified' }];
+	if (assetPath) changes.push({filename:assetPath,status:'added'});
 	let head: string | null = null;
 	let pull: PullRequest | null = null;
 	let files: Record<string, string> = {};
@@ -58,7 +59,7 @@ function fixture(settings?:string) {
 		commitOnBranch: async (name: string, expected: string, _message: string, additions: Record<string, string>) => {
 			assert.equal(name, branch);
 			assert.equal(expected, main);
-			assert.deepEqual(Object.keys(additions).sort(), settings?['data/site-display.json']:[AUTHORS_PATH, articlePath].sort());
+			assert.deepEqual(Object.keys(additions).sort(), settings?['data/site-display.json']:changes.map(change=>change.filename).sort());
 			files = additions;
 			head = branchCommit;
 			log.push('commit');
@@ -249,4 +250,17 @@ test('display publishes one canonical file, rejects drift and requires the deplo
  const production=(source:string)=>async()=>({sha:mergedCommit,revision:'3',source});
  assert.equal((await advancePublication(git,deploying,display,production(sourceHash(before)))).state,'deploying');
  assert.equal((await advancePublication(git,deploying,display,production(sourceHash(source)))).state,'live');
+});
+
+test('one publication commit carries only the article, attribution and image list', async () => {
+	const {git,github,log}=fixture(undefined,'data/blog-assets/attachments/WEISER0abc123def45.json');
+	const file='a'.repeat(64)+'.webp';
+	const path='data/blog-assets/attachments/WEISER0abc123def45.json';
+	const source=article+'![配图](/blog_imgs/WEISER0abc123def45/'+file+')\n';
+	const snapshot=snapshotFor(source);
+	const initial=await advancePublication(git,queued,snapshot,noProduction);
+	assert.equal(initial.state,'checking');
+	assert.deepEqual(JSON.parse((await github.file(branchCommit,path))!),{images:[file]});
+	assert.deepEqual(await advancePublication(git,queued,snapshot,noProduction),initial);
+	assert.deepEqual(log,['create branch','commit','create pull']);
 });

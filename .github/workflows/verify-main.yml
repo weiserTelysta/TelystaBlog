@@ -27,6 +27,7 @@ jobs:
 
       - name: Check account console
         run: |
+          npm ci
           npm ci --prefix workers/console
           npm run check --prefix workers/console
           npm test --prefix workers/console

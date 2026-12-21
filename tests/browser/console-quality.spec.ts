@@ -88,20 +88,22 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 	const fixture = await fixtureFor(page);
 	try {
 		await page.goto(site + '/console/');
-		const loginBrand = page.locator('body > .site-header .telysta-lockup');
+		const loginBrand = page.locator('body > .site-header .site-header__brand');
 		await expect(loginBrand).toBeVisible();
+		await expect(loginBrand.locator('img,.telysta-lockup__art')).toHaveCount(0);
+		await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', './icon.png?v=iii10');
 		await page.locator('#main').focus();
 		await expect(page.locator('#main')).toHaveCSS('outline-style', 'none');
 		await expect(page.getByRole('link', { name: '创建账户', exact: true })).toBeVisible();
 		await page.goto(site + '/telysta-console/');
 		await expect(page.getByRole('link', { name: '创建账户', exact: true })).toHaveAttribute('href', '/console/?view=register');
 		await page.goto(site + '/console/');
-		const wordmark = await loginBrand.locator('.telysta-lockup__word').evaluate(async node => {
+		const wordmark = await loginBrand.evaluate(async node => {
 			const [font] = await document.fonts.load('26px "Telysta Wordmark"', 'Telysta');
 			return { fontReady: font?.status === 'loaded', family: getComputedStyle(node).fontFamily };
 		});
 		expect(wordmark.fontReady).toBe(true);
-		await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './icon.png?v=telysta-oc');
+		await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './flower.svg?v=iii10');
 		await page.screenshot({ path: info.outputPath('login-brand.png') });
 		await fixture.login(page, 'reader@example.com');
 		await page.emulateMedia({ reducedMotion: 'reduce' });
