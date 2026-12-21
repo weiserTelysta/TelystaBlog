@@ -36,6 +36,7 @@ export function mountPublicationDialog(dialog, {
 
 	const trigger = button(['发布', 'Publish'], async event => {
 		const opener = event.currentTarget;
+		if (!ready) await refresh();
 		if (gate?.enabled && !conflict && !(await prepareDraft())) return;
 		open(opener);
 	}, 'quiet-button');
