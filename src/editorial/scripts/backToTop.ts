@@ -1,6 +1,6 @@
 import { motionAllowed } from './motion';
 
-export function mountBackToTop() {
+export function mountBackToTop(signal?: AbortSignal) {
 	// Global Back-to-Top button (appears smoothly after scrolling past 320px)
 	const backToTopBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
 	if (backToTopBtn) {
@@ -16,7 +16,7 @@ export function mountBackToTop() {
 			backToTopBtn.setAttribute('aria-hidden', String(!next));
 			backToTopBtn.tabIndex = next ? 0 : -1;
 		};
-		window.addEventListener('scroll', syncBackToTop, { passive: true });
+		window.addEventListener('scroll', syncBackToTop, { passive: true, signal });
 		backToTopBtn.addEventListener('click', () => {
 			window.scrollTo({ top: 0, behavior: motionAllowed() ? 'smooth' : 'auto' });
 		});

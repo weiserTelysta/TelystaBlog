@@ -64,10 +64,8 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await expect(page).toHaveURL(host + '/prologue/');
   const collapsedSidebar = page.locator('html[data-sidebar="collapsed"] .sidebar');
   if (await collapsedSidebar.isVisible()) {
-   const toggle = collapsedSidebar.getByRole('button', { name: /展开或收起站点导航|navigation sidebar/ });
-   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-   await toggle.click();
-   await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'expanded');
+   await expect(collapsedSidebar.locator('[aria-expanded][data-sidebar-toggle]')).toHaveCount(0);
+   await expect(collapsedSidebar.locator('a[href="/console/"]')).toHaveAttribute('data-astro-reload', '');
   }
   const accountEntry = page.getByRole('link', { name: '打开个人空间', exact: true });
   await accountEntry.or(page.getByRole('link', { name: 'Console', exact: true })).click();
@@ -93,12 +91,12 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   const cover=page.locator('[data-reader-surface] iframe').last().contentFrame();
   await expect(cover.locator('body')).toHaveAttribute('data-reader-image-page','');
   await expect.poll(()=>cover.locator('img').evaluate((img: HTMLImageElement)=>{const r=img.getBoundingClientRect();return img.naturalWidth>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})).toBe(true);
-  await page.getByRole('button',{name:'Next · 下一页',exact:true}).click();
+  await page.getByRole('button',{name:'下一页',exact:true}).click();
   const svgCover=page.locator('[data-reader-surface] iframe').last().contentFrame();
   await expect(svgCover.locator('svg')).toHaveAttribute('preserveAspectRatio', 'xMidYMid meet');
   await expect(svgCover.locator('image')).toHaveAttribute('href', /^blob:https:\/\/telysta\.com\//);
   await expect.poll(()=>svgCover.locator('svg').evaluate(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})).toBe(true);
-  await page.getByRole('button',{name:'Next · 下一页',exact:true}).click();
+  await page.getByRole('button',{name:'下一页',exact:true}).click();
   const first=page.locator('[data-reader-surface] iframe').last().contentFrame();
   await expect(first.locator('body')).toContainText('First chapter content');
   await expect(page.locator('[data-reader-surface] iframe').first()).toHaveAttribute('sandbox','allow-same-origin');
@@ -120,9 +118,9 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
    await expect.poll(async()=>page.locator('[data-reader-surface]').evaluate(node=>{const frame=node.querySelector('iframe');return !!frame&&Math.abs(frame.getBoundingClientRect().height-node.getBoundingClientRect().height)<3})).toBe(true);
    await page.screenshot({path:testInfo.outputPath('reader-'+width+'.png')});
   }
-  await page.getByRole('button',{name:'Contents · 书籍目录',exact:true}).click();
-  await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Contents · 书籍目录',exact:true})).toBeFocused();
-  await page.getByRole('button',{name:'Contents · 书籍目录',exact:true}).click();
+  await page.getByRole('button',{name:'书籍目录',exact:true}).click();
+  await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'书籍目录',exact:true})).toBeFocused();
+  await page.getByRole('button',{name:'书籍目录',exact:true}).click();
   await page.getByRole('button',{name:'Second chapter',exact:true}).click();
   await expect(page.locator('[data-reader-surface] iframe').last().contentFrame().locator('body')).toContainText('Second chapter content');
   await page.getByRole('button',{name:'A+ · 放大阅读字号'}).click();

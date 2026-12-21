@@ -56,6 +56,11 @@ export function mountFirstStarAge(root: Document | HTMLElement = document) {
 		timerId = window.setTimeout(refresh, Math.min(nextDelay, DAY_MS + MIDNIGHT_SAFETY_BUFFER_MS));
 	}
 
+	document.addEventListener('astro:before-swap', () => {
+		window.clearTimeout(timerId);
+		lifecycle.abort();
+		mountedRoots.delete(root);
+	}, {once: true, ...options});
 	window.addEventListener('pageshow', refresh, options);
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'visible') refresh();

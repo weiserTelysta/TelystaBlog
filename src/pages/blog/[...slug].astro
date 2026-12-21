@@ -32,6 +32,7 @@ export async function getStaticPaths() {
 			params: { slug: entry.id },
 			props: {
 				entry,
+				sharedDescription: publishedEntries.some(other => other.id !== entry.id && other.data.description === entry.data.description),
 				navigation: getSeriesNavigation(publishedPosts, publishedPosts[index]),
 				seriesPostCount: entry.data.series
 					? publishedEntries.filter((candidate) => candidate.data.series === entry.data.series).length
@@ -41,6 +42,7 @@ export async function getStaticPaths() {
 }
 
 type Props = {
+	sharedDescription: boolean;
 	entry: PostEntry;
 	seriesPostCount?: number;
 	navigation?: SeriesNavigation;
@@ -58,7 +60,7 @@ const categoryMeta = BLOG_CATEGORIES.find((item) => item.id === post.category);
 const { Content, headings } = await render(entry);
 const articleTitle = post.title;
 const seoTitle = buildArticleSeoTitle(post.title, series?.title ?? categoryMeta?.subtitle);
-const seoDescription = buildArticleSeoDescription(post.description, {
+const seoDescription = Astro.props.sharedDescription ? post.title + " · " + post.description.trim() : post.description?.trim() || buildArticleSeoDescription(post.description, {
 	categorySubtitle: categoryMeta?.subtitle,
 	seriesTitle: series?.title,
 	excerpt: post.excerpt,

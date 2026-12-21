@@ -68,5 +68,8 @@ const seoDescription = buildShelfSeoDescription({
 </EditorialLayout>
 <script>
 	import { initEbookShelf } from '../../lib/ebooks/shelfClient';
-	initEbookShelf();
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-ebook-shelf]', () => {
+		initEbookShelf();
+	});
 </script>

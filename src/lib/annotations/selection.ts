@@ -2,6 +2,9 @@ import { quoteFromRange } from './anchor';
 import type { QuoteSelector } from '../../../shared/contracts/quoteSelector';
 
 export function bindQuoteSelection(root: HTMLElement, revision: string, onQuote: (quote: QuoteSelector) => void) {
+
+	const route = new AbortController();
+	document.addEventListener('astro:before-swap', () => route.abort(), { once: true });
 	const button = document.createElement('button');
 	button.type = 'button';
 	button.textContent = '评论选文';
@@ -36,11 +39,11 @@ export function bindQuoteSelection(root: HTMLElement, revision: string, onQuote:
 		scheduled = requestAnimationFrame(refresh);
 	}
 	root.addEventListener('pointerdown', () => { pointerIsDown = true; dismissed = ''; button.hidden = true; });
-	document.addEventListener('pointerup', () => { pointerIsDown = false; schedule(); });
-	document.addEventListener('pointercancel', () => { pointerIsDown = false; schedule(); });
-	document.addEventListener('selectionchange', schedule);
-	window.addEventListener('scroll', schedule, { passive: true });
-	window.addEventListener('resize', schedule);
+	document.addEventListener('pointerup', () => { pointerIsDown = false; schedule(); }, { signal: route.signal });
+	document.addEventListener('pointercancel', () => { pointerIsDown = false; schedule(); }, { signal: route.signal });
+	document.addEventListener('selectionchange', schedule, { signal: route.signal });
+	window.addEventListener('scroll', schedule, { signal: route.signal, passive: true });
+	window.addEventListener('resize', schedule, { signal: route.signal });
 	document.addEventListener('keydown', event => {
 		if (button.hidden) return;
 		if (event.key === 'Escape') {
@@ -51,7 +54,7 @@ export function bindQuoteSelection(root: HTMLElement, revision: string, onQuote:
 			event.preventDefault();
 			button.focus({ preventScroll: true });
 		}
-	});
+	}, { signal: route.signal });
 	button.setAttribute('aria-keyshortcuts', 'Alt+Shift+C');
 	button.addEventListener('pointerdown', event => { event.preventDefault(); });
 	button.addEventListener('click', () => {

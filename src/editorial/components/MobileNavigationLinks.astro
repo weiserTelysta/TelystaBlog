@@ -24,7 +24,7 @@ const { items, utilities, current } = Astro.props;
 
 	<div class="sidebar__secondary">
 		{utilities.map((item) => (
-			<a class="nav-link nav-link--secondary" href={item.href} aria-current={item.id === current ? 'page' : undefined}>
+			<a class="nav-link nav-link--secondary" data-astro-reload={item.id === 'console'} data-astro-prefetch="false" href={item.href} aria-current={item.id === current ? 'page' : undefined}>
 				{item.label}
 			</a>
 		))}

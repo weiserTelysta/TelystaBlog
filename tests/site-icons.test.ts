@@ -8,7 +8,7 @@ const pngSize = (path: string) => {
 	return [data.readUInt32BE(16), data.readUInt32BE(20)];
 };
 
-test('标签页使用 Camellia III.7 素材图标集，旧地址指向同一套图标', () => {
+test('标签页使用 Camellia III.10 素材图标集，旧地址指向同一套图标', () => {
 	for (const size of [16, 32, 48, 64]) {
 		assert.deepEqual(pngSize(`public/brand/Telysta-Camellia-${size}.png`), [size, size]);
 	}
@@ -33,14 +33,14 @@ test('收藏页使用正式人物头像，标签页不再随机抽选旧角色�
 
 	const icons = fs.readFileSync('src/components/site/SiteIcons.astro', 'utf8');
 	const home = fs.readFileSync('src/vespers/index.html', 'utf8');
-	assert.match(icons, /href="\/brand\/favicon\.svg\?v=telysta-camellia-3-7"/);
-	assert.match(icons, /href="\/brand\/Telysta-Camellia-32\.png\?v=telysta-camellia-3-7"/);
-	assert.match(icons, /href="\/apple-touch-icon\.png\?v=telysta-camellia-3-7"/);
+	assert.match(icons, /href="\/brand\/favicon\.svg\?v=telysta-camellia-3-10"/);
+	assert.match(icons, /href="\/brand\/Telysta-Camellia-32\.png\?v=telysta-camellia-3-10"/);
+	assert.match(icons, /href="\/apple-touch-icon\.png\?v=telysta-camellia-3-10"/);
 	assert.doesNotMatch(icons, /HOME_PROFILES|telysta:tab-avatar|\/favicons\/|<script/);
-	assert.match(home, /href="\/brand\/favicon\.ico\?v=telysta-camellia-3-7"/);
-	assert.match(home, /href="\/brand\/favicon\.svg\?v=telysta-camellia-3-7"/);
-	assert.match(home, /href="\/brand\/Telysta-Camellia-32\.png\?v=telysta-camellia-3-7"/);
-	assert.match(home, /rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=telysta-camellia-3-7"/);
+	assert.match(home, /href="\/brand\/favicon\.ico\?v=telysta-camellia-3-10"/);
+	assert.match(home, /href="\/brand\/favicon\.svg\?v=telysta-camellia-3-10"/);
+	assert.match(home, /href="\/brand\/Telysta-Camellia-32\.png\?v=telysta-camellia-3-10"/);
+	assert.match(home, /rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=telysta-camellia-3-10"/);
 	assert.doesNotMatch(home, /favicon\.png|data:image\/png/);
 	for (const source of [icons, home]) {
 		for (const match of source.matchAll(/href="(\/[^"?]+)(?:\?[^"]*)?"/g)) {

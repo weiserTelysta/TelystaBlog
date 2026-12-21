@@ -56,5 +56,8 @@ const inputId = `comment-${kind}-${id}`;
 
 <script>
 	import { initCloudComments } from '../lib/commentsClient';
-	initCloudComments();
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-cloud-comments]', () => {
+		initCloudComments();
+	});
 </script>

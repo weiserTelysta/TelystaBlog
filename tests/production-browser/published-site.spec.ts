@@ -90,10 +90,10 @@ for (const width of [390, 900, 1440]) {
 		await expect(page.locator('link[rel="canonical"]'), '/').toHaveAttribute('href', 'https://telysta.com/');
 		await expect(page.locator('meta[name="robots"]'), '/').toHaveCount(0);
 		await expect(page.locator('link[rel="icon"]'), '/').toHaveCount(6);
-		await expect(page.locator('link[rel="icon"][type="image/svg+xml"]'), '/').toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
-		await expect(page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]'), '/').toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
+		await expect(page.locator('link[rel="icon"][type="image/svg+xml"]'), '/').toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-10');
+		await expect(page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]'), '/').toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-10');
 		await expect(page.locator('link[rel="icon"][href*="/favicons/"]'), '/').toHaveCount(0);
-		await expect(page.locator('link[rel="apple-touch-icon"]'), '/').toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
+		await expect(page.locator('link[rel="apple-touch-icon"]'), '/').toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-10');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth), '/').toBeLessThanOrEqual(width);
 		for (const route of routes) {
 			const response = await page.goto(route);
@@ -101,16 +101,16 @@ for (const width of [390, 900, 1440]) {
 			const canonicalPath = route === '/ebooks/' ? '/library/' : route;
 			await expect(page.locator('link[rel="canonical"]'), route).toHaveAttribute('href', 'https://telysta.com' + canonicalPath);
 			const html = await response!.text();
-			expect(html, route).toContain('href="/brand/favicon.svg?v=telysta-camellia-3-7"');
+			expect(html, route).toContain('href="/brand/favicon.svg?v=telysta-camellia-3-10"');
 			expect(html, route).not.toContain('telysta:tab-avatar');
-			await expect(page.locator('link[rel="icon"][type="image/svg+xml"]'), route).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
-			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="16x16"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-16.png?v=telysta-camellia-3-7');
-			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
-			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="48x48"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-48.png?v=telysta-camellia-3-7');
-			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="64x64"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-64.png?v=telysta-camellia-3-7');
+			await expect(page.locator('link[rel="icon"][type="image/svg+xml"]'), route).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-10');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="16x16"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-16.png?v=telysta-camellia-3-10');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="32x32"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-10');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="48x48"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-48.png?v=telysta-camellia-3-10');
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="64x64"]'), route).toHaveAttribute('href', '/brand/Telysta-Camellia-64.png?v=telysta-camellia-3-10');
 			await expect(page.locator('link[rel="icon"][href*="/favicons/"]'), route).toHaveCount(0);
 			await expect(page.locator('link[rel="icon"][href*="favicon-192x192"]'), route).toHaveCount(0);
-			await expect(page.locator('link[rel="apple-touch-icon"]'), route).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
+			await expect(page.locator('link[rel="apple-touch-icon"]'), route).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-10');
 			await expect(page.locator('[data-lab-dock]')).toHaveCount(0);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBeLessThanOrEqual(width);
 		}
@@ -153,12 +153,11 @@ test('首页六幕舞台直通序章与各栏目，侧栏和移动抽屉品牌�
 	}
 });
 
-test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async ({ page }) => {
+test('桌面侧栏保持紧凑，主导航和辅助链接可用', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/resources/');
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
-	const toggle = sidebar.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(sidebar.locator('[data-sidebar-toggle]')).toHaveCount(0);
 	await expect(sidebar.getByRole('link', { name: 'Telysta 首页' })).toHaveAttribute('href', '/');
 	await expect(sidebar.locator('.brand-mark__mini')).toHaveText('T');
 	await expect(sidebar.locator('.brand-mark__mini')).toHaveCSS('opacity', '1');
@@ -179,23 +178,8 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await expect(utilityLinks.getByRole('link', { name: 'About' })).toBeVisible();
 	await expect(utilityLinks.getByRole('link', { name: 'Console' })).toBeVisible();
 	await expect(utilityLinks.getByRole('link', { name: 'About' })).toHaveCSS('pointer-events', 'auto');
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await expect(sidebar.locator('.brand-mark__full')).toHaveCSS('opacity', '1');
-	await expect(sidebar.locator('.site-identity__mark')).toHaveCSS('font-family', /MonteCarlo/);
-	await verifyCurrent(sidebar,'resources');
-	await expect(sidebar.getByRole('link', { name: 'About' })).toBeVisible();
-	await page.reload();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-
-	await page.setViewportSize({ width: 1280, height: 900 });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await page.keyboard.press('[');
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await page.reload();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.locator('html')).toHaveAttribute('data-sidebar','collapsed');
 	if(publishedDisplay.sections.includes('essays')) await compactLinks.locator('[data-nav-section="essays"]').click();
 	else await page.goto('/essays/');
 	await expect(page).toHaveURL(/\/essays\/?$/);
@@ -204,45 +188,25 @@ test('桌面侧栏初次访问默认收起，并在各屏宽保存选择', async
 	await verifyCurrent(compactLinks,'essays');
 });
 
-test('序章侧栏每次进入时收起，并保留其他栏目的开合偏好', async ({ page }) => {
-	await page.setViewportSize({ width: 1440, height: 900 });
-	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
-	const toggle = sidebar.locator('[data-sidebar-toggle]');
-	const prologueLink = sidebar.locator('[data-nav-section="prologue"]');
-	await page.goto('/resources/');
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await page.setViewportSize({ width: 1280, height: 900 });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await prologueLink.click();
-	await expect(page).toHaveURL('/prologue/');
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-
-	await expect(toggle).toBeEnabled();
-	await toggle.press('Enter');
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+test('公开导航保留文档，书室筛选和控制台的导航边界明确', async ({page})=>{
+	await page.goto('/prologue/');
+	await page.evaluate(()=>{Reflect.set(window,'navigationTest',1);});
+	const sidebar=page.locator('#editorial-sidebar');
+	await expect(sidebar.getByRole('link',{name:'Console'})).toHaveAttribute('data-astro-reload','');
+	await sidebar.locator('[data-nav-section="library"]').click();
+	await expect(page).toHaveURL('/library/');
+	await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://telysta.com/library/');
+	expect(await page.evaluate(()=>Reflect.get(window,'navigationTest'))).toBe(1);
+	const format=page.locator('[data-lib-format]');
+	await format.selectOption('PDF');
+	await expect(page).toHaveURL(/format=PDF/);
+	await expect(page.locator('[data-lib-list] .book-card__formats').first()).toContainText('PDF');
 	await page.reload();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await page.evaluate(() => {
-		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
-		window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-	});
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	if(publishedDisplay.sections.includes('resources')) await sidebar.locator('[data-nav-section="resources"]').click();
-	else await page.goto('/resources/');
-	await expect(page).toHaveURL(/\/resources\/?$/);
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(format).toHaveValue('PDF');
+	await page.locator('[data-lib-list] .book-card').first().click();
+	await expect(page.locator('.ebook-reading-links a').first()).toHaveAttribute('data-astro-reload','');
 	await page.goBack();
-	await expect(page).toHaveURL('/prologue/');
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(format).toHaveValue('PDF');
 });
 
 test('新标签统一使用 Camellia 素材图标，不再随机抽选旧角色头像', async ({ page, context }) => {
@@ -252,17 +216,17 @@ test('新标签统一使用 Camellia 素材图标，不再随机抽选旧角色�
 	await page.goto('/prologue/');
 	await second.goto('/prologue/');
 	for (const tab of [page, second]) {
-		await expect(tab.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
-		await expect(tab.locator('link[rel="icon"][type="image/png"][sizes="32x32"]')).toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7');
+		await expect(tab.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-10');
+		await expect(tab.locator('link[rel="icon"][type="image/png"][sizes="32x32"]')).toHaveAttribute('href', '/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-10');
 		await expect(tab.locator('link[rel="icon"][href*="/favicons/"]')).toHaveCount(0);
-		await expect(tab.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
+		await expect(tab.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-10');
 	}
 	await page.reload();
-	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-10');
 	await page.goto('/resources/');
-	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-10');
 	await page.goBack();
-	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-10');
 	expect(legacyRequests).toEqual([]);
 });
 
@@ -271,21 +235,21 @@ test('旧角色 favicon 不可用也不影响新的标签页与收藏图标', as
 	const legacyRequests: string[] = [];
 	page.on('request', request => { if (/\/favicons\//.test(new URL(request.url()).pathname)) legacyRequests.push(request.url()); });
 	await page.goto('/prologue/');
-	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-7');
-	await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-7');
+	await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/favicon.svg?v=telysta-camellia-3-10');
+	await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png?v=telysta-camellia-3-10');
 	expect(legacyRequests).toEqual([]);
 });
 
 test('Camellia 标签页图标与正式人物收藏图标均可访问', async ({ request }) => {
 	for (const path of [
-		'/brand/favicon.ico?v=telysta-camellia-3-7',
-		'/brand/favicon.svg?v=telysta-camellia-3-7',
-		'/brand/Telysta-Camellia-16.png?v=telysta-camellia-3-7',
-		'/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-7',
-		'/brand/Telysta-Camellia-48.png?v=telysta-camellia-3-7',
-		'/brand/Telysta-Camellia-64.png?v=telysta-camellia-3-7',
-		'/apple-touch-icon.png?v=telysta-camellia-3-7',
-		'/favicon-192x192.png?v=telysta-camellia-3-7',
+		'/brand/favicon.ico?v=telysta-camellia-3-10',
+		'/brand/favicon.svg?v=telysta-camellia-3-10',
+		'/brand/Telysta-Camellia-16.png?v=telysta-camellia-3-10',
+		'/brand/Telysta-Camellia-32.png?v=telysta-camellia-3-10',
+		'/brand/Telysta-Camellia-48.png?v=telysta-camellia-3-10',
+		'/brand/Telysta-Camellia-64.png?v=telysta-camellia-3-10',
+		'/apple-touch-icon.png?v=telysta-camellia-3-10',
+		'/favicon-192x192.png?v=telysta-camellia-3-10',
 	]) {
 		const response = await request.get(path);
 		expect(response.status(), path).toBe(200);
@@ -293,35 +257,21 @@ test('Camellia 标签页图标与正式人物收藏图标均可访问', async ({
 	}
 });
 
-test('序章和列表的桌面导航覆盖展开，版心和当前栏目纹样保持一致', async ({ page }) => {
+test('桌面导航焦点切换不移动版心，关闭正文纹样', async ({ page }) => {
 	await page.setViewportSize({ width: 1324, height: 900 });
 	for (const path of ['/prologue/', '/series/', '/library/', '/resources/']) {
 		await page.goto(path);
 		await page.evaluate(() => document.fonts.ready);
 		const nav = page.getByRole('complementary', { name: 'Primary navigation' });
-		const toggle = nav.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 		const canvasRect = () => page.locator('#lab-main').evaluate(element => {
 			const { x, width } = element.getBoundingClientRect();
 			return { x, width, padding: getComputedStyle(element).paddingInline };
 		});
 		const closed = await canvasRect();
-		await toggle.press('Enter');
-		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-		expect(await canvasRect(), path).toEqual(closed);
-		const pattern = await nav.evaluate(element => {
-			const tile = getComputedStyle(element, '::after');
-			const backdrop = getComputedStyle(document.querySelector('[data-pat-layer][data-active="1"]')!, '::after');
-			return { tile: tile.maskImage, page: backdrop.maskImage, sameSize: tile.maskSize === backdrop.maskSize, opacity: Number(tile.opacity) };
-		});
-		expect(pattern.tile).toContain('/patterns/rococo-');
-		expect(pattern.tile).toBe(pattern.page);
-		expect(pattern.sameSize).toBe(true);
-		expect(pattern.opacity).toBeGreaterThan(0.2);
-		await nav.getByRole('link', { name: 'About' }).focus();
-		await page.keyboard.press('Escape');
-		await expect(toggle).toBeFocused();
-		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-		expect(await canvasRect(), path).toEqual(closed);
+		await nav.getByRole('link', {name:'About'}).focus();
+		await expect(nav.getByRole('link', {name:'About'})).toBeFocused();
+		await expect(page.locator('[data-pat-layer]').first()).toBeHidden();
+		expect(await canvasRect(),path).toEqual(closed);
 	}
 });
 
@@ -336,9 +286,7 @@ test('移动端点击左上文字标打开导航，不显示 Menu 按钮，并�
 	await page.keyboard.press('Enter');
 	const dialog = page.locator('[data-mobile-drawer]');
 	await expect(dialog).toHaveJSProperty('open', true);
-	const activePattern = await page.locator('[data-pat-layer][data-active="1"]').evaluate(node => getComputedStyle(node, '::after').maskImage);
-	expect(activePattern).toContain('/patterns/rococo-');
-	expect(await dialog.evaluate(node => getComputedStyle(node, '::after').maskImage)).toBe(activePattern);
+	await expect(page.locator('[data-pat-layer]').first()).toBeHidden();
 	await verifyCurrent(dialog,'resources');
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('open', false);
@@ -369,6 +317,8 @@ test('文章和档案的阅读与目录保留正式地址', async ({ page }) => 
 	await expect(firstVolume).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	await expect(volumes.locator('[data-article-toc-disclosure]')).toHaveCount(0);
 	await volumes.getByRole('link', { name: '第二卷', exact: true }).click();
+	await expect(page).toHaveURL('/resources/quintessence/2/');
+	await expect(volumes.getByRole('link', { name: '第二卷', exact: true })).toHaveAttribute('aria-current', 'page');
 	await page.locator('[data-article-toc-disclosure] > summary').click();
 	await page.getByRole('navigation', { name: '本页章节' }).getByRole('link', { name: /物象专章$/ }).click();
 	await expect(page).toHaveURL(/\/2\/#p0383$/);
@@ -387,24 +337,16 @@ test('档案索引和四个正式卷页只有核定的读本入口', async ({ re
 	}
 });
 
-test('桌面文章的侧栏以覆盖层展开，版心和键盘焦点保持稳定', async ({ page }) => {
+test('桌面文章版心和键盘焦点保持稳定', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto(article);
 	await page.evaluate(() => document.fonts.ready);
-	const toggle = page.getByRole('button', { name: '展开或收起站点导航（快捷键 [）', exact: true });
 	const prose = page.locator('.article-page__inner .prose');
 	const nav = page.getByRole('navigation', { name: 'Main sections' });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	const before = await prose.boundingBox();
 	expect(before!.x + before!.width / 2).toBeCloseTo(720, 0);
-	await toggle.press('Enter');
-	await expect(nav).toBeVisible();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	expect(await prose.boundingBox()).toEqual(before);
 	await nav.getByRole('link').first().focus();
-	await page.keyboard.press('Escape');
-	await expect(toggle).toBeFocused();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(nav.getByRole('link').first()).toBeFocused();
 	expect(await prose.boundingBox()).toEqual(before);
 });
 
@@ -440,7 +382,7 @@ test('Series 目录不展示分类筛选，详情及文章链接使用同一目�
 
 test('Library 搜索点击卡片直接进入单开书籍页，返回保留页码与检索状态', async ({ page }) => {
 	await page.goto('/library/');
-	const search = page.getByRole('searchbox', { name: '搜索书名、作者或出版社' });
+	const search = page.getByRole('searchbox', { name: '搜索书名、作者、出版社或格式' });
 	await search.fill('西方哲学史');
 	const book = page.locator('[data-lib-list] a.book-card').filter({ hasText: '西方哲学史' }).first();
 	await expect(book).toBeVisible();
@@ -456,7 +398,7 @@ test('Library 搜索点击卡片直接进入单开书籍页，返回保留页码
 test('Library 书目请求失败后可恢复全部，保留原生单开页卡片链接', async ({ page }) => {
 	await page.goto('/library/');
 	await page.route('**/api/library-catalog.json', (route) => route.fulfill({ status: 503 }), { times: 1 });
-	await page.getByRole('searchbox', { name: '搜索书名、作者或出版社' }).fill('西方哲学史');
+	await page.getByRole('searchbox', { name: '搜索书名、作者、出版社或格式' }).fill('西方哲学史');
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
 	await page.getByRole('button', { name: '恢复全部' }).click();
 	await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(20);
@@ -688,7 +630,7 @@ test.describe('无 JavaScript 的正式阅读与导航', () => {
 		await stageNav.getByRole('link', { name: /序章/ }).click();
 		await expect(page).toHaveURL('/prologue/');
 		await expect(page.locator('html')).toHaveAttribute('data-sidebar', 'collapsed');
-		await expect(page.locator('[data-sidebar-toggle]')).toBeDisabled();
+		await expect(page.locator('[data-sidebar-toggle]')).toHaveCount(0);
 		const fallback = page.locator('[data-mobile-navigation-fallback]');
 		await fallback.locator('summary').press('Enter');
 		await fallback.getByRole('link', { name: 'About' }).press('Enter');
@@ -925,7 +867,7 @@ test('序章导语字重一致、Resources 精简、Essays/Series 单行整合�
 	await expect(card.locator('.resource-card__desc')).toBeVisible();
 	await expect(card.locator('.resource-card__date')).toHaveText('Nov. 30, 2026');
 	await expect(card.locator('.resource-spread, .resource-spread__links, .resource-spread__subtitle')).toHaveCount(0);
-	await expect(card.locator('img')).toHaveCount(0);
+	await expect(card.locator('[data-resource-cover],img')).toHaveCount(0);
 	await page.locator('a[href="/resources/color/"]').click();
 	await expect(page.locator('main-palette button')).toHaveCount(5);
 	await expect(page.locator('main-palette img, main-palette svg')).toHaveCount(0);
@@ -1040,4 +982,18 @@ test('名片复制失败时显示正确结果并保留键盘焦点', async ({ pa
 	await expect(copy).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(trigger).toBeFocused();
+});
+
+test('山茶色板与站点实际渲染的组件同步',async({page})=>{
+	await page.goto('/resources/color/');
+	const colors = await page.locator('main-palette button i').evaluateAll(nodes =>
+		nodes.map(node=>getComputedStyle(node).backgroundColor));
+	expect(colors).toEqual(['rgb(112, 7, 36)','rgb(188, 16, 54)','rgb(243, 182, 170)','rgb(252, 242, 226)','rgb(252, 247, 239)']);
+	await page.goto('/library/');
+	await expect(page.locator('body')).toHaveCSS('background-color',colors[4]);
+	await expect(page.locator('.shelf-heading')).toHaveCSS('color',colors[0]);
+	await expect(page.locator('.book-card__cover').first()).toHaveCSS('background-color',colors[3]);
+	await expect(page.locator('.lib-pager__num[aria-current=page]')).toHaveCSS('color',colors[1]);
+	const selection=await page.locator('.shelf-heading h1').evaluate(node=>getComputedStyle(node,'::selection').backgroundColor);
+	expect(selection).toBe(colors[2]);
 });

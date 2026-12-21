@@ -1,0 +1,116 @@
+---
+import { ClientRouter } from 'astro:transitions';
+---
+<ClientRouter fallback="swap" />
+<script>
+	// Only anonymous, static section indexes share the short-lived navigation cache.
+	// Never cache account pages, book files, redirects, forms or URL parameters.
+	const native = (url: URL) => /^\/(?:library\/invited|ebooks\/read|(?:telysta-)?console|login|auth)(?:\/|$)/.test(url.pathname);
+	const section = (url: URL) => url.origin === location.origin && !url.search &&
+		/^\/(?:prologue|essays|gallery|library|links|about|series|resources(?:\/color)?)\/$/.test(url.pathname);
+	const pages = new Map<string, { until: number; result: Promise<Document | null> }>();
+	const revision = () => document.querySelector<HTMLMetaElement>('meta[name="telysta-commit"]')?.content;
+	async function prepare(url: URL) {
+		const response = await fetch(url.pathname, { credentials: 'omit', redirect: 'manual' });
+		if (response.status !== 200 || !response.headers.get('content-type')?.includes('text/html') ||
+			/private|no-store/i.test(response.headers.get('cache-control') ?? '')) return null;
+		const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+		if (!doc.querySelector('meta[name="astro-view-transitions-enabled"]') ||
+			doc.querySelector('[data-library-book],meta[name=robots][content*=noindex]') ||
+			doc.querySelector<HTMLMetaElement>('meta[name="telysta-commit"]')?.content !== revision()) return null;
+		doc.querySelectorAll('noscript').forEach(el => el.remove());
+		// Fetch entry modules in parallel with CSS. Do not evaluate them until the swap.
+		for (const script of doc.querySelectorAll<HTMLScriptElement>('script[type=module][src^="/_astro/"]')) {
+			const src = script.getAttribute('src')!;
+			if (document.querySelector(`script[src="${CSS.escape(src)}"]`)) continue;
+			const hint = document.createElement('link');
+			hint.rel = 'modulepreload';
+			hint.href = src;
+			hint.onload = hint.onerror = () => hint.remove();
+			document.head.append(hint);
+		}
+		const styles: Promise<void>[] = [];
+		for (const el of doc.head.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')) {
+			const href = el.getAttribute('href');
+			if (!href?.startsWith('/_astro/') || document.querySelector(`link[rel=stylesheet][href="${CSS.escape(href)}"]`)) continue;
+			const hint = document.createElement('link');
+			hint.rel = 'preload';
+			hint.as = 'style';
+			hint.href = href;
+			styles.push(new Promise<void>(resolve => {
+				hint.onload = hint.onerror = () => { hint.remove(); resolve(); };
+				document.head.append(hint);
+			}));
+		}
+		await Promise.all(styles);
+		return doc;
+	}
+	function read(url: URL) {
+		const key = url.pathname;
+		const old = pages.get(key);
+		if (old && old.until > Date.now()) return old.result;
+		const result = prepare(url).catch(() => null);
+		pages.set(key, { result, until: Date.now() + 60_000 });
+		result.then(doc => { if (!doc && pages.get(key)?.result === result) pages.delete(key); });
+		return result;
+	}
+	function warm(event: Event) {
+		if (document.documentElement.hasAttribute('data-sky')) return;
+		const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
+		if (!link || link.target || link.hasAttribute('download') || link.hasAttribute('data-astro-reload') ||
+			link.dataset.astroPrefetch === 'false') return;
+		const url = new URL(link.href);
+		if (section(url) && url.pathname !== location.pathname) void read(url);
+	}
+	const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+	if (!import.meta.env.DEV && !connection?.saveData && !connection?.effectiveType?.includes('2g')) {
+		for (const name of ['pointerover', 'focusin', 'touchstart']) document.addEventListener(name, warm, { passive:true });
+	}
+	document.addEventListener('astro:page-load', () => {
+		for (const a of document.links) {
+			if (!native(new URL(a.href, location.href))) continue;
+			a.dataset.astroReload = '';
+			a.dataset.astroPrefetch = 'false';
+		}
+	});
+	document.addEventListener('astro:before-preparation', (event) => {
+		if (native(event.to)) return event.preventDefault();
+		const load = event.loader;
+		event.loader = async () => {
+			const root = document.documentElement;
+			const slow = window.setTimeout(() => root.setAttribute('data-navigating', ''), 100);
+			try {
+				if (!import.meta.env.DEV && !event.formData && section(event.to)) {
+					const doc = await read(event.to);
+					if (event.signal.aborted) return;
+					if (!doc) return event.preventDefault();
+					event.newDocument = doc.cloneNode(true) as Document;
+				} else {
+					await load();
+				}
+				if (native(event.to) || event.newDocument?.querySelector('[data-library-book]')) event.preventDefault();
+			} finally {
+				clearTimeout(slow);
+				root.removeAttribute('data-navigating');
+			}
+		};
+	});
+</script>
+<style is:global>
+	html[data-navigating]::after {
+		content:""; position:fixed; inset:0 0 auto; height:2px; z-index:1000; pointer-events:none;
+		background:var(--accent, #efc78d); transform:scaleX(.4); transform-origin:left;
+	}
+	@media (prefers-reduced-motion:no-preference) {
+		html[data-navigating]::after {animation:page-progress 1.4s ease-out both}
+		::view-transition-old(root) {animation:page-out .14s ease-in both}
+		::view-transition-new(root) {animation:page-in .24s cubic-bezier(.2,.76,.28,1) both}
+		html[data-sky]::view-transition-new(root) {animation-duration:.32s}
+		@keyframes page-progress {from{transform:scaleX(.04)}to{transform:scaleX(.88)}}
+		@keyframes page-out {to{opacity:0;transform:translateY(-5px)}}
+		@keyframes page-in {from{opacity:.12;transform:translateY(12px)}}
+	}
+	@media (prefers-reduced-motion:reduce) {
+		::view-transition-group(*), ::view-transition-new(*), ::view-transition-old(*) {animation:none!important}
+	}
+</style>

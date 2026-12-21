@@ -12,6 +12,7 @@ export function mountLibrary(root: HTMLElement) {
 	mounted.add(root);
 	const lifecycle = new AbortController();
 	const events = { signal: lifecycle.signal };
+	document.addEventListener('astro:before-swap', () => lifecycle.abort(), {once:true, ...events});
 	const invited = root.hasAttribute('data-invited-library');
 	const accessPanel = root.querySelector<HTMLElement>('[data-lib-access]');
 	const accessStatus = accessPanel?.querySelector<HTMLElement>('[data-lib-access-status]');
@@ -29,7 +30,9 @@ export function mountLibrary(root: HTMLElement) {
 	const emptyMessage = invited ? '未寻到相关受邀藏书。' : emptyStatus.textContent;
 	const cardTemplate = root.querySelector<HTMLTemplateElement>('[data-book-card-template]')!;
 	const searchInput = root.querySelector<HTMLInputElement>('#lib-search-input')!;
+	const format = root.querySelector<HTMLSelectElement>('[data-lib-format]')!;
 	const resetBtn = root.querySelector<HTMLButtonElement>('[data-lib-reset]')!;
+	const failureImage = root.querySelector<HTMLImageElement>('[data-lib-failure]')!;
 	const retryBtn = root.querySelector<HTMLButtonElement>('[data-lib-retry]')!;
 	const clcDrawer = root.querySelector<HTMLDetailsElement>('[data-clc-drawer]')!;
 	const clcSummary = clcDrawer.querySelector<HTMLElement>('summary')!;
@@ -83,7 +86,7 @@ export function mountLibrary(root: HTMLElement) {
 
 		upButton.hidden = !blMeta;
 
-		foldersSection.hidden = Boolean(q || currentPage > 1 || activeBooklist || !clsMeta?.booklists.length);
+		foldersSection.hidden = Boolean(q || format.value || currentPage > 1 || activeBooklist || !clsMeta?.booklists.length);
 		if (renderedFolderClass !== activeClc) {
 			renderedFolderClass = activeClc;
 			foldersSection.open = false;
@@ -114,7 +117,8 @@ export function mountLibrary(root: HTMLElement) {
 	function syncUrl(mode: 'push' | 'replace') {
 		if (invited) return;
 		const url = new URL(window.location.href);
-		url.searchParams.delete('format');
+		if (format.value) url.searchParams.set('format', format.value);
+		else url.searchParams.delete('format');
 		url.searchParams.delete('book');
 		if (activeClc !== 'ALL') url.searchParams.set('category', activeClc);
 		else url.searchParams.delete('category');
@@ -139,6 +143,10 @@ export function mountLibrary(root: HTMLElement) {
 		const link = card.querySelector<HTMLAnchorElement>('a.book-card')!;
 		link.href = ebookHref(book.id);
 		link.dataset.bookLink = book.id;
+		if (invited) {
+			link.dataset.astroReload = '';
+			link.dataset.astroPrefetch = 'false';
+		}
 		const media = card.querySelector<HTMLElement>('.book-card__cover')!;
 		const title = card.querySelector<HTMLElement>('.book-card__title')!;
 		title.textContent = title.title = book.t;
@@ -224,12 +232,13 @@ export function mountLibrary(root: HTMLElement) {
 			accessPanel.hidden = true;
 			toolbar.hidden = false;
 		}
-		retryBtn.hidden = true;
+		failureImage.hidden = retryBtn.hidden = true;
 		emptyStatus.textContent = emptyMessage;
 		const filtered = filterBooks(books, {
 			category: activeClc,
 			booklist: activeBooklist,
 			query: searchInput.value,
+			format: format.value,
 		});
 
 		pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -255,7 +264,7 @@ export function mountLibrary(root: HTMLElement) {
 			return;
 		}
 		emptyEl.hidden = false;
-		retryBtn.hidden = false;
+		failureImage.hidden = retryBtn.hidden = false;
 		emptyStatus.textContent = '暂时无法读取书目，请重试。';
 	}
 
@@ -299,6 +308,11 @@ export function mountLibrary(root: HTMLElement) {
 
 	upButton.addEventListener('click', () => selectClassification(activeClc), events);
 
+	format.disabled = false;
+	format.addEventListener('change', () => {
+		currentPage = 1;
+		void renderCatalog('replace');
+	}, events);
 	searchInput.addEventListener('input', () => {
 		currentPage = 1;
 		void renderCatalog('replace');
@@ -309,6 +323,7 @@ export function mountLibrary(root: HTMLElement) {
 		activeBooklist = '';
 		currentPage = 1;
 		searchInput.value = '';
+		format.value = '';
 		searchInput.focus();
 		void renderCatalog('replace');
 	}, events);
@@ -366,7 +381,7 @@ export function mountLibrary(root: HTMLElement) {
 	}, events);
 
 	function restoreFromUrl(initial = false) {
-		const previous = [activeClc, activeBooklist, searchInput.value, currentPage];
+		const previous = [activeClc, activeBooklist, searchInput.value, format.value, currentPage];
 		const url = new URL(location.href);
 		const params = url.searchParams;
 		const legacyBook = params.get('book') || '';
@@ -386,15 +401,16 @@ export function mountLibrary(root: HTMLElement) {
 			const inferred = activeBooklist.match(/^[A-Z]/)?.[0] || 'ALL';
 			if (classByLetter.has(inferred)) activeClc = inferred;
 		}
+		format.value = params.get('format')?.toUpperCase() || '';
 		searchInput.value = urlQ;
 		currentPage = urlPage;
 
-		const criteria = [activeClc, activeBooklist, searchInput.value, currentPage];
+		const criteria = [activeClc, activeBooklist, searchInput.value, format.value, currentPage];
 		if (!initial && criteria.every((value, index) => value === previous[index])) {
 			syncUrl('replace');
 			return;
 		}
-		if (!initial || activeClc !== 'ALL' || activeBooklist || urlQ || urlPage > 1) {
+		if (!initial || activeClc !== 'ALL' || activeBooklist || format.value || urlQ || urlPage > 1) {
 			void renderCatalog('none');
 		} else {
 			renderFolderView();

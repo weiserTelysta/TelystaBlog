@@ -1,0 +1,65 @@
+@import '../../../shared/browser/camellia.css';
+
+/* Keep the weave in the margins, off the type and the colour samples. */
+html:has(.resource-folio) {
+	--bg: var(--camellia-porcelain);
+	--accent: var(--camellia-wine);
+	--accent-wash: var(--camellia-shell);
+}
+html:has(.resource-folio) .pattern-backdrop {
+	opacity: .38;
+	mask-image: linear-gradient(110deg, black, transparent 30%, transparent 75%, black);
+}
+.resource-folio.lab-stage {
+	--folio-rule: color-mix(in srgb, var(--camellia-wine) 30%, transparent);
+	display: grid;
+	grid-template-columns: 16% minmax(0, 1fr);
+	gap: 7%;
+	max-width: 63rem;
+	margin: auto;
+	padding-block: clamp(3rem, calc(46svh - 15rem), 14rem) 4rem;
+}
+.resource-folio .folio-title {
+	display: flex;
+	align-items: center;
+	flex-direction: column;
+	gap: 1.75rem;
+	margin: 0;
+	padding-top: 1.8rem;
+	font: 400 2.25rem/1.2 var(--font-editorial-title);
+	color: var(--camellia-wine);
+}
+.folio-title span {
+	writing-mode: vertical-rl;
+	letter-spacing: .32em;
+}
+.folio-title::after {
+	content: '';
+	height: 4rem;
+	border-left: 1px solid var(--folio-rule);
+}
+.folio-title em {
+	font: 400 2.35rem/1.15 var(--font-script);
+}
+.folio-leaf {
+	min-width: 0;
+	border-top: 4px double var(--folio-rule);
+	border-bottom: 1px solid var(--folio-rule);
+}
+@media (max-width: 850px) {
+	.resource-folio.lab-stage {
+		display: block;
+		max-width: 40rem;
+		padding-block: clamp(1rem, 5svh, 3rem) 2rem;
+	}
+	.resource-folio .folio-title {
+		flex-direction: row;
+		justify-content: space-between;
+		padding: 0 0 1.25rem;
+		font-size: 1.55rem;
+		gap: .5rem;
+	}
+	.folio-title span { writing-mode: horizontal-tb; letter-spacing: .18em; }
+	.folio-title em { font-size: 1.95rem; }
+	.folio-title::after { display: none; }
+}

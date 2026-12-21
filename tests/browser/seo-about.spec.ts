@@ -58,8 +58,8 @@ test('已撤下的 sitemap 与不存在的页面返回 404', async ({ page }) =>
 	const missingPage = await page.goto('/missing-telysta-page/');
 	expect(missingPage?.status()).toBe(404);
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
-	await expect(page.getByRole('heading', { level: 1, name: '找不到页面' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: '这一页走丢了。' })).toBeVisible();
 	const home = new URL('/', page.url()).href;
-	await page.getByRole('link', { name: '返回首页', exact: true }).click();
+	await page.getByRole('link', { name: '回到首页', exact: true }).click();
 	await expect(page).toHaveURL(home);
 });
