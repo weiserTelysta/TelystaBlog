@@ -1,3 +1,4 @@
+import { articleImages, manifestPath, manifestText } from '../../../shared/contracts/articleImages';
 import { DISPLAY_ID, DISPLAY_PATH, displaySource, parseDisplay } from '../../../shared/contracts/siteDisplay';
 import { REPOSITORY, REQUIRED_PUBLICATION_CHECKS, type ChangedFile, type CheckRun, type GitHub, type PullRequest } from './github';
 import {
@@ -45,7 +46,7 @@ function ensureChanges(files: ChangedFile[], snapshot: Snapshot) {
 			throw new PublicationError('UNEXPECTED_PUBLICATION_DIFF','conflict');
 		return;
 	}
-	const allowed = new Set([snapshot.source_path, AUTHORS_PATH]);
+	const allowed = new Set([snapshot.source_path, AUTHORS_PATH, manifestPath(snapshot.document_id.slice(5))]);
 	if (!files.some(file => file.filename === AUTHORS_PATH && file.status === 'modified') ||
 		files.some(file => !allowed.delete(file.filename) || file.previous_filename || !['added', 'modified'].includes(file.status)) ||
 		(snapshot.base_hash !== snapshot.source_hash && allowed.has(snapshot.source_path))) {
@@ -68,7 +69,11 @@ async function expectedFiles(git: GitHub, snapshot: Snapshot, author: AuthorEntr
 		throw new PublicationError('GIT_SOURCE_CONFLICT', 'conflict');
 	}
 	const id = snapshot.document_id.slice('post_'.length);
-	return { [snapshot.source_path]: normalizePublicationSource(snapshot.source), [AUTHORS_PATH]: withAuthor(authors, id, author) };
+	const normalized = normalizePublicationSource(snapshot.source);
+	const images = articleImages(id, normalized);
+	const files: Record<string,string> = { [snapshot.source_path]: normalized, [AUTHORS_PATH]: withAuthor(authors,id,author) };
+	if (images.length || (previous && articleImages(id,previous).length)) files[manifestPath(id)]=manifestText(images);
+	return files;
 }
 
 async function verifyBranch(git: GitHub, head: string, main: string, files: Record<string, string>, snapshot: Snapshot) {

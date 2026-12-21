@@ -1,10 +1,11 @@
+import { handleArticleImage } from './articleImages';
 import { readSyncStatus } from './syncStatus';
 import { manageDisplay } from './siteDisplay';
 import { HttpError, body, json } from './http';
 import { audit, nowSeconds, sessionToken, tokenHash } from './auth';
 import { can, type User } from './permissions';
 import { BLOG_CATEGORY_IDS } from '../../../src/config/content/blogCategories';
-import { postDirectoryForCategory } from '../../../shared/contracts/postPaths.mjs';
+import { normalizePostSlug, postDirectoryForCategory } from '../../../shared/contracts/postPaths.mjs';
 import { validatedSource } from './validation';
 import { exportBackup } from './backup';
 import { describeDocument, editorOptions, patchDocument, type DocumentRecord } from './documentEditor';
@@ -17,6 +18,11 @@ const KINDS = ['post','ebook','gallery','score','config'];
 function requireOwner(user: User) { if (!can(user, 'site:manage')) throw new HttpError(403, '需要超级管理员权限。'); }
 export async function handleManagement(request: Request, env: ConsoleEnv, user: User, url: URL) {
  const path = url.pathname;
+ const media = /^\/api\/documents\/post_(WEISER[a-f0-9]{12})\/images(?:\/([^/]+))?$/.exec(path);
+ if (media) {
+  requireOwner(user);
+  return handleArticleImage(request,env,media[1],media[2]);
+ }
  if(path==='/api/management/sync' && request.method==='GET'){
   requireOwner(user);
   return readSyncStatus(env);
@@ -119,8 +125,11 @@ export async function handleManagement(request: Request, env: ConsoleEnv, user: 
   if (!(BLOG_CATEGORY_IDS as readonly string[]).includes(category)) throw new HttpError(400, '分类不存在。');
   const uuid = crypto.randomUUID().replaceAll('-', '').slice(0, 12), id = 'post_WEISER' + uuid;
   const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
-  const source = `---\nuuid: ${JSON.stringify(uuid)}\ntitle: ${JSON.stringify(input.title.trim())}\ntitleEn: Draft\ndescription: 待补充摘要\ndescriptionEn: Draft\npublishedAt: ${date}\nupdatedAt: ${date}\ncategory: ${category}\ndraft: true\ntags: []\n---\n\n# ${input.title.trim()}\n\n`;
-  const sourcePath = `src/content/weiser-posts/${postDirectoryForCategory(category)}/${date}-${uuid}.md`;
+  const source = `---\nuuid: ${JSON.stringify(uuid)}\ntitle: ${JSON.stringify(input.title.trim())}\ndescription: 待补充摘要\npublishedAt: ${date}\nupdatedAt: ${date}\ncategory: ${category}\ndraft: true\ntags: []\n---\n\n# ${input.title.trim()}\n\n`;
+  const slug = Array.from(normalizePostSlug(input.title)).slice(0,52).join('') || 'article';
+  const stem = `src/content/weiser-posts/${postDirectoryForCategory(category)}/${date}-${slug}`;
+  const exists = await env.DB.prepare('SELECT id FROM documents WHERE source_path=?1').bind(stem+'.md').first();
+  const sourcePath = stem + (exists ? '-' + uuid : '') + '.md';
   await env.DB.prepare('INSERT INTO documents(id,kind,title,source_path,source,owner_id,updated_at,imported_at) VALUES(?1,\'post\',?2,?3,?4,?5,?6,?6)').bind(id,input.title.trim(),sourcePath,source,user.id,nowSeconds()).run();
   await audit(env,user.id,'documents.create',id); return json({ id },201);
  }
