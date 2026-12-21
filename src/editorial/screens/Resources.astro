@@ -1,5 +1,6 @@
 ---
 import EditorialLayout from '@editorial-layout';
+import '../styles/resource-folio.css';
 import ResourceCard from '../components/ResourceCard.astro';
 import { getResourceMetadata, type ResourceCatalogItem } from '../data/resourceCatalog';
 
@@ -8,94 +9,127 @@ interface Props {
 }
 
 const { resources } = Astro.props;
-const hasToolbar = resources.length > 3;
 const collator = new Intl.Collator('zh-Hans');
 const options = (values: (string | undefined)[]) =>
 	[...new Set(values.filter((value): value is string => Boolean(value)))].sort(collator.compare);
-const categories = options(resources.map((item) => item.category));
+const categories = new Map<string, number>();
+for (const { category } of resources) categories.set(category, (categories.get(category) ?? 0) + 1);
 const series = options(resources.map((item) => item.series));
 const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.some((item) => !item.series));
 ---
 
 <EditorialLayout
-	title="Resources · 互联网数字文献与公开参考档案"
-	description="Telysta 公开数字文献与参考资料目录，系统收录经史料核对与可检索全文转录的早期互联网文化档案（含《元素法典》四卷完整归档、历史评述与原件校验下载）。"
+	title="资源目录 · Telysta 色板与数字文献"
+	description="Telysta 色板、公开数字文献与参考资料目录，系统收录经史料核对与可检索全文转录的早期互联网文化档案（含《元素法典》四卷完整归档、历史评述与原件校验下载）。"
 	initialPalette="warm"
 	initialSection="resources"
 	initialPattern="auto"
 >
 	<script is:inline>
+		{
 		const params = new URLSearchParams(location.search);
 		if (['all', 'illustration', 'image', 'music', 'video', 'project', 'other'].includes(params.get('type')) || location.hash === '#works') {
 			location.replace('/gallery/' + location.search + location.hash);
 		}
+		}
 	</script>
-	<div class="lab-stage section-index resources-compact" data-compact-directory>
-		<h1 class="lab-visually-hidden">Resources</h1>
-
-		{hasToolbar && (
-			<div class="compact-toolbar" data-compact-toolbar hidden>
-				<div class="compact-facets">
-					{categories.length > 1 && (
-						<label>
-							<span class="lab-visually-hidden">资源分类</span>
-							<select data-compact-category>
-								<option value="">全部分类</option>
-								{categories.map((category) => <option value={category}>{category}</option>)}
-							</select>
-						</label>
-					)}
-					{hasSeriesFilter && (
-						<label>
-							<span class="lab-visually-hidden">资源系列</span>
-							<select data-compact-series>
-								<option value="">全部系列</option>
-								{series.map((name) => <option value={name}>{name}</option>)}
-							</select>
-						</label>
-					)}
-					<span role="status" data-compact-count></span>
-				</div>
-				<input type="search" aria-label="搜索资源" placeholder="搜索资源" autocomplete="off" data-compact-search />
+	<div class="lab-stage section-index resources-compact resource-folio" data-compact-directory>
+		<div class="directory-index">
+			<h1>资源目录</h1>
+			<nav aria-label="资源分类" data-compact-categories class:list={{ extensive: categories.size > 4 }}>
+				{[['', resources.length] as const, ...categories].map(([category, count]) => (
+					<button type="button" data-compact-category={category} aria-pressed={!category}>
+						{category || '全部'}<small>{count}</small>
+					</button>
+				))}
+			</nav>
+		</div>
+		<div class="folio-leaf">
+			<div class="compact-toolbar" data-compact-toolbar>
+				<input type="search" aria-label="搜索资源" placeholder="搜索名称、标签或格式" autocomplete="off" data-compact-search />
+				{hasSeriesFilter && (
+					<select aria-label="资源系列" data-compact-series>
+						<option value="">全部系列</option>
+						{series.map((name) => <option value={name}>{name}</option>)}
+					</select>
+				)}
+				<span role="status" data-compact-count>{resources.length} 项资源</span>
 			</div>
-		)}
 
-		<ul class="compact-grid" data-resources-grid role="list">
-			{resources.map((resource, index) => (
-				<li
-					data-compact-item={resource.slug}
-					data-category={resource.category}
-					data-series={resource.series}
-					data-search={[
-						resource.title, resource.subtitle, getResourceMetadata(resource),
-						resource.year, resource.series, resource.description, ...resource.tags,
-					].filter(Boolean).join(' ')}
-				>
-					<ResourceCard resource={resource} eager={index < 4} />
-				</li>
-			))}
-		</ul>
+			<ul class="compact-grid" data-resources-grid role="list">
+				{resources.map((resource, index) => (
+					<li
+						data-compact-item={resource.slug}
+						data-category={resource.category}
+						data-series={resource.series}
+						data-search={[
+							resource.title, resource.subtitle, getResourceMetadata(resource),
+							resource.year, resource.format, resource.series, resource.description, ...resource.tags,
+						].filter(Boolean).join(' ')}
+					>
+						<ResourceCard resource={resource} number={index+1} />
+					</li>
+				))}
+			</ul>
 
-		{resources.length === 0 && <p class="compact-empty">暂未收录资源。</p>}
-		{hasToolbar && (
-			<>
-				<p class="compact-empty" data-compact-empty hidden>
-					未寻到相关资源。 <button type="button" data-compact-reset>恢复全部</button>
-				</p>
-				<nav class="compact-paging" aria-label="资源目录分页" data-compact-paging hidden>
-					<button type="button" data-compact-prev>上一页</button>
-					<span data-compact-page></span>
-					<button type="button" data-compact-next>下一页 →</button>
-				</nav>
-			</>
-		)}
+			<p class="compact-empty" data-compact-empty hidden>
+				未寻到相关资源。 <button type="button" data-compact-reset>恢复全部</button>
+			</p>
+			<nav class="compact-paging" aria-label="资源目录分页" data-compact-paging hidden>
+				<button type="button" data-compact-prev>上一页</button>
+				<span data-compact-page></span>
+				<button type="button" data-compact-next>下一页</button>
+			</nav>
+
+		</div>
 	</div>
 </EditorialLayout>
 
 <style>
-	.resources-compact {
+
+	.resources-compact.resource-folio {
 		container-type: inline-size;
-		color: var(--ink);
+		grid-template-columns: minmax(10rem, 21%) minmax(0,1fr);
+		gap: 7%;
+		max-width: 70rem;
+		padding-block-start: clamp(2rem, 7vh, 5rem);
+	}
+	.directory-index h1 {
+		margin: 0 0 1.6rem;
+		color: var(--camellia-wine);
+		font: 400 1.85rem/1.5 var(--font-editorial-title);
+		letter-spacing: .18em;
+	}
+	.directory-index nav:not([hidden]) { display: grid; gap: .36rem; }
+	.directory-index nav button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: .65rem;
+		text-align: left;
+		font: 400 1.05rem/1.5 var(--font-editorial-title);
+		letter-spacing: .06em;
+		text-decoration: none;
+		color: var(--ink-secondary);
+	}
+	.directory-index nav button[aria-pressed=true] { color: var(--camellia-red); }
+	.directory-index small { font: italic .92rem Georgia, serif; }
+	@media (scripting: none) {
+		.directory-index nav:not([hidden]), .compact-toolbar[data-compact-toolbar] { display:none; }
+	}
+	.compact-paging[hidden] { display:none; }
+	.folio-leaf {border-top:0}
+	@media (max-width:850px) {
+		.resources-compact.resource-folio {padding-block-start:1rem}
+		.directory-index nav:not([hidden]) {display:flex; flex-wrap:wrap; gap:0 1.3rem}
+		.directory-index nav.extensive:not([hidden]) {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			white-space: nowrap;
+			scrollbar-width: thin;
+		}
+		.directory-index h1 {margin-bottom:.8rem;font-size:1.55rem}
+		.directory-index nav button {font-size:.98rem;gap:.38rem}
 	}
 
 	.compact-toolbar,
@@ -110,16 +144,9 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 	.compact-toolbar {
 		justify-content: space-between;
-		margin-block-end: 26px;
+		margin-block-end: 0;
 		padding-block-end: 6px;
 		border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
-	}
-
-	.compact-facets {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 6px 18px;
 	}
 
 	.compact-toolbar input,
@@ -143,7 +170,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 	}
 
 	.compact-toolbar input {
-		inline-size: min(210px, 100%);
+		inline-size: min(22rem, 65%); border:0;
 	}
 
 	.compact-toolbar input::placeholder {
@@ -161,13 +188,16 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 	}
 
 	.compact-grid {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 28px 34px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
+
+	.compact-grid li:not([hidden]) ~ li:not([hidden]) {
+		border-top: 1px solid var(--folio-rule);
+	}
+
+	.compact-toolbar { padding-block-start: .5rem; border-bottom: 4px double var(--folio-rule); }
 
 	.resources-compact :focus-visible {
 		outline: 1px solid var(--accent);
@@ -176,7 +206,7 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 	.compact-paging {
 		justify-content: center;
-		margin-block-start: 36px;
+		margin-block: 18px;
 	}
 
 	.compact-empty {
@@ -204,26 +234,6 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		text-decoration: none;
 	}
 
-	@container (width < 1040px) {
-		.compact-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 28px 32px;
-		}
-	}
-
-	@container (width < 620px) {
-		.compact-grid {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 24px;
-		}
-	}
-
-	.compact-grid:has(> li:only-child) {
-		grid-template-columns: minmax(0, 1fr);
-		max-inline-size: 20rem;
-		margin-inline: auto;
-	}
-
 	@media (any-pointer: coarse) {
 		.compact-toolbar input,
 		.compact-toolbar select,
@@ -235,107 +245,126 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 </style>
 
 <script>
-	const toolbar = document.querySelector<HTMLElement>('[data-compact-toolbar]');
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-compact-toolbar]', (signal) => {
+		const toolbar = document.querySelector<HTMLElement>('[data-compact-toolbar]');
 
-	if (toolbar) {
-		const search = toolbar.querySelector<HTMLInputElement>('[data-compact-search]')!;
-		const category = toolbar.querySelector<HTMLSelectElement>('[data-compact-category]');
-		const series = toolbar.querySelector<HTMLSelectElement>('[data-compact-series]');
-		const count = toolbar.querySelector<HTMLElement>('[data-compact-count]')!;
-		const empty = document.querySelector<HTMLElement>('[data-compact-empty]')!;
-		const paging = document.querySelector<HTMLElement>('[data-compact-paging]')!;
-		const prev = paging.querySelector<HTMLButtonElement>('[data-compact-prev]')!;
-		const next = paging.querySelector<HTMLButtonElement>('[data-compact-next]')!;
-		const pageLabel = paging.querySelector<HTMLElement>('[data-compact-page]')!;
-		const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim();
-		const items = Array.from(document.querySelectorAll<HTMLElement>('[data-compact-item]'), (element) => ({
-			element,
-			text: normalize(element.dataset.search ?? ''),
-		}));
-		const pageSize = 12;
-		let page = 1;
+		if (toolbar) {
+			const search = toolbar.querySelector<HTMLInputElement>('[data-compact-search]')!;
+			const nav = document.querySelector<HTMLElement>('[data-compact-categories]')!;
+			const categories = Array.from(nav.querySelectorAll<HTMLButtonElement>('[data-compact-category]'));
+			let category = '';
+			const series = toolbar.querySelector<HTMLSelectElement>('[data-compact-series]');
+			const count = toolbar.querySelector<HTMLElement>('[data-compact-count]')!;
+			const empty = document.querySelector<HTMLElement>('[data-compact-empty]')!;
+			const paging = document.querySelector<HTMLElement>('[data-compact-paging]')!;
+			const prev = paging.querySelector<HTMLButtonElement>('[data-compact-prev]')!;
+			const next = paging.querySelector<HTMLButtonElement>('[data-compact-next]')!;
+			const pageLabel = paging.querySelector<HTMLElement>('[data-compact-page]')!;
+			const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim();
+			const items = Array.from(document.querySelectorAll<HTMLElement>('[data-compact-item]'), (element) => ({
+				element,
+				text: normalize(element.dataset.search ?? ''),
+			}));
+			const pageSize = 12;
+			let page = 1;
 
-		function update(mode: 'replaceState' | 'pushState') {
-			const terms = normalize(search.value).split(/\s+/).filter(Boolean);
-			const matches = items.filter(({ element, text }) =>
-				(!category?.value || category.value === element.dataset.category) &&
-				(!series?.value || series.value === element.dataset.series) &&
-				terms.every((term) => text.includes(term)),
-			);
-			const pages = Math.max(1, Math.ceil(matches.length / pageSize));
-			page = Math.min(page, pages);
-			const visible = new Set(matches.slice((page - 1) * pageSize, page * pageSize));
-			for (const item of items) item.element.hidden = !visible.has(item);
-			count.textContent = matches.length === items.length ? `${items.length} 项资源` : `${matches.length} / ${items.length} 项资源`;
-			empty.hidden = matches.length !== 0;
-			paging.hidden = pages === 1;
-			prev.disabled = page === 1;
-			next.disabled = page === pages;
-			pageLabel.textContent = `${page} / ${pages}`;
+			function update(mode: 'replaceState' | 'pushState') {
+				const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+				const matches = items.filter(({ element, text }) =>
+					(!category || category === element.dataset.category) &&
+					(!series?.value || series.value === element.dataset.series) &&
+					terms.every((term) => text.includes(term)),
+				);
+				for (const button of categories) {
+					const active = category === button.dataset.compactCategory;
+					button.setAttribute('aria-pressed', String(active));
+					if (active && nav.scrollWidth > nav.clientWidth) {
+						nav.scrollLeft += button.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+					}
+				}
+				const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+				page = Math.min(page, pages);
+				const visible = new Set(matches.slice((page - 1) * pageSize, page * pageSize));
+				for (const item of items) item.element.hidden = !visible.has(item);
+				count.textContent = matches.length === items.length ? `${items.length} 项资源` : `${matches.length} / ${items.length} 项资源`;
+				empty.hidden = matches.length !== 0;
+				paging.hidden = pages === 1;
+				prev.disabled = page === 1;
+				next.disabled = page === pages;
+				pageLabel.textContent = `${page} / ${pages}`;
 
-			const url = new URL(location.href);
-			for (const [key, value] of Object.entries({
-				q: search.value.trim(), category: category?.value, series: series?.value, page: page > 1 ? String(page) : '',
-			})) {
-				if (value) url.searchParams.set(key, value);
-				else url.searchParams.delete(key);
+				const url = new URL(location.href);
+				for (const [key, value] of Object.entries({
+					q: search.value.trim(), category, series: series?.value, page: page > 1 ? String(page) : '',
+				})) {
+					if (value) url.searchParams.set(key, value);
+					else url.searchParams.delete(key);
+				}
+				if (url.href !== location.href) history[mode](history.state, '', url);
+				return matches[(page - 1) * pageSize]?.element;
 			}
-			if (url.href !== location.href) history[mode](history.state, '', url);
-			return matches[(page - 1) * pageSize]?.element;
-		}
 
-		function restore() {
-			const params = new URLSearchParams(location.search);
-			search.value = params.get('q') ?? '';
-			for (const [key, select] of [['category', category], ['series', series]] as const) {
-				if (!select) continue;
-				select.value = params.get(key) ?? '';
-				if (select.selectedIndex < 0) select.selectedIndex = 0;
+			function restore() {
+				const params = new URLSearchParams(location.search);
+				search.value = params.get('q') ?? '';
+				const requested = params.get('category');
+				category = categories.find(button => button.dataset.compactCategory === requested)?.dataset.compactCategory ?? '';
+				if (series) {
+					series.value = params.get('series') ?? '';
+					if (series.selectedIndex < 0) series.selectedIndex = 0;
+				}
+				page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
+				update('replaceState');
 			}
-			page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
-			update('replaceState');
-		}
 
-		search.addEventListener('input', () => {
-			page = 1;
-			update('replaceState');
-		});
-		for (const select of [category, series]) {
-			select?.addEventListener('change', () => {
+			search.addEventListener('input', () => {
+				page = 1;
+				update('replaceState');
+			});
+			for (const button of categories) {
+				button.addEventListener('click', () => {
+					category = button.dataset.compactCategory ?? '';
+					if (series) series.value = '';
+					page = 1;
+					update('pushState');
+				});
+			}
+			series?.addEventListener('change', () => {
 				page = 1;
 				update('pushState');
 			});
-		}
-		empty.querySelector('button')?.addEventListener('click', () => {
-			search.value = '';
-			if (category) category.value = '';
-			if (series) series.value = '';
-			page = 1;
-			update('pushState');
-			search.focus();
-		});
-		for (const [button, step] of [[prev, -1], [next, 1]] as const) {
-			button.addEventListener('click', () => {
-				page += step;
-				update('pushState')?.querySelector('a')?.focus();
-			});
-		}
-		document.addEventListener('keydown', (event) => {
-			if (event.isComposing) return;
-			if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' &&
-				!document.querySelector('dialog[open]')) {
-				event.preventDefault();
-				search.focus();
-				search.select();
-			}
-			if (event.target === search && event.key === 'Escape') {
+			empty.querySelector('button')?.addEventListener('click', () => {
 				search.value = '';
+				category = '';
+				if (series) series.value = '';
 				page = 1;
-				update('replaceState');
+				update('pushState');
+				search.focus();
+			});
+			for (const [button, step] of [[prev, -1], [next, 1]] as const) {
+				button.addEventListener('click', () => {
+					page += step;
+					update('pushState')?.querySelector('a')?.focus();
+				});
 			}
-		});
-		window.addEventListener('popstate', restore);
-		restore();
-		toolbar.hidden = false;
-	}
+			document.addEventListener('keydown', (event) => {
+				if (event.isComposing) return;
+				if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' &&
+					!document.querySelector('dialog[open]')) {
+					event.preventDefault();
+					search.focus();
+					search.select();
+				}
+				if (event.target === search && event.key === 'Escape') {
+					search.value = '';
+					page = 1;
+					update('replaceState');
+				}
+			}, { signal });
+			window.addEventListener('popstate', restore, { signal });
+			restore();
+
+		}
+	});
 </script>

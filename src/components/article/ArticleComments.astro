@@ -32,20 +32,23 @@ const term = encodeURI(commentId);
 </section>
 
 <script>
-	for (const template of document.querySelectorAll<HTMLTemplateElement>('template[data-giscus-loader]')) {
-		const disclosure = template.closest('details');
-		function loadComments() {
-			if (disclosure && !disclosure.open) return;
-			const config = template.content.querySelector('script');
-			if (!config) return;
-			const script = document.createElement('script');
-			for (const { name, value } of config.attributes) script.setAttribute(name, value);
-			template.replaceWith(script);
-			disclosure?.removeEventListener('toggle', loadComments);
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('template[data-giscus-loader]', () => {
+		for (const template of document.querySelectorAll<HTMLTemplateElement>('template[data-giscus-loader]')) {
+			const disclosure = template.closest('details');
+			function loadComments() {
+				if (disclosure && !disclosure.open) return;
+				const config = template.content.querySelector('script');
+				if (!config) return;
+				const script = document.createElement('script');
+				for (const { name, value } of config.attributes) script.setAttribute(name, value);
+				template.replaceWith(script);
+				disclosure?.removeEventListener('toggle', loadComments);
+			}
+			if (disclosure?.open === false) disclosure.addEventListener('toggle', loadComments);
+			else loadComments();
 		}
-		if (disclosure?.open === false) disclosure.addEventListener('toggle', loadComments);
-		else loadComments();
-	}
+	});
 </script>
 
 <style lang="scss">

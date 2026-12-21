@@ -41,12 +41,10 @@ export function observeReveals() {
 		}
 	}, { threshold: 0.08 });
 	document.querySelectorAll('[data-reveal]').forEach((element) => observer.observe(element));
-	window.addEventListener('pagehide', function stop(event) {
-		if (event.persisted) return;
+	document.addEventListener('astro:before-swap', () => {
 		observer.disconnect();
 		revealObservers.delete(document);
-		window.removeEventListener('pagehide', stop);
-	});
+	}, { once: true });
 }
 
 export function bindDrawer(dialog: HTMLDialogElement | null, closeButton: Element | null | undefined, signal?: AbortSignal) {

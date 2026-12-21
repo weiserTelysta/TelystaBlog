@@ -37,17 +37,17 @@ export async function epubFixture() {
 const pages = (page: Page) => page.locator('[data-reader-surface] iframe').first().contentFrame();
 async function openChapter(page: Page) {
  await expect(page.locator('[data-reader-tools]')).toBeVisible();
- await page.getByRole('button', { name: 'Contents · 书籍目录' }).click();
+ await page.getByRole('button', { name: '书籍目录' }).click();
  await page.locator('[data-reader-chapters]').getByRole('button', { name: 'Chapter 1', exact: true }).click();
- if (await page.locator('[data-reader-dialog]').isVisible()) await page.getByRole('button', { name: 'Close contents' }).click();
+ if (await page.locator('[data-reader-dialog]').isVisible()) await page.getByRole('button', { name: '关闭目录' }).click();
  await expect(pages(page).locator('body')).toContainText('Chapter one');
  await expect(page.locator('[data-reader-progress]')).toHaveText(/^(?:第 \d+ \/ \d+ 页|2 \/ 3)/);
 }
 for (const width of [390, 1440]) test('EPUB side contents keeps its close control visible: ' + width, async ({ page }, testInfo) => {
  await page.setViewportSize({ width, height: 900 }); await attach(page, await epubFixture());
  await expect(page.locator('[data-reader-tools]')).toBeVisible();
- await page.getByRole('button', { name: 'Contents · 书籍目录' }).click();
- const dialog = page.locator('[data-reader-dialog]'), close = page.getByRole('button', { name: 'Close contents' });
+ await page.getByRole('button', { name: '书籍目录' }).click();
+ const dialog = page.locator('[data-reader-dialog]'), close = page.getByRole('button', { name: '关闭目录' });
  await expect(dialog).toBeVisible();
  const before = await close.boundingBox();
  await page.locator('[data-reader-chapters]').evaluate(node => { node.scrollTop = node.scrollHeight; });
@@ -59,15 +59,15 @@ for (const width of [390, 1440]) test('EPUB side contents keeps its close contro
  } else {
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   await page.mouse.click(width - 8, 400); await expect(dialog).not.toBeVisible();
-  await expect(page.getByRole('button', { name: 'Contents · 书籍目录' })).toBeFocused();
-  await page.getByRole('button', { name: 'Contents · 书籍目录' }).click();
+  await expect(page.getByRole('button', { name: '书籍目录' })).toBeFocused();
+  await page.getByRole('button', { name: '书籍目录' }).click();
  }
- await page.getByRole('searchbox', { name: 'Search contents' }).fill('Chapter 40');
+ await page.getByRole('searchbox', { name: '搜索目录' }).fill('Chapter 40');
  await expect(page.locator('[data-reader-chapters] li:visible')).toHaveCount(1);
- await page.getByRole('searchbox', { name: 'Search contents' }).fill('');
+ await page.getByRole('searchbox', { name: '搜索目录' }).fill('');
  await page.screenshot({ path: testInfo.outputPath('contents-' + width + '.png') });
  await close.click(); await expect(dialog).not.toBeVisible();
- await expect(page.getByRole('button', { name: 'Contents · 书籍目录' })).toBeFocused();
+ await expect(page.getByRole('button', { name: '书籍目录' })).toBeFocused();
 });
 for (const width of [390, 1440]) test('EPUB pages respond to text taps, wheel and keyboard: ' + width, async ({ page }, testInfo) => {
  await page.setViewportSize({ width, height: 900 }); await attach(page, await epubFixture()); await openChapter(page);
@@ -161,7 +161,7 @@ for(const format of ['MOBI','AZW3'])test('original Kindle sample uses paginated 
   await page.mouse.click(box!.x+box!.width*.7,box!.y+200); await expect(progress).toHaveText(after!);
   await body.press('ArrowLeft'); await expect(progress).toHaveText(before!);
  }
- await page.getByRole('button',{name:'Contents · 书籍目录'}).click();await expect(page.locator('[data-reader-chapters] button').first()).toBeVisible();
+ await page.getByRole('button',{name:'书籍目录'}).click();await expect(page.locator('[data-reader-chapters] button').first()).toBeVisible();
  expect(await page.locator('[data-reader-surface] iframe').getAttribute('srcdoc')).not.toMatch(/<script[\s>]/i);
 });
 

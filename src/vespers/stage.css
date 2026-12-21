@@ -34,10 +34,10 @@
 }
 /* @site-visibility:figure:end */
 .p5 .figure:not(.bird) {
-	clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%, 0 15.6%, 22% 15.6%);
+	clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%, 0 10.8%, 22% 10.8%);
 }
 .p5 .bird {
-	clip-path: inset(0 78% 84.4% 0);
+	clip-path: inset(0 78% 89.2% 0);
 	animation: flight 6s cubic-bezier(0.43, 0.02, 0.22, 0.97) infinite;
 }
 .shot .act {

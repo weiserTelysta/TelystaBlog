@@ -29,5 +29,8 @@ const { nights } = computeFirstStarAge(startDate, Date.now(), inclusive);
 
 <script>
 	import { mountFirstStarAge } from '../scripts/firstStarAge';
-	mountFirstStarAge();
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-first-star-age]', () => {
+		mountFirstStarAge(document.body);
+	});
 </script>

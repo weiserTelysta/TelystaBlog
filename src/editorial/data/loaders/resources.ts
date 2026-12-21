@@ -37,3 +37,13 @@ function buildArchiveResources(): ResourceCatalogItem[] {
 export function getAllResources(): ResourceCatalogItem[] {
 	return buildArchiveResources();
 }
+
+// Standalone tools have their own Astro routes. Only archive records generate volume pages.
+export function getResourceDirectory(): ResourceCatalogItem[] {
+	return [{
+		slug: 'color', title: 'Telysta 色板', category: '设计资源', format: 'HEX · CSS',
+		year: '2026', updatedAt: '2026-12-21',
+		description: '取自山茶花徽的五种颜色，可复制色值或下载样式表。',
+		tags: ['山茶', '配色', '色彩', '视觉设计'], detailContent: { kind: 'collection', sections: [] },
+	}, ...getAllResources()];
+}

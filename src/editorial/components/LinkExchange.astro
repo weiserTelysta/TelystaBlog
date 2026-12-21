@@ -223,5 +223,8 @@ const fields = [
 
 <script>
 	import { mountLinkExchange } from '../features/linkExchange';
-	mountLinkExchange(document.querySelector<HTMLElement>('[data-link-exchange]'));
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-link-exchange]', () => {
+		mountLinkExchange(document.querySelector<HTMLElement>('[data-link-exchange]'));
+	});
 </script>

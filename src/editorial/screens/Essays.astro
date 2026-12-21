@@ -891,215 +891,217 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 
 <script>
 	import { reveal } from '../scripts/motion';
+	import { onPage } from '@site/editorial/scripts/page';
+	onPage('[data-writing-root]', (signal) => {
+		const root = document.querySelector<HTMLElement>('[data-writing-root]');
+		if (root) {
+			const defaultView = (root.dataset.defaultView === 'series' ? 'series' : 'essays') as 'essays' | 'series';
+			const defaultCategory = root.dataset.defaultCategory || 'all';
+			const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-view-tab]'));
+			const panels = {
+				essays: root.querySelector<HTMLElement>('[data-view-panel="essays"]'),
+				series: root.querySelector<HTMLElement>('[data-view-panel="series"]'),
+			};
+			const viewControls = Array.from(root.querySelectorAll<HTMLElement>('[data-view-controls]'));
 
-	const root = document.querySelector<HTMLElement>('[data-writing-root]');
-	if (root) {
-		const defaultView = (root.dataset.defaultView === 'series' ? 'series' : 'essays') as 'essays' | 'series';
-		const defaultCategory = root.dataset.defaultCategory || 'all';
-		const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-view-tab]'));
-		const panels = {
-			essays: root.querySelector<HTMLElement>('[data-view-panel="essays"]'),
-			series: root.querySelector<HTMLElement>('[data-view-panel="series"]'),
-		};
-		const viewControls = Array.from(root.querySelectorAll<HTMLElement>('[data-view-controls]'));
+			// Essays elements
+			const stream = root.querySelector<HTMLElement>('[data-essay-stream]');
+			const searchInput = root.querySelector<HTMLInputElement>('#essays-search-input');
+			const essayCatBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
+			const essayItems = Array.from(root.querySelectorAll<HTMLElement>('[data-essay-item]'));
+			const yearSections = Array.from(root.querySelectorAll<HTMLElement>('[data-year-group]'));
+			const yearJumps = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-year-jump]'));
+			const essayEmptyEl = root.querySelector<HTMLElement>('[data-essay-empty]');
+			const essayResetBtn = root.querySelector<HTMLButtonElement>('[data-essay-reset]');
+			const essayClearBtn = root.querySelector<HTMLButtonElement>('[data-essay-clear]');
+			const essayCurrentLabelEl = root.querySelector<HTMLElement>('[data-essay-current]');
+			const essayDrawerEl = root.querySelector<HTMLDetailsElement>('[data-essay-drawer]');
 
-		// Essays elements
-		const stream = root.querySelector<HTMLElement>('[data-essay-stream]');
-		const searchInput = root.querySelector<HTMLInputElement>('#essays-search-input');
-		const essayCatBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
-		const essayItems = Array.from(root.querySelectorAll<HTMLElement>('[data-essay-item]'));
-		const yearSections = Array.from(root.querySelectorAll<HTMLElement>('[data-year-group]'));
-		const yearJumps = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-year-jump]'));
-		const essayEmptyEl = root.querySelector<HTMLElement>('[data-essay-empty]');
-		const essayResetBtn = root.querySelector<HTMLButtonElement>('[data-essay-reset]');
-		const essayClearBtn = root.querySelector<HTMLButtonElement>('[data-essay-clear]');
-		const essayCurrentLabelEl = root.querySelector<HTMLElement>('[data-essay-current]');
-		const essayDrawerEl = root.querySelector<HTMLDetailsElement>('[data-essay-drawer]');
+			// Series elements
+			const seriesGrid = root.querySelector<HTMLElement>('[data-series-grid]');
 
-		// Series elements
-		const seriesGrid = root.querySelector<HTMLElement>('[data-series-grid]');
+			const drawers = [essayDrawerEl].filter((d): d is HTMLDetailsElement => Boolean(d));
+			const validEssayCats = new Set(essayCatBtns.map((b) => b.dataset.catBtn || 'all'));
 
-		const drawers = [essayDrawerEl].filter((d): d is HTMLDetailsElement => Boolean(d));
-		const validEssayCats = new Set(essayCatBtns.map((b) => b.dataset.catBtn || 'all'));
+			let activeView: 'essays' | 'series' = defaultView;
+			let essayCategory = defaultCategory;
+			let essayQuery = '';
 
-		let activeView: 'essays' | 'series' = defaultView;
-		let essayCategory = defaultCategory;
-		let essayQuery = '';
-
-		function closeDrawers() {
-			for (const d of drawers) d.open = false;
-		}
-
-		// Mirror Library's clc-drawer ergonomics: click outside or Escape closes the open popover cleanly
-		document.addEventListener('pointerdown', (event) => {
-			for (const d of drawers) {
-				if (d.open && !d.contains(event.target as Node)) d.open = false;
+			function closeDrawers() {
+				for (const d of drawers) d.open = false;
 			}
-		});
-		document.addEventListener('keydown', (event) => {
-			if (event.key !== 'Escape') return;
-			for (const d of drawers) {
-				if (d.open) {
-					d.open = false;
-					d.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+
+			// Mirror Library's clc-drawer ergonomics: click outside or Escape closes the open popover cleanly
+			document.addEventListener('pointerdown', (event) => {
+				for (const d of drawers) {
+					if (d.open && !d.contains(event.target as Node)) d.open = false;
+				}
+			}, { signal });
+			document.addEventListener('keydown', (event) => {
+				if (event.key !== 'Escape') return;
+				for (const d of drawers) {
+					if (d.open) {
+						d.open = false;
+						d.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+					}
+				}
+			}, { signal });
+
+			function syncUrl(mode: 'none' | 'push' | 'replace') {
+				if (mode === 'none') return;
+				const url = new URL(window.location.href);
+				if (activeView !== defaultView) url.searchParams.set('view', activeView);
+				else url.searchParams.delete('view');
+
+				if (activeView === 'essays') {
+					if (essayCategory !== defaultCategory) url.searchParams.set('category', essayCategory);
+					else url.searchParams.delete('category');
+					if (essayQuery) url.searchParams.set('q', essayQuery);
+					else url.searchParams.delete('q');
+				} else {
+					url.searchParams.delete('category');
+					url.searchParams.delete('q');
+				}
+
+				if (url.href !== window.location.href) {
+					if (mode === 'push') window.history.pushState(window.history.state, '', url);
+					else window.history.replaceState(window.history.state, '', url);
 				}
 			}
-		});
 
-		function syncUrl(mode: 'none' | 'push' | 'replace') {
-			if (mode === 'none') return;
-			const url = new URL(window.location.href);
-			if (activeView !== defaultView) url.searchParams.set('view', activeView);
-			else url.searchParams.delete('view');
+			function applyEssays(animate = false, closeDrawer = false) {
+				essayCatBtns.forEach((btn) => {
+					btn.setAttribute('aria-pressed', String((btn.dataset.catBtn || 'all') === essayCategory));
+				});
+				const lowerQuery = essayQuery.toLowerCase();
+				let visibleTotal = 0;
 
-			if (activeView === 'essays') {
-				if (essayCategory !== defaultCategory) url.searchParams.set('category', essayCategory);
-				else url.searchParams.delete('category');
-				if (essayQuery) url.searchParams.set('q', essayQuery);
-				else url.searchParams.delete('q');
-			} else {
-				url.searchParams.delete('category');
-				url.searchParams.delete('q');
+				essayItems.forEach((item) => {
+					const matchCat = essayCategory === 'all' || item.dataset.category === essayCategory;
+					const matchQuery = !lowerQuery || (item.dataset.search || '').includes(lowerQuery);
+					const show = matchCat && matchQuery;
+					item.hidden = !show;
+					if (show) visibleTotal++;
+				});
+
+				yearSections.forEach((sec) => {
+					const hasVisible = sec.querySelectorAll('[data-essay-item]:not([hidden])').length > 0;
+					sec.hidden = !hasVisible;
+					const y = sec.dataset.yearGroup;
+					const jump = yearJumps.find((j) => j.dataset.yearJump === y);
+					if (jump) jump.hidden = !hasVisible;
+				});
+
+				const activeBtn = essayCatBtns.find((b) => (b.dataset.catBtn || 'all') === essayCategory);
+				const activeLabel = activeBtn?.dataset.catLabel || '全部';
+				if (essayCurrentLabelEl) essayCurrentLabelEl.textContent = activeLabel;
+				if (essayClearBtn) essayClearBtn.hidden = essayCategory === 'all' && !essayQuery;
+				if (essayEmptyEl) essayEmptyEl.hidden = visibleTotal > 0;
+				if (closeDrawer && essayDrawerEl) essayDrawerEl.open = false;
+				if (animate) reveal(stream);
 			}
 
-			if (url.href !== window.location.href) {
-				if (mode === 'push') window.history.pushState(window.history.state, '', url);
-				else window.history.replaceState(window.history.state, '', url);
+			function applyView(next: 'essays' | 'series', mode: 'none' | 'push' | 'replace', animate = false) {
+				if (!panels[next]) next = 'essays';
+				activeView = next;
+				closeDrawers();
+				tabs.forEach((tab) => {
+					const isCurrent = tab.dataset.viewTab === activeView;
+					tab.setAttribute('aria-selected', String(isCurrent));
+					tab.tabIndex = isCurrent ? 0 : -1;
+				});
+				if (panels.essays) panels.essays.hidden = activeView !== 'essays';
+				if (panels.series) panels.series.hidden = activeView !== 'series';
+				viewControls.forEach((el) => {
+					el.hidden = el.dataset.viewControls !== activeView;
+				});
+				syncUrl(mode);
+				if (animate) reveal(activeView === 'series' ? seriesGrid : stream);
 			}
-		}
 
-		function applyEssays(animate = false, closeDrawer = false) {
-			essayCatBtns.forEach((btn) => {
-				btn.setAttribute('aria-pressed', String((btn.dataset.catBtn || 'all') === essayCategory));
-			});
-			const lowerQuery = essayQuery.toLowerCase();
-			let visibleTotal = 0;
+			function restoreFromUrl() {
+				const params = new URLSearchParams(window.location.search);
+				const requestedView = params.get('view');
+				activeView =
+					(requestedView === 'series' || requestedView === 'essays') && panels[requestedView]
+						? requestedView
+						: defaultView;
 
-			essayItems.forEach((item) => {
-				const matchCat = essayCategory === 'all' || item.dataset.category === essayCategory;
-				const matchQuery = !lowerQuery || (item.dataset.search || '').includes(lowerQuery);
-				const show = matchCat && matchQuery;
-				item.hidden = !show;
-				if (show) visibleTotal++;
-			});
+				const catParam = params.get('category') || defaultCategory;
+				const qParam = (params.get('q') || '').trim();
+				if (activeView === 'essays') {
+					essayCategory = validEssayCats.has(catParam) ? catParam : defaultCategory;
+					essayQuery = qParam;
+				} else {
+					essayCategory = defaultCategory;
+					essayQuery = '';
+				}
+				if (searchInput && searchInput.value !== essayQuery) searchInput.value = essayQuery;
+				applyEssays(false, false);
+				applyView(activeView, 'none', false);
+			}
 
-			yearSections.forEach((sec) => {
-				const hasVisible = sec.querySelectorAll('[data-essay-item]:not([hidden])').length > 0;
-				sec.hidden = !hasVisible;
-				const y = sec.dataset.yearGroup;
-				const jump = yearJumps.find((j) => j.dataset.yearJump === y);
-				if (jump) jump.hidden = !hasVisible;
-			});
-
-			const activeBtn = essayCatBtns.find((b) => (b.dataset.catBtn || 'all') === essayCategory);
-			const activeLabel = activeBtn?.dataset.catLabel || '全部';
-			if (essayCurrentLabelEl) essayCurrentLabelEl.textContent = activeLabel;
-			if (essayClearBtn) essayClearBtn.hidden = essayCategory === 'all' && !essayQuery;
-			if (essayEmptyEl) essayEmptyEl.hidden = visibleTotal > 0;
-			if (closeDrawer && essayDrawerEl) essayDrawerEl.open = false;
-			if (animate) reveal(stream);
-		}
-
-		function applyView(next: 'essays' | 'series', mode: 'none' | 'push' | 'replace', animate = false) {
-			if (!panels[next]) next = 'essays';
-			activeView = next;
-			closeDrawers();
 			tabs.forEach((tab) => {
-				const isCurrent = tab.dataset.viewTab === activeView;
-				tab.setAttribute('aria-selected', String(isCurrent));
-				tab.tabIndex = isCurrent ? 0 : -1;
+				tab.addEventListener('click', () => {
+					const target = tab.dataset.viewTab === 'series' ? 'series' : 'essays';
+					if (target === activeView) return;
+					applyView(target, 'push', true);
+				});
 			});
-			if (panels.essays) panels.essays.hidden = activeView !== 'essays';
-			if (panels.series) panels.series.hidden = activeView !== 'series';
-			viewControls.forEach((el) => {
-				el.hidden = el.dataset.viewControls !== activeView;
+
+			const switchList = root.querySelector<HTMLElement>('[data-writing-switch]');
+			switchList?.addEventListener('keydown', (event) => {
+				if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || tabs.length < 2) return;
+				event.preventDefault();
+				const idx = tabs.indexOf(document.activeElement as HTMLButtonElement);
+				const nextIdx =
+					event.key === 'Home'
+						? 0
+						: event.key === 'End'
+							? tabs.length - 1
+							: (idx + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+				const targetTab = tabs[nextIdx];
+				targetTab.focus();
+				const targetView = targetTab.dataset.viewTab === 'series' ? 'series' : 'essays';
+				if (targetView !== activeView) applyView(targetView, 'push', true);
 			});
-			syncUrl(mode);
-			if (animate) reveal(activeView === 'series' ? seriesGrid : stream);
-		}
 
-		function restoreFromUrl() {
-			const params = new URLSearchParams(window.location.search);
-			const requestedView = params.get('view');
-			activeView =
-				(requestedView === 'series' || requestedView === 'essays') && panels[requestedView]
-					? requestedView
-					: defaultView;
-
-			const catParam = params.get('category') || defaultCategory;
-			const qParam = (params.get('q') || '').trim();
-			if (activeView === 'essays') {
-				essayCategory = validEssayCats.has(catParam) ? catParam : defaultCategory;
-				essayQuery = qParam;
-			} else {
-				essayCategory = defaultCategory;
-				essayQuery = '';
-			}
-			if (searchInput && searchInput.value !== essayQuery) searchInput.value = essayQuery;
-			applyEssays(false, false);
-			applyView(activeView, 'none', false);
-		}
-
-		tabs.forEach((tab) => {
-			tab.addEventListener('click', () => {
-				const target = tab.dataset.viewTab === 'series' ? 'series' : 'essays';
-				if (target === activeView) return;
-				applyView(target, 'push', true);
+			essayCatBtns.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					const clicked = btn.dataset.catBtn || 'all';
+					essayCategory = clicked !== 'all' && clicked === essayCategory ? 'all' : clicked;
+					applyEssays(true, true);
+					syncUrl('push');
+				});
 			});
-		});
 
-		const switchList = root.querySelector<HTMLElement>('[data-writing-switch]');
-		switchList?.addEventListener('keydown', (event) => {
-			if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || tabs.length < 2) return;
-			event.preventDefault();
-			const idx = tabs.indexOf(document.activeElement as HTMLButtonElement);
-			const nextIdx =
-				event.key === 'Home'
-					? 0
-					: event.key === 'End'
-						? tabs.length - 1
-						: (idx + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
-			const targetTab = tabs[nextIdx];
-			targetTab.focus();
-			const targetView = targetTab.dataset.viewTab === 'series' ? 'series' : 'essays';
-			if (targetView !== activeView) applyView(targetView, 'push', true);
-		});
-
-		essayCatBtns.forEach((btn) => {
-			btn.addEventListener('click', () => {
-				const clicked = btn.dataset.catBtn || 'all';
-				essayCategory = clicked !== 'all' && clicked === essayCategory ? 'all' : clicked;
-				applyEssays(true, true);
-				syncUrl('push');
-			});
-		});
-
-		searchInput?.addEventListener('input', () => {
-			essayQuery = searchInput.value.trim();
-			applyEssays(false, false);
-			syncUrl('replace');
-		});
-
-		searchInput?.addEventListener('keydown', (event) => {
-			if (event.key === 'Escape' && searchInput.value) {
-				searchInput.value = '';
-				essayQuery = '';
+			searchInput?.addEventListener('input', () => {
+				essayQuery = searchInput.value.trim();
 				applyEssays(false, false);
 				syncUrl('replace');
-			}
-		});
-
-		[essayResetBtn, essayClearBtn].forEach((btn) => {
-			btn?.addEventListener('click', () => {
-				essayCategory = 'all';
-				essayQuery = '';
-				if (searchInput) searchInput.value = '';
-				applyEssays(true, true);
-				syncUrl('push');
 			});
-		});
 
-		window.addEventListener('popstate', restoreFromUrl);
-		restoreFromUrl();
-	}
+			searchInput?.addEventListener('keydown', (event) => {
+				if (event.key === 'Escape' && searchInput.value) {
+					searchInput.value = '';
+					essayQuery = '';
+					applyEssays(false, false);
+					syncUrl('replace');
+				}
+			});
+
+			[essayResetBtn, essayClearBtn].forEach((btn) => {
+				btn?.addEventListener('click', () => {
+					essayCategory = 'all';
+					essayQuery = '';
+					if (searchInput) searchInput.value = '';
+					applyEssays(true, true);
+					syncUrl('push');
+				});
+			});
+
+			window.addEventListener('popstate', restoreFromUrl, { signal });
+			restoreFromUrl();
+		}
+	});
 </script>
