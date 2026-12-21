@@ -113,6 +113,26 @@ for (const width of [390, 1440]) {
 			expect(await post(start(entries[1]), { revision: 1 })).toMatchObject({ status: 202 });
 			expect((await fixture.db.prepare('SELECT count(*) AS count FROM post_publication_jobs').first())?.count).toBe(2);
 			expect((await fixture.db.prepare('SELECT count(*) AS count FROM test_outbox').first())?.count).toBe(1);
+			// Exercise a real new document through the isolated Console route, including its private upload.
+			const created = await post('documents', {kind:'post', title:'配图演练'});
+			expect(created.status).toBe(201);
+			const {id} = created.body;
+			await page.goto('https://telysta.com/telysta-console/');
+			await page.getByRole('row').filter({hasText:'配图演练'}).getByRole('button',{name:'编辑'}).click();
+			await page.getByLabel('摘要或介绍',{exact:true}).fill('仅供隔离测试使用的文章。');
+			await page.getByRole('tab',{name:'正文',exact:true}).click();
+			const markdown = page.getByLabel('正文（Markdown）',{exact:true});
+			await markdown.fill('正文配图演练\n\n');
+			await page.locator('.markdown-formatting input[type=file]').setInputFiles('public/favicon-32x32.png');
+			await expect(markdown).toHaveValue(/blog_imgs/);
+			await trigger.click();
+			await dialog.getByRole('button',{name:'发布第 2 版',exact:true}).click();
+			await expect(page.getByRole('button',{name:'第 2 版 · 已排队发布。',exact:true})).toBeVisible();
+			const snapshot = await fixture.db.prepare('SELECT source,source_path FROM post_publication_snapshots WHERE document_id=?1').bind(id).first();
+			expect(snapshot?.source_path).toMatch(/weiser-posts\/notes\/.*配图演练.md$/);
+			expect(snapshot?.source).toContain('/blog_imgs/'+id.slice(5)+'/');
+			expect(snapshot?.source).not.toContain('draft: true');
+			expect((await fixture.db.prepare('SELECT count(*) AS count FROM post_publication_jobs WHERE document_id=?1').bind(id).first())?.count).toBe(1);
 			await fixture.db.prepare('UPDATE publication_verifications SET verified_until=0').run();
 			expect(await post(start(entries[2]), { revision: 1 })).toMatchObject({
 				status: 403, body: { code: 'PUBLICATION_VERIFICATION_REQUIRED' },

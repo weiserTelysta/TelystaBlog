@@ -1,3 +1,4 @@
+import { attachImages } from './article-images.js';
 import { mountMarkdownPreview } from './markdown-preview.js';
 import { bind, button, el, field, locale, word } from './ui.js';
 import { authError } from './auth-copy.js';
@@ -194,6 +195,26 @@ export async function editDocument({
 		saveStatus.setAttribute('role', 'status');
 		feedback.append(saveStatus);
 		container.append(head, actions, feedback);
+		if (record.kind === 'post' && record.source_path) {
+			const info = el('details');
+			info.append(el('summary', '源文件与搜索摘要'), el('code', record.source_path));
+			info.style.overflowWrap = 'anywhere';
+			if (record.base_hash || record.state === 'published') {
+				const link = el('a', '在 GitHub 查看');
+				link.href = 'https://github.com/weiserTelysta/TelystaBlog/blob/main/' +
+					record.source_path.split('/').map(encodeURIComponent).join('/');
+				link.target = '_blank';
+				link.rel = 'noopener noreferrer';
+				info.append(' ', link);
+			}
+			info.addEventListener('toggle', () => {
+				if (!info.open) return;
+				info.querySelector('p')?.remove();
+				info.append(el('p', (fields.title || record.title) + ' · Telysta — ' +
+					(fields.description || '尚无原文摘要')));
+			});
+			container.append(info);
+		}
 		const form = el('form', '', 'document-form');
 		form.method = 'post';
 		form.action = './api/documents/' + encodeURIComponent(id) + '/editor';
@@ -225,6 +246,13 @@ export async function editDocument({
 				id, api, current, downloadPublication, checkPublication,
 				record: () => record,
 				hasUnsavedChanges: () => hasUnsavedChanges,
+				async prepareDraft() {
+					if (busy) return false;
+					if (!hasUnsavedChanges && !fields.draft) return true;
+					// Save a candidate only. The new dialog still requires owner verification and confirmation.
+					if (await saveRecord(true)) container.querySelector('.editor-publish')?.click();
+					return false;
+				},
 				async reload() {
 					const next = await api('documents/' + encodeURIComponent(id) + '/editor');
 					if (!current()) return;
@@ -418,7 +446,7 @@ export async function editDocument({
 		}
 		const keys =
 			record.kind === 'post'
-				? ['title', 'titleEn', 'description', 'descriptionEn']
+				? ['title', 'description']
 				: record.kind === 'ebook'
 					? [
 							'title',
@@ -462,6 +490,7 @@ export async function editDocument({
 						text.focus();
 					})
 				);
+			if (record.kind === 'post') attachImages(api,id,text,formatting);
 			toolbar.append(formatting, previewButton);
 			text.addEventListener('input', () => {
 				body = text.value;
@@ -634,7 +663,7 @@ export async function editDocument({
 			draw();
 			return box;
 		}
-		async function saveRecord() {
+		async function saveRecord(preparePublication = false) {
 			if (busy || !current()) return;
 			if (!rawMode) {
 				const invalid = form.querySelector(':invalid');
@@ -668,6 +697,7 @@ export async function editDocument({
 					const patch = Object.fromEntries(
 						[...getters].map(([key, get]) => [key, get()])
 					);
+					if (preparePublication === true && record.kind === 'post') patch.draft = false;
 					result = await api(
 						'documents/' + encodeURIComponent(id) + '/editor',
 						{
@@ -704,6 +734,7 @@ export async function editDocument({
 				const restoreFocus = document.activeElement === save;
 				const nextSave = render(['草稿已保存。', 'Draft saved.']);
 				if (restoreFocus) nextSave.focus({ preventScroll: true });
+				return !fields.draft;
 			} catch (error) {
 				if (!current()) return;
 				bind(saveStatus, '');

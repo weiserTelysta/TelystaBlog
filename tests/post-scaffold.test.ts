@@ -154,7 +154,7 @@ test('补全非交互输入的默认 slug、日期和标签', () => {
 		category: 'letters',
 	});
 
-	assert.equal(completed.slug, '新的文章');
+	assert.equal(completed.slug, completed.date + '-新的文章');
 	assert.match(completed.date, /^\d{4}-\d{2}-\d{2}$/);
 	assert.deepEqual(completed.tags, []);
 });

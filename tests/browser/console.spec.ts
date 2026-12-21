@@ -109,6 +109,15 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
   await page.screenshot({path:testInfo.outputPath(`console-preview-${width}.png`)});
   await closePreview.click();
   await expect(previewButton).toBeFocused();
+  await markdown.fill('配图测试\n\n');
+  await page.locator('.markdown-formatting input[type=file]').setInputFiles('public/favicon-32x32.png');
+  await expect(markdown).toHaveValue(/!\[favicon-32x32\]\(\/blog_imgs\/WEISER012345abcdef\/[a-f0-9]{64}\.png\)/);
+  await markdown.fill(source + '\n\n' + await markdown.inputValue());
+  await previewButton.click();
+  const image = preview.locator('img');
+  await expect(image).toHaveAttribute('src', /api\/documents\/post_WEISER012345abcdef\/images\//);
+  await expect.poll(() => image.evaluate((el:HTMLImageElement) => el.naturalWidth)).toBe(32);
+  await closePreview.click();
   const save = taskActions.getByRole('button',{name:'保存草稿',exact:true});
   await save.scrollIntoViewIfNeeded();
   const beforeSave = await editorPanel.boundingBox();
@@ -116,7 +125,7 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
   await expect(page.locator('.editor-save-status')).toContainText('草稿已保存');
   await expect(page.locator('#notice')).toBeEmpty();
   expect(await editorPanel.boundingBox()).toEqual(beforeSave);
-  const record=await fixture.db.prepare("SELECT source,revision FROM documents WHERE id='post_WEISER012345abcdef'").first();expect(record.source).toContain('custom: retained');expect(record.source).toContain('# Fixture article');expect(record.source).toContain('Edited cloud draft');expect(record.revision).toBe(2);
+  const record=await fixture.db.prepare("SELECT source,revision FROM documents WHERE id='post_WEISER012345abcdef'").first();expect(record.source).toContain('custom: retained');expect(record.source).toContain('/blog_imgs/WEISER012345abcdef/');expect(record.source).toContain('# Fixture article');expect(record.source).toContain('Edited cloud draft');expect(record.revision).toBe(2);
   const previous = await fixture.db.prepare("SELECT source FROM document_revisions WHERE document_id='post_WEISER012345abcdef' AND revision=1").first();
   expect(previous.source).toContain('Original text');
   await taskActions.getByRole('button',{name:'发布',exact:true}).click();

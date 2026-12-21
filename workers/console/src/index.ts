@@ -34,10 +34,15 @@ const documentHistory = /^\/api\/documents\/[^/]+\/revisions(?:\/|$)/;
 
 const linkExchangePath = `/api/${LINK_EXCHANGE_RESOURCE}`;
 
+import { readBuildImage } from './articleImages';
+
 async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionContext, url: URL, admin: boolean) {
 	const { pathname } = url;
 	if (!safeMethods.has(request.method) && !request.headers.get('Origin')) {
 		throw new HttpError(403, '请求缺少来源。');
+	}
+	if (!admin && pathname.startsWith('/api/build-images/')) {
+		return readBuildImage(request, env, pathname.slice('/api/build-images/'.length));
 	}
 	if (pathname.startsWith('/api/avatars/')) {
 		return handleAvatarPublic(request, env, url);

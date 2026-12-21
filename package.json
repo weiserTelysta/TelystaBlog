@@ -41,7 +41,9 @@
     "test:console": "playwright test --config playwright.console.config.ts",
     "docs:check": "node scripts/verify-docs.mjs",
     "verify:output": "node scripts/verify-public-output.mjs",
-    "test:compat": "playwright test --config playwright.compat.config.ts"
+    "test:compat": "playwright test --config playwright.compat.config.ts",
+    "post:image": "tsx scripts/article-images.ts",
+    "postbuild": "tsx scripts/article-images.ts build"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.2.2",
@@ -50,6 +52,7 @@
     "epubjs": "^0.3.93",
     "github-slugger": "^2.0.0",
     "katex": "^0.18.2",
+    "mdast-util-from-markdown": "2.0.3",
     "photoswipe": "5.4.4",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",

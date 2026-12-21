@@ -46,7 +46,7 @@ jobs:
           const diff = await read(`/compare/${pr.base.sha}...${pr.head.sha}?per_page=1`);
           const files = diff.files;
           const authorsPath = 'data/post-authors.json';
-          assert(diff.status === 'ahead' && Array.isArray(files) && files.length >= 1 && files.length <= 2);
+          assert(diff.status === 'ahead' && Array.isArray(files) && files.length >= 1 && files.length <= 3);
           if (branch[1] === 'DISPLAY') {
             assert(files.length === 1 && files[0].filename === 'data/site-display.json');
             assert(!files[0].previous_filename && files[0].status === 'modified');
@@ -57,11 +57,12 @@ jobs:
             assert(display.sections[0] === 'prologue' && display.announcements.length <= 5);
             process.exit(0);
           }
+          const assetPath = 'data/blog-assets/attachments/' + branch[1] + '.json';
           assert(files.every(({ filename, status, previous_filename }) => !previous_filename &&
             ['added', 'modified'].includes(status) &&
-            (filename === authorsPath || /^src\/content\/weiser-posts\/(?:[^/]+\/)*[^/]+\.md$/u.test(filename))));
+            (filename === authorsPath || filename === assetPath || /^src\/content\/weiser-posts\/(?:[^/]+\/)*[^/]+\.md$/u.test(filename))));
           assert(files.some(file => file.filename === authorsPath && file.status === 'modified'));
-          assert(files.filter(file => file.filename !== authorsPath).length <= 1);
+          assert(files.filter(file => file.filename !== authorsPath && file.filename !== assetPath).length <= 1);
           const source = async (file, sha) => {
             const path = file.split('/').map(encodeURIComponent).join('/');
             const entry = await read(`/contents/${path}?ref=${encodeURIComponent(sha)}`);
@@ -79,10 +80,24 @@ jobs:
           delete oldAuthors[branch[1]];
           delete newAuthors[branch[1]];
           assert.deepEqual(newAuthors, oldAuthors);
-          const article = files.find(file => file.filename !== authorsPath);
+          const article = files.find(file => file.filename !== authorsPath && file.filename !== assetPath);
+          const assets = files.find(file => file.filename === assetPath);
+          if (assets) assert(article);
           if (article) {
             const markdown = (await source(article.filename, pr.head.sha)).replaceAll('\r\n', '\n');
             assert.equal(createHash('sha256').update(markdown).digest('hex'), next.sha256);
+            if (assets) {
+              const prefix = '/blog_imgs/' + branch[1] + '/';
+              // The production job parses Markdown and compares the complete manifest.
+              // Here check only the allowlist without executing code from a PR.
+              const raw = await source(assetPath, pr.head.sha);
+              const { images } = JSON.parse(raw);
+              assert(Array.isArray(images) && images.length <= 40);
+              assert(images.every(name => typeof name === 'string' &&
+                /^[a-f0-9]{64}\.(png|jpg|webp)$/.test(name) && markdown.includes(prefix + name)));
+              assert.deepEqual(images, [...new Set(images)].sort());
+              assert.equal(raw, JSON.stringify({images}, null, 2) + '\n');
+            }
             const frontmatter = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(markdown)?.[1];
             assert(frontmatter?.split('\n').some(line => new RegExp('^uuid: *["\x27]?' + branch[1].slice(6) + '["\x27]? *$').test(line)));
           }
