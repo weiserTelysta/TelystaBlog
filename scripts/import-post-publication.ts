@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { articleImages } from '../shared/contracts/articleImages';
 import { lstatSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseDocument } from 'yaml';
@@ -50,6 +51,9 @@ const stat = lstatSync(target, { throwIfNoEntry: false });
 if (stat && !stat.isFile()) throw new Error('发布路径已被非普通文件占用。');
 const original = stat ? readFileSync(target, 'utf8') : null;
 const incoming = normalizePublicationSource(snapshot.source);
+if (publish && [original, incoming].some(text => text && articleImages('WEISER' + uuid, text).length)) {
+	throw new Error('含配图的文章请通过 Console 发布，或在本地导入后同步配图清单并一起提交。');
+}
 if (original !== incoming && (original === null ? snapshot.baseHash !== null :
 	snapshot.baseHash !== hash(original) && snapshot.baseHash !== hash(normalizePublicationSource(original)))) {
 	throw new Error('工作区与云端导入时的基线不同，需要先审查并合并，自动导入已停止。');

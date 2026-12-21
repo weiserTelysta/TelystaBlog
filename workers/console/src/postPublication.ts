@@ -1,3 +1,4 @@
+import { requireImages } from './articleImages';
 import { describeDocument, type DocumentRecord } from './documentEditor';
 import { validatedSource } from './validation';
 import { body, HttpError, json } from './http';
@@ -47,6 +48,8 @@ async function prepareSnapshot(request: Request, env: ConsoleEnv, user: User, id
 	if (!token) throw new HttpError(401, '请重新登录。');
 	const source = validatedSource('post', id, record.source, 'public');
 	const normalized = normalizePublicationSource(source);
+	if (editor.fields.description === '待补充摘要') throw new HttpError(422,'请先填写文章摘要。');
+	await requireImages(env, id.slice(5), normalized);
 	const [hash, sessionHash] = await Promise.all([tokenHash(normalized), tokenHash(token)]);
 	const snapshot = await env.DB.prepare(`
 		INSERT INTO post_publication_snapshots

@@ -9,3 +9,14 @@ export function postDirectoryForCategory(category) {
 export function postCategoryForDirectory(directory) {
 	return categoryByDirectory[directory] ?? directory;
 }
+
+export function normalizePostSlug(value) {
+	return value
+		.normalize('NFKC')
+		.trim()
+		.toLocaleLowerCase('zh-CN')
+		.replace(/[\s_]+/g, '-')
+		.replace(/[^\p{Letter}\p{Number}-]+/gu, '-')
+		.replace(/-+/g, '-')
+		.replace(/^-|-$/g, '');
+}
