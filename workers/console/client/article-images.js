@@ -17,7 +17,7 @@ export function attachImages(api, id, text, toolbar) {
 		choose.disabled=true;
 		status.textContent='正在上传…';
 		try {
-			const {src}=await api('documents/'+id+'/images',{method:'PUT',body:file,headers:{'Content-Type':file.type}});
+			const {src}=await api('documents/'+id+'/images',{method:'PUT',body:await file.arrayBuffer(),headers:{'Content-Type':file.type}});
 			if(!text.isConnected)return;
 			const label=file.name.replace(/\.[^.]+$/,'').replace(/[\[\]\\\r\n]/g,'') || '图片说明';
 			const pos=before===text.value?start:text.selectionStart;
