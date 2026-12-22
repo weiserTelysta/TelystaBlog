@@ -655,7 +655,8 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 
 	.essay-card__title {
 		margin: 0;
-		font: 500 clamp(18px, 1.45vw, 20px)/1.45 var(--font-editorial-title);
+		/* Keep mixed Latin/CJK titles stable while the optional web fonts load. */
+		font: 500 clamp(17px, 1.35vw, 18px)/1.5 Baskerville, Georgia, "Songti SC", "Noto Serif CJK SC", serif;
 		font-synthesis: none;
 		text-wrap: pretty;
 		letter-spacing: .015em;
@@ -693,6 +694,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	.essay-card__excerpt {
 		grid-column: 1 / -1;
 		margin: 7px 0 0;
+		min-height: 3.44em;
 		font: 400 15px/1.72 var(--font-prose);
 		color: var(--ink-secondary);
 		display: -webkit-box;
@@ -703,6 +705,8 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 
 	.essay-card__date {
 		grid-area: 1 / 2;
+		width: 3em;
+		text-align: right;
 		font: 400 13px/1.45 var(--font-editorial-title);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-muted);
