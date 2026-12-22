@@ -126,12 +126,14 @@ import { ClientRouter } from 'astro:transitions';
 	}
 	@media (prefers-reduced-motion:no-preference) {
 		html[data-navigating]::after {animation:page-progress 1.4s ease-out both}
-		::view-transition-old(root) {animation:page-out .14s ease-in both}
-		::view-transition-new(root) {animation:page-in .24s cubic-bezier(.2,.76,.28,1) both}
+		.sidebar {view-transition-name:telysta-rail}
+		html[data-astro-transition="back"] {--turn:-1}
+		html::view-transition-old(root) {animation:page-out .23s ease-out both}
+		html::view-transition-new(root) {animation:page-in .38s cubic-bezier(.2,.76,.28,1) both}
 		html[data-sky]::view-transition-new(root) {animation-duration:.32s}
 		@keyframes page-progress {from{transform:scaleX(.04)}to{transform:scaleX(.88)}}
-		@keyframes page-out {to{opacity:0;transform:translateY(-5px)}}
-		@keyframes page-in {from{opacity:.12;transform:translateY(12px)}}
+		@keyframes page-out {to{opacity:0;transform:translateX(calc(-3vw * var(--turn,1))) scale(.982)}}
+		@keyframes page-in {from{opacity:0;transform:translateX(calc(5vw * var(--turn,1))) scale(.985)}}
 	}
 	@media (prefers-reduced-motion:reduce) {
 		html[data-sky] { view-transition-name: none; }

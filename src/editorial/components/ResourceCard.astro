@@ -25,61 +25,42 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 
 <article data-resource-card={resource.slug}>
 	<a class="resource-card" href={detailHref} aria-labelledby={headingId} aria-describedby={dateId}>
-		<div class="resource-meta">
-			<span><em aria-hidden="true">{String(number).padStart(2, '0')}</em>{resource.category}</span>
-			<time class="resource-card__date" id={dateId} datetime={dateTime}>{dateText}</time>
-		</div>
-		<div class="resource-heading">
+		<em aria-hidden="true">{String(number).padStart(2, '0')}</em>
+		<div>
 			<h2 class="resource-card__title" id={headingId}>{resource.title}</h2>
-			{resource.format && <span>{resource.format}</span>}
+			<div class="resource-meta">
+				<span>{resource.format || resource.category}</span>
+				<time class="resource-card__date" id={dateId} datetime={dateTime}>{dateText}</time>
+			</div>
 		</div>
-		{resource.description && <p class="resource-card__desc">{resource.description}</p>}
 	</a>
 </article>
 
 <style>
 	.resource-card {
-		display: block;
-		padding: clamp(1.35rem, 3vh, 2.1rem) 0;
-	}
-	.resource-meta, .resource-heading {
 		display: flex;
-		justify-content: space-between;
-		gap: 1rem;
 		align-items: baseline;
-		font: 400 .94rem/1.5 var(--font-editorial-title);
-		letter-spacing: .1em;
-		color: var(--camellia-wine);
+		gap: 1.1rem;
+		padding-block: .65rem;
+		text-decoration: none;
+		overflow-wrap: anywhere;
 	}
-	em {
-		display: inline-block;
-		margin-inline-end: .9rem;
-		padding-inline-end: .9rem;
-		border-inline-end: 1px solid var(--folio-rule);
-		font: italic 1rem/1 Georgia, serif;
-		letter-spacing: .03em;
-	}
-	time { font-style: italic; color: var(--ink-muted); letter-spacing: .025em; }
-	.resource-heading { margin-block: .42rem .35rem; }
-	.resource-heading span { white-space: nowrap; }
+	em { color:var(--accent); font:italic 1.25rem Georgia,serif; }
 	h2 {
-		font: 400 clamp(1.4rem, 2.05vw, 1.82rem)/1.35 var(--font-editorial-title);
-		margin: 0;
-		color: var(--ink);
-		letter-spacing: .06em;
-		transition: color .22s;
+		margin:0;
+		font:500 clamp(1.28rem,1.75vw,1.6rem)/1.4 var(--font-editorial-title);
+		color:var(--ink);
+		letter-spacing:.04em;
+		transition:color .2s;
 	}
-	p {
-		font: 400 1rem/1.9 var(--font-prose);
-		margin: 0;
-		max-width: 42em;
-		color: var(--ink-secondary);
-		text-wrap: pretty;
+	.resource-meta {
+		display:flex;
+		flex-wrap:wrap;
+		gap:.35rem 1.1rem;
+		margin-top:.6rem;
+		color:var(--ink-muted);
+		font: .88rem/1.5 var(--font-editorial-title);
 	}
-	.resource-card:is(:hover, :focus-visible) h2 { color: var(--camellia-red); }
-	@container (max-width: 34rem) {
-		.resource-meta, .resource-heading { font-size: .83rem; gap: .4rem; flex-wrap: wrap; }
-		em { padding-inline-end: .55rem; margin-inline-end: .55rem; }
-		p { font-size: .96rem; }
-	}
+	time { font-style:italic }
+	.resource-card:is(:hover,:focus-visible) h2 { color:var(--accent) }
 </style>
