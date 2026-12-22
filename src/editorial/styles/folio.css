@@ -18,9 +18,6 @@ html[data-section] [data-pat-layer],html[data-section] .surface-damask::before,h
 html[data-section] .sidebar {background:transparent;border-inline-end:0}
 html[data-section] .section-toolbar {padding-block:12px;border-bottom:0}
 html[data-section] .essays-timeline {max-width:var(--stage-max);margin-inline:auto}
-html[data-section] .essay-card__title {font:500 clamp(21px,1.6vw,24px)/1.4 var(--font-editorial-title);letter-spacing:.025em}
-html[data-section] .essay-card__excerpt {font-size:15.5px;line-height:1.72;color:var(--ink-secondary)}
-html[data-section] .essay-card {padding-block:0}
 html[data-section] .article-header {padding-bottom:1.5rem;gap:12px}
 html[data-section] .article-page__content.prose > :first-child {margin-top:0}
 html[data-section] .article-page__content.prose > :is(h2,h3,h4) + p {margin-top:0}
@@ -43,6 +40,8 @@ html[data-section] .main-canvas > .lab-stage, html[data-section] .lib-wrap {widt
 }
 html[data-section] .lib-head {padding-block-end:0;margin-bottom:12px}
 @media(max-width:900px) {
+	html[data-section] .atmosphere-layer {display:none}
+	html[data-section] .mobile-header {background:var(--bg)}
 	html[data-section] .main-canvas:has(.lib-wrap,.prologue-page,.article-page) {padding-block-start:20px}
 }
 @media(min-width:1050px) {

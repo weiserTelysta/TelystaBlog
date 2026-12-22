@@ -624,7 +624,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		margin: 0;
 		min-width: 0;
 		font-family: var(--font-editorial-title);
-		font-size: clamp(20px, 2vw, 22px);
+		font-size: clamp(18px, 1.45vw, 20px);
 		font-weight: 500;
 		font-synthesis: none;
 		line-height: 1.4;
@@ -661,10 +661,10 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	}
 
 	.essay-card__excerpt {
-		margin: 8px 0 0;
+		margin: 5px 0 0;
 		font-family: var(--font-prose);
-		font-size: 14.5px;
-		line-height: 1.82;
+		font-size: 15px;
+		line-height: 1.65;
 		color: color-mix(in srgb, var(--ink-secondary) 88%, var(--bg));
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
@@ -674,11 +674,30 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 
 	.essay-card__date {
 		display: block;
-		margin-top: 9px;
+		margin-top: 5px;
 		font-size: 12px;
 		line-height: 1.4;
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-muted);
+	}
+
+	@media (min-width: 721px) {
+		.essay-card {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: clamp(24px, 5vw, 80px);
+			align-items: baseline;
+		}
+		.essay-card__excerpt {
+			grid-column: 1;
+			max-inline-size: 48em;
+		}
+		.essay-card__date {
+			grid-area: 1 / 2;
+			margin: 0;
+			text-align: end;
+			white-space: nowrap;
+		}
 	}
 
 	/* ===== SERIES CATALOGUE ===== */
