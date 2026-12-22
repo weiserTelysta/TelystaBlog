@@ -41,7 +41,7 @@ export function bindReactionControl(control: HTMLElement, kind: ReactionKind, id
 		if (adjustment) status.style.translate = `${adjustment}px`;
 	}
 
-	async function update(liked?: boolean) {
+	async function update(liked?: boolean, initial = false) {
 		if (pending) return;
 		pending = true;
 		button.setAttribute('aria-busy', 'true');
@@ -71,6 +71,8 @@ export function bindReactionControl(control: HTMLElement, kind: ReactionKind, id
 			if (signal?.aborted) return;
 			if (!state) count.textContent = '—';
 			button.setAttribute('aria-label', '重试读取点赞');
+			// A background count lookup should never obscure the start of a post.
+			if (initial && kind === 'post') return;
 			status.textContent = '点赞暂时无法更新，请重试。';
 			// A write may have made it to the server. The next click reconciles first.
 			state = undefined;
@@ -83,7 +85,7 @@ export function bindReactionControl(control: HTMLElement, kind: ReactionKind, id
 	}
 	button.addEventListener('click', () => { void update(state ? !state.liked : undefined); }, { signal });
 	window.addEventListener('resize', keepStatusInViewport, { signal, passive: true });
-	void update();
+	void update(undefined, true);
 	return control;
 }
 
