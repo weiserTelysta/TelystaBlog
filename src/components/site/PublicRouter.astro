@@ -3,6 +3,22 @@ import { ClientRouter } from 'astro:transitions';
 ---
 <ClientRouter fallback="swap" />
 <script>
+	import { motionAllowed } from '../../editorial/scripts/motion';
+
+	// Animate the incoming page independently of browser snapshot support.
+	document.addEventListener('astro:after-swap', () => {
+		if (!motionAllowed()) return;
+		const items = document.querySelectorAll<HTMLElement>(
+			'.month-section:not([hidden]), .book-card, .resource-card, .prologue-oc__viewport, main article > header, main .prose > :is(h2,p):nth-child(-n+3)'
+		);
+		Array.from(items).slice(0, 6).forEach((item, i) => {
+			item.animate([
+				{ opacity: .28, translate: '0 22px' },
+				{ opacity: 1, translate: '0 0' },
+			], { duration: 365, delay: i * 35, easing: 'cubic-bezier(.17,.75,.25,1)', fill: 'backwards' });
+		});
+	});
+
 	// Only anonymous, static section indexes share the short-lived navigation cache.
 	// Never cache account pages, book files, redirects, forms or URL parameters.
 	const native = (url: URL) => /^\/(?:library\/invited|ebooks\/read|(?:telysta-)?console|login|auth)(?:\/|$)/.test(url.pathname);
@@ -129,11 +145,13 @@ import { ClientRouter } from 'astro:transitions';
 		.sidebar {view-transition-name:telysta-rail}
 		html[data-astro-transition="back"] {--turn:-1}
 		html::view-transition-old(root) {animation:page-out .23s ease-out both}
-		html::view-transition-new(root) {animation:page-in .38s cubic-bezier(.2,.76,.28,1) both}
+		html::view-transition-new(root) {animation:page-in .42s cubic-bezier(.2,.76,.28,1) both}
+		html:is([data-static="1"],[data-naked="1"])::view-transition-old(root),
+		html:is([data-static="1"],[data-naked="1"])::view-transition-new(root) {animation:none}
 		html[data-sky]::view-transition-new(root) {animation-duration:.32s}
 		@keyframes page-progress {from{transform:scaleX(.04)}to{transform:scaleX(.88)}}
 		@keyframes page-out {to{opacity:0;transform:translateX(calc(-3vw * var(--turn,1))) scale(.982)}}
-		@keyframes page-in {from{opacity:0;transform:translateX(calc(5vw * var(--turn,1))) scale(.985)}}
+		@keyframes page-in {from{opacity:0;transform:translateX(calc(7vw * var(--turn,1))) scale(.97) rotate(.6deg)}}
 	}
 	@media (prefers-reduced-motion:reduce) {
 		html[data-sky] { view-transition-name: none; }

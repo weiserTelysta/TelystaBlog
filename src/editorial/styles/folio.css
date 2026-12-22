@@ -44,9 +44,4 @@ html[data-section] .lib-head {padding-block-end:0;margin-bottom:12px}
 	html[data-section] .mobile-header {background:var(--bg)}
 	html[data-section] .main-canvas:has(.lib-wrap,.prologue-page,.article-page) {padding-block-start:20px}
 }
-@media(min-width:1050px) {
-	html[data-section] .essays-page .year-section:not([hidden]) {display:grid;grid-template-columns:4rem minmax(0,1fr);align-items:start;gap:1.5rem}
-	html[data-section] .year-section__heading {position:sticky;top:5rem;letter-spacing:.08em;font:italic 20px/1.6 Baskerville,Georgia,serif}
-	html[data-section] .essays-page .writing-head {max-width:var(--stage-max);margin-inline:auto}
-}
 [data-lib-format]{border:0;padding:.55rem .3rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
