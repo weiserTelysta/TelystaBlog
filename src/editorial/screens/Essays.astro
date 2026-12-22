@@ -55,14 +55,11 @@ const initialSeriesRange =
 		? `01 — ${String(seriesList.length).padStart(2, '0')}`
 		: String(seriesList.length).padStart(2, '0');
 
-const yearVisible = new Map<number, boolean>(
-	yearGroups.map((yg) => {
-		const yearItems = yg.months.flatMap((mg) => mg.items);
-		const hasVisible =
-			resolvedInitialCategory === 'all' || yearItems.some((essay) => essay.category === resolvedInitialCategory);
-		return [yg.year, hasVisible];
-	}),
-);
+const matchesCategory = (essay: EditorialEssay) =>
+	resolvedInitialCategory === 'all' || essay.category === resolvedInitialCategory;
+const yearVisible = new Map(yearGroups.map(({ year, months }) =>
+	[year, months.some(({ items }) => items.some(matchesCategory))] as const
+));
 const initialVisibleCount =
 	resolvedInitialCategory === 'all'
 		? essays.length
@@ -192,42 +189,43 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			hidden={resolvedInitialView !== 'essays'}
 		>
 			<div class="essays-timeline" data-essay-stream>
-				{yearGroups.map((yg) => {
-					const yearItems = yg.months.flatMap((mg) => mg.items);
-					const hasInitialVisible =
-						resolvedInitialCategory === 'all' || yearItems.some((essay) => essay.category === resolvedInitialCategory);
-					return (
-						<section class="year-section" id={`year-${yg.year}`} data-year-group={yg.year} aria-labelledby={`year-title-${yg.year}`} hidden={!hasInitialVisible}>
-							<h2 class="year-section__heading" id={`year-title-${yg.year}`}>{yg.year}</h2>
+				{yearGroups.map((yg) => (
+					<section class="year-section" id={`year-${yg.year}`} data-year-group={yg.year} aria-labelledby={`year-title-${yg.year}`} hidden={!yearVisible.get(yg.year)}>
+						<h2 class="lab-visually-hidden" id={`year-title-${yg.year}`}>{yg.year} 年</h2>
+						{yg.months.map((month) => (
+							<section class="month-section" data-month-group={month.key} aria-labelledby={`month-${month.key}`} hidden={!month.items.some(matchesCategory)}>
+								<h3 class="month-heading" id={`month-${month.key}`}>
+									<span>{yg.year}</span> <em>{month.label.slice(0, -1)}</em>月
+								</h3>
+								<ol class="month-entries">
+									{month.items.map((essay) => (
+										<li
+											class="essay-item"
+											data-essay-item
+											data-category={essay.category}
+											data-search={`${essay.title} ${essay.titleEn || ''} ${essay.excerpt} ${essay.categorySubtitle} ${essay.tags.join(' ')}`.toLowerCase()}
+											hidden={!matchesCategory(essay)}
+										>
+											<article class="essay-card">
+												<h4 class="essay-card__title">
+													<a class="essay-card__link" href={essayHref(essay.slug)}>
+														{essay.title}
+													</a>
+												</h4>
 
-							<ol class="year-section__list">
-								{yearItems.map((essay) => (
-									<li
-										class="essay-item"
-										data-essay-item
-										data-category={essay.category}
-										data-search={`${essay.title} ${essay.titleEn || ''} ${essay.excerpt} ${essay.categorySubtitle} ${essay.tags.join(' ')}`.toLowerCase()}
-										hidden={resolvedInitialCategory !== 'all' && essay.category !== resolvedInitialCategory}
-									>
-										<article class="essay-card">
-											<h3 class="essay-card__title">
-												<a class="essay-card__link" href={essayHref(essay.slug)}>
-													{essay.title}
-												</a>
-											</h3>
+												{essay.excerpt && <p class="essay-card__excerpt">{essay.excerpt}</p>}
 
-											{essay.excerpt && <p class="essay-card__excerpt">{essay.excerpt}</p>}
-
-											<time class="essay-card__date" datetime={essay.publishedAt}>
-												{essay.displayDate}
-											</time>
-										</article>
-									</li>
-								))}
-							</ol>
-						</section>
-					);
-				})}
+												<time class="essay-card__date" datetime={essay.publishedAt} aria-label={essay.publishedAt}>
+													{essay.dateObj.getUTCDate()} 日
+												</time>
+											</article>
+										</li>
+									))}
+								</ol>
+							</section>
+						))}
+					</section>
+				))}
 
 				<div class="section-empty" data-essay-empty hidden={initialVisibleCount > 0}>
 					<p role="status">未寻到相关手记。</p>
@@ -321,7 +319,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 
 	/* Single-Row Unified Toolbar — Strict Optical Alignment */
 	.writing-head {
-		margin-bottom: 34px;
+		margin-bottom: 22px;
 	}
 
 	.writing-toolbar {
@@ -575,60 +573,93 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	}
 
 	/* ===== ESSAYS STREAM ===== */
-	.essays-timeline {
-		display: flex;
-		flex-direction: column;
-		gap: 56px;
-		width: 100%;
-		max-width: 680px;
-		margin-inline: auto;
+	.essays-timeline, .year-section {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: clamp(46px, 4.4vw, 64px);
+		scroll-margin-top: 84px;
 	}
 
 	.year-section[hidden],
+	.month-section[hidden],
 	.essay-item[hidden],
 	.series-row[hidden] {
 		display: none !important;
 	}
 
-	.year-section {
-		scroll-margin-top: 84px;
+	.month-section {
+		display: grid;
+		grid-template-columns: clamp(76px, 8vw, 112px) minmax(0, 1fr);
+		align-items: start;
+		gap: 16px;
 	}
 
-	.year-section__heading {
-		margin: 0 0 28px;
-		font-family: var(--font-display);
-		font-size: 20px;
-		font-weight: 400;
-		letter-spacing: 0.04em;
-		font-variant-numeric: tabular-nums;
-		line-height: 1.2;
-		color: var(--hierarchy-label);
+	.month-heading {
+		position: sticky;
+		top: 4rem;
+		margin: 0;
+		color: var(--accent);
+		font: 500 .94rem/1.1 var(--font-editorial-title);
+		letter-spacing: .06em;
+		white-space: nowrap;
 	}
 
-	.year-section__list {
+	.month-heading em {
+		font: italic clamp(36px,3.4vw,46px)/1 Baskerville, Georgia, serif;
+		letter-spacing: -.05em;
+		margin-right: .12em;
+	}
+
+	.month-heading::before {
+		content: '';
+		position: absolute;
+		inset: -24px auto auto -32px;
+		width: 128px;
+		height: 124px;
+		background: radial-gradient(ellipse, color-mix(in srgb,var(--accent) 7%,transparent),transparent 70%);
+		pointer-events: none;
+	}
+
+	@media (prefers-reduced-motion:no-preference) {
+		.essay-card { transition: translate .24s ease-out; }
+		.essay-card:is(:hover,:focus-within) { translate: 0 -3px; }
+		.month-heading em { display:inline-block; transition: translate .32s ease-out; }
+		.month-section:focus-within em { translate: 3px 0; }
+	}
+
+	.month-heading span {
+		display: block;
+		margin-bottom: .28rem;
+		font: italic 1rem/1.4 Baskerville, Georgia, serif;
+		letter-spacing: .09em;
+		color: var(--ink-muted);
+	}
+
+	.month-entries {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 26px clamp(32px, 4.5vw, 68px);
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 38px;
-		min-width: 0;
 	}
 
 	.essay-card {
 		position: relative;
-		min-width: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: baseline;
+		column-gap: 1em;
+		overflow-wrap: anywhere;
 	}
 
 	.essay-card__title {
 		margin: 0;
-		min-width: 0;
-		font-family: var(--font-editorial-title);
-		font-size: clamp(20px, 2vw, 22px);
-		font-weight: 500;
+		/* Keep mixed Latin/CJK titles stable while the optional web fonts load. */
+		font: 500 clamp(17px, 1.35vw, 18px)/1.5 Baskerville, Georgia, "Songti SC", "Noto Serif CJK SC", serif;
 		font-synthesis: none;
-		line-height: 1.4;
-		letter-spacing: 0.01em;
+		text-wrap: pretty;
+		letter-spacing: .015em;
 		color: var(--ink);
 	}
 
@@ -661,11 +692,11 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	}
 
 	.essay-card__excerpt {
-		margin: 8px 0 0;
-		font-family: var(--font-prose);
-		font-size: 14.5px;
-		line-height: 1.82;
-		color: color-mix(in srgb, var(--ink-secondary) 88%, var(--bg));
+		grid-column: 1 / -1;
+		margin: 7px 0 0;
+		min-height: 3.44em;
+		font: 400 15px/1.72 var(--font-prose);
+		color: var(--ink-secondary);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
@@ -673,12 +704,23 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 	}
 
 	.essay-card__date {
-		display: block;
-		margin-top: 9px;
-		font-size: 12px;
-		line-height: 1.4;
+		grid-area: 1 / 2;
+		width: 3em;
+		text-align: right;
+		font: 400 13px/1.45 var(--font-editorial-title);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-muted);
+		white-space: nowrap;
+	}
+
+	@media (max-width: 760px) {
+		.month-section { grid-template-columns: minmax(0, 1fr); }
+		.month-entries { grid-template-columns: minmax(0, 1fr); gap: 23px; }
+		.month-heading { position: relative; top: auto; font-size: 14px; }
+		.month-heading em { font-size: 28px; }
+		.month-heading span { display: inline; margin-right: .45em; }
+		.essay-card__excerpt { margin-top: 4px; }
+		.writing-head { margin-bottom: 16px; }
 	}
 
 	/* ===== SERIES CATALOGUE ===== */
@@ -874,12 +916,6 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 		}
 	}
 
-	@media (max-width: 640px) {
-		.year-section__list {
-			gap: 32px;
-		}
-	}
-
 	@media (prefers-reduced-motion: reduce) {
 		.series-card__title,
 		.series-card__cover img,
@@ -909,6 +945,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 			const searchInput = root.querySelector<HTMLInputElement>('#essays-search-input');
 			const essayCatBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
 			const essayItems = Array.from(root.querySelectorAll<HTMLElement>('[data-essay-item]'));
+			const monthSections = Array.from(root.querySelectorAll<HTMLElement>('[data-month-group]'));
 			const yearSections = Array.from(root.querySelectorAll<HTMLElement>('[data-year-group]'));
 			const yearJumps = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-year-jump]'));
 			const essayEmptyEl = root.querySelector<HTMLElement>('[data-essay-empty]');
@@ -984,8 +1021,11 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 					if (show) visibleTotal++;
 				});
 
+				monthSections.forEach((month) => {
+					month.hidden = !month.querySelector('[data-essay-item]:not([hidden])');
+				});
 				yearSections.forEach((sec) => {
-					const hasVisible = sec.querySelectorAll('[data-essay-item]:not([hidden])').length > 0;
+					const hasVisible = !!sec.querySelector('[data-month-group]:not([hidden])');
 					sec.hidden = !hasVisible;
 					const y = sec.dataset.yearGroup;
 					const jump = yearJumps.find((j) => j.dataset.yearJump === y);
@@ -998,7 +1038,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 				if (essayClearBtn) essayClearBtn.hidden = essayCategory === 'all' && !essayQuery;
 				if (essayEmptyEl) essayEmptyEl.hidden = visibleTotal > 0;
 				if (closeDrawer && essayDrawerEl) essayDrawerEl.open = false;
-				if (animate) reveal(stream);
+				if (animate) reveal(stream, 10);
 			}
 
 			function applyView(next: 'essays' | 'series', mode: 'none' | 'push' | 'replace', animate = false) {
@@ -1016,7 +1056,7 @@ const pageSection = resolvedInitialView === 'series' ? 'series' : 'essays';
 					el.hidden = el.dataset.viewControls !== activeView;
 				});
 				syncUrl(mode);
-				if (animate) reveal(activeView === 'series' ? seriesGrid : stream);
+				if (animate) reveal(activeView === 'series' ? seriesGrid : stream, 10);
 			}
 
 			function restoreFromUrl() {

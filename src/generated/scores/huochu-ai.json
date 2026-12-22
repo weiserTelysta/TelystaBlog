@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "huochu-ai",
+  "title": "活出爱",
+  "source": "src/content/scores/huochu-ai.jly",
+  "sourceSha256": "bd5debd0c54b8dad91b7bad2a6ab3ff36f9cb86d0e8553ea361eb8e3a2d5baa0",
+  "renderer": {
+    "jianpuLy": "1.889",
+    "lilypond": "2.24.x"
+  }
+}

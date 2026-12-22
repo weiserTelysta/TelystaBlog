@@ -73,3 +73,23 @@ test('舞台截图回调失效时依然可以进入序章', async ({page}) => {
 	await expect(page).toHaveURL(/\/prologue\/$/);
 	await expect(page.locator('.prologue-page')).toBeVisible();
 });
+
+test('各栏目共用版心，资源并排，手记首节紧接署名', async ({ page }) => {
+	await page.setViewportSize({width:1320,height:830});
+	let frame;
+	for (const section of ['prologue','library','gallery','essays','links','resources']) {
+		await page.goto('/' + section + '/');
+		const {x,y,width} = (await page.locator('main .lab-stage').first().boundingBox())!;
+		frame ??= {x,y,width};
+		expect({x,y,width}, section).toEqual(frame);
+	}
+	const cards = page.locator('[data-resource-card]');
+	const first = (await cards.first().boundingBox())!;
+	const second = (await cards.nth(1).boundingBox())!;
+	expect(second.y).toBeCloseTo(first.y);
+	expect(second.x).toBeGreaterThan(first.x);
+	await page.goto('/blog/WEISER190b0e73295e/');
+	const meta = (await page.locator('.article-header__meta').boundingBox())!;
+	const heading = (await page.locator('.prose h2').first().boundingBox())!;
+	expect(heading.y - meta.y - meta.height).toBeLessThan(40);
+});

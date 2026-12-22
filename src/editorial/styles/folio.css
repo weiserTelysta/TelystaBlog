@@ -9,34 +9,39 @@ html[data-palette=warm] .nav-link[aria-current=false] {color:inherit}
 html[data-palette=warm] :focus-visible {outline-color:var(--camellia-red)}
 html[data-section] {
 	--sidebar-collapsed-w:72px;
-	--measure: 40rem;
+	--stage-max:72rem;
+	--reading-measure:50rem;
 	--current-pattern-url:none!important;
 	--font-prose:'Songti SC','Noto Serif SC','Source Han Serif SC','LXGW WenKai Lite',serif;
 }
 html[data-section] [data-pat-layer],html[data-section] .surface-damask::before,html[data-section] .surface-damask::after {display:none}
-html[data-section] .sidebar {background:transparent;border-inline-end:1px solid color-mix(in srgb,var(--accent) 10%,transparent)}
-html[data-section] .section-toolbar {padding-block:12px;border-bottom:1px solid color-mix(in srgb,var(--accent) 19%,transparent)}
-html[data-section] .essays-timeline {max-width:54rem;margin-inline:auto}
-html[data-section] .essay-card__title {font:500 clamp(21px,1.75vw,27px)/1.55 var(--font-editorial-title);letter-spacing:.025em}
-html[data-section] .essay-card__desc {line-height:1.9;color:var(--ink-secondary)}
-html[data-section] .essay-card {padding-block:8px}
+html[data-section] .sidebar {background:transparent;border-inline-end:0}
+html[data-section] .section-toolbar {padding-block:12px;border-bottom:0}
+html[data-section] .essays-timeline {max-width:var(--stage-max);margin-inline:auto}
+html[data-section] .article-header {padding-bottom:1.5rem;gap:12px}
+html[data-section] .article-page__content.prose > :first-child {margin-top:0}
+html[data-section] .article-page__content.prose > :is(h2,h3,h4) + p {margin-top:0}
 html[data-section] .article-header h1 {font:500 clamp(1.75rem,3.1vw,2.55rem)/1.42 var(--font-editorial-title);letter-spacing:.04em;text-wrap:balance}
-html[data-section] .article-header__meta {display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;border-bottom:0;padding-bottom:.85rem}
-html[data-section] .article-page__content.prose :is(p,li) {font-family:var(--font-prose);font-size:clamp(17px,1.21vw,19px);line-height:1.95;letter-spacing:.024em;line-break:strict;overflow-wrap:anywhere}
-html[data-section] .article-page__content.prose p {margin-block:1.16em}
-html[data-section] .article-page__content.prose h2 {font:500 1.46em/1.6 var(--font-editorial-title);color:var(--accent);margin-block:2em .7em;letter-spacing:.045em}
+html[data-section] .article-header__meta {display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;border-bottom:0;padding-bottom:0}
+html[data-section] .article-page__content.prose :is(p,li) {font-family:var(--font-prose);font-size:clamp(17px,1.21vw,19px);line-height:1.82;letter-spacing:.012em;line-break:strict;overflow-wrap:anywhere}
+html[data-section] .article-page__content.prose p {margin-block:.85em}
+html[data-section] .article-page__content.prose h2 {font:500 1.32em/1.45 var(--font-editorial-title);color:var(--accent);margin-block:1.35em .44em;letter-spacing:.045em}
 html[data-section] .article-page__content.prose :is(h2,h3,h4) {scroll-margin-top:5rem}
 html[data-section] .ebook-detail-page .ebook-detail {gap:clamp(24px,5vw,76px);align-items:start}
 html[data-section] .ebook-detail-page .ebook-detail__cover {box-shadow:2px 3px 6px #41231322,9px 17px 32px #41231318}
 html[data-section] .ebook-detail-page h1 {line-height:1.5;letter-spacing:.03em;text-wrap:balance}
-html[data-section] .ebook-detail-page .ebook-reading-links {margin-block:24px;padding-block:1rem;border-block:1px solid var(--rule)}
-html[data-section] .lib-wrap {max-width:84rem}
-html[data-section] .lib-head {padding-block-end:14px}
-html[data-section] .gallery-wrap {max-width:1560px}
-@media(min-width:1050px) {
-	html[data-section] .essays-page .year-section:not([hidden]) {display:grid;grid-template-columns:6rem minmax(0,1fr);align-items:start;gap:24px}
-	html[data-section] .year-section__heading {position:sticky;top:5rem;letter-spacing:.08em;font:italic 24px/1.6 Baskerville,Georgia,serif}
-	html[data-section] .essays-page .writing-head {max-width:54rem;margin-inline:auto}
-	html[data-section] .gallery-wrap {width:min(91%,1560px)}
+html[data-section] .ebook-detail-page .ebook-reading-links {margin-block:24px;padding-block:1rem;border-block:0}
+html[data-section] .main-canvas > .lab-stage, html[data-section] .lib-wrap {width:100%;max-width:var(--stage-max)}
+@media(min-width:901px) {
+	html[data-section][data-overlay-sidebar]:not([data-fullscreen]) .main-canvas {
+		padding-inline:clamp(94px,8vw,128px);
+		padding-block-start:clamp(32px,5vh,52px);
+	}
 }
-[data-lib-format]{border:0;border-bottom:1px solid var(--rule);padding:.55rem .3rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+html[data-section] .lib-head {padding-block-end:0;margin-bottom:12px}
+@media(max-width:900px) {
+	html[data-section] .atmosphere-layer {display:none}
+	html[data-section] .mobile-header {background:var(--bg)}
+	html[data-section] .main-canvas:has(.lib-wrap,.prologue-page,.article-page) {padding-block-start:20px}
+}
+[data-lib-format]{border:0;padding:.55rem .3rem;background:transparent;color:inherit;font:inherit;cursor:pointer}

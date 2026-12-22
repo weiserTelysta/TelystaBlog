@@ -54,7 +54,7 @@ npm run check
 
 `npm run dev` 会打印运行目录、Git 分支和提交。VS Code 的 **Telysta development server** 调试入口执行同一个命令。若本地浏览器出现旧版本，先核对终端显示的 Worktree 与端口，再打开该终端给出的预览地址。
 
-简谱源文件位于 `src/content/scores`，生成的 SVG 和校验信息位于 `src/generated/scores`。首次维护简谱运行 `npm run score:setup`，之后用 `npm run score:render -- <id>` 增量生成。普通开发和部署只校验源文件哈希，不会重复排版未变化的乐谱。
+简谱源文件位于 `src/content/scores`，生成的 SVG 和校验信息位于 `src/generated/scores`。首次维护简谱运行 `npm run score:setup`（跨平台安装到 `.tmp`，macOS／Linux 便携 LilyPond 在 Apple Silicon 上需要 Rosetta 2），之后用 `npm run score:render -- <id>` 增量生成。普通开发和部署只校验源文件哈希，不会重复排版未变化的乐谱。
 
 ## 新文章
 

@@ -162,7 +162,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
 				<div slot="heading" class:list={['mobile-drawer__head', !showBrandEntry && 'mobile-drawer__head--brandless']}>
 					{showBrandEntry && (
-						<a href="/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 首页"><BrandLogo /></a>
+						<a href="/prologue/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 序章"><BrandLogo /></a>
 					)}
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
@@ -175,7 +175,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 				<div>
 					<div class="sidebar__header">
 						{showBrandEntry && (
-							<a href="/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 首页">
+							<a href="/prologue/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 序章">
 								<BrandLogo />
 							</a>
 						)}
@@ -262,10 +262,24 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 		<script>
 			import { mountBackToTop } from '../scripts/backToTop';
 			import { mountEditorialBackground } from '../scripts/background';
-			import { observeReveals } from '../scripts/motion';
+			import { motionAllowed, observeReveals } from '../scripts/motion';
 			import { mountNavigation } from '../scripts/navigation';
 
 			import { onPage } from '../scripts/page';
+			// Animate the incoming page independently of browser snapshot support.
+			document.addEventListener('astro:after-swap', () => {
+				if (!motionAllowed()) return;
+				const items = document.querySelectorAll<HTMLElement>(
+					'.month-section:not([hidden]), .book-card, .resource-card, .prologue-oc__viewport, main article > header, main .prose > :is(h2,p):nth-child(-n+3)'
+				);
+				Array.from(items).slice(0, 6).forEach((item, i) => {
+					item.animate([
+						{ opacity: .28, translate: '0 22px' },
+						{ opacity: 1, translate: '0 0' },
+					], { duration: 365, delay: i * 35, easing: 'cubic-bezier(.17,.75,.25,1)', fill: 'backwards' });
+				});
+			});
+
 			onPage('#lab-main', (signal) => {
 				const root = document.documentElement;
 				const destroy = mountNavigation(root);

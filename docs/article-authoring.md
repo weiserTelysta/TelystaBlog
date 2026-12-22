@@ -136,9 +136,9 @@ guihui
 
 修改简谱源文件后运行 `npm run score:render -- <id>`。日常开发与部署只运行快速的 `npm run score:check`，如果生成文件缺失或落后于源文件，会显示对应的重新生成命令。生成 SVG 和同名 JSON 必须与源文件一起提交。
 
-现有例子：`guihui`（日志 01）、`lead-kindly-light`（02，主旋律版）和 `jesus-source-of-life`（03，含副歌）。调号如 `1=Ab`，附点弱起如 `3/4,4.`；`H:` 中文歌词中 `主_愿` 表示同一连音组中的两个字。转录后必须核对每节歌词、连音、八度点和拍数，并在桌面／手机查看完整谱面；编译成功不代表音乐转录一定正确。不同声部未全部录入时，应明确注明旋律版。
+现有例子：`guihui`（日志 01）、`lead-kindly-light`（02，主旋律版）、`jesus-source-of-life`（03，含副歌）和 `huochu-ai`（04，含 C 调和弦与副歌）。调号如 `1=Ab`，附点弱起如 `3/4,4.`；`H:` 中文歌词中 `主_愿` 表示同一连音组中的两个字。显式 `L:` 歌词用空格分隔音节，LilyPond 会自动跳过休止、连音线和延音线，因此不要为连线或延音后的音额外补 `_`；和弦用 `chords=` 写 LilyPond chordmode。转录后必须核对每节歌词、连音、八度点和拍数，并在桌面／手机查看完整谱面；编译成功不代表音乐转录一定正确。不同声部未全部录入时，应明确注明旋律版。
 
-首次编辑简谱时运行一次 `npm run score:setup`。它会把 `jianpu-ly==1.889` 与 LilyPond 2.24.4 便携版放入被 Git 忽略的 `.tmp`，不会安装系统级软件。也可以自行安装工具，并通过环境变量 `PYTHON_BIN`、`LILYPOND_BIN` 指定位置。这些工具只在编辑谱面时需要，普通网站构建不需要安装。
+首次编辑简谱时运行一次 `npm run score:setup`。跨平台脚本会把 `jianpu-ly==1.889` 与 LilyPond 2.24.4 便携版放入被 Git 忽略的 `.tmp`，不会安装系统级软件；Windows 沿用 PowerShell 脚本，macOS／Linux 下载官方包（Apple Silicon 需要 Rosetta 2）。`score:render` 会自动探测 `python3`／`python`，也可以用 `PYTHON_BIN`、`LILYPOND_BIN` 指定位置。这些工具只在编辑谱面时需要，普通网站构建不需要安装。
 
 文章如需引用已有头像，使用已登记的公开显示图地址。旧头像配置和 favicon 由作者工具继续维护；正式 Prologue 的身份信息使用[正式页面文案](../src/editorial/data/siteContent.ts)。
 

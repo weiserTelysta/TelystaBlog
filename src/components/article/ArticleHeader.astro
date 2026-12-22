@@ -164,6 +164,10 @@ const breadcrumbItems: BreadcrumbItem[] = series
 		padding-inline-start: 0;
 	}
 
+	.article-header__actions:has(:global(.telysta-reaction__status:not(:empty))) {
+		margin-bottom: 3rem;
+	}
+
 	.article-header__actions :global(.telysta-reaction__status) {
 		inset-inline-start: auto;
 		inset-inline-end: 0;

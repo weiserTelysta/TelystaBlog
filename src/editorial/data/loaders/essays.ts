@@ -8,8 +8,6 @@ import { parseContentDate } from '@site/lib/contentDate';
 import type { EditorialEssay } from '../editorialContent';
 
 const MONTHS_AP = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
-const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
 const catById = new Map(BLOG_CATEGORIES.map((c) => [c.id, c]));
 
 let cachedEssays: EditorialEssay[] | null = null;
@@ -33,7 +31,7 @@ export function getPublishedEssays(): EditorialEssay[] {
 		const monthIdx = dateObj.getUTCMonth();
 		const day = dateObj.getUTCDate();
 		const monthKey = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
-		const monthLabel = `${MONTHS_FULL[monthIdx]} ${year}`;
+		const monthLabel = `${monthIdx + 1}月`;
 		const displayDate = `${MONTHS_AP[monthIdx]} ${day}, ${year}`;
 		const shortDate = `${MONTHS_AP[monthIdx]} ${day}`;
 
