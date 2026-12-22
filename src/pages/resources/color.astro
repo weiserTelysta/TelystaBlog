@@ -53,7 +53,7 @@ const samples=Array.from(colors.matchAll(/--camellia-(\w+):\s*(#[0-9a-f]{6})/gi)
 		gap: .24rem clamp(1rem, 3vw, 2.25rem);
 		align-items: center;
 		width: 100%;
-		border-top: 1px solid var(--rule);
+
 		padding: .82rem 0;
 		text-align: left;
 	}
@@ -66,7 +66,7 @@ const samples=Array.from(colors.matchAll(/--camellia-(\w+):\s*(#[0-9a-f]{6})/gi)
 	}
 	code { font-size: .875rem; color: var(--camellia-wine); letter-spacing: .05em; }
 	small { grid-column: 2/-1; font: 400 .94rem/1.6 var(--font-prose); color: var(--ink-secondary); }
-	p { border-top: 1px solid var(--rule); margin: 0; justify-content: end; color: var(--ink-muted); }
+	p {  margin: 0; justify-content: end; color: var(--ink-muted); }
 	button:is(:hover, :focus-visible) { background: var(--camellia-pearl); }
 	a:hover { color: var(--camellia-red); }
 	@media (max-width: 560px) {

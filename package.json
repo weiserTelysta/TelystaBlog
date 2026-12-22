@@ -23,7 +23,7 @@
     "post:identify": "tsx scripts/assign-post-ids.ts",
     "post:publication": "tsx scripts/import-post-publication.ts",
     "content:check": "tsx scripts/validate-content.ts",
-    "score:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-score-tools.ps1",
+    "score:setup": "node scripts/setup-score-tools.mjs",
     "score:render": "node scripts/render-score.mjs",
     "score:check": "node scripts/render-score.mjs --check",
     "test": "tsx --test tests/*.test.ts",

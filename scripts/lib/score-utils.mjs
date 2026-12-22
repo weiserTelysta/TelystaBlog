@@ -32,20 +32,40 @@ export function parseScoreSource(source) {
 	const music = [];
 	const lyrics = [];
 	let inMusic = false;
+	let inLilypondBlock = false;
 
 	for (const rawLine of lines) {
 		const line = rawLine.trim();
 		if (!line || line.startsWith('%')) continue;
+		if (inLilypondBlock) {
+			if (/^:(?:LP|LPH)\b/.test(line)) inLilypondBlock = false;
+			continue;
+		}
+		if (/^(?:LP|LPH):/.test(line)) {
+			inLilypondBlock = true;
+			continue;
+		}
 
-		const header = line.match(/^([A-Za-z][A-Za-z0-9]*|1)=(.*)$/);
+		const header = line.match(/^([A-Za-z][A-Za-z0-9]*|[1-9])=(.*)$/);
 		if (header) {
 			headers.set(header[1], header[2].trim());
 			continue;
 		}
 
-		if (/^H:\s*/.test(line)) {
-			// Jianpu-ly uses an underscore to group Chinese syllables on one melisma.
-			lyrics.push(line.replace(/^H:\s*/, '').replace(/(?<=\p{Script=Han})_(?=\p{Script=Han})/gu, ''));
+		if (/^[LH]:\s*/.test(line)) {
+			if (line.startsWith('H:')) {
+				// Jianpu-ly uses an underscore to group Chinese syllables on one melisma.
+				lyrics.push(line.replace(/^H:\s*/, '').replace(/(?<=\p{Script=Han})_(?=\p{Script=Han})/gu, ''));
+			} else {
+				// Explicit L: lyrics separate syllables with spaces and use "_" to skip a slurred/tied note.
+				const text = line
+					.replace(/^L:\s*/, '')
+					.split(/\s+/)
+					.filter((token) => token && token !== '_')
+					.join(' ')
+					.replace(/(?<=[\p{Script=Han}，。、；：！？）》】」』])\s+(?=[\p{Script=Han}（《【「『])/gu, '');
+				lyrics.push(text);
+			}
 			continue;
 		}
 
@@ -70,7 +90,15 @@ export function parseScoreSource(source) {
 		copyright: headers.get('copyright') ?? '',
 		key: headers.get('1') ?? '',
 		meter: headers.get('meter') ?? '',
-		music: music.join('\n'),
+		tempo: headers.get('4') ?? '',
+		chords: headers.get('chords') ?? '',
+		music: music
+			.join('\n')
+			.replace(/\\break\b/g, '')
+			.replace(/\\bar\s+"([^"]*)"/g, '$1')
+			.replace(/[ \t]+$/gm, '')
+			.replace(/\n{2,}/g, '\n')
+			.trim(),
 		lyrics,
 	};
 }

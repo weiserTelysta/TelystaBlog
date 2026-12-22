@@ -139,17 +139,18 @@ test('首页六幕舞台直通序章与各栏目，侧栏和移动抽屉品牌�
 		await expect(page).toHaveURL(/\/prologue\/$/);
 		await expect(page.locator('html')).toHaveAttribute('data-brand-entry', 'visible');
 		await expect(page.locator('.telysta-lockup, .brand-mark__b-art, .brand-mark__c-mark')).toHaveCount(0);
+		await page.goto('/essays/');
 		if (width >= 1440) {
-			const backHome = page.getByRole('complementary', { name: 'Primary navigation' }).getByRole('link', { name: 'Telysta 首页' });
+			const backHome = page.getByRole('complementary', { name: 'Primary navigation' }).getByRole('link', { name: 'Telysta 序章' });
 			await expect(backHome).toHaveAttribute('data-astro-prefetch', 'false');
 			await backHome.click();
 		} else {
 			await page.getByRole('button', { name: '打开站点导航' }).click();
-			const backHome = page.locator('[data-mobile-drawer]').getByRole('link', { name: 'Telysta 首页' });
+			const backHome = page.locator('[data-mobile-drawer]').getByRole('link', { name: 'Telysta 序章' });
 			await expect(backHome).toHaveAttribute('data-astro-prefetch', 'false');
 			await backHome.click();
 		}
-		await expect(page).toHaveURL('/');
+		await expect(page).toHaveURL('/prologue/');
 	}
 });
 
@@ -158,7 +159,7 @@ test('桌面侧栏保持紧凑，主导航和辅助链接可用', async ({ page 
 	await page.goto('/resources/');
 	const sidebar = page.getByRole('complementary', { name: 'Primary navigation' });
 	await expect(sidebar.locator('[data-sidebar-toggle]')).toHaveCount(0);
-	await expect(sidebar.getByRole('link', { name: 'Telysta 首页' })).toHaveAttribute('href', '/');
+	await expect(sidebar.getByRole('link', { name: 'Telysta 序章' })).toHaveAttribute('href', '/prologue/');
 	await expect(sidebar.locator('.brand-mark__mini')).toHaveText('T');
 	await expect(sidebar.locator('.brand-mark__mini')).toHaveCSS('opacity', '1');
 	const compactLinks = sidebar.getByRole('navigation', { name: 'Main sections' });
@@ -864,7 +865,7 @@ test('序章导语字重一致、Resources 精简、Essays/Series 单行整合�
 	await page.goto('/resources/');
 	const card = page.locator('[data-resource-card="quintessence"]');
 	await expect(card.locator('.resource-card__title')).toHaveText('元素法典');
-	await expect(card.locator('.resource-card__desc')).toBeVisible();
+	await expect(card.locator('.resource-card__desc')).toHaveCount(0);
 	await expect(card.locator('.resource-card__date')).toHaveText('Nov. 30, 2026');
 	await expect(card.locator('.resource-spread, .resource-spread__links, .resource-spread__subtitle')).toHaveCount(0);
 	await expect(card.locator('[data-resource-cover],img')).toHaveCount(0);
@@ -931,7 +932,7 @@ test('Links 各分类独立扩展，友链预留头像，页末居中', async ({
 	await expect(friend.locator('.link-avatar')).toHaveCSS('width', '40px');
 	const [ownWide, friendsWide, curatedWide] = await Promise.all([own.boundingBox(), friends.boundingBox(), curated.boundingBox()]);
 	const [annalsWide, notesWide] = await Promise.all([annals.boundingBox(), notes.boundingBox()]);
-	expect((await directory.boundingBox())!.width).toBeLessThanOrEqual(704);
+	expect((await directory.boundingBox())!.width).toBe(1152);
 	expect(annalsWide!.x).toBeCloseTo(ownWide!.x);
 	expect(annalsWide!.x).toBeCloseTo(friendsWide!.x);
 	expect(annalsWide!.x).toBeCloseTo(curatedWide!.x);

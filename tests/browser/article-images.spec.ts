@@ -20,7 +20,9 @@ for (const width of [390, 1440]) {
 		const trigger = await openArticle(page);
 		const image = trigger.locator('img');
 		const box = await image.boundingBox();
-		expect(box?.width).toBe(width === 390 ? 358 : 680);
+		const prose = await page.locator('[data-article-content]').first().boundingBox();
+		expect(prose?.width).toBe(width === 390 ? 358 : 800);
+		expect(box?.width).toBe(prose?.width);
 		await page.screenshot({ path: testInfo.outputPath('article-image-inline.png') });
 		const scroll = await page.evaluate(() => scrollY);
 		await trigger.click();

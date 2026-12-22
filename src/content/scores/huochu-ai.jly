@@ -1,0 +1,30 @@
+% 《活出爱》——盛晓玫《幸福》（2012）
+% 据用户提供的简谱图片转录：主旋律、C 调和弦与歌词。
+title=活出爱
+subtitle=盛晓玫《幸福》（2012）
+composer=盛晓玫 词曲
+copyright=据用户提供的简谱图片转录，仅作观察记录
+
+1=C
+4=63
+12/8
+NoBarNums
+NoIndent
+RaggedLast
+OnePage
+LPH:
+\paper {
+  system-system-spacing = #'((basic-distance . 16) (padding . 2) (stretchability . 0))
+  score-system-spacing = #'((basic-distance . 16) (padding . 2) (stretchability . 0))
+}
+:LPH
+chords=s1. c2. g2. f2. c2. f2. c2./e d2.:m g2. c2. g2. f2. c2. f2. g2. c1. f2. g2. e2.:m a2.:m f2. g2. c1. f2. g2. e2.:m a2.:m d2.:m g2. c1.
+
+0 0 0 0. q1 q2 q3 | 5. q5 q5 q3 2 q0 3 q2 | 1 q0 q6, ( q5, ) q5, 3. q0 q5, q6, | \break
+1 q0 1 q6 5 q0 q3 q2 q1 | 2 - - ~ 2 q0 q1 q2 q3 | 5 q0 q5 q5 q3 2 q0 3 q2 | \break
+1 q0 q6, ( q5, ) q5, 3. q0 q5, q6, | 1. q1 q2 q3 2 q0 3 q2 | \break
+1 - - ~ 1 q0 q1' ^"【Chorus】" q1' q7 | 6. 6 q5 5 q0 5 q4 | 3. 3 q2 1 q0 1 q1' | \break
+6. 6 q5 5. 2 q3 ~ | q3 3 - - ~ q3 q0 q1' q1' q7 | 6. 6 q5 5 q0 5 q4 | \break
+3. 3 q2 1 q0 q1 q2 q3 | 2. 2 q6 5 q0 3 q2 | 1 - - - - - \bar "||"
+
+L: 有 一 份 爱 从 天 而 来， 比 山 高、 比 海 深。 测 不 透、 摸 不 着、 却 看 得 见。 因 为 有 你， 因 为 有 我， 甘 心 给， 用 心 爱， 把 心 中 这 一 份 爱 活 出 来。 耶 稣 的 爱 激 励 我， 敞 开 我 的 生 命， 让 自 己 成 为 别 人 祝 福。 耶 稣 的 爱 点 燃 我， 心 中 熊 熊 爱 火， 我 们 一 起 向 世 界 活 出 爱。
