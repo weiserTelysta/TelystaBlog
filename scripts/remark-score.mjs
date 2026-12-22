@@ -21,7 +21,7 @@ function decorateSvg(svg) {
 function scoreFigure(id, bundle) {
 	const { parsed, svg } = bundle;
 	const titleId = `music-score-${id}-title`;
-	const musicalMeta = [parsed.key ? `1 = ${parsed.key}` : '', parsed.meter]
+	const musicalMeta = [parsed.key ? `1 = ${parsed.key}` : '', parsed.meter, parsed.tempo ? `♩ = ${parsed.tempo}` : '']
 		.filter(Boolean)
 		.join(' · ');
 	const textFallback = [

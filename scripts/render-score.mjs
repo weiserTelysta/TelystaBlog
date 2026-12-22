@@ -50,6 +50,15 @@ function findCommand(environmentName, fallback) {
 	return process.env[environmentName]?.trim() || fallback;
 }
 
+function defaultPython() {
+	const candidates = process.platform === 'win32' ? ['python', 'py'] : ['python3', 'python'];
+	for (const candidate of candidates) {
+		const probe = spawnSync(candidate, ['--version'], { encoding: 'utf8', windowsHide: true });
+		if (!probe.error && probe.status === 0) return candidate;
+	}
+	return candidates[0];
+}
+
 function normalizeSvg(svg) {
 	return svg
 		.replace(/^<\?xml[^>]*>\s*/u, '')
@@ -71,7 +80,7 @@ async function renderScore(id) {
 	await mkdir(temporaryDirectory, { recursive: true });
 	await mkdir(path.dirname(paths.svg), { recursive: true });
 
-	const python = findCommand('PYTHON_BIN', 'python');
+	const python = findCommand('PYTHON_BIN', defaultPython());
 	const localJianpu = path.join(rootDirectory, '.tmp', 'jianpu-ly');
 	const localLilypond = path.join(
 		rootDirectory,
