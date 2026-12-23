@@ -127,7 +127,9 @@ import { ClientRouter } from 'astro:transitions';
 	@media (prefers-reduced-motion:no-preference) {
 		html[data-navigating]::after {animation:page-progress 1.4s ease-out both}
 		html[data-section]::view-transition {background:var(--bg)}
-		.sidebar {view-transition-name:telysta-rail}
+		@media (min-width:901px) {
+			.sidebar {view-transition-name:telysta-rail}
+		}
 		::view-transition-group(root) {animation:none}
 		::view-transition-group(telysta-rail) {animation:none}
 		::view-transition-old(telysta-rail) {animation:none;opacity:0}

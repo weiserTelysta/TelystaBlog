@@ -123,11 +123,13 @@ function initDiscussion(root: HTMLElement) {
 	const route = new AbortController();
 	document.addEventListener('astro:before-swap', () => {
 		route.abort();
-		if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
-			CSS.highlights.delete('discussion-annotated');
-			CSS.highlights.delete('discussion-annotated-hover');
-			CSS.highlights.delete('discussion-quote');
-		}
+		try {
+			if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
+				CSS.highlights?.delete('discussion-annotated');
+				CSS.highlights?.delete('discussion-annotated-hover');
+				CSS.highlights?.delete('discussion-quote');
+			}
+		} catch { /* optional */ }
 	}, { once: true });
 
 	const locale = document.documentElement.lang.startsWith('en') ? 'en' : 'zh';
