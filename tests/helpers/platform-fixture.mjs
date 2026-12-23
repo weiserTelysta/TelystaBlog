@@ -75,7 +75,9 @@ export async function createPlatformFixture({publicationEnabled=false}={}){
    await applySessionCookies(context, response.headers, req.url());
    const responseHeaders=Object.fromEntries(response.headers);
    delete responseHeaders['set-cookie'];
-   await route.fulfill({status:response.status,headers:responseHeaders,body:payload});
+   await route.fulfill({status:response.status,headers:responseHeaders,body:payload}).catch(error=>{
+    if(!/already handled|has been closed|Target closed/i.test(String(error)))throw error;
+   });
   };
   await context.route('https://telysta.com/**',async route=>{const url=new URL(route.request().url());if(/^\/(?:telysta-)?console(?:\/|$)/.test(url.pathname)){await handle(route);return;}const response=await route.fetch({url:browserTestOrigin+url.pathname+url.search});await route.fulfill({response});});
   await context.route('https://library-files.telysta.com/**',handle);

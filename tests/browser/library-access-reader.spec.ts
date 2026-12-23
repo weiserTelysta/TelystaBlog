@@ -147,7 +147,7 @@ test('普通用户无法阅读和下载公开书目，在控制台展示站主�
   await expect(page.locator('.profile-access__email')).toHaveAttribute('href', /^mailto:weiser@telysta\.com\?/);
   await page.screenshot({ path: testInfo.outputPath('console-viewer-profile.png') });
 
-  await page.goto(host + '/ebooks/WEISER82d055db40bc/');
+  await page.goto(host + '/ebooks/WEISER82d055db40bc/', { waitUntil: 'domcontentloaded' });
   const panel = page.locator('[data-public-book-access]');
   await expect(panel).toHaveAttribute('data-access-state', 'viewer');
   await expect(panel).toContainText('普通用户');
@@ -157,17 +157,17 @@ test('普通用户无法阅读和下载公开书目，在控制台展示站主�
 
   // Owner upgrades this user to member (public library access only, restricted_access stays 0).
   await fixture.db.prepare("UPDATE users SET role='member', restricted_access=0 WHERE email='ordinary-reader@example.com'").run();
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(panel).toHaveAttribute('data-access-state', 'authorized');
   await expect(panel.getByRole('link', { name: /在线阅读 EPUB/ })).toBeVisible();
   await expect(panel.getByRole('link', { name: /下载.*（EPUB）/ })).toHaveAttribute('href', /[?&]download=1(?:&|$)/);
   await page.screenshot({ path: testInfo.outputPath('book-member-unlocked.png') });
 
   // Protected book remains strictly inaccessible to a member without restricted_access.
-  await page.goto(host + '/ebooks/WEISER94f87086f630/');
+  await page.goto(host + '/ebooks/WEISER94f87086f630/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('h1')).toHaveText('受保护书籍');
  } finally {
-  await page.context().unrouteAll({ behavior: 'wait' });
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
   await fixture.mf.dispose();
  }
 });
