@@ -25,6 +25,7 @@ import { SOCIAL_ICON_PATHS } from '../../src/config/visuals/socialIcons';
 import { FOIL_PRESETS } from '../../src/config/visuals/foilPresets';
 import { writingContext } from './post-assist';
 import { resolvePostTitle } from '../../src/lib/markdownTitle';
+import { splitMarkdownSource } from '../../src/lib/markdownSource';
 
 const exec = promisify(execFile);
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -631,14 +632,32 @@ export function createAdminServer(root = projectRoot) {
 										(src) => previewImage(relative, src),
 									),
 								};
+							let nextSource = data.source;
+							let nextInfo = info;
+							if (data.version !== null) {
+								try {
+									const previous = await readVersion(root, relative);
+									const prevBody = splitMarkdownSource(previous.source).body.trim();
+									const currBody = splitMarkdownSource(data.source).body.trim();
+									const prevUpdated = String(describePost(previous.source, relative).authored.updatedAt ?? '');
+									const currUpdated = String(describePost(data.source, relative).authored.updatedAt ?? '');
+									if (prevUpdated && currBody !== prevBody && currUpdated === prevUpdated) {
+										const today = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+										nextSource = patchPostFields(data.source, { updatedAt: today });
+										nextInfo = await inspectPost(relative, nextSource);
+									}
+								} catch {
+									// Fall back to user-submitted source if previous file cannot be read or has protected YAML syntax.
+								}
+							}
 							return {
 								...(await writeVersion(
 									root,
 									relative,
-									data.source,
+									nextSource,
 									data.version,
 								)),
-								...info,
+								...nextInfo,
 							};
 						}),
 					);

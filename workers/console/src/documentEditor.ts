@@ -235,6 +235,13 @@ function validate(kind: string, patch: Record<string, unknown>, series: readonly
 			throw new HttpError(400, '条目列表无效。');
 	}
 }
+function todayShanghai(now = new Date()) {
+	return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+function dateString(value: unknown) {
+	if (value instanceof Date && Number.isFinite(value.valueOf())) return value.toISOString().slice(0, 10);
+	return typeof value === 'string' ? value.trim() : '';
+}
 export function patchDocument(
 	record: DocumentRecord,
 	input: Record<string, unknown>,
@@ -301,6 +308,8 @@ export function patchDocument(
 		};
 	}
 	const parsed = split(record.source);
+	const previousBody = parsed.body.trim();
+	const previousUpdatedAt = dateString(parsed.doc.get('updatedAt'));
 	let body = typeof input.body === 'string' ? input.body : parsed.body;
 	for (const [key, value] of Object.entries(patch)) {
 		if (
@@ -321,6 +330,10 @@ export function patchDocument(
 				body.slice(0, heading.start) + '# ' + title + body.slice(heading.end);
 		else if (firstHeading(parsed.body))
 			body = '# ' + title + '\n\n' + body.replace(/^\s*\n/, '');
+		const explicitUpdatedAt = 'updatedAt' in patch && dateString(patch.updatedAt) !== previousUpdatedAt;
+		if (typeof input.body === 'string' && body.trim() !== previousBody && !explicitUpdatedAt) {
+			parsed.doc.set('updatedAt', todayShanghai());
+		}
 		const data = parsed.doc.toJS({ maxAliasCount: 0 });
 		if (Boolean(data.series) !== (data.seriesOrder !== undefined))
 			throw new HttpError(400, '选择系列时，请同时填写章节顺序。');

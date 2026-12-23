@@ -145,6 +145,6 @@ Console运行时测试使用本地D1／R2和替代邮件适配器，不向真实
 
 作者显示昵称或用户名，公开评论记录不返回邮箱或作者内部编号；接口不返回登录令牌，viewer只标识当前本人以同步登录状态。正文按纯文本渲染，不执行HTML；数据库使用绑定参数。回复只针对同主题的主评论，分页使用时间与固定评论ID保证同秒记录不重复。管理备份新增评论与回复，全量及文章／书籍类型备份也包含对应评论；不导出会话或验证码。
 
-评论中的登录回跳只允许固定 `/blog/WEISER.../#discussion` 和 `/ebooks/WEISER.../#discussion`，拒绝外站、脚本地址、附带查询串与空白字符。网页登录后使用同一Cookie，未登录发表仍由服务端拒绝。取消回复／编辑／删除、末页加载均维护键盘焦点；发表成功而刷新失败时区分两种结果，避免诱导重复提交。
+评论中的登录回跳只允许固定 `/blog/WEISER.../#discussion`、`/ebooks/WEISER.../#discussion` 与 `/resources/quintessence/...#discussion`，拒绝外站、脚本地址、附带查询串与空白字符。网页登录后使用同一Cookie，未登录发表仍由服务端拒绝。取消回复／编辑／删除、末页加载均维护键盘焦点；发表成功而刷新失败时区分两种结果，避免诱导重复提交。
 
-文章与书籍使用同一个 `src/components/CloudComments.astro`。公开讨论的登录入口由静态 HTML 输出，因此在评论请求超时、返回错误或页面禁用脚本时仍可点击。收到 `401` 后恢复访客状态，授权成功后切换为评论表单。受保护主题由服务端授权后显示。登录区域的原创樱花素材位于 `src/assets/images/decorations/discussion-blossoms.svg`。
+文章、书籍与《元素法典》等文献档案共用 `src/components/CloudComments.astro`。新增的文段称赞接口（`/console/api/passage-reactions`）与文献档案评论表（`resource_comments`）由增量迁移 `0016_passage_annotations.sql` 提供；上线前按常规流程先备份 D1、执行远端迁移并部署 Console Worker。此外，在线编辑器与本地后台在修改文章正文保存时，若作者未手动改写 `updatedAt`，会自动将该字段同步为当日（UTC+8）日期；手动指定日期时保留手动值。公开讨论的登录入口由静态 HTML 输出，因此在评论请求超时、返回错误或页面禁用脚本时仍可点击。收到 `401` 后恢复访客状态，授权成功后切换为评论表单。受保护主题由服务端授权后显示。登录区域的原创樱花素材位于 `src/assets/images/decorations/discussion-blossoms.svg`。

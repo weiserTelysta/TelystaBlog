@@ -126,16 +126,26 @@ import { ClientRouter } from 'astro:transitions';
 	}
 	@media (prefers-reduced-motion:no-preference) {
 		html[data-navigating]::after {animation:page-progress 1.4s ease-out both}
-		.sidebar {view-transition-name:telysta-rail}
-		html[data-astro-transition="back"] {--turn:-1}
-		html::view-transition-old(root) {animation:page-out .23s ease-out both}
-		html::view-transition-new(root) {animation:page-in .42s cubic-bezier(.2,.76,.28,1) both}
+		html[data-section]::view-transition {background:var(--bg)}
+		@media (min-width:901px) {
+			.sidebar {view-transition-name:telysta-rail}
+		}
+		::view-transition-group(root) {animation:none}
+		::view-transition-group(telysta-rail) {animation:none}
+		::view-transition-old(telysta-rail) {animation:none;opacity:0}
+		::view-transition-new(telysta-rail) {animation:none;opacity:1}
+		::view-transition-old(telysta-rail):only-child {animation:page-out .16s cubic-bezier(.32,0,.67,0) both}
+		::view-transition-new(telysta-rail):only-child {animation:page-in .24s cubic-bezier(.22,1,.36,1) both}
+		html::view-transition-old(root) {animation:page-out .16s cubic-bezier(.32,0,.67,0) both;mix-blend-mode:normal}
+		html::view-transition-new(root) {animation:page-in .24s cubic-bezier(.22,1,.36,1) both;mix-blend-mode:normal}
 		html:is([data-static="1"],[data-naked="1"])::view-transition-old(root),
-		html:is([data-static="1"],[data-naked="1"])::view-transition-new(root) {animation:none}
-		html[data-sky]::view-transition-new(root) {animation-duration:.32s}
+		html:is([data-static="1"],[data-naked="1"])::view-transition-new(root),
+		html:is([data-static="1"],[data-naked="1"])::view-transition-old(telysta-rail),
+		html:is([data-static="1"],[data-naked="1"])::view-transition-new(telysta-rail) {animation:none}
+		html[data-sky]::view-transition-new(root) {animation-duration:.28s}
 		@keyframes page-progress {from{transform:scaleX(.04)}to{transform:scaleX(.88)}}
-		@keyframes page-out {to{opacity:0;transform:translateX(calc(-3vw * var(--turn,1))) scale(.982)}}
-		@keyframes page-in {from{opacity:0;transform:translateX(calc(7vw * var(--turn,1))) scale(.97) rotate(.6deg)}}
+		@keyframes page-out {from{opacity:1}to{opacity:0}}
+		@keyframes page-in {from{opacity:0}to{opacity:1}}
 	}
 	@media (prefers-reduced-motion:reduce) {
 		html[data-sky] { view-transition-name: none; }
