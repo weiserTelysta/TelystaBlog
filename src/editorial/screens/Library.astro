@@ -2,6 +2,7 @@
 import EditorialLayout from '@editorial-layout';
 import SectionSearch from '../components/SectionSearch.astro';
 import BookCard from '../features/library/BookCard.astro';
+import LibraryCopyrightNotice from '@site/components/ebooks/LibraryCopyrightNotice.astro';
 import type { LibraryCatalogData } from '../../../shared/contracts/libraryCatalog';
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '../../../shared/contracts/libraryCatalog';
 import { shelfPageNumbers } from '@site/lib/ebooks/shelf';
@@ -161,6 +162,7 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 					</nav>
 				</noscript>
 			)}
+			{!invited && <LibraryCopyrightNotice variant="shelf" />}
 		</div>
 
 		<!-- Embedded lightweight class & folder tree metadata so folder drill-down is 0ms instant -->

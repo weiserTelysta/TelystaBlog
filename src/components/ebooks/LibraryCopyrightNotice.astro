@@ -1,0 +1,74 @@
+---
+interface Props {
+	variant?: 'shelf' | 'book';
+	bookTitle?: string;
+	bookId?: string;
+}
+
+const { variant = 'shelf', bookTitle, bookId } = Astro.props;
+const contactEmail = 'weiser@telysta.com';
+const subject = variant === 'book' && bookTitle && bookId
+	? `版权下架通知 / Copyright Takedown: ${bookTitle} (${bookId})`
+	: '版权下架通知 / Copyright Takedown · Telysta Library';
+const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`;
+---
+
+<footer class:list={['library-notice', `library-notice--${variant}`]} aria-label="书室说明与版权下架通道" data-library-copyright-notice>
+	<p class="library-notice__zh">
+		{variant === 'book'
+			? '说明：本页收录电子书仅用于站主个人阅读整理与学习备查，不作任何商业用途，作品版权归原作者及出版方所有。如涉及您的合法权益，请直接致信 '
+			: '书室说明：公开书室所收电子书仅用于个人阅读整理与学习备查，不作商业用途，版权归原作者及原出版方所有。如涉及您的合法权益，请直接致信 '}
+		<a class="library-notice__email" href={mailtoHref}>{contactEmail}</a>
+		{variant === 'book'
+			? '（邮件将自动附带本书编号，收到通知并核实后将于 24–48 小时内下架移除）。'
+			: '（请附书名、页面链接及权属说明，收到版权通知后将于 24–48 小时内下架移除）。'}
+	</p>
+	<p class="library-notice__en" lang="en">
+		Non-commercial personal reading archive. Rights holders may contact{' '}
+		<a class="library-notice__email" href={mailtoHref}>{contactEmail}</a>{' '}
+		for prompt takedown within 24–48 hours.
+	</p>
+</footer>
+
+<style>
+	.library-notice {
+		margin-top: clamp(2.25rem, 4.5vw, 3.5rem);
+		padding-top: 1.15rem;
+		border-top: 1px solid color-mix(in srgb, var(--rule, var(--color-border, #d8cfc3)) 78%, transparent);
+		color: var(--ink-muted, var(--color-text-muted, #75645c));
+		font: 400 0.8125rem/1.75 var(--font-sans, var(--font-body, sans-serif));
+		letter-spacing: 0.01em;
+		max-width: var(--reading-measure, 50rem);
+	}
+
+	.library-notice--shelf {
+		margin-inline: auto;
+		text-align: center;
+	}
+
+	.library-notice p {
+		margin: 0;
+		text-wrap: pretty;
+		overflow-wrap: anywhere;
+	}
+
+	.library-notice__en {
+		margin-top: 0.35rem !important;
+		font-size: 0.76rem;
+		line-height: 1.6;
+		opacity: 0.85;
+	}
+
+	.library-notice__email {
+		color: var(--ink-secondary, var(--color-text, #554743));
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--accent, var(--color-accent, #700724)) 45%, transparent);
+		text-underline-offset: 0.22em;
+		transition: color 160ms ease, text-decoration-color 160ms ease;
+	}
+
+	.library-notice__email:is(:hover, :focus-visible) {
+		color: var(--accent, var(--color-accent, #700724));
+		text-decoration-color: currentColor;
+	}
+</style>

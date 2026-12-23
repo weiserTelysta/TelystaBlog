@@ -2,6 +2,7 @@
 import EditorialLayout from '@editorial-layout';
 import EbookCard from './EbookCard.astro';
 import EbookPagination from './EbookPagination.astro';
+import LibraryCopyrightNotice from './LibraryCopyrightNotice.astro';
 import { EBOOK_PAGE_CONFIG as copy } from '../../config/pages/ebooks';
 import { EBOOKS_PAGE_SIZE, LIBRARY_CLASSES } from '../../config/library';
 import { getPublishedEbookEntries, toEbook } from '../../lib/ebooks/ebooks';
@@ -64,6 +65,7 @@ const seoDescription = buildShelfSeoDescription({
 		<ul class="ebook-grid" aria-label="藏书" data-shelf-grid>{items.map((book, index) => <li><EbookCard book={book} priority={index === 0 ? 'high' : index < 8 ? 'eager' : undefined} /></li>)}</ul>
 		<p class="ebook-empty" data-shelf-empty hidden={books.length > 0}>{books.length ? '没有找到匹配的藏书。' : booklists.length ? '请从上方书单进入浏览。' : copy.empty}</p>
 		<EbookPagination page={visiblePage} pageCount={pageCount} total={total} category={category} booklist={booklist} />
+		<LibraryCopyrightNotice variant="shelf" />
 	</div>
 </EditorialLayout>
 <script>
