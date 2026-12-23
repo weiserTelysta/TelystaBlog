@@ -203,7 +203,7 @@ test('original Kindle sample switches format without adopting a delayed or remov
  await page.route(library + '/**', async route => {
   const url = route.request().url();
   if (url.endsWith('/api/session')) {
-   await route.fulfill({ json: { authenticated: false } });
+   await route.fulfill({ json: { authenticated: false, library: true, signedIn: true }, headers: { 'access-control-allow-origin': host, 'access-control-allow-credentials': 'true' } });
    return;
   }
   if (url.endsWith('.epub')) {
