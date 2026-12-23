@@ -8,6 +8,7 @@ import DiscussionLink from '../../components/DiscussionLink.astro';
 import { EBOOK_PAGE_CONFIG as copy } from '../../config/pages/ebooks';
 import { getPublishedEbookEntries } from '../../lib/ebooks/ebooks';
 import '../../styles/editorial-ebook.scss';
+import LibraryCopyrightNotice from '../../components/ebooks/LibraryCopyrightNotice.astro';
 import ProtectedBookView from '../../components/ebooks/ProtectedBookView.astro';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from '../../lib/ebooks/readerLinks';
 import { buildBookSeoDescription, buildBookSeoTitle } from '../../lib/seoMetadata';
@@ -64,6 +65,7 @@ const clcHref = clcLetter
 			</div>
 		</div>}
 		{summaryText && <section class="ebook-body"><h2>书籍介绍</h2><p>{summaryText}</p></section>}
+		{!restricted && <LibraryCopyrightNotice variant="book" bookTitle={book.title} bookId={book.id} />}
 		<CloudComments kind="ebook" id={book.id} restricted={restricted} />
 	</article>
 </EditorialLayout>
