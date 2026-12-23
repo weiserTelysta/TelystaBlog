@@ -1,5 +1,5 @@
 {
-  "revision": 0,
+  "revision": 1,
   "sections": [
     "prologue",
     "essays",
@@ -8,6 +8,12 @@
     "resources",
     "links"
   ],
-  "announcements": [],
+  "announcements": [
+    {
+      "title": "补全了生日随笔",
+      "href": "/blog/WEISER73da5414b032/",
+      "date": "2026-12-22"
+    }
+  ],
   "autoFill": true
 }
