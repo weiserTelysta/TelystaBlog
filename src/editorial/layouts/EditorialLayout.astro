@@ -204,7 +204,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 							<a
 								class="nav-link nav-link--secondary"
 								data-astro-reload={item.id === 'console'}
-								data-astro-prefetch="false"
+								data-astro-prefetch={item.id === 'console' ? 'false' : undefined}
 								href={item.href}
 								data-tip={item.label}
 								aria-label={item.label}
@@ -266,18 +266,14 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			import { mountNavigation } from '../scripts/navigation';
 
 			import { onPage } from '../scripts/page';
-			// Animate the incoming page independently of browser snapshot support.
+			// Only provide a soft fallback dissolve when native View Transitions are unavailable.
 			document.addEventListener('astro:after-swap', () => {
-				if (!motionAllowed()) return;
-				const items = document.querySelectorAll<HTMLElement>(
-					'.month-section:not([hidden]), .book-card, .resource-card, .prologue-oc__viewport, main article > header, main .prose > :is(h2,p):nth-child(-n+3)'
+				if (!motionAllowed() || typeof document.startViewTransition === 'function') return;
+				const main = document.getElementById('lab-main');
+				main?.animate?.(
+					[{ opacity: 0.88 }, { opacity: 1 }],
+					{ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
 				);
-				Array.from(items).slice(0, 6).forEach((item, i) => {
-					item.animate([
-						{ opacity: .28, translate: '0 22px' },
-						{ opacity: 1, translate: '0 0' },
-					], { duration: 365, delay: i * 35, easing: 'cubic-bezier(.17,.75,.25,1)', fill: 'backwards' });
-				});
 			});
 
 			onPage('#lab-main', (signal) => {

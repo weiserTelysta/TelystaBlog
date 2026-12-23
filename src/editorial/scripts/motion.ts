@@ -19,7 +19,7 @@ export function reveal(element: HTMLElement | null, distance = 0) {
 	if (!element || !motionAllowed() || typeof element.animate !== 'function') return;
 	reveals.get(element)?.cancel();
 	const animation = element.animate(
-		[{ opacity: 0.72, transform: `translateY(${distance}px)` }, { opacity: 1, transform: 'none' }],
+		[{ opacity: 0.84, transform: `translateY(${distance}px)` }, { opacity: 1, transform: 'none' }],
 		timing(element, '--dur-crossfade'),
 	);
 	reveals.set(element, animation);
@@ -32,15 +32,22 @@ const revealObservers = new WeakSet<Document>();
 
 export function observeReveals() {
 	if (revealObservers.has(document) || !motionAllowed() || !('IntersectionObserver' in window)) return;
+	const fold = window.innerHeight * 0.96;
+	const belowFold: HTMLElement[] = [];
+	document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((element) => {
+		// Never replay reveal animations on elements already visible after page load or transition.
+		if (element.getBoundingClientRect().top > fold) belowFold.push(element);
+	});
+	if (belowFold.length === 0) return;
 	revealObservers.add(document);
 	const observer = new IntersectionObserver((entries) => {
 		for (const { target, isIntersecting } of entries) {
 			if (!isIntersecting || !(target instanceof HTMLElement)) continue;
 			observer.unobserve(target);
-			reveal(target, 5);
+			reveal(target, 6);
 		}
 	}, { threshold: 0.08 });
-	document.querySelectorAll('[data-reveal]').forEach((element) => observer.observe(element));
+	belowFold.forEach((element) => observer.observe(element));
 	document.addEventListener('astro:before-swap', () => {
 		observer.disconnect();
 		revealObservers.delete(document);

@@ -11,8 +11,11 @@ export async function exportBackup(env: ConsoleEnv, actor: string, type: string,
  }
  if(type==='all'||type==='config')tables.push({key:'siteDisplay',from:'site_display t',columns:'t.*'});
  if(type==='all')tables.push({key:'reactions',from:'reactions t',columns:'t.*'});
+ if(type==='all')tables.push({key:'passageAnchors',from:'passage_anchors t',columns:'t.*'});
+ if(type==='all')tables.push({key:'passageReactions',from:'passage_reactions t',columns:'t.*'});
  if(type==='all'||type==='post')tables.push({key:'postPublicationSnapshots',from:'post_publication_snapshots t',columns:'t.*'});
  if(type==='all'||type==='comments'||['post','ebook'].includes(type))tables.push({key:'comments',from:'comments t',columns:'t.*',where:['post','ebook'].includes(type)?'EXISTS(SELECT 1 FROM documents d WHERE d.id=t.document_id AND d.kind=?3)':undefined,bind:['post','ebook'].includes(type)?type:undefined});
+ if(type==='all'||type==='comments')tables.push({key:'resourceComments',from:'resource_comments t',columns:'t.*'});
  if(type==='all'||type==='users')tables.push({key:'users',from:'users t',columns:'t.id,t.email,t.username,t.display_name,t.role,t.status,t.restricted_access,t.email_verified_at,t.created_at,t.updated_at'});
  if(type==='all'||type==='uploads')tables.push({key:'uploads',from:'uploads t',columns:'t.*'});
  if(type==='all'||type==='audit')tables.push({key:'audit',from:'audit_events t',columns:'t.*'});

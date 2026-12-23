@@ -31,7 +31,9 @@ export function quoteFromRange(root: HTMLElement, revision: string, range: Range
 	return readQuote({ revision, block: index, start: left.length, exact, prefix: left.slice(-32).join(''), suffix: right.slice(0, 32).join('') });
 }
 
-export function locateQuote(root: HTMLElement, revision: string, quote: QuoteSelector) {
+export type QuoteLocation = { block: HTMLElement; offset: number };
+
+export function locateQuote(root: HTMLElement, revision: string, quote: QuoteSelector): QuoteLocation | null {
 	const candidates = blocks(root);
 	const candidate = candidates[quote.block];
 	const matches = (text: string, offset: number) =>
@@ -44,7 +46,7 @@ export function locateQuote(root: HTMLElement, revision: string, quote: QuoteSel
 		const offset = [...text].slice(0, quote.start).join('').length;
 		if (matches(text, offset)) return { block: candidate, offset };
 	}
-	let found: { block: HTMLElement; offset: number } | null = null;
+	let found: QuoteLocation | null = null;
 	for (const block of candidates) {
 		const text = block.textContent ?? '';
 		for (let i = text.indexOf(quote.exact); i >= 0; i = text.indexOf(quote.exact, i + 1)) {
@@ -56,13 +58,14 @@ export function locateQuote(root: HTMLElement, revision: string, quote: QuoteSel
 	return found;
 }
 
-export function focusQuote(location: NonNullable<ReturnType<typeof locateQuote>>, quote: QuoteSelector) {
+export function rangeFromLocation(location: QuoteLocation, quote: QuoteSelector): Range | null {
 	const { block, offset } = location;
 	const range = document.createRange();
 	const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
 	const end = offset + quote.exact.length;
 	let position = 0;
 	let started = false;
+	let ended = false;
 	while (walker.nextNode()) {
 		const current = walker.currentNode;
 		const length = current.textContent?.length ?? 0;
@@ -72,12 +75,30 @@ export function focusQuote(location: NonNullable<ReturnType<typeof locateQuote>>
 		}
 		if (started && end <= position + length) {
 			range.setEnd(current, end - position);
+			ended = true;
 			break;
 		}
 		position += length;
 	}
-	if (typeof Highlight !== 'undefined') CSS.highlights.set('discussion-quote', new Highlight(range));
-	block.tabIndex = -1;
-	block.focus({ preventScroll: true });
-	block.scrollIntoView({ block: 'center' });
+	return started && ended ? range : null;
+}
+
+export function rectsContainPoint(range: Range, x: number, y: number, pad = 2): boolean {
+	for (const rect of range.getClientRects()) {
+		if (rect.width === 0 || rect.height === 0) continue;
+		if (x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad) {
+			return true;
+		}
+	}
+	return false;
+}
+
+export function focusQuote(location: QuoteLocation, quote: QuoteSelector) {
+	const range = rangeFromLocation(location, quote);
+	if (range && typeof Highlight !== 'undefined') {
+		CSS.highlights.set('discussion-quote', new Highlight(range));
+	}
+	location.block.tabIndex = -1;
+	location.block.focus({ preventScroll: true });
+	location.block.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }

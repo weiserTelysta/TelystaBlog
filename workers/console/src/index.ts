@@ -12,6 +12,7 @@ import { handleSessions } from './sessions';
 import { handleHistory } from './history';
 import { handleUsers } from './userAccess';
 import { handleReactions } from './reactions';
+import { handlePassageReactions } from './passageReactions';
 import { handleComments } from './comments';
 import { handleLinkExchangeInbox, submitLinkExchange } from './linkExchange';
 import { LINK_EXCHANGE_RESOURCE } from '../../../shared/contracts/linkExchange';
@@ -53,6 +54,7 @@ async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionCont
 		return response;
 	}
 	if (pathname === '/api/reactions') return handleReactions(request, env, url);
+	if (pathname === '/api/passage-reactions') return handlePassageReactions(request, env, url);
 	if (pathname === linkExchangePath && request.method === 'POST' && !admin) return submitLinkExchange(request, env);
 	const session = await authenticatedSession(env, request.headers.get('Cookie'));
 	const user = session?.user ?? null;

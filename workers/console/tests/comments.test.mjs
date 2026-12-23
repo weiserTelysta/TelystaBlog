@@ -123,3 +123,47 @@ test('短访问令牌过期但刷新令牌有效时，讨论接口提示 refresh
  assert.equal(deniedProtected.status, 401);
  assert.equal((await deniedProtected.json()).code, 'SESSION_REQUIRED');
 });
+
+test('文献档案支持选句讨论，拒绝含换行符的跨段伪造选文，文段称赞含防刷上限', async t => {
+ const { db, request, login } = await fixture(t);
+ await documents(db);
+ const reader = await login('archive-reader@example.com');
+ const archiveUrl = '/api/comments?kind=resource&id=quintessence';
+ const validQuote = { revision: 'a'.repeat(64), block: 1, start: 0, exact: '元素法典是一套民间技术文献。', prefix: '', suffix: '' };
+ const multilineQuote = { ...validQuote, exact: '第一段\n第二段' };
+
+ assert.equal((await request('/api/comments?kind=resource&id=unknown')).status, 404);
+ assert.equal((await request(archiveUrl)).status, 200);
+ assert.equal((await request(archiveUrl, 'POST', { body: '跨段伪造', quote: multilineQuote }, reader.cookie)).status, 400);
+
+ const posted = await request(archiveUrl, 'POST', { body: '珍贵的历史切片。', quote: validQuote }, reader.cookie);
+ assert.equal(posted.status, 201);
+ const list = await (await request(archiveUrl)).json();
+ assert.equal(list.records.length, 1);
+ assert.deepEqual(list.records[0].quote, validQuote);
+
+ // Passage applause API: anonymous dedup, toggle, and per-block anti-abuse cap (8)
+ const applauseUrl = '/api/passage-reactions?kind=resource&id=quintessence';
+ const tokenA = { 'X-Telysta-Reaction': 'a'.repeat(64) };
+ const tokenB = { 'X-Telysta-Reaction': 'b'.repeat(64) };
+ assert.equal((await request(applauseUrl, 'PUT', { quote: multilineQuote, liked: true }, undefined, tokenA)).status, 400);
+ const firstLike = await request(applauseUrl, 'PUT', { quote: validQuote, liked: true }, undefined, tokenA);
+ assert.equal(firstLike.status, 200);
+ assert.equal((await firstLike.json()).count, 1);
+ const secondLike = await request(applauseUrl, 'PUT', { quote: validQuote, liked: true }, undefined, tokenB);
+ assert.equal((await secondLike.json()).count, 2);
+ const fetched = await (await request(applauseUrl, 'GET', undefined, undefined, tokenA)).json();
+ assert.equal(fetched.records.length, 1);
+ assert.equal(fetched.records[0].liked, true);
+ assert.equal(fetched.records[0].count, 2);
+ const unlike = await request(applauseUrl, 'PUT', { quote: validQuote, liked: false }, undefined, tokenA);
+ assert.equal((await unlike.json()).count, 1);
+
+ // Fill remaining 7 distinct passages in block 1 -> 8 total allowed, 9th rejected with 429
+ for (let i = 1; i <= 7; i++) {
+  const q = { ...validQuote, start: i * 10, exact: `同段选句编号${i}` };
+  assert.equal((await request(applauseUrl, 'PUT', { quote: q, liked: true }, undefined, tokenA)).status, 200);
+ }
+ const ninth = await request(applauseUrl, 'PUT', { quote: { ...validQuote, start: 90, exact: '超出单段上限的第九句' }, liked: true }, undefined, tokenA);
+ assert.equal(ninth.status, 429);
+});

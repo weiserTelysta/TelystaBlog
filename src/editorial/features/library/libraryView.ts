@@ -253,8 +253,17 @@ export function mountLibrary(root: HTMLElement) {
 		pagerEl.hidden = filtered.length <= PAGE_SIZE;
 		renderPager();
 
+		const previousHeight = listEl.offsetHeight;
+		if (historyMode !== 'none' && previousHeight > 0) {
+			listEl.style.minBlockSize = `${previousHeight}px`;
+		}
 		listEl.replaceChildren(...slice.map(createCard));
-		if (historyMode !== 'none') reveal(listEl);
+		if (historyMode !== 'none') {
+			reveal(listEl, 0);
+			requestAnimationFrame(() => {
+				if (listEl.isConnected) listEl.style.minBlockSize = '';
+			});
+		}
 	}
 
 	function showCatalogError() {

@@ -1,14 +1,11 @@
 @keyframes editorial-enter {
-	from { opacity: 0.55; transform: translateY(5px); }
+	from { opacity: 0; }
+	to { opacity: 1; }
 }
 
 @keyframes drawer-shade {
 	from { opacity: 0; }
 	to { opacity: 1; }
-}
-
-.lab-page-title {
-	animation: editorial-enter var(--dur-crossfade) var(--ease-editorial);
 }
 
 dialog[data-motion-drawer] {

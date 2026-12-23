@@ -1,9 +1,11 @@
 ---
+import { createHash } from 'node:crypto';
 import ArchiveLayout from '../components/ArchiveLayout.astro';
 import EditorialBreadcrumb from '../components/EditorialBreadcrumb.astro';
 import ResourceSources from '../components/ResourceSources.astro';
+import CloudComments from '@site/components/CloudComments.astro';
 import ReactionButton from '@site/components/ReactionButton.astro';
-import { archiveHref } from '@site/config/content/archiveIds';
+import { archiveHref, archiveThreadId } from '@site/config/content/archiveIds';
 import { getResourceMetadata, type ResourceCatalogItem, type ResourceDetailContent } from '../data/resourceCatalog';
 import '@site/styles/archives.scss';
 
@@ -13,6 +15,9 @@ interface Props {
 }
 
 const { resource, detail } = Astro.props;
+const overviewSourceHash = createHash('sha256')
+	.update(detail.notes.map(note => [note.title, ...note.paragraphs].join('\n')).join('\n\n'))
+	.digest('hex');
 ---
 <ArchiveLayout
 	title={`${resource.title}（${resource.subtitle ?? '数字文献档案'}）· Resources`}
@@ -21,7 +26,7 @@ const { resource, detail } = Astro.props;
 	archiveTitle={resource.title}
 	volumes={detail.volumes}
 >
-	<article class="archive-document" data-resource-detail>
+	<article class="archive-document" data-resource-detail data-post-source={overviewSourceHash}>
 		<header class="archive-document__header">
 			<EditorialBreadcrumb items={[{ label: 'Resources', href: '/resources/' }, { label: resource.title }]} />
 			<h1>{resource.title}</h1>
@@ -32,7 +37,7 @@ const { resource, detail } = Astro.props;
 			</div>
 		</header>
 
-		<section class="prose archive-document__body" aria-labelledby="notes-heading">
+		<section class="prose archive-document__body" data-article-content aria-labelledby="notes-heading">
 			<h2 id="notes-heading">背景与保存说明</h2>
 			{detail.notes.map(note => (
 				note.title ? (
@@ -68,6 +73,8 @@ const { resource, detail } = Astro.props;
 				<ResourceSources sources={detail.sources} />
 			</section>
 		)}
+
+		<CloudComments kind="resource" id={archiveThreadId(resource.slug)} />
 	</article>
 </ArchiveLayout>
 
