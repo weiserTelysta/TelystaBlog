@@ -56,6 +56,8 @@ PDF在新标签页使用浏览器查看器并保留Range。EPUB／MOBI／AZW3按
 
 搜索与发现走网站允许抓取的公开页面。文件域通过 `robots.txt` 声明抓取范围，自动抓取应避开书籍原文件和 API。传输限制按请求行为执行，对浏览器和爬虫使用相同规则。被动探针返回 404，只记录访问作为排查信号。受保护书目仍需获得原有权限。
 
+公开书室（`/library/`、`/ebooks/`）页脚及所有公开书籍详情页（`/ebooks/<ID>/`）通过 `src/components/ebooks/LibraryCopyrightNotice.astro` 明确声明电子书仅用于个人阅读整理与学习备查、非营利使用，并提供站主版权下架联系邮箱 `weiser@telysta.com`（承诺收到版权通知并核实后 24–48 小时内下架移除；具体书籍页邮件主题自动附带书名与固定编号，受保护书目占位页不暴露具体书目信息）。
+
 ## R2与发布
 
 文件仍存 `telysta-library`：`books/<已核验实际key>`、`covers/<完整封面SHA256>.webp`。域名 `library-files.telysta.com`需由Worker网关接管，R2直连公开域和r2.dev不能绕过权限。S3 API端点只用于认证运维，不能作网页链接。分类修订不移动原文件或对象。

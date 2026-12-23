@@ -14,12 +14,17 @@ for (const width of [390, 1440]) {
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://telysta.com${detail}`);
 		await expect(page.locator('h1')).toHaveText('玛拉兹英灵录 卷二：死屋之门');
 		await expect(page.locator('#discussion')).toHaveAttribute('data-thread-id', publicId);
+		const notice = page.locator('[data-library-copyright-notice]');
+		await expect(notice).toBeVisible();
+		await expect(notice).toContainText('24–48 小时');
+		await expect(notice.locator('a[href^="mailto:weiser@telysta.com"]').first()).toHaveAttribute('href', new RegExp(publicId));
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const shelf = page.getByRole('navigation', { name: '当前位置' }).getByRole('link', { name: '书室' });
 		await shelf.focus();
 		await expect(shelf).toBeFocused();
 		await shelf.press('Enter');
 		await expect(page).toHaveURL('/library/');
+		await expect(page.locator('[data-library-copyright-notice]')).toBeVisible();
 	});
 }
 
@@ -45,6 +50,7 @@ test('受保护书页仅在网关授权后提供详情和受邀书室入口', as
 	await expect(page.getByRole('heading', { name: '受保护书籍' })).toBeVisible();
 	await expect(page.getByRole('link', { name: '登录账户' })).toBeVisible();
 	await expect(page.locator('#discussion')).toBeHidden();
+	await expect(page.locator('[data-library-copyright-notice]')).toHaveCount(0);
 	expect(await response!.text()).not.toContain('/library/invited/');
 	expect(catalogRequests).toBe(0);
 
