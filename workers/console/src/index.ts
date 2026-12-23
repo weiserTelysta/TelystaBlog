@@ -23,6 +23,7 @@ export class AuthService extends WorkerEntrypoint<ConsoleEnv> {
 		const session = await authenticatedSession(this.env, cookies, 'library');
 		return {
 			user: session ? { id: session.user.id } : null,
+			library: can(session?.user ?? null, 'library:read'),
 			restricted: can(session?.user ?? null, 'restricted:read'),
 			accessExpiresAt: session?.accessExpiresAt ?? null,
 		};

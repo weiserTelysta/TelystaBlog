@@ -10,15 +10,17 @@ const FILE_ROBOTS = [
   'Disallow: /api/',
   '',
 ].join('\n');
-const anonymous = { accountId: null, restricted: false, renew: false };
+const anonymous = { accountId: null, library: false, restricted: false, renew: false };
 async function authenticated(request: Request, env: LibraryGatewayEnv) {
   const token = readSessionCookie(request.headers.get('Cookie'), LIBRARY_SESSION_COOKIE);
   if (!token) return anonymous;
   try {
     const session = await env.AUTH_SERVICE.session(`${LIBRARY_SESSION_COOKIE}=${token}`);
+    const restricted = session.restricted === true;
     return {
       accountId: session.user?.id ?? null,
-      restricted: session.restricted === true,
+      library: session.library === true || restricted,
+      restricted,
       renew: typeof session.accessExpiresAt === 'number' && session.accessExpiresAt <= Math.floor(Date.now() / 1000) + 60,
     };
   } catch { return anonymous; }
@@ -61,8 +63,8 @@ export default {
         headers.set('X-Robots-Tag', 'noindex');
         return new Response(request.method === 'HEAD' ? null : 'Not found', { status: 404, headers });
       }
-      const session = await authenticated(request, env), unlocked = session.restricted;
-      if (url.pathname === '/api/session' && request.method === 'GET') return json({ authenticated: unlocked, signedIn: session.accountId !== null, renew: session.renew });
+      const session = await authenticated(request, env), unlocked = session.restricted, canReadBooks = session.library || unlocked;
+      if (url.pathname === '/api/session' && request.method === 'GET') return json({ authenticated: unlocked, library: canReadBooks, signedIn: session.accountId !== null, renew: session.renew });
       const manifest = readCatalog(env.CATALOG_KEY);
       if (url.pathname === '/api/catalog') return json(manifest.books.filter(book => unlocked || book.access === 'public'));
       let key; try { key = decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null, { status: 400, headers }); }
@@ -70,7 +72,23 @@ export default {
       if (restricted === undefined) return new Response('Not found', { status: 404, headers });
       const isBook = key.startsWith('books/');
       if (isBook) headers.set('X-Robots-Tag', 'noindex');
-      if (restricted && !unlocked) return new Response('请先解锁书室。', { status: 401, headers });
+      if (restricted && !unlocked) return new Response(request.method === 'HEAD' ? null : '请先解锁受邀书室。', { status: 401, headers });
+      if (isBook && !canReadBooks) {
+        if (!session.accountId) {
+          if (request.method === 'HEAD') return new Response(null, { status: 401, headers });
+          return json({
+            error: '本书在线阅读与原文件下载仅对经站主授权的读者开放。请先注册并登录账户，随后致信 weiser@telysta.com 申请开通。',
+            code: 'library_auth_required',
+            contact: 'weiser@telysta.com',
+          }, 401);
+        }
+        if (request.method === 'HEAD') return new Response(null, { status: 403, headers });
+        return json({
+          error: '当前账户为普通用户，暂未开通书室在线阅读与原文件下载权限；请致信 weiser@telysta.com 申请开通正式用户权限。',
+          code: 'library_permission_required',
+          contact: 'weiser@telysta.com',
+        }, 403);
+      }
       const rangeHeader = request.headers.get('Range'), ifRange = request.headers.get('If-Range');
       const ifNoneMatch = request.headers.get('If-None-Match');
       // A plain cover GET can take both metadata and the stream from the same R2 read.

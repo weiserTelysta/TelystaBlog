@@ -205,7 +205,7 @@ test('公开导航保留文档，书室筛选和控制台的导航边界明确',
 	await page.reload();
 	await expect(format).toHaveValue('PDF');
 	await page.locator('[data-lib-list] .book-card').first().click();
-	await expect(page.locator('.ebook-reading-links a').first()).toHaveAttribute('data-astro-reload','');
+	await expect(page.locator('[data-public-book-access] a[href^="/console/"]').first()).toHaveAttribute('data-astro-reload','');
 	await page.goBack();
 	await expect(format).toHaveValue('PDF');
 });
@@ -392,7 +392,8 @@ test('Library 搜索点击卡片直接进入单开书籍页，返回保留页码
 	await book.click();
 	await expect(page).toHaveURL(href!);
 	await expect(page.locator('h1')).toContainText('西方哲学史');
-	await expect(page.locator('.ebook-reading-links a').first()).toBeVisible();
+	await expect(page.locator('[data-public-book-access]')).toBeVisible();
+	await expect(page.locator('[data-public-book-access] a[href^="mailto:weiser@telysta.com"]').first()).toBeVisible();
 	await expect(page.locator('#discussion')).toBeVisible();
 });
 
@@ -477,7 +478,9 @@ test('禁用 JavaScript 后首页、序章、书室、书籍单开页与文章�
 		const firstBookHref = await page.locator('[data-lib-list] a.book-card').first().getAttribute('href');
 		await page.goto(`${baseURL}${firstBookHref}`);
 		await expect(page.locator('h1')).toBeVisible();
-		await expect(page.locator('.ebook-formats a').first()).toBeVisible();
+		await expect(page.locator('.ebook-format-chips li').first()).toBeVisible();
+		await expect(page.locator('[data-public-book-access] a[href^="mailto:weiser@telysta.com"]').first()).toBeVisible();
+		await expect(page.locator('a[href*="download=1"]')).toHaveCount(0);
 
 		await page.goto(`${baseURL}/blog/WEISER190b0e73295e/`);
 		await expect(page.locator('article h1')).toBeVisible();

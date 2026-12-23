@@ -118,19 +118,69 @@ export async function renderProfile({
 	const save = button(label('saveProfile'), () => {}, 'primary');
 	save.type = 'submit';
 	const details = el('dl', '', 'account-details');
+	const roleLabels = {
+		viewer: ['普通用户', 'Reader'],
+		member: ['正式用户', 'Contributor'],
+		superuser: ['超级用户', 'Moderator'],
+		admin: ['超级管理员', 'Site owner']
+	};
 	for (const [key, value] of [
 		['username', user.username || ''],
 		['email', user.email]
 	]) {
 		details.append(el('dt', label(key)), el('dd', value));
 	}
+	details.append(
+		el('dt', ['账户级别', 'Role']),
+		el('dd', roleLabels[user.role] || user.role)
+	);
+
+	const hasLibrary = user.libraryAccess === true || user.restrictedAccess === true || user.role !== 'viewer';
+	const accessBox = el('div', '', 'profile-access');
+	const accessRow = el('div', '', 'profile-access__row');
+	accessRow.append(
+		el('span', ['书室在线阅读与下载', 'Library reading & download'], 'profile-access__label'),
+		el(
+			'span',
+			hasLibrary ? ['已开通', 'Enabled'] : ['未开通', 'Not enabled'],
+			`user-badge ${hasLibrary ? 'user-badge--granted' : 'user-badge--locked'}`
+		)
+	);
+	accessBox.append(accessRow);
+	if (hasLibrary) {
+		const links = el('div', '', 'profile-access__links');
+		const libLink = el('a', ['进入公开书室', 'Open library'], 'text-link');
+		libLink.href = '/library/';
+		links.append(libLink);
+		if (user.restrictedAccess) {
+			const invitedLink = el('a', ['进入受邀藏书', 'Open invited library'], 'text-link');
+			invitedLink.href = '/library/invited/';
+			links.append(invitedLink);
+		}
+		accessBox.append(links);
+	} else {
+		const hint = el(
+			'p',
+			[
+				'普通用户可浏览书目并参与评论；电子书在线阅读与原文件下载需由站主开通正式用户权限。如需申请，请致信站主并附您的注册邮箱或用户名：',
+				'Readers can browse the catalog and join discussions. Online reading and ebook downloads require owner-granted Contributor access. To request access, email the site owner with your registered email or username:'
+			],
+			'field-help profile-access__hint'
+		);
+		const subject = `申请书室阅读与下载权限 / Library Access Request (${user.username || user.email})`;
+		const body = `您好，我希望申请开通 Telysta 书室的在线阅读与下载权限。\n\n注册邮箱：${user.email}\n用户名：${user.username || ''}\n说明：`;
+		const mail = el('a', 'weiser@telysta.com', 'profile-access__email');
+		mail.href = `mailto:weiser@telysta.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+		accessBox.append(hint, mail);
+	}
+
 	const saveActions = el('div', '', 'form-actions');
 	saveActions.append(save);
 	form.append(
 		field(label('displayName'), name, label('profileHint')),
 		saveActions
 	);
-	identityCard.append(avatarBlock, details, form);
+	identityCard.append(avatarBlock, details, accessBox, form);
 	grid.append(identityCard);
 	container.append(status, grid);
 

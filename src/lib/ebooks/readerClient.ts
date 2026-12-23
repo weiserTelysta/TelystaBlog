@@ -1,4 +1,4 @@
-import { checkLibrarySession, getLibraryCatalog, initLibraryAccess, isLibraryUnlocked } from './libraryAccess';
+import { canReadLibraryBooks, checkLibrarySession, getLibraryCatalog, initLibraryAccess, isLibrarySignedIn, isLibraryUnlocked } from './libraryAccess';
 import { bindReaderNavigation, type ReaderCallbacks, type ReaderInitialTarget, type ReaderView } from './readerTypes';
 import { createReaderContents } from './readerContents';
 import { BOOK_FILE_LINK_REL, pdfPreviewHref, REFLOW_FORMATS } from './readerLinks';
@@ -20,6 +20,8 @@ function mountReader(root: HTMLElement) {
 	const backLink = root.querySelector<HTMLAnchorElement>('[data-reader-back]');
 	const surface = root.querySelector<HTMLElement>('[data-reader-surface]')!, state = root.querySelector<HTMLElement>('[data-reader-state]')!, title = root.querySelector<HTMLElement>('[data-reader-title]')!;
 	const formats = root.querySelector<HTMLElement>('[data-reader-formats]')!, unlock = root.querySelector<HTMLElement>('[data-library-access-help]')!, tools = root.querySelector<HTMLElement>('[data-reader-tools]')!;
+	const loginLink = root.querySelector<HTMLAnchorElement>('[data-reader-login]');
+	const contactLink = root.querySelector<HTMLAnchorElement>('[data-reader-contact]');
 	const message = root.querySelector<HTMLElement>('[data-reader-message]')!;
 	const previous = root.querySelector<HTMLButtonElement>('[data-reader-prev]')!, next = root.querySelector<HTMLButtonElement>('[data-reader-next]')!, contents = root.querySelector<HTMLButtonElement>('[data-reader-toc]')!;
 	const progress = root.querySelector<HTMLElement>('[data-reader-progress]')!, pageForm = root.querySelector<HTMLFormElement>('[data-reader-page-form]')!, pageInput = pageForm.elements.namedItem('page') as HTMLInputElement;
@@ -173,8 +175,32 @@ function mountReader(root: HTMLElement) {
 		try {
 			const record = (await getLibraryCatalog()).find(item => item.id === id);
 			if (!current()) return;
-			if (!record) { state.textContent = isLibraryUnlocked() ? '未找到这份书目。' : '这份书目暂未向访客开放。'; unlock.hidden = isLibraryUnlocked(); return; }
+			if (!record) {
+				if (loginLink) loginLink.href = '/console/';
+				state.textContent = isLibraryUnlocked() ? '未找到这份书目。' : '这份书目暂未向访客开放。';
+				unlock.hidden = isLibraryUnlocked();
+				return;
+			}
 			title.textContent = record.title; title.title = record.title;
+			if (!canReadLibraryBooks()) {
+				const signedIn = isLibrarySignedIn();
+				if (loginLink) {
+					loginLink.href = !signedIn && /^WEISER[a-f0-9]{12}$/.test(record.id)
+						? `/console/?${new URLSearchParams({ returnTo: `/ebooks/${record.id}/` })}`
+						: '/console/';
+					loginLink.textContent = signedIn ? '查看账户权限' : '登录账户';
+				}
+				if (contactLink) {
+					const subject = `申请书室阅读与下载权限：${record.title} (${record.id})`;
+					const body = `您好，我希望申请开通 Telysta 公开书室的在线阅读与下载权限。\n\n注册邮箱或用户名：\n关注书目：《${record.title}》（${record.id}）\n备注：`;
+					contactLink.href = `mailto:weiser@telysta.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+				}
+				state.textContent = signedIn
+					? '当前账户为普通用户，暂未开通书室在线阅读权限；请致信 weiser@telysta.com 申请开通正式用户权限。'
+					: '本书在线阅读仅对经站主授权的读者开放。请先注册并登录账户，随后致信 weiser@telysta.com 申请权限。';
+				unlock.hidden = false;
+				return;
+			}
 			const supported = record.files.filter(file => ['PDF', ...REFLOW_FORMATS].includes(file.format));
 			const file = supported.find(file => file.format === format) || supported[0];
 			for (const entry of supported) {
@@ -238,7 +264,11 @@ function mountReader(root: HTMLElement) {
 			}
 			if (response.status === 401 || response.status === 403) {
 				surface.hidden = true;
-				state.textContent = '受邀权限已失效或尚未登录，请登录后重试。';
+				const signedIn = isLibrarySignedIn() || response.status === 403;
+				if (loginLink) loginLink.textContent = signedIn ? '查看账户权限' : '登录账户';
+				state.textContent = signedIn
+					? '当前账户尚未获得该书的阅读权限，请致信 weiser@telysta.com 联系站主申请授权。'
+					: '阅读权限已失效或尚未登录，请登录后重试，或致信 weiser@telysta.com 申请权限。';
 				unlock.hidden = false;
 				return;
 			}
@@ -274,7 +304,7 @@ function mountReader(root: HTMLElement) {
 		} catch (error) {
 			if (!current() || (error instanceof DOMException && error.name === 'AbortError')) return;
 			endView(active);
-			state.hidden = false; state.textContent = '暂时无法载入这本书，可以从书目页面下载后阅读。';
+			state.hidden = false; state.textContent = '暂时无法载入这本书，请稍后重试或返回书目页查看。';
 		}
 	}
 	function endView(active: AbortController) {

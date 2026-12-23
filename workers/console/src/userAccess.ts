@@ -8,7 +8,8 @@ type UserRow = User & { created_at: number; last_login_at: number | null };
 function view(user: UserRow | User) {
  return {
   id: user.id, email: user.email, username: user.username || null, role: user.role, status: user.status,
-  displayName: publicDisplayName(user), avatarUrl: avatarUrlFor(user.avatar_key), restrictedAccess: can(user, 'restricted:read'),
+  displayName: publicDisplayName(user), avatarUrl: avatarUrlFor(user.avatar_key),
+  libraryAccess: can(user, 'library:read'), restrictedAccess: can(user, 'restricted:read'),
   ...('created_at' in user ? { createdAt: user.created_at, lastLoginAt: user.last_login_at } : {}),
  };
 }

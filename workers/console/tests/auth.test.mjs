@@ -4,10 +4,10 @@ import {fixture} from './fixture.mjs';
 const base='https://telysta.com/console',origin='https://telysta.com';
 
 test('已有验证码账户保留普通身份，管理员邮箱固定，Cookie安全且数据库不保存验证码或明文会话',async t=>{
- const{db,request,login}=await fixture(t);const viewer=await login('reader@example.com');assert.equal(viewer.body.user.role,'viewer');assert.equal(viewer.body.restricted,false);
+ const{db,request,login}=await fixture(t);const viewer=await login('reader@example.com');assert.equal(viewer.body.user.role,'viewer');assert.equal(viewer.body.library,false);assert.equal(viewer.body.restricted,false);
  const stored=await db.prepare('SELECT digest FROM email_codes WHERE email=?1').bind('reader@example.com').first();assert.notEqual(stored.digest,viewer.code);assert.equal(stored.digest.length,64);
  const sessions=await db.prepare('SELECT token_hash FROM sessions').all();assert.ok(sessions.results.every(row=>!viewer.cookie.includes(row.token_hash)));
- const admin=await login('WEISER@TELYSTA.COM');assert.equal(admin.body.user.role,'admin');assert.equal(admin.body.restricted,true);
+ const admin=await login('WEISER@TELYSTA.COM');assert.equal(admin.body.user.role,'admin');assert.equal(admin.body.library,true);assert.equal(admin.body.restricted,true);
  assert.equal((await request('/api/users','GET',undefined,viewer.cookie)).status,403);assert.equal((await request('/api/users','GET',undefined,admin.cookie)).status,200);
 });
 test('验证码用途和冷却生效，旧验证码登录入口已经关闭',async t=>{
@@ -20,9 +20,11 @@ test('角色只能由管理员修改，提升／停用撤销旧会话，超级�
  const{db,request,login}=await fixture(t);const admin=await login('weiser@telysta.com'),viewer=await login('member@example.com');
  assert.equal((await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'admin',status:'active'},admin.cookie)).status,400);
  assert.equal((await request('/api/users/'+admin.body.user.id,'PATCH',{role:'viewer',status:'suspended'},admin.cookie)).status,403);
- assert.equal((await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:true},admin.cookie)).status,200);
+ assert.equal((await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:false},admin.cookie)).status,200);
  assert.equal((await (await request('/api/auth/session','GET',undefined,viewer.cookie)).json()).user,null);
- await db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('member@example.com').run();const member=await login('member@example.com');assert.equal(member.body.restricted,true);
+ await db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('member@example.com').run();const memberPublicOnly=await login('member@example.com');assert.equal(memberPublicOnly.body.library,true);assert.equal(memberPublicOnly.body.restricted,false);
+ assert.equal((await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:true},admin.cookie)).status,200);
+ await db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('member@example.com').run();const member=await login('member@example.com');assert.equal(member.body.library,true);assert.equal(member.body.restricted,true);
  await db.prepare('UPDATE users SET role=\'superuser\' WHERE email=?1').bind('member@example.com').run();assert.equal((await request('/api/users','GET',undefined,member.cookie)).status,403);
  await request('/api/users/'+member.body.user.id,'PATCH',{role:'member',status:'suspended'},admin.cookie);assert.equal((await request('/api/dashboard','GET',undefined,member.cookie)).status,401);
 });

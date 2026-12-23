@@ -1,5 +1,5 @@
 import { comments } from './comments.js';
-import { el, button, field, word, ask } from './ui.js';
+import { bind, el, button, field, word, ask } from './ui.js';
 import { authError } from './auth-copy.js';
 const roles = {
 	viewer: ['普通用户', 'Reader'],
@@ -7,6 +7,12 @@ const roles = {
 	superuser: ['超级用户', 'Moderator'],
 	admin: ['超级管理员', 'Site owner']
 };
+const roleTiers = [
+	['viewer', ['普通用户', 'Reader'], ['自行注册获得。可浏览公开页面、参与评论与文段称赞；不可在线阅读或下载电子书原文件。', 'Default on registration. Can browse public pages and join discussions; cannot read online or download ebook files.']],
+	['member', ['正式用户', 'Contributor'], ['由站主授予。开通全站公开书室在线阅读与原文件下载，并可上传维护个人资料。', 'Granted by owner. Unlocks online reading & file downloads across the public library, plus uploads.']],
+	['superuser', ['超级用户', 'Moderator'], ['由站主授予。拥有正式用户全部权限，并可审核他人上传与管理社区评论。', 'Granted by owner. Includes full member library access plus upload & comment moderation.']],
+	['restricted', ['受邀私密内容（独立开关）', 'Invited private content (separate switch)'], ['额外开放受保护私密书目（/library/invited/）与受保护文章；提升角色不会自动授予。', 'Separately unlocks protected private books (/library/invited/) and protected posts; never granted automatically by role.']],
+];
 export async function operations(key, c) {
 	if (key === 'sync') return syncStatus(c);
 	if (key === 'comments') return comments(c);
@@ -25,88 +31,178 @@ async function run(c, task, refresh) {
 	}
 }
 async function users(c) {
-	const data = await c.api('users');
-	if (!c.current()) return;
-	const list = el('ul', '', 'records user-list');
-	for (const user of data.records) {
-		const row = el('li'),
-			copy = el('div');
-		copy.append(
-			el(
-				'span',
-				user.displayName || user.username || user.email,
-				'record-title'
-			),
-			el('span', user.email, 'record-meta')
-		);
-		row.append(copy);
-		if (user.role === 'admin')
-			row.append(el('span', roles.admin, 'small muted'));
-		else {
-			const form = el('form', '', 'record-actions'),
-				role = el('select'),
-				status = el('select'),
-				grant = el('input');
-			grant.type = 'checkbox';
-			grant.checked = user.restrictedAccess === true;
-			for (const [value, label] of Object.entries(roles)) {
-				if (value === 'admin') continue;
-				const option = el('option', label);
-				option.value = value;
-				role.append(option);
-			}
-			role.value = user.role;
-			for (const [value, label] of [
-				['active', ['正常', 'Active']],
-				['suspended', ['停用', 'Suspended']]
-			]) {
-				const option = el('option', label);
-				option.value = value;
-				status.append(option);
-			}
-			status.value = user.status;
-			const save = button(['保存权限', 'Save access'], () => {});
-			save.type = 'submit';
-			form.append(
-				field(['角色', 'Role'], role),
-				field(['状态', 'Status'], status),
-				field(['允许访问限制内容', 'Allow restricted content'], grant),
-				button(['登录设备', 'Login devices'], () => {
-					c.workspace.replaceChildren(el('h1', ['登录设备', 'Login devices']));
-					void devices(c, user.id);
-				}),
-				save
-			);
-			form.addEventListener('submit', async (event) => {
-				event.preventDefault();
-				if (
-					!(await ask([
-						'更新权限并退出该用户的现有登录？',
-						'Update access and sign this user out of all devices?'
-					]))
-				)
-					return;
-				save.disabled = true;
-				await run(
-					c,
-					() =>
-						c.api('users/' + user.id, {
-							method: 'PATCH',
-							body: JSON.stringify({
-								role: role.value,
-								status: status.value,
-								restrictedAccess: grant.checked
-							})
-						}),
-					'users'
-				);
-				save.disabled = false;
-			});
-			row.append(form);
-		}
-		list.append(row);
+	const guide = el('section', '', 'console-panel role-tiers-panel');
+	guide.append(el('h2', ['用户分级与书室权限说明', 'User Tiers & Library Access']));
+	const tierGrid = el('dl', '', 'role-tiers-grid');
+	for (const [, name, desc] of roleTiers) {
+		const item = el('div', '', 'role-tier-item');
+		item.append(el('dt', name), el('dd', desc));
+		tierGrid.append(item);
 	}
-	c.workspace.append(list);
+	guide.append(tierGrid);
+
+	const filterForm = el('form', '', 'list-toolbar user-filter-bar');
+	const queryInput = el('input');
+	queryInput.type = 'search';
+	queryInput.maxLength = 100;
+	bind(queryInput, ['按邮箱、用户名或昵称查找', 'Search email, username, or name'], 'placeholder');
+	bind(queryInput, ['搜索用户', 'Search users'], 'aria-label');
+	const roleFilter = el('select');
+	bind(roleFilter, ['按角色筛选', 'Filter by role'], 'aria-label');
+	for (const [value, label] of [['', ['全部角色', 'All roles']], ...Object.entries(roles)]) {
+		const opt = el('option', label);
+		opt.value = value;
+		roleFilter.append(opt);
+	}
+	const statusFilter = el('select');
+	bind(statusFilter, ['按状态筛选', 'Filter by status'], 'aria-label');
+	for (const [value, label] of [['', ['全部状态', 'All statuses']], ['active', ['正常', 'Active']], ['suspended', ['停用', 'Suspended']]]) {
+		const opt = el('option', label);
+		opt.value = value;
+		statusFilter.append(opt);
+	}
+	const searchBtn = button(['筛选', 'Filter'], () => {});
+	searchBtn.type = 'submit';
+	filterForm.append(queryInput, roleFilter, statusFilter, searchBtn);
+
+	const summary = el('p', '', 'user-list-summary small muted');
+	const listHost = el('div');
+	c.workspace.append(guide, filterForm, summary, listHost);
+
+	let currentPage = 1;
+	async function load(page = 1) {
+		currentPage = page;
+		const params = new URLSearchParams({ page: String(page) });
+		if (queryInput.value.trim()) params.set('q', queryInput.value.trim());
+		if (roleFilter.value) params.set('role', roleFilter.value);
+		if (statusFilter.value) params.set('status', statusFilter.value);
+		const data = await c.api(`users?${params}`);
+		if (!c.current()) return;
+		bind(summary, [
+			`共 ${data.total} 位账户 · 第 ${data.page} 页`,
+			`${data.total} account(s) · Page ${data.page}`
+		]);
+		const list = el('ul', '', 'records user-list');
+		if (!data.records.length) {
+			listHost.replaceChildren(el('p', ['没有符合条件的账户。', 'No matching accounts.'], 'empty'));
+			return;
+		}
+		for (const user of data.records) {
+			const row = el('li'),
+				copy = el('div');
+			const head = el('div', '', 'user-row-head');
+			head.append(
+				el(
+					'span',
+					user.displayName || user.username || user.email,
+					'record-title'
+				),
+				el('span', roles[user.role] || user.role, `user-badge user-badge--role-${user.role}`)
+			);
+			const metaParts = [user.email];
+			if (user.username) metaParts.push(`@${user.username}`);
+			copy.append(head, el('span', metaParts.join(' · '), 'record-meta'));
+
+			const badges = el('div', '', 'user-badges');
+			if (user.status === 'suspended') {
+				badges.append(el('span', ['已停用', 'Suspended'], 'user-badge user-badge--muted'));
+			} else if (user.libraryAccess || user.restrictedAccess || user.role !== 'viewer') {
+				badges.append(el('span', ['公开书室阅读与下载', 'Library read & download'], 'user-badge user-badge--granted'));
+			} else {
+				badges.append(el('span', ['仅评论 · 无书室阅读下载权', 'Comments only · No library access'], 'user-badge user-badge--locked'));
+			}
+			if (user.restrictedAccess && user.status !== 'suspended') {
+				badges.append(el('span', ['受邀私密内容', 'Invited private content'], 'user-badge user-badge--private'));
+			}
+			copy.append(badges);
+			row.append(copy);
+
+			if (user.role === 'admin')
+				row.append(el('span', ['站主全权限（固定）', 'Owner full access (fixed)'], 'small muted'));
+			else {
+				const form = el('form', '', 'record-actions'),
+					role = el('select'),
+					status = el('select'),
+					grant = el('input');
+				grant.type = 'checkbox';
+				grant.checked = user.restrictedAccess === true;
+				for (const [value, label] of Object.entries(roles)) {
+					if (value === 'admin') continue;
+					const option = el('option', label);
+					option.value = value;
+					role.append(option);
+				}
+				role.value = user.role;
+				for (const [value, label] of [
+					['active', ['正常', 'Active']],
+					['suspended', ['停用', 'Suspended']]
+				]) {
+					const option = el('option', label);
+					option.value = value;
+					status.append(option);
+				}
+				status.value = user.status;
+				const save = button(['保存权限', 'Save access'], () => {});
+				save.type = 'submit';
+				form.append(
+					field(['角色（正式及以上可阅读/下载公开书室）', 'Role (Contributor+ unlocks library)'], role),
+					field(['状态', 'Status'], status),
+					field(['允许受邀私密内容', 'Allow invited private content'], grant),
+					button(['登录设备', 'Login devices'], () => {
+						c.workspace.replaceChildren(el('h1', ['登录设备', 'Login devices']));
+						void devices(c, user.id);
+					}),
+					save
+				);
+				form.addEventListener('submit', async (event) => {
+					event.preventDefault();
+					if (
+						!(await ask([
+							'更新权限并退出该用户的现有登录？',
+							'Update access and sign this user out of all devices?'
+						]))
+					)
+						return;
+					save.disabled = true;
+					await run(
+						c,
+						async () => {
+							await c.api('users/' + user.id, {
+								method: 'PATCH',
+								body: JSON.stringify({
+									role: role.value,
+									status: status.value,
+									restrictedAccess: grant.checked
+								})
+							});
+							await load(currentPage);
+							c.tell(['已更新用户权限，对方重新登录后生效。', 'Access updated. Takes effect on next sign-in.']);
+						}
+					);
+					save.disabled = false;
+				});
+				row.append(form);
+			}
+			list.append(row);
+		}
+		const pageCount = Math.max(1, Math.ceil((data.total || 0) / (data.pageSize || 25)));
+		if (pageCount > 1) {
+			const pager = el('nav', '', 'pagination');
+			const prev = button(['上一页', 'Previous'], () => void load(currentPage - 1));
+			prev.disabled = currentPage <= 1;
+			const next = button(['下一页', 'Next'], () => void load(currentPage + 1));
+			next.disabled = currentPage >= pageCount;
+			pager.append(prev, el('span', `${currentPage} / ${pageCount}`), next);
+			listHost.replaceChildren(list, pager);
+		} else {
+			listHost.replaceChildren(list);
+		}
+	}
+
+	filterForm.addEventListener('submit', (event) => { event.preventDefault(); void load(1); });
+	roleFilter.addEventListener('change', () => { void load(1); });
+	statusFilter.addEventListener('change', () => { void load(1); });
+	await load(1);
 }
 async function devices(c, target) {
 	const records = await c.api(
