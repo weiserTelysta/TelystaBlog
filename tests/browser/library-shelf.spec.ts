@@ -13,7 +13,8 @@ for (const width of [390, 1440]) {
 			await page.goto('/ebooks/', { waitUntil: 'domcontentloaded' });
 			await expect(page.locator('h1')).toHaveText('书室');
 			await expect(page.locator('.ebook-card')).toHaveCount(24);
-			await expect(page.locator('.ebook-card .ebook-formats a').first()).toHaveAttribute('href', /[?&]download=1(?:&|$)/);
+			await expect(page.locator('.ebook-card .ebook-formats .ebook-format-badge').first()).toBeVisible();
+			await expect(page.locator('.ebook-card .ebook-formats a')).toHaveCount(0);
 			expect(requestedBooks).toEqual([]);
 			await expect(page.locator('.ebook-grid')).toHaveCSS('grid-template-columns', width === 1440 ? /^\S+ \S+ \S+ \S+$/ : /^\S+$/);
 			const firstPage = await page.locator('.ebook-card h2 a').evaluateAll(links => links.map(link => link.getAttribute('href')));
@@ -31,7 +32,9 @@ for (const width of [390, 1440]) {
 			await page.goto('/ebooks/WEISER8cf630042445/', { waitUntil: 'domcontentloaded' });
 			await expect(page.locator('h1')).toHaveText('伯里曼人体结构绘画教学（最新版）');
 			await expect(page.locator('dl')).toContainText('乔治·伯里曼');
-			await expect(page.getByRole('link', { name: /下载.*（PDF）/ })).toHaveAttribute('href', /^https:\/\/library-files\.telysta\.com\/books\/.+\.pdf\?download=1$/);
+			await expect(page.locator('.ebook-format-chips')).toContainText('PDF');
+			await expect(page.locator('[data-public-book-access] a[href^="mailto:weiser@telysta.com"]').first()).toBeVisible();
+			await expect(page.locator('a[href*="download=1"]')).toHaveCount(0);
 			await page.goto('/ebooks/WEISERd073e41fae03/', { waitUntil: 'domcontentloaded' });
 			await expect(page.locator('.ebook-detail__cover.ebook-cover-placeholder')).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -86,7 +89,8 @@ test('搜索按全库和书单范围筛选、格式可组合、编号页可直�
 	await page.getByRole('searchbox', { name: '搜索书名或作者' }).fill('玛拉兹英灵录 卷二');
 	await expect(page.locator('.ebook-card')).toHaveCount(1);
 	await expect(page.locator('.ebook-card h2')).toHaveText('玛拉兹英灵录 卷二：死屋之门');
-	await expect(page.locator('.ebook-card .ebook-formats a').first()).toHaveAttribute('href', /[?&]download=1(?:&|$)/);
+	await expect(page.locator('.ebook-card .ebook-formats .ebook-format-badge').first()).toHaveText('EPUB');
+	await expect(page.locator('.ebook-card .ebook-formats a')).toHaveCount(0);
 	await page.getByLabel('筛选文件格式', { exact: true }).click();
 	await page.getByRole('radio', { name: 'PDF', exact: true }).check();
 	await expect(page.locator('.ebook-card')).toHaveCount(0);

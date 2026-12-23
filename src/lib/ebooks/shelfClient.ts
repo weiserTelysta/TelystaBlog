@@ -1,6 +1,5 @@
 import { checkLibrarySession, getLibraryCatalog, initLibraryAccess, isLibraryUnlocked, type LibraryBook } from './libraryAccess';
 import { EBOOKS_PAGE_SIZE } from '../../config/library';
-import { BOOK_FILE_LINK_REL, fileDownloadHref } from './readerLinks';
 import { booksInCategory, ebookShelfHref, filterShelf, paginateShelf, shelfBooklists, shelfCategories, shelfPageNumbers, sortShelfBooks } from './shelf';
 
 type SearchBook = LibraryBook;
@@ -31,8 +30,9 @@ function bookCard(book: SearchBook) {
 	authors.title = authors.textContent || '';
 	const formats = element('ul', 'ebook-formats'); formats.setAttribute('aria-label', `${book.title}的格式`);
 	for (const file of book.files) {
-		const li = element('li'), a = element('a', '', file.format);
-		a.href = fileDownloadHref(file.href); a.target = '_blank'; a.rel = BOOK_FILE_LINK_REL; a.download = ''; a.setAttribute('aria-label', `下载 ${book.title}（${file.format}）`); li.append(a); formats.append(li);
+		const li = element('li');
+		li.append(element('span', 'ebook-format-badge', file.format));
+		formats.append(li);
 	}
 	copy.append(title, authors, formats); article.append(cover, copy); item.append(article);
 	return item;
@@ -76,7 +76,7 @@ export function initEbookShelf() {
 		return JSON.stringify([...container.querySelectorAll<HTMLElement>('.ebook-card')].map(card => ({
 			href: card.querySelector('h2 a')?.getAttribute('href'), title: card.querySelector('h2')?.textContent?.trim(),
 			authors: card.querySelector('.ebook-card__authors')?.textContent?.trim(), cover: card.querySelector('img')?.getAttribute('src'),
-			files: [...card.querySelectorAll('.ebook-formats a')].map(link => [link.textContent?.trim(), link.getAttribute('href')]),
+			files: [...card.querySelectorAll('.ebook-formats a, .ebook-formats span')].map(node => [node.tagName, node.textContent?.trim(), node.getAttribute('href')]),
 		})));
 	}
 	function pageLink(page: number, label: string, numbered = false) {

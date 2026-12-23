@@ -5,13 +5,12 @@ import EditorialBreadcrumb from '../../editorial/components/EditorialBreadcrumb.
 import CloudComments from '../../components/CloudComments.astro';
 import ReactionButton from '../../components/ReactionButton.astro';
 import DiscussionLink from '../../components/DiscussionLink.astro';
-import { EBOOK_PAGE_CONFIG as copy } from '../../config/pages/ebooks';
 import { getPublishedEbookEntries } from '../../lib/ebooks/ebooks';
 import '../../styles/editorial-ebook.scss';
 import LibraryCopyrightNotice from '../../components/ebooks/LibraryCopyrightNotice.astro';
 import ProtectedBookView from '../../components/ebooks/ProtectedBookView.astro';
-import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from '../../lib/ebooks/readerLinks';
 import { buildBookSeoDescription, buildBookSeoTitle } from '../../lib/seoMetadata';
+import { serializeStructuredData } from '../../lib/structuredData';
 export async function getStaticPaths() {
 	const entries = await getPublishedEbookEntries({ includeProtected: true });
 	const editions = new Map<string, string[]>();
@@ -38,6 +37,16 @@ const clcLetter = book.clcCode?.match(/^[A-Z]/)?.[0];
 const clcHref = clcLetter
 	? `/library/?category=${encodeURIComponent(clcLetter)}${book.clcCode ? `&booklist=${encodeURIComponent(book.clcCode)}` : ''}`
 	: undefined;
+const contactEmail = 'weiser@telysta.com';
+const requestSubject = `申请书室阅读与下载权限：${book.title} (${book.id})`;
+const requestBody = `您好，我希望申请开通 Telysta 公开书室的在线阅读与下载权限。\n\n拟注册／已注册邮箱：\n关注书目：《${book.title}》（${book.id}）\n备注：`;
+const requestMailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(requestSubject)}&body=${encodeURIComponent(requestBody)}`;
+const bookLoginHref = /^WEISER[a-f0-9]{12}$/.test(book.id)
+	? `/console/?${new URLSearchParams({ returnTo: `/ebooks/${book.id}/` })}`
+	: '/console/';
+const bookRegisterHref = /^WEISER[a-f0-9]{12}$/.test(book.id)
+	? `/console/?${new URLSearchParams({ view: 'register', returnTo: `/ebooks/${book.id}/` })}`
+	: '/console/?view=register';
 ---
 <EditorialLayout title={seoTitle} description={seoDescription} shareImage={restricted ? undefined : book.cover} shareImageAlt={title} initialSection="library" noIndex={restricted}>
 	<article class="lab-stage ebook-detail-page" data-book-lastmod={restricted ? undefined : (book.updatedAt ?? book.publishedAt)?.toISOString()}>
@@ -55,13 +64,35 @@ const clcHref = clcLetter
 					{book.clcCode && <><dt>分类</dt><dd>{clcHref ? <a class="ebook-detail__clc-link" href={clcHref}>{book.clcCode} · {book.clcName}</a> : `${book.clcCode} · ${book.clcName}`}</dd></>}
 				</dl>
 				{book.authorStatus === 'partial-collection' && <p class="ebook-detail__note">合集含多位作者，此处列出已核实的署名。</p>}
-				<div class="ebook-reading-links">
-					{book.files.map(file => { const link = readingLink(book.id, file); return <a class="ui-control ui-control--primary" data-astro-reload data-astro-prefetch="false" href={link.href} target={link.target} rel={link.rel}>{link.label}</a>; })}
+				<div class="ebook-actions-row">
 					<DiscussionLink />
 					<ReactionButton kind="ebook" id={book.id} />
 				</div>
-				<h2>{copy.downloadLabel}</h2>
-				<ul class="ebook-formats">{book.files.map(file => <li><a class="ui-control ui-control--surface" href={fileDownloadHref(file.href)} target="_blank" rel={BOOK_FILE_LINK_REL} download aria-label={`下载 ${book.title}（${file.format}）`}>{file.format}{file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</a></li>)}</ul>
+				<section class="ebook-access-panel" data-public-book-access data-access-state="guest" data-book-id={book.id} data-book-title={book.title} aria-label="阅览与原文件获取">
+					<div class="ebook-access-panel__head">
+						<h2>阅览与下载</h2>
+						<ul class="ebook-format-chips" aria-label="收录格式">
+							{book.files.map(file => (
+								<li>{file.format}{file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</li>
+							))}
+						</ul>
+					</div>
+					<div class="ebook-access-panel__locked" data-book-access-locked>
+						<p class="ebook-access-panel__title" data-book-access-heading>在线阅读与原文件下载需经站主授权</p>
+						<p class="ebook-access-panel__copy" data-book-access-copy>
+							为遵守个人阅读整理边界，书籍原文件暂不对未授权访客直接开放。请先注册并登录账户，随后致信站主{' '}
+							<a class="ebook-access-panel__email" href={requestMailtoHref}>{contactEmail}</a>{' '}
+							申请开通正式用户权限。
+						</p>
+						<div class="ebook-access-panel__actions" data-book-access-actions>
+							<a class="ui-control ui-control--primary" href={bookLoginHref} data-astro-reload data-astro-prefetch="false">登录账户</a>
+							<a class="ui-control ui-control--surface" href={bookRegisterHref} data-astro-reload data-astro-prefetch="false">注册账户</a>
+							<a class="ui-control ui-control--surface" href={requestMailtoHref}>致信站主申请权限</a>
+						</div>
+					</div>
+					<div class="ebook-access-panel__unlocked" data-book-access-unlocked hidden></div>
+					<script is:inline type="application/json" data-book-files set:html={serializeStructuredData(book.files)} />
+				</section>
 			</div>
 		</div>}
 		{summaryText && <section class="ebook-body"><h2>书籍介绍</h2><p>{summaryText}</p></section>}
@@ -69,3 +100,13 @@ const clcHref = clcLetter
 		<CloudComments kind="ebook" id={book.id} restricted={restricted} />
 	</article>
 </EditorialLayout>
+{!restricted && (
+	<script>
+		import { initPublicBookAccess } from '../../lib/ebooks/publicBookAccessClient';
+		import { onPage } from '../../editorial/scripts/page';
+		onPage('[data-public-book-access]', () => {
+			const panel = document.querySelector<HTMLElement>('[data-public-book-access]');
+			if (panel) initPublicBookAccess(panel);
+		});
+	</script>
+)}

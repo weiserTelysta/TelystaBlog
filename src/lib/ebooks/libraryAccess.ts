@@ -4,20 +4,34 @@ import { ensureSiteSession } from '../../../shared/sessionClient';
 
 export type LibraryBook = Pick<Ebook, 'id' | 'title' | 'authors' | 'authorStatus' | 'clcCode' | 'clcName' | 'categoryOnly' | 'access' | 'cover' | 'files' | 'href'> & Partial<Pick<Ebook, 'translator' | 'publisher' | 'publicationYear' | 'description' | 'notes'>>;
 let unlocked = false;
+let libraryAuthorized = false;
 let signedIn = false;
+let checked = false;
 let initialized = false;
 let statusPromise: Promise<boolean> | undefined;
 let catalogPromise: Promise<LibraryBook[]> | undefined;
 export function isLibraryUnlocked() { return unlocked; }
-function setUnlocked(value: boolean) {
-	if (unlocked !== value) {
-		unlocked = value;
-		catalogPromise = undefined;
-		window.dispatchEvent(new CustomEvent('library-access-change', { detail: { authenticated: value } }));
-	}
-	try { localStorage.setItem('telysta.library.state', value ? 'unlocked' : 'locked'); } catch { /* State hint only, never a credential. */ }
+export function canReadLibraryBooks() { return libraryAuthorized || unlocked; }
+export function isLibrarySignedIn() { return signedIn; }
+export function getLibraryAccessState() {
+	return { authenticated: unlocked, library: libraryAuthorized || unlocked, signedIn, checked };
 }
-type LibraryStatus = { authenticated: boolean; signedIn?: boolean; renew?: boolean };
+function applyAccessState(nextUnlocked: boolean, nextLibrary: boolean, nextSignedIn: boolean) {
+	const resolvedLibrary = nextLibrary || nextUnlocked;
+	const changed = unlocked !== nextUnlocked || libraryAuthorized !== resolvedLibrary || signedIn !== nextSignedIn;
+	if (unlocked !== nextUnlocked) catalogPromise = undefined;
+	unlocked = nextUnlocked;
+	libraryAuthorized = resolvedLibrary;
+	signedIn = nextSignedIn;
+	checked = true;
+	if (changed) {
+		window.dispatchEvent(new CustomEvent('library-access-change', {
+			detail: { authenticated: unlocked, library: libraryAuthorized, signedIn },
+		}));
+	}
+	try { localStorage.setItem('telysta.library.state', unlocked ? 'unlocked' : 'locked'); } catch { /* State hint only, never a credential. */ }
+}
+type LibraryStatus = { authenticated: boolean; library?: boolean; signedIn?: boolean; renew?: boolean };
 async function readLibraryStatus(): Promise<LibraryStatus> {
 	const response = await fetch(`${LIBRARY_FILE_ORIGIN}/api/session`, { credentials: 'include', cache: 'no-store' });
 	if (!response.ok) throw new Error('无法读取书室授权。');
@@ -26,7 +40,7 @@ async function readLibraryStatus(): Promise<LibraryStatus> {
 
 async function reconcileLibrarySession(): Promise<LibraryStatus> {
 	const initial = await readLibraryStatus();
-	if ((initial.authenticated || initial.signedIn) && !initial.renew) return initial;
+	if ((initial.authenticated || initial.library || initial.signedIn) && !initial.renew) return initial;
 	try {
 		if ((await ensureSiteSession()).user) return await readLibraryStatus();
 	} catch {
@@ -38,11 +52,10 @@ async function reconcileLibrarySession(): Promise<LibraryStatus> {
 export function checkLibrarySession(refresh = false) {
 	if (statusPromise && !refresh) return statusPromise;
 	const request: Promise<boolean> = reconcileLibrarySession()
-		.catch((): LibraryStatus => ({ authenticated: false }))
+		.catch((): LibraryStatus => ({ authenticated: false, library: false, signedIn: false }))
 		.then(value => {
 			if (statusPromise !== request) return statusPromise ?? unlocked;
-			signedIn = value.signedIn === true;
-			setUnlocked(value.authenticated === true);
+			applyAccessState(value.authenticated === true, value.library === true, value.signedIn === true);
 			return unlocked;
 		})
 		.finally(() => { if (statusPromise === request) statusPromise = undefined; });

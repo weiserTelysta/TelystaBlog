@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { browserTestOrigin } from '../../scripts/browser-test-address.mjs';
 
 const host = 'https://telysta.com', library = 'https://library-files.telysta.com';
-async function attach(page: Page, bytes: Buffer, format = 'EPUB', status = 200) {
+async function attach(page: Page, bytes: Buffer, format = 'EPUB', status = 200, session = { authenticated: false, library: true, signedIn: true }) {
  await page.route(host + '/**', async route => {
   if (route.request().url().includes('/ebooks/search-index.json')) {
    await route.fulfill({ json: [{ id: 'reader-fixture', title: 'Reader fixture', files: [{ format, href: library + '/books/reader-fixture.' + format.toLowerCase() }] }] }); return;
@@ -12,11 +12,17 @@ async function attach(page: Page, bytes: Buffer, format = 'EPUB', status = 200) 
   const response = await route.fetch({ url: browserTestOrigin + url.pathname + url.search }); await route.fulfill({ response });
  });
  await page.route(library + '/**', async route => {
-  if (route.request().url().endsWith('/api/session')) { await route.fulfill({ json: { authenticated: false } }); return; }
+  if (route.request().url().endsWith('/api/session')) { await route.fulfill({ json: session, headers: { 'access-control-allow-origin': host, 'access-control-allow-credentials': 'true' } }); return; }
   await route.fulfill({ status, body: format === 'PDF' ? '<title>Native PDF target</title>' : bytes, contentType: format === 'PDF' ? 'text/html' : 'application/epub+zip', headers: { 'access-control-allow-origin': host, 'access-control-allow-credentials': 'true' } });
  });
  await page.goto(host + '/ebooks/read/?book=reader-fixture&format=' + format);
 }
+test('未授权访客和普通用户无法打开在线阅读器，展示站主邮箱申请指引', async ({ page }) => {
+ await attach(page, Buffer.alloc(0), 'EPUB', 401, { authenticated: false, library: false, signedIn: false });
+ await expect(page.locator('[data-reader-state]')).toContainText('站主授权');
+ await expect(page.locator('[data-reader-contact]')).toHaveAttribute('href', /^mailto:weiser@telysta\.com\?/);
+ await expect(page.locator('[data-reader-surface]')).toBeHidden();
+});
 test('达到文件传输额度时在阅读器内显示恢复时间', async ({ page }) => {
  await attach(page, Buffer.alloc(0), 'EPUB', 429);
  await expect(page.locator('[data-reader-state]')).toContainText('北京时间零点恢复');
@@ -197,7 +203,7 @@ test('original Kindle sample switches format without adopting a delayed or remov
  await page.route(library + '/**', async route => {
   const url = route.request().url();
   if (url.endsWith('/api/session')) {
-   await route.fulfill({ json: { authenticated: false } });
+   await route.fulfill({ json: { authenticated: false, library: true, signedIn: true }, headers: { 'access-control-allow-origin': host, 'access-control-allow-credentials': 'true' } });
    return;
   }
   if (url.endsWith('.epub')) {
