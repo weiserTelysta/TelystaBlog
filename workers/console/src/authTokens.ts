@@ -82,8 +82,10 @@ export function sessionView(user: User | null) {
 			avatarUrl: avatarUrlFor(user.avatar_key),
 			emailVerified: user.email_verified_at != null,
 			needsSetup: !user.username || !user.has_password,
+			libraryAccess: can(user, 'library:read'),
 			restrictedAccess: can(user, 'restricted:read'),
 		} : null,
+		library: can(user, 'library:read'),
 		restricted: can(user, 'restricted:read'),
 	};
 }

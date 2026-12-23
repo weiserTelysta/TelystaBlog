@@ -133,3 +133,68 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await expect(page.getByRole('link',{name:'返回书室',exact:true})).toBeVisible();
  } finally { await fixture.mf.dispose(); }
 });
+
+test('普通用户无法阅读和下载公开书目，在控制台展示站主邮箱；升级正式用户后解锁且隔离受保护书目', async ({ page }, testInfo) => {
+ test.setTimeout(60_000);
+ const fixture = await createPlatformFixture();
+ try {
+  await fixture.attach(page.context());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(host + '/console/');
+  await fixture.login(page, 'ordinary-reader@example.com');
+  await expect(page.locator('#identity')).toContainText('普通用户');
+  await expect(page.locator('.profile-access')).toContainText('未开通');
+  await expect(page.locator('.profile-access__email')).toHaveAttribute('href', /^mailto:weiser@telysta\.com\?/);
+  await page.screenshot({ path: testInfo.outputPath('console-viewer-profile.png') });
+
+  await page.goto(host + '/ebooks/WEISER82d055db40bc/');
+  const panel = page.locator('[data-public-book-access]');
+  await expect(panel).toHaveAttribute('data-access-state', 'viewer');
+  await expect(panel).toContainText('普通用户');
+  await expect(panel.getByRole('link', { name: '致信站主申请开通' })).toHaveAttribute('href', /^mailto:weiser@telysta\.com\?/);
+  await expect(page.locator('a[href*="download=1"]')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('book-viewer-locked.png') });
+
+  // Owner upgrades this user to member (public library access only, restricted_access stays 0).
+  await fixture.db.prepare("UPDATE users SET role='member', restricted_access=0 WHERE email='ordinary-reader@example.com'").run();
+  await page.reload();
+  await expect(panel).toHaveAttribute('data-access-state', 'authorized');
+  await expect(panel.getByRole('link', { name: /在线阅读 EPUB/ })).toBeVisible();
+  await expect(panel.getByRole('link', { name: /下载.*（EPUB）/ })).toHaveAttribute('href', /[?&]download=1(?:&|$)/);
+  await page.screenshot({ path: testInfo.outputPath('book-member-unlocked.png') });
+
+  // Protected book remains strictly inaccessible to a member without restricted_access.
+  await page.goto(host + '/ebooks/WEISER94f87086f630/');
+  await expect(page.locator('h1')).toHaveText('受保护书籍');
+ } finally {
+  await page.context().unrouteAll({ behavior: 'wait' });
+  await fixture.mf.dispose();
+ }
+});
+
+test('站主在控制台用户管理中可查看分级说明、筛选角色并展示权限徽章', async ({ page }, testInfo) => {
+ test.setTimeout(60_000);
+ const fixture = await createPlatformFixture();
+ try {
+  await fixture.db.prepare("INSERT INTO users(id,email,username,display_name,role,status,restricted_access,email_verified_at,created_at,updated_at) VALUES(?1,'viewer-tier@example.com','viewer_one','普通读者','viewer','active',0,1,10,10),(?2,'member-tier@example.com','member_one','正式读者','member','active',0,1,20,20)").bind(crypto.randomUUID(), crypto.randomUUID()).run();
+  await fixture.attach(page.context());
+  await fixture.startOwnerSession(page.context());
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(host + '/telysta-console/');
+  const trigger = page.locator('#menu-trigger');
+  if (await trigger.isVisible()) await trigger.click();
+  await page.getByRole('link', { name: '用户与权限', exact: true }).click();
+  await expect(page.locator('.role-tiers-panel')).toBeVisible();
+  await expect(page.locator('.user-list > li')).toHaveCount(3);
+  await expect(page.locator('.user-list')).toContainText('公开书室阅读与下载');
+  await expect(page.locator('.user-list')).toContainText('仅评论 · 无书室阅读下载权');
+  await page.screenshot({ path: testInfo.outputPath('console-users-tiers.png') });
+  await page.getByLabel('按角色筛选').selectOption('viewer');
+  await expect(page.locator('.user-list > li')).toHaveCount(1);
+  await expect(page.locator('.user-list')).toContainText('viewer-tier@example.com');
+ } finally {
+  await page.context().unrouteAll({ behavior: 'wait' });
+  await fixture.mf.dispose();
+ }
+});
