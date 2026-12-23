@@ -4,10 +4,33 @@ import { lockPageScroll, unlockPageScroll } from './scrollRuntime';
 export function bindDiscussionAuth(root: HTMLElement, onAuthenticated: () => void) {
 	const dialog = root.querySelector<HTMLDialogElement>('[data-comments-auth]');
 	const frame = dialog?.querySelector('iframe');
-	if (!dialog || !frame || typeof dialog.showModal !== 'function') return;
+	if (!dialog || !frame || typeof dialog.showModal !== 'function') {
+		return {
+			open(href: string) {
+				window.location.assign(href);
+			},
+		};
+	}
 
-	let opener: HTMLAnchorElement | null = null;
+	let opener: HTMLElement | null = null;
 	let locked = false;
+	const lifecycle = new AbortController();
+	document.addEventListener('astro:before-swap', () => {
+		lifecycle.abort();
+		if (locked) unlockPageScroll();
+		locked = false;
+	}, { once: true });
+
+	function open(href: string, trigger?: HTMLElement | null) {
+		const url = new URL(href, location.origin);
+		url.searchParams.set(DISCUSSION_AUTH_PARAM, '1');
+		opener = trigger ?? null;
+		if (!locked) lockPageScroll();
+		locked = true;
+		if (!dialog!.open) dialog!.showModal();
+		frame!.src = url.href;
+	}
+
 	dialog.querySelector('[data-comments-auth-close]')?.addEventListener('click', () => dialog.close());
 
 	for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-comments-login], [data-comments-register]')) {
@@ -15,13 +38,7 @@ export function bindDiscussionAuth(root: HTMLElement, onAuthenticated: () => voi
 		link.addEventListener('click', event => {
 			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 			event.preventDefault();
-			const url = new URL(link.href);
-			url.searchParams.set(DISCUSSION_AUTH_PARAM, '1');
-			opener = link;
-			if (!locked) lockPageScroll();
-			locked = true;
-			if (!dialog.open) dialog.showModal();
-			frame.src = url.href;
+			open(link.href, link);
 		});
 	}
 
@@ -41,5 +58,7 @@ export function bindDiscussionAuth(root: HTMLElement, onAuthenticated: () => voi
 			dialog.close();
 			onAuthenticated();
 		}
-	});
+	}, { signal: lifecycle.signal });
+
+	return { open };
 }

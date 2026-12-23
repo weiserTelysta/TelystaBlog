@@ -1,6 +1,12 @@
-import { focusQuote, locateQuote } from './annotations/anchor';
-import { bindQuoteSelection } from './annotations/selection';
-import { readQuote, type QuoteSelector } from '../../shared/contracts/quoteSelector';
+import { focusQuote, locateQuote, rangeFromLocation, rectsContainPoint } from './annotations/anchor';
+import { createInlinePassagePopover } from './annotations/inlinePopover';
+import { bindQuoteSelection, type PassageApplauseState } from './annotations/selection';
+import {
+	MAX_RENDERED_HIGHLIGHTS,
+	quoteSignature,
+	readQuote,
+	type QuoteSelector,
+} from '../../shared/contracts/quoteSelector';
 import { ensureSiteSession } from '../../shared/sessionClient';
 import { bindDiscussionAuth } from './discussionAuth';
 
@@ -18,13 +24,48 @@ type Comment = {
 	canDelete: boolean;
 };
 
+type PassageReactionRecord = {
+	quoteHash: string;
+	quote: QuoteSelector;
+	count: number;
+	liked: boolean;
+};
+
+type AnnotatedAnchor = {
+	signature: string;
+	quote: QuoteSelector;
+	range: Range;
+};
+
 type Viewer = { id: string; displayName: string } | null;
 type Page = { records: Comment[]; nextCursor: string | null; viewer: Viewer; refreshAvailable?: boolean };
-type CommentEntry = { article: HTMLElement; branch: HTMLElement | null };
+type CommentEntry = { article: HTMLElement; branch: HTMLElement | null; record: Comment };
 type ReplyTarget = { id: string; author: string; branch: HTMLElement; trigger: HTMLButtonElement };
 
 class CommentsRequestError extends Error {
 	constructor(readonly status: number, message: string) { super(message); }
+}
+
+const reactionStorageKey = 'telysta.reaction.id';
+const reactionTokenFormat = /^[a-f0-9]{64}$/;
+let ephemeralReactionToken: string | undefined;
+
+function makeReactionToken() {
+	return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function readReactionToken(createIfMissing: boolean): string | null {
+	try {
+		const existing = localStorage.getItem(reactionStorageKey);
+		if (existing && reactionTokenFormat.test(existing)) return existing;
+		if (!createIfMissing) return ephemeralReactionToken ?? null;
+		const generated = makeReactionToken();
+		localStorage.setItem(reactionStorageKey, generated);
+		return generated;
+	} catch {
+		if (!createIfMissing) return ephemeralReactionToken ?? null;
+		return ephemeralReactionToken ??= makeReactionToken();
+	}
 }
 
 const copy = {
@@ -79,9 +120,16 @@ export function initCloudComments() {
 }
 
 function initDiscussion(root: HTMLElement) {
-
 	const route = new AbortController();
-	document.addEventListener('astro:before-swap', () => route.abort(), { once: true });
+	document.addEventListener('astro:before-swap', () => {
+		route.abort();
+		if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
+			CSS.highlights.delete('discussion-annotated');
+			CSS.highlights.delete('discussion-annotated-hover');
+			CSS.highlights.delete('discussion-quote');
+		}
+	}, { once: true });
+
 	const locale = document.documentElement.lang.startsWith('en') ? 'en' : 'zh';
 	const t = copy[locale];
 	const list = root.querySelector<HTMLElement>('[data-comments-list]')!;
@@ -102,21 +150,27 @@ function initDiscussion(root: HTMLElement) {
 	const composerQuote = root.querySelector<HTMLElement>('[data-comments-composer-quote]');
 	const signInLink = root.querySelector<HTMLAnchorElement>('[data-comments-login]')!;
 	const registerLink = root.querySelector<HTMLAnchorElement>('[data-comments-register]')!;
-	const content = root.closest<HTMLElement>('[data-post-source]')?.querySelector<HTMLElement>('[data-article-content]');
+	const content = root.closest<HTMLElement>('[data-post-source]')?.querySelector<HTMLElement>('[data-article-content]') ?? null;
 	const revision = root.closest<HTMLElement>('[data-post-source]')?.dataset.postSource ?? '';
-	const quoteKey = 'telysta.discussion.quote.' + root.dataset.threadId;
+	const threadKind = root.dataset.threadKind!;
+	const threadId = root.dataset.threadId!;
+	const supportsPassageReactions = Boolean(content && revision && (threadKind === 'post' || threadKind === 'resource'));
+	const quoteKey = 'telysta.discussion.quote.' + threadId;
 	let quote: QuoteSelector | null = null;
 	const quoteDrafts = new Map<string, string>();
-	const quoteDraftKey = (selector: QuoteSelector) => `${selector.revision}:${selector.block}:${selector.start}:${selector.exact}`;
 	const refresh = root.querySelector<HTMLButtonElement>('[data-comments-refresh]')!;
 	const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
-	const query = new URLSearchParams({ kind: root.dataset.threadKind!, id: root.dataset.threadId! });
+	const query = new URLSearchParams({ kind: threadKind, id: threadId });
 	const endpoint = '/console/api/comments';
+	const passageReactionsEndpoint = '/console/api/passage-reactions?' + query;
 	const restricted = root.hasAttribute('data-restricted');
 	const entries = new Map<string, CommentEntry>();
 	const targets = new Map<string, ReplyTarget>();
 	const waitingReplies = new Map<string, HTMLElement[]>();
 	const drafts = new Map<string | null, string>();
+	const passageApplause = new Map<string, { quote: QuoteSelector; count: number; liked: boolean }>();
+	let annotatedAnchors: AnnotatedAnchor[] = [];
+	let hoveredAnchorSignature = '';
 	let replyTarget: ReplyTarget | null = null;
 	let cursor: string | null = null;
 	let viewer: Viewer = null;
@@ -173,7 +227,7 @@ function initDiscussion(root: HTMLElement) {
 
 	function switchDraft(target: ReplyTarget | null) {
 		if (quote) {
-			const key = quoteDraftKey(quote);
+			const key = quoteSignature(quote);
 			if (input.value) quoteDrafts.set(key, input.value);
 			else quoteDrafts.delete(key);
 			showQuote(null);
@@ -190,6 +244,136 @@ function initDiscussion(root: HTMLElement) {
 		input.value = drafts.get(target?.id ?? null) ?? '';
 		formStatus.textContent = '';
 		updateCounter();
+	}
+
+	function syncAnnotatedPassages() {
+		if (!content || !revision) return;
+		const unique = new Map<string, QuoteSelector>();
+		for (const { record } of entries.values()) {
+			const selector = readQuote(record.quote);
+			if (!selector) continue;
+			const sig = quoteSignature(selector);
+			if (!unique.has(sig)) unique.set(sig, selector);
+		}
+		for (const [sig, entry] of passageApplause.entries()) {
+			if (entry.count > 0 && !unique.has(sig)) unique.set(sig, entry.quote);
+		}
+
+		const nextAnchors: AnnotatedAnchor[] = [];
+		for (const [sig, selector] of unique.entries()) {
+			if (nextAnchors.length >= MAX_RENDERED_HIGHLIGHTS) break;
+			const location = locateQuote(content, revision, selector);
+			const range = location ? rangeFromLocation(location, selector) : null;
+			if (range) nextAnchors.push({ signature: sig, quote: selector, range });
+		}
+		annotatedAnchors = nextAnchors;
+
+		if (typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined') {
+			if (nextAnchors.length > 0) {
+				CSS.highlights.set('discussion-annotated', new Highlight(...nextAnchors.map(item => item.range)));
+			} else {
+				CSS.highlights.delete('discussion-annotated');
+			}
+			if (!nextAnchors.some(item => item.signature === hoveredAnchorSignature)) {
+				hoveredAnchorSignature = '';
+				CSS.highlights.delete('discussion-annotated-hover');
+				delete content.dataset.annotatedHover;
+			}
+		}
+	}
+
+	function getApplauseState(selector: QuoteSelector): PassageApplauseState {
+		const found = passageApplause.get(quoteSignature(selector));
+		return found ? { count: found.count, liked: found.liked } : { count: 0, liked: false };
+	}
+
+	async function loadPassageReactions() {
+		if (!supportsPassageReactions) return;
+		try {
+			const headers = new Headers();
+			const existingToken = readReactionToken(false);
+			if (existingToken) headers.set('X-Telysta-Reaction', existingToken);
+			const response = await fetch(passageReactionsEndpoint, {
+				method: 'GET',
+				headers,
+				credentials: 'omit',
+				cache: 'no-store',
+				signal: route.signal,
+			});
+			if (!response.ok) return;
+			const data = await response.json() as { records?: PassageReactionRecord[] };
+			if (!Array.isArray(data.records)) return;
+			passageApplause.clear();
+			for (const item of data.records) {
+				const valid = readQuote(item.quote);
+				if (!valid || !Number.isSafeInteger(item.count) || item.count < 0) continue;
+				passageApplause.set(quoteSignature(valid), {
+					quote: valid,
+					count: item.count,
+					liked: Boolean(item.liked),
+				});
+			}
+			syncAnnotatedPassages();
+			inlinePopover?.refresh();
+		} catch {
+			// Passage reactions degrade cleanly when the endpoint is unavailable.
+		}
+	}
+
+	async function togglePassageApplause(selector: QuoteSelector): Promise<PassageApplauseState | null> {
+		if (!supportsPassageReactions) return null;
+		const sig = quoteSignature(selector);
+		const current = getApplauseState(selector);
+		const nextLiked = !current.liked;
+		try {
+			const token = readReactionToken(true);
+			if (!token) return null;
+			const response = await fetch(passageReactionsEndpoint, {
+				method: 'PUT',
+				credentials: 'omit',
+				cache: 'no-store',
+				signal: route.signal,
+				headers: {
+					'Content-Type': 'application/json',
+					'X-Telysta-Reaction': token,
+				},
+				body: JSON.stringify({ quote: selector, liked: nextLiked }),
+			});
+			if (!response.ok) return current;
+			const result = await response.json() as { count: number; liked: boolean };
+			if (!Number.isSafeInteger(result.count) || result.count < 0 || typeof result.liked !== 'boolean') {
+				return current;
+			}
+			if (result.count > 0 || result.liked) {
+				passageApplause.set(sig, { quote: selector, count: result.count, liked: result.liked });
+			} else {
+				passageApplause.delete(sig);
+			}
+			syncAnnotatedPassages();
+			inlinePopover?.refresh();
+			return { count: result.count, liked: result.liked };
+		} catch {
+			return current;
+		}
+	}
+
+	function getCommentsForQuote(selector: QuoteSelector) {
+		const targetSig = quoteSignature(selector);
+		const targetEnd = selector.start + [...selector.exact].length;
+		const matched: Comment[] = [];
+		for (const { record } of entries.values()) {
+			const q = readQuote(record.quote);
+			if (!q) continue;
+			if (quoteSignature(q) === targetSig) {
+				matched.push(record);
+				continue;
+			}
+			if (q.revision === selector.revision && q.block === selector.block) {
+				const qEnd = q.start + [...q.exact].length;
+				if (q.start < targetEnd && selector.start < qEnd) matched.push(record);
+			}
+		}
+		return matched.sort((a, b) => a.createdAt - b.createdAt);
 	}
 
 	function updateViewer(next: Viewer) {
@@ -222,6 +406,7 @@ function initDiscussion(root: HTMLElement) {
 			}
 			updateCounter();
 		}
+		inlinePopover?.refresh();
 		return changed;
 	}
 
@@ -231,6 +416,7 @@ function initDiscussion(root: HTMLElement) {
 		if (total) total.hidden = true;
 		targets.clear();
 		waitingReplies.clear();
+		syncAnnotatedPassages();
 	}
 
 	function clearAccess() {
@@ -439,7 +625,7 @@ function initDiscussion(root: HTMLElement) {
 			if (entries.has(record.id)) continue;
 			const branch = record.parentId ? null : node('div', '', 'cloud-comment-thread__replies');
 			const article = render(record, branch ?? undefined);
-			entries.set(record.id, { article, branch });
+			entries.set(record.id, { article, branch, record });
 			newArticles.push(article);
 			if (branch) {
 				const thread = node('div', '', 'cloud-comment-thread');
@@ -466,6 +652,8 @@ function initDiscussion(root: HTMLElement) {
 				}
 			}
 		}
+		syncAnnotatedPassages();
+		inlinePopover?.refresh();
 		return newArticles;
 	}
 
@@ -537,39 +725,116 @@ function initDiscussion(root: HTMLElement) {
 		}
 	}
 
-	if (content && revision) bindQuoteSelection(content, revision, selector => {
-		if (submitting) return;
-		if (quote) {
-			const oldKey = quoteDraftKey(quote);
-			if (input.value) quoteDrafts.set(oldKey, input.value);
-			else quoteDrafts.delete(oldKey);
-		} else {
-			const key = replyTarget?.id ?? null;
-			if (input.value) drafts.set(key, input.value);
-			else drafts.delete(key);
-		}
-		input.value = quoteDrafts.get(quoteDraftKey(selector)) ?? '';
-		showQuote(selector);
-		placeComposer(null);
-		formStatus.textContent = '';
-		updateCounter();
-		if (viewer) input.focus();
-		else signInLink.focus();
-	});
-	bindDiscussionAuth(root, async () => {
+	const authDialog = bindDiscussionAuth(root, async () => {
 		try { localStorage.setItem('telysta.account.event', String(Date.now())); } catch {}
 		const loaded = await load();
-		if (loaded && viewer && (document.activeElement === signInLink || document.activeElement === registerLink || document.activeElement === document.body)) {
-			input.focus({ preventScroll: true });
+		if (loaded && viewer) {
+			if (inlinePopover?.isOpen()) {
+				inlinePopover.refresh();
+				inlinePopover.focusComposer();
+			} else if (document.activeElement === signInLink || document.activeElement === registerLink || document.activeElement === document.body) {
+				input.focus({ preventScroll: true });
+			}
 		}
 	});
+
+	const inlinePopover = content && revision ? createInlinePassagePopover({
+		locale,
+		content,
+		revision,
+		maxLength: input.maxLength,
+		loginHref: signInLink.href,
+		registerHref: registerLink.href,
+		getViewer: () => viewer,
+		getCommentsForQuote,
+		getApplause: getApplauseState,
+		onToggleApplause: togglePassageApplause,
+		onSubmitComment: async (selector, bodyText) => {
+			if (!viewer) return t.failure;
+			const author = viewer.id;
+			try {
+				await api<{ id: string }>(endpoint + '?' + query, {
+					method: 'POST',
+					body: JSON.stringify({ body: bodyText, parentId: null, quote: selector }),
+				});
+				if (viewer?.id !== author) return null;
+				const loaded = await load();
+				status.textContent = loaded ? t.posted : t.postedRefreshFailed;
+				return null;
+			} catch (error) {
+				if (accessDenied(error)) return t.failure;
+				return error instanceof CommentsRequestError ? error.message : t.failure;
+			}
+		},
+		onOpenAuth: (href, selector) => {
+			try { sessionStorage.setItem(quoteKey, JSON.stringify(selector)); } catch { /* optional */ }
+			authDialog.open(href);
+		},
+		onJumpToDiscussion: () => {
+			root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		},
+	}) : null;
+
+	if (content && revision && inlinePopover) {
+		bindQuoteSelection(content, revision, {
+			locale,
+			getApplause: getApplauseState,
+			onApplaud: supportsPassageReactions ? togglePassageApplause : undefined,
+			onComment: (selector, rect) => {
+				if (submitting) return;
+				inlinePopover.open(selector, rect, true);
+			},
+		});
+
+		content.addEventListener('pointermove', event => {
+			if (!annotatedAnchors.length) return;
+			const selection = document.getSelection();
+			if (selection && !selection.isCollapsed) return;
+			const hit = annotatedAnchors.find(anchor => rectsContainPoint(anchor.range, event.clientX, event.clientY, 2));
+			const nextSig = hit?.signature ?? '';
+			if (nextSig === hoveredAnchorSignature) return;
+			hoveredAnchorSignature = nextSig;
+			if (hit) {
+				content.dataset.annotatedHover = 'true';
+				if (typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined') {
+					CSS.highlights.set('discussion-annotated-hover', new Highlight(hit.range));
+				}
+			} else {
+				delete content.dataset.annotatedHover;
+				if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
+					CSS.highlights.delete('discussion-annotated-hover');
+				}
+			}
+		}, { signal: route.signal, passive: true });
+
+		content.addEventListener('pointerleave', () => {
+			if (!hoveredAnchorSignature) return;
+			hoveredAnchorSignature = '';
+			delete content.dataset.annotatedHover;
+			if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
+				CSS.highlights.delete('discussion-annotated-hover');
+			}
+		}, { signal: route.signal });
+
+		content.addEventListener('click', event => {
+			if (!annotatedAnchors.length) return;
+			const selection = document.getSelection();
+			if (selection && !selection.isCollapsed) return;
+			const target = event.target as Element | null;
+			if (target?.closest('a, button, summary, input, textarea')) return;
+			const hit = annotatedAnchors.find(anchor => rectsContainPoint(anchor.range, event.clientX, event.clientY, 3));
+			if (!hit) return;
+			inlinePopover.open(hit.quote, hit.range.getBoundingClientRect(), false);
+		}, { signal: route.signal });
+	}
+
 	for (const link of [signInLink, registerLink]) {
 		link.addEventListener('click', event => {
 			if (event.defaultPrevented || !quote) return;
 			try { sessionStorage.setItem(quoteKey, JSON.stringify(quote)); } catch { /* The fallback still works. */ }
 		});
 	}
-	function draftKey(author: string) { return 'telysta.draft.' + author + '.' + root.dataset.threadId; }
+	function draftKey(author: string) { return 'telysta.draft.' + author + '.' + threadId; }
 	input.addEventListener('input', () => {
 		updateCounter();
 		if (viewer && !replyTarget && !quote && !restricted) {
@@ -583,7 +848,7 @@ function initDiscussion(root: HTMLElement) {
 		(trigger?.isConnected ? trigger : input).focus();
 	});
 	more.addEventListener('click', () => { void load(true); });
-	refresh.addEventListener('click', () => { void load(); });
+	refresh.addEventListener('click', () => { void load(); void loadPassageReactions(); });
 	form.addEventListener('submit', async event => {
 		event.preventDefault();
 		if (submitting || !viewer) return;
@@ -641,4 +906,5 @@ function initDiscussion(root: HTMLElement) {
 	const poll = window.setInterval(() => { if (!document.hidden) void load(false, true); }, 30000);
 	route.signal.addEventListener('abort', () => clearInterval(poll));
 	void load();
+	void loadPassageReactions();
 }

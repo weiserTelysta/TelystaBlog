@@ -8,6 +8,7 @@ html[data-palette=warm] .nav-link[aria-current] {color:var(--camellia-red)}
 html[data-palette=warm] .nav-link[aria-current=false] {color:inherit}
 html[data-palette=warm] :focus-visible {outline-color:var(--camellia-red)}
 html[data-section] {
+	scrollbar-gutter: stable;
 	--sidebar-collapsed-w:72px;
 	--stage-max:72rem;
 	--reading-measure:50rem;

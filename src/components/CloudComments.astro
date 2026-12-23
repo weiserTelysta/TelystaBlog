@@ -1,12 +1,17 @@
 ---
 import '../styles/comments.scss';
 import DiscussionIcon from './DiscussionIcon.astro';
+import { resourceThreadPath } from '../config/content/archiveIds';
 import { ebookHref } from '../lib/ebooks/ebookSchema';
 import { postHref } from '../lib/postLinks.mjs';
 
-type Props = { kind: 'post' | 'ebook'; id: string; restricted?: boolean };
+type Props = { kind: 'post' | 'ebook' | 'resource'; id: string; restricted?: boolean };
 const { kind, id, restricted = false } = Astro.props;
-const threadPath = kind === 'post' ? postHref(id) : ebookHref(id);
+const threadPath = kind === 'post'
+	? postHref(id)
+	: kind === 'ebook'
+		? ebookHref(id)
+		: (resourceThreadPath(id) ?? `/resources/${id}/`);
 const loginHref = `/console/?${new URLSearchParams({ returnTo: `${threadPath}#discussion` })}`;
 const registerHref = `/console/?${new URLSearchParams({ view: 'register', returnTo: `${threadPath}#discussion` })}`;
 const inputId = `comment-${kind}-${id}`;

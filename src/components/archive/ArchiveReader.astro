@@ -1,7 +1,9 @@
 ---
+import { createHash } from 'node:crypto';
 import ArchiveLayout from '@site/editorial/components/ArchiveLayout.astro';
 import EditorialBreadcrumb from '@site/editorial/components/EditorialBreadcrumb.astro';
-import { archiveHref } from '../../config/content/archiveIds';
+import CloudComments from '../CloudComments.astro';
+import { archiveHref, archiveThreadId } from '../../config/content/archiveIds';
 import ArticleAside from '../article/ArticleAside.astro';
 import EditionBlock from './EditionBlock.astro';
 import type { ArchiveEdition } from '../../lib/archiveEdition';
@@ -33,6 +35,11 @@ const colophonEnd = firstHeading > 0 && firstHeading <= 12
 const outline = edition
 	? blocks.flatMap(block => block.type === 'heading' ? [{ slug: block.id, text: block.text, depth: block.level + 1 }] : [])
 	: volume.sections.map(section => ({ slug: section.id, text: section.title, depth: 2 }));
+const volumeSourceHash = createHash('sha256')
+	.update(edition
+		? JSON.stringify(edition.blocks)
+		: volume.sections.map(section => [section.title, ...section.paragraphs].join('\n')).join('\n\n'))
+	.digest('hex');
 ---
 <ArchiveLayout
 	title={buildArchiveVolumeSeoTitle(volume.title, archive.title)}
@@ -47,7 +54,7 @@ const outline = edition
 		{outline.length > 0 && <ArticleAside headings={outline} />}
 	</Fragment>
 
-	<article class="archive-document" data-archive-reader>
+	<article class="archive-document" data-archive-reader data-post-source={volumeSourceHash}>
 		<header class="archive-document__header">
 			<EditorialBreadcrumb
 				items={[
@@ -82,7 +89,7 @@ const outline = edition
 			)}
 
 			{edition && edition.comments.length > 0 && (
-				<section class="archive-source-notes" aria-labelledby="original-notes">
+				<section class="archive-source-notes" data-no-quote aria-labelledby="original-notes">
 					<h2 id="original-notes">原件批注</h2>
 					{edition.comments.map(note => (
 						<section id={`note-${note.id}`}>
@@ -99,5 +106,7 @@ const outline = edition
 				<a href={volume.source}>腾讯文档原文 <span aria-hidden="true">↗</span></a>
 			</footer>
 		</div>
+
+		{!localPreview && <CloudComments kind="resource" id={archiveThreadId(archive.id, volume.id)} />}
 	</article>
 </ArchiveLayout>

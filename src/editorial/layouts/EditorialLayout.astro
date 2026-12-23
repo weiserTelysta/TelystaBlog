@@ -204,7 +204,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 							<a
 								class="nav-link nav-link--secondary"
 								data-astro-reload={item.id === 'console'}
-								data-astro-prefetch="false"
+								data-astro-prefetch={item.id === 'console' ? 'false' : undefined}
 								href={item.href}
 								data-tip={item.label}
 								aria-label={item.label}

@@ -22,3 +22,20 @@ test('书籍嵌套附件禁止未授权文件域、危险格式和零大小，�
  for(const file of [{format:'EXE',href:'https://library-files.telysta.com/books/x.exe'},{format:'EPUB',href:'https://evil.example/x.epub'},{format:'PDF',href:'https://library-files.telysta.com/books/x.pdf',bytes:0}])assert.equal((await f.request(path,'PATCH',{fields:{title:'Book',files:[file]},revision:1},owner.cookie)).status,400);
  const changed=await f.request(path,'PATCH',{fields:{title:'Updated',authors:['Author']},revision:1,access:'protected'},owner.cookie);assert.equal(changed.status,200,await changed.clone().text());const value=JSON.parse((await f.db.prepare('SELECT source FROM documents WHERE id=?1').bind(id).first()).source);assert.equal(value.id,'WEISER012345abcdef');assert.equal(value.custom,'keep');assert.equal(value.access,'protected');
 });
+test('编辑文章正文时自动同步 updatedAt 为当天日期，手动指定日期时保留手动值',async t=>{
+ const f=await fixture(t),owner=await f.login('weiser@telysta.com'),postId='post_WEISERfedcba543210';
+ const source='---\nuuid: fedcba543210\ntitle: 生日随笔\npublishedAt: 2026-10-11\nupdatedAt: 2026-10-14\ncategory: letters\n---\n\n# 生日随笔\n\n初稿内容';
+ await f.db.prepare("INSERT INTO documents(id,kind,title,source,updated_at,imported_at) VALUES(?1,'post','生日随笔',?2,0,0)").bind(postId,source).run();
+ const path='/api/documents/'+postId+'/editor';
+ const today=new Date(Date.now()+8*60*60*1000).toISOString().slice(0,10);
+ // Editing body while leaving updatedAt unchanged automatically updates updatedAt to today (UTC+8)
+ const autoRes=await f.request(path,'PATCH',{fields:{title:'生日随笔',category:'letters',updatedAt:'2026-10-14'},body:'# 生日随笔\n\n补全后的正文内容',revision:1,access:'public'},owner.cookie);
+ assert.equal(autoRes.status,200);
+ const afterAuto=await f.db.prepare('SELECT source FROM documents WHERE id=?1').bind(postId).first();
+ assert.match(afterAuto.source,new RegExp(`updatedAt:\\s*['"]?${today}['"]?`));
+ // Explicitly specifying a custom updatedAt is respected
+ const manualRes=await f.request(path,'PATCH',{fields:{title:'生日随笔',category:'letters',updatedAt:'2026-12-20'},body:'# 生日随笔\n\n再次修订',revision:2,access:'public'},owner.cookie);
+ assert.equal(manualRes.status,200);
+ const afterManual=await f.db.prepare('SELECT source FROM documents WHERE id=?1').bind(postId).first();
+ assert.match(afterManual.source,/updatedAt:\s*['"]?2026-12-20['"]?/);
+});
