@@ -40,8 +40,8 @@
     "SMTP_USER": "weiser@telysta.com",
     "BASE_PATH": "/console",
     "ADMIN_PATH": "/telysta-console",
-    "PUBLISH_ENABLED": "false",
-    "TURNSTILE_PUBLICATION_SITE_KEY": ""
+    "PUBLISH_ENABLED": "true",
+    "TURNSTILE_PUBLICATION_SITE_KEY": "0x4AAAAAAGqPvmq4WegWrG7W"
   },
   "services": [
     {

@@ -98,6 +98,8 @@ export function icon(name) {
 		],
 		device: ['M3 4h18v13H3ZM8 21h8M12 17v4'],
 		archive: ['M3 3h18v5H3ZM5 8v13h14V8M10 12h4'],
+		sync: ['M21 12a9 9 0 0 1-15.5 6.36M3 12a9 9 0 0 1 15.5-6.36', 'M18 3v4h-4M6 21v-4h4'],
+		plus: ['M12 5v14M5 12h14'],
 		upload: ['m7 8 5-5 5 5M12 3v12M3 15v6h18v-6'],
 		history: ['M3 4v5h5M3 9a9 9 0 1 1-.1 5M12 7v5l3 2'],
 		search: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM21 21l-4.35-4.35'],

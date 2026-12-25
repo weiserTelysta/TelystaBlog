@@ -738,8 +738,6 @@ function backups(c) {
 		['all', ['全部管理数据', 'All management data']],
 		['post', ['文章与版本', 'Articles & versions']],
 		['ebook', ['藏书目录', 'Library catalog']],
-		['gallery', ['画廊资料', 'Gallery entries']],
-		['score', ['简谱', 'Scores']],
 		['config', ['站点设置', 'Site settings']],
 		['comments', ['评论与回复', 'Comments & replies']],
 		['users', ['账户与权限', 'Accounts & access']],
@@ -755,31 +753,51 @@ function backups(c) {
 	c.workspace.append(list);
 }
 
-async function syncStatus(c){
- const data=await c.api('management/sync');
- if(!c.current())return;
- const list=el('ul','','records');
- const unknown=['待核对','Unknown'];
- const flag=v=>v==null?unknown:v?['已开启','Enabled']:['未开启','Disabled'];
- const match=v=>v==null?unknown:v?['一致','Match']:['有差异','Different'];
- const rows=[
-  [['GitHub 主分支','GitHub main'],data.main?.slice(0,12)],
-  [['Cloudflare 正式首页','Cloudflare homepage'],data.production?.slice(0,12)],
-  [['文章同步至','Article sync cursor'],data.cursor?.slice(0,12)],
-  [['首页配置 · Git / 正式站 / D1','Homepage · Git / production / D1'],match(data.displayMatch)],
-  [['配置版本 · 工作稿 / 上线记录','Settings · draft / last verified'],data.draft+' / '+data.live],
-  [['发布进行中','Active releases'],String(data.active)],
-  [['文章待核对 / 冲突','Pending articles / conflicts'],data.pending+' / '+data.conflicts],
-  [['Console 版本','Console version'],data.consoleVersion],
-  [['Publisher 版本','Publisher version'],data.publisherVersion],
-  [['网页发布','Console publishing'],flag(data.sitePublication)],
-  [['发布服务','Publisher'],flag(data.publisherEnabled)],
-  [['个人电脑','Personal checkout'],['本机未报告','Not reported']]
- ];
- for(const [label,value] of rows){
-  const item=el('li');
-  item.append(el('span',label),el('strong',value||unknown));
-  list.append(item);
- }
- c.workspace.append(button(['重新核对','Check again'],()=>c.navigate('sync',true)),list);
+async function syncStatus(c) {
+	const data = await c.api('management/sync');
+	if (!c.current()) return;
+
+	const existingH1 = c.workspace.querySelector('h1');
+	const head = el('div', '', 'workspace-heading');
+	const refreshBtn = button(['重新核对', 'Check again'], () => c.navigate('sync', true), 'secondary');
+	if (existingH1) {
+		head.append(existingH1, refreshBtn);
+		c.workspace.prepend(head);
+	} else {
+		head.append(el('h1', ['发布与同步', 'Publishing & sync']), refreshBtn);
+		c.workspace.append(head);
+	}
+
+	const unknown = ['待核对', 'Unknown'];
+	const pill = (text, tone = 'neutral') => el('span', text, `sync-pill sync-pill--${tone}`);
+	const flag = (v) =>
+		v == null ? pill(unknown, 'neutral') : v ? pill(['已开启', 'Enabled'], 'ok') : pill(['未开启', 'Disabled'], 'warn');
+	const match = (v) =>
+		v == null ? pill(unknown, 'neutral') : v ? pill(['一致', 'Match'], 'ok') : pill(['有差异', 'Different'], 'warn');
+	const mono = (v) => el('code', v || unknown, 'sync-mono');
+
+	const cards = [
+		[['GitHub 主分支', 'GitHub main'], mono(data.main?.slice(0, 12))],
+		[['Cloudflare 正式首页', 'Cloudflare homepage'], mono(data.production?.slice(0, 12))],
+		[['文章同步至', 'Article sync cursor'], mono(data.cursor?.slice(0, 12))],
+		[['首页配置 · Git / 正式站 / D1', 'Homepage · Git / live / D1'], match(data.displayMatch)],
+		[['配置版本 · 工作稿 / 上线记录', 'Settings · draft / live'], el('strong', `${data.draft} / ${data.live}`, 'sync-num')],
+		[['发布进行中', 'Active releases'], el('strong', String(data.active), 'sync-num')],
+		[
+			['文章待核对 / 冲突', 'Pending / conflicts'],
+			el('strong', `${data.pending} / ${data.conflicts}`, data.conflicts > 0 ? 'sync-num sync-num--warn' : 'sync-num'),
+		],
+		[['网页发布', 'Console publishing'], flag(data.sitePublication)],
+		[['发布服务', 'Publisher worker'], flag(data.publisherEnabled)],
+		[['Console 版本', 'Console deployment'], mono(data.consoleVersion?.slice(0, 18))],
+		[['Publisher 版本', 'Publisher deployment'], mono(data.publisherVersion?.slice(0, 18))],
+	];
+
+	const grid = el('div', '', 'sync-grid');
+	for (const [label, valueNode] of cards) {
+		const card = el('div', '', 'sync-card');
+		card.append(el('span', label, 'sync-card__label'), valueNode);
+		grid.append(card);
+	}
+	c.workspace.append(grid);
 }

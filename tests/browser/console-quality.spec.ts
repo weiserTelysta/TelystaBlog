@@ -314,12 +314,15 @@ test('Console 工作台空状态、未保存保护与延迟请求不覆盖当前
 				if (!(error instanceof Error) || !error.message.includes('Route is already handled')) throw error;
 			}
 		}, { times: 1 });
-		await (await openAccountMenu(page)).getByRole('link', { name: '画廊', exact: true }).click();
+		await (await openAccountMenu(page)).getByRole('link', { name: '书室', exact: true }).click();
 		await expect(page.locator('.content-list')).toHaveAttribute('aria-busy', 'true');
 		await (await openAccountMenu(page)).getByRole('link', { name: '账户设置', exact: true }).click();
 		release();
 		await expect(page.locator('#workspace').getByRole('heading', { name: '账户设置' })).toBeVisible();
 		await expect(page.locator('#workspace .content-list')).toHaveCount(0);
+		await expect(page.locator('#navigation').getByRole('link', { name: '画廊', exact: true })).toHaveCount(0);
+		await expect(page.locator('#navigation').getByRole('link', { name: '简谱', exact: true })).toHaveCount(0);
+		await expect(page.locator('#navigation').getByRole('link', { name: '上传资料', exact: true })).toHaveCount(0);
 		await page.screenshot({ path: info.outputPath('workspace.png') });
 	} finally {
 		release();
@@ -384,6 +387,56 @@ test('Console 设置保存完成后保留同一字段在请求期间的新值', 
 		expect(persisted?.source).toContain('稍后写入的设置');
 	} finally {
 		pause.release();
+		await fixture.close();
+	}
+});
+
+test('Console 书室内置电子书上传与待入库队列、发布与同步卡片化及首页一键发布', async ({ page }, info) => {
+	const fixture = await fixtureFor(page);
+	try {
+		await fixture.startOwnerSession(page.context());
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(site + '/telysta-console/');
+
+		// 1. Ebook library built-in upload & queue tab
+		await (await openAccountMenu(page)).getByRole('link', { name: '书室', exact: true }).click();
+		await expect(page.getByRole('button', { name: '上传电子书' })).toBeVisible();
+		await page.getByRole('button', { name: '上传电子书' }).click();
+		const uploadDialog = page.locator('dialog.ebook-upload-dialog');
+		await expect(uploadDialog).toBeVisible();
+		await uploadDialog.locator('input[type="file"]').setInputFiles({
+			name: 'sample-book.pdf',
+			mimeType: 'application/pdf',
+			buffer: Buffer.from('%PDF-1.7\n' + '.'.repeat(128)),
+		});
+		await expect(uploadDialog.locator('.ebook-file-summary')).toContainText('预分配书号 WEISER');
+		await uploadDialog.getByLabel('作者／编者', { exact: true }).fill('测试作者');
+		await uploadDialog.getByLabel('中图法大类', { exact: true }).selectOption('I');
+		await uploadDialog.getByRole('button', { name: '上传并登记编目' }).click();
+		await expect(uploadDialog).toBeHidden();
+		await expect(page.getByRole('button', { name: /待入库队列/ })).toHaveAttribute('aria-current', 'true');
+		await expect(page.locator('.library-queue-list')).toContainText('sample-book');
+		await expect(page.locator('.library-queue-list')).toContainText('WEISER');
+		await page.screenshot({ path: info.outputPath('library-queue.png') });
+
+		// 2. Sync status compact 3-column grid
+		await (await openAccountMenu(page)).getByRole('link', { name: '发布与同步', exact: true }).click();
+		await expect(page.locator('.sync-grid .sync-card').first()).toBeVisible();
+		await page.screenshot({ path: info.outputPath('sync-grid.png') });
+
+		// 3. Site display 1-click Save-and-Publish without forcing Save Draft first
+		await (await openAccountMenu(page)).getByRole('link', { name: '首页消息与导航', exact: true }).click();
+		await page.getByRole('button', { name: '新增消息' }).click();
+		const msgDialog = page.locator('dialog.display-editor');
+		await msgDialog.getByLabel('消息标题', { exact: true }).fill('测试一键发布');
+		await msgDialog.getByLabel('站内地址', { exact: true }).fill('/library/');
+		await msgDialog.getByRole('button', { name: '应用' }).click();
+		const publishBtn = page.getByRole('button', { name: '发布更改' });
+		await expect(publishBtn).toBeEnabled();
+		await publishBtn.click();
+		await expect(page.locator('dialog.publication-dialog')).toBeVisible();
+		await page.locator('dialog.publication-dialog').getByRole('button', { name: '取消' }).click();
+	} finally {
 		await fixture.close();
 	}
 });
