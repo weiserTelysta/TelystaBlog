@@ -2,11 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
 async function navigation(page: Page) {
+ await expect(page.locator('#account')).toBeVisible();
+ const nav = page.locator('#navigation');
+ if (await nav.isVisible()) return;
  const trigger = page.locator('#menu-trigger');
  await expect(trigger).toBeVisible();
- if (!(await page.locator('#account-menu').evaluate((node: HTMLDialogElement) => node.open))) {
-  await trigger.click();
- }
+ await trigger.click();
+ await expect(nav).toBeVisible();
 }
 
 test('站主新建系列、上传裁好的封面并把文章排入系列', async ({ page }, info) => {
@@ -66,9 +68,9 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
    await fixture.startOwnerSession(page.context());
    await page.goto('https://telysta.com/telysta-console/');
   } else {
-   await page.goto(await fixture.ownerLink());await expect(page.locator('#login-title')).toHaveText('设置站主账户');await expect(page.locator('#email')).toHaveValue('weiser@telysta.com');await expect(page.locator('#email')).toHaveAttribute('readonly','');
+   await page.goto(await fixture.ownerLink());await expect(page.locator('#login-title')).toHaveText('设置站主账户');await expect(page.locator('#email')).not.toBeVisible();
    await expect(page.getByRole('button',{name:'获取验证码',exact:true})).not.toBeVisible();await expect(page.locator('#login-description')).toHaveCount(0);expect(page.url()).not.toContain('setup=');
-   await page.getByLabel('用户名',{exact:true}).fill(ownerName);await page.getByLabel('密码',{exact:true}).fill('An owner browser passphrase 2026!');await page.getByRole('button',{name:'显示密码',exact:true}).click();await expect(page.getByRole('button',{name:'隐藏密码',exact:true}).locator('svg')).toHaveCount(1);await page.getByRole('button',{name:'保存并进入控制台'}).click();
+   await page.getByLabel('用户名',{exact:true}).fill(ownerName);await page.getByLabel('密码',{exact:true}).fill('An owner browser passphrase 2026!');await page.getByLabel('确认密码',{exact:true}).fill('An owner browser passphrase 2026!');await page.locator('#password-toggle').click();await expect(page.locator('#password-toggle svg')).toHaveCount(1);await page.getByRole('button',{name:'保存并进入控制台'}).click();
   }
   await expect(page.locator('#workspace h1')).toHaveText('文章');await expect(page.locator('.summary-grid')).toHaveCount(0);
   await page.getByRole('button',{name:'编辑',exact:true}).click();
@@ -141,15 +143,19 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
   await publication.getByRole('button',{name:'关闭',exact:true}).click();
   await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeVisible();await expect(page.getByRole('tab',{name:'Details',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  const workbench = page.locator('.console-main');
-  const closed = await workbench.boundingBox();
-  expect(closed).toMatchObject({ x: 0, width });
-  await navigation(page);
   const drawer = page.locator('#account-menu');
-  await expect(drawer).toBeVisible();
-  expect(await workbench.boundingBox()).toEqual(closed);
-  await page.keyboard.press('Escape');
-  await expect(drawer).not.toBeVisible();
+  if (width >= 960) {
+   await expect(drawer).toBeVisible();
+   await page.locator('#menu-trigger').click();
+   await expect(drawer).not.toBeVisible();
+   await page.locator('#menu-trigger').click();
+   await expect(drawer).toBeVisible();
+  } else {
+   await navigation(page);
+   await expect(drawer).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(drawer).not.toBeVisible();
+  }
   await page.screenshot({path:testInfo.outputPath(`console-editor-${width}.png`)});
  }finally{await page.context().unrouteAll({behavior:'wait'});await fixture.mf.dispose();}
 });

@@ -121,14 +121,12 @@ export async function initializeOwner(
 }
 export async function ownerEntry(env: ConsoleEnv) {
 	const row = await env.DB.prepare(
-		'SELECT username,password_hash IS NOT NULL AS ready FROM users WHERE email=?1'
+		'SELECT password_hash IS NOT NULL AS ready FROM users WHERE email=?1'
 	)
 		.bind(ADMIN_EMAIL)
-		.first<{ username: string | null; ready: number }>();
+		.first<{ ready: number }>();
 	return {
 		admin: true,
-		email: ADMIN_EMAIL,
-		username: row?.username || 'telysta',
 		setupRequired: !row?.ready
 	};
 }

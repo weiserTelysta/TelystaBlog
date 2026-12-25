@@ -125,8 +125,9 @@ test('账户权限接通书架和受保护EPUB，沙箱清除脚本，退出会�
   await expect(page.locator('[data-reader-surface] iframe').last().contentFrame().locator('body')).toContainText('Second chapter content');
   await page.getByRole('button',{name:'A+ · 放大阅读字号'}).click();
   const account=await page.context().newPage();await account.goto(host+'/console/');
-  const menuTrigger=account.locator('#menu-trigger');if(await menuTrigger.isVisible())await menuTrigger.click();
-  await account.getByRole('button',{name:'退出登录'}).click();
+  const logoutBtn = account.getByRole('button',{name:'退出登录'});
+  if(!(await logoutBtn.isVisible())) await account.locator('#menu-trigger').click();
+  await logoutBtn.click();
   await expect(page.locator('[data-reader-surface] iframe')).toHaveCount(0);
   await expect(page.locator('[data-reader-title]')).not.toHaveAttribute('title',/Protected fixture/);
   await expect(page.getByRole('link',{name:'登录账户',exact:true})).toBeVisible();
@@ -182,17 +183,23 @@ test('站主在控制台用户管理中可查看分级说明、筛选角色并�
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(host + '/telysta-console/');
-  const trigger = page.locator('#menu-trigger');
-  if (await trigger.isVisible()) await trigger.click();
-  await page.getByRole('link', { name: '用户与权限', exact: true }).click();
-  await expect(page.locator('.role-tiers-panel')).toBeVisible();
-  await expect(page.locator('.user-list > li')).toHaveCount(3);
-  await expect(page.locator('.user-list')).toContainText('公开书室阅读与下载');
-  await expect(page.locator('.user-list')).toContainText('仅评论 · 无书室阅读下载权');
+  const usersLink = page.getByRole('link', { name: '用户与权限', exact: true });
+  if (!(await usersLink.isVisible())) await page.locator('#menu-trigger').click();
+  await usersLink.click();
+  await expect(page.locator('.role-tiers-collapse')).toBeVisible();
+  await expect(page.locator('.user-card-list > li')).toHaveCount(3);
+  await expect(page.locator('.user-card-list')).toContainText('公开书室阅读与下载');
+  await expect(page.locator('.user-card-list')).toContainText('仅评论 · 无书室阅读下载权');
+  // Instant inline role upgrade without reload + toast feedback.
+  const viewerCard = page.locator('.user-card').filter({ hasText: 'viewer-tier@example.com' });
+  await viewerCard.locator('.user-role-select').selectOption('member');
+  await expect(viewerCard).toContainText('公开书室阅读与下载');
+  await expect(page.locator('#notice')).toContainText('升级为');
   await page.screenshot({ path: testInfo.outputPath('console-users-tiers.png') });
-  await page.getByLabel('按角色筛选').selectOption('viewer');
-  await expect(page.locator('.user-list > li')).toHaveCount(1);
-  await expect(page.locator('.user-list')).toContainText('viewer-tier@example.com');
+  // Role filter pills work cleanly.
+  await page.locator('.filter-pills').getByRole('button', { name: '正式用户', exact: true }).click();
+  await expect(page.locator('.user-card-list > li')).toHaveCount(2);
+  await expect(page.locator('.user-card-list')).toContainText('viewer-tier@example.com');
  } finally {
   await page.context().unrouteAll({ behavior: 'wait' });
   await fixture.mf.dispose();

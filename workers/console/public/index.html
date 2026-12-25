@@ -9,13 +9,13 @@
  <link rel="icon" href="./flower.svg?v=iii10" type="image/svg+xml">
  <link rel="apple-touch-icon" href="./icon.png?v=iii10" sizes="180x180">
  <link rel="preload" href="./wordmark.woff2" as="font" type="font/woff2" crossorigin>
- <link rel="stylesheet" href="./style.css?v=camellia-v2">
- <script src="./app.js?v=camellia-v2" type="module"></script>
+ <link rel="stylesheet" href="./style.css?v=camellia-v3">
+ <script src="./app.js?v=camellia-v3" type="module"></script>
 </head>
 <body>
  <a class="skip-link" href="#main">跳至主要内容</a>
  <header class="site-header">
-  <a class="site-header__brand" href="/" translate="no">Telysta</a>
+  <a class="site-header__brand" href="/prologue/" translate="no">Telysta</a>
  </header>
  <main id="main" tabindex="-1">
   <section id="login" class="login-panel" aria-labelledby="login-title" hidden>
@@ -25,6 +25,14 @@
     </div>
     <button id="auth-language" class="text-button auth-lang-toggle" type="button" lang="en">English</button>
    </div>
+   <ol id="reset-steps" class="auth-steps" hidden aria-label="重置密码步骤">
+    <li id="reset-step-1" class="auth-step is-active"><span class="auth-step__num">1</span><span id="reset-step-1-label">验证邮箱</span></li>
+    <li id="reset-step-2" class="auth-step"><span class="auth-step__num">2</span><span id="reset-step-2-label">设置新密码</span></li>
+   </ol>
+   <div id="reset-summary" class="auth-reset-summary" hidden>
+    <span id="reset-summary-text"></span>
+    <button id="reset-edit-email" type="button" class="text-button">更换邮箱</button>
+   </div>
    <form id="login-form" method="post" action="./api/auth/login">
     <div id="identifier-field" class="field">
      <label for="identifier">用户名或邮箱</label>
@@ -33,8 +41,8 @@
     </div>
     <div id="username-field" class="field" hidden>
      <label for="username">用户名</label>
-     <input id="username" name="username" autocomplete="username" spellcheck="false" autocapitalize="none" minlength="3" maxlength="24" aria-describedby="username-help username-status username-error" disabled>
-     <span id="username-help" class="field-help">以字母开头，3–24位字母、数字、下划线或短横线。</span>
+     <input id="username" name="username" autocomplete="username" spellcheck="false" autocapitalize="none" minlength="1" maxlength="24" aria-describedby="username-help username-status username-error" disabled>
+     <span id="username-help" class="field-help">支持 1–24 位中文、字母、数字、下划线或短横线（纯英文至少 2 位且以字母开头）。</span>
      <span id="username-status" class="field-help" role="status"></span>
      <span id="username-error" class="field-error"></span>
     </div>
@@ -46,6 +54,11 @@
      </div>
      <span id="email-error" class="field-error"></span>
     </div>
+    <div id="code-field" class="field" hidden>
+     <div class="field-caption"><label for="code">六位验证码</label><span id="code-expiry">5 分钟内有效</span></div>
+     <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-describedby="code-expiry code-error" disabled>
+     <span id="code-error" class="field-error"></span>
+    </div>
     <div id="password-field" class="field">
      <label for="password">密码</label>
      <div class="password-field">
@@ -55,10 +68,13 @@
      <span id="password-help" class="field-help" hidden>至少 6 个字符，可使用空格与中文。</span>
      <span id="password-error" class="field-error"></span>
     </div>
-    <div id="code-field" class="field" hidden>
-     <div class="field-caption"><label for="code">六位验证码</label><span id="code-expiry">5 分钟内有效</span></div>
-     <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-describedby="code-expiry code-error" disabled>
-     <span id="code-error" class="field-error"></span>
+    <div id="confirm-password-field" class="field" hidden>
+     <label for="confirm-password">确认密码</label>
+     <div class="password-field">
+      <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" maxlength="512" aria-describedby="confirm-password-error" disabled>
+      <button id="confirm-password-toggle" type="button" aria-pressed="false" aria-label="显示密码"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+     </div>
+     <span id="confirm-password-error" class="field-error"></span>
     </div>
     <div id="remember-field" class="remember-field">
      <label class="remember-label"><input id="remember" name="remember" type="checkbox" checked><span id="remember-text">保持登录（30 天）</span></label>
@@ -70,23 +86,41 @@
    <nav id="auth-modes" class="login-footnote" aria-label="账户入口"></nav>
   </section>
   <section id="account" class="console-shell" aria-label="账户管理" hidden>
-   <div class="console-main">
-    <header class="console-bar">
-     <button id="menu-trigger" type="button" class="icon-button" aria-haspopup="dialog" aria-controls="account-menu" aria-expanded="false"></button>
-     <span id="current-task"></span><button id="console-language" type="button" class="text-button">English</button>
-    </header>
-    <div class="console-scroll"><p id="notice" class="console-notice" role="status" aria-live="polite"></p><section id="workspace" tabindex="-1" aria-label="当前管理功能"></section></div>
-   </div>
-   <dialog id="account-menu" class="account-menu" aria-label="账户导航">
+   <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+   <aside id="account-menu" class="console-sidebar-shell" aria-label="账户导航">
     <div class="console-sidebar">
-     <div class="sidebar-heading"><a href="/" class="site-header__brand" translate="no"><span class="telysta-lockup"><span class="telysta-lockup__art" aria-hidden="true"></span><span class="telysta-lockup__word">Telysta</span></span></a><button id="menu-close" type="button" class="icon-button" autofocus></button></div>
+     <div class="sidebar-heading">
+      <a href="/prologue/" class="site-header__brand" translate="no"><span class="telysta-lockup"><span class="telysta-lockup__art" aria-hidden="true"></span><span class="telysta-lockup__word">Telysta</span></span></a>
+      <button id="menu-close" type="button" class="icon-button sidebar-close-btn"></button>
+     </div>
      <nav id="navigation" aria-label="账户功能"></nav>
      <div class="sidebar-account"><p id="identity" class="muted"></p><button id="logout" type="button" class="text-button">退出登录</button></div>
     </div>
-   </dialog>
+   </aside>
+   <div class="console-main">
+    <header class="console-bar">
+     <div class="console-bar__left">
+      <button id="menu-trigger" type="button" class="icon-button" aria-controls="account-menu" aria-expanded="false"></button>
+      <div class="console-breadcrumb">
+       <span id="current-task" class="console-breadcrumb__group"></span>
+       <span class="console-breadcrumb__sep" aria-hidden="true">/</span>
+       <span id="current-view" class="console-breadcrumb__view"></span>
+      </div>
+     </div>
+     <div class="console-bar__right">
+      <a id="return-site" href="/prologue/" class="quiet-link console-bar__site">返回站点</a>
+      <button id="console-language" type="button" class="text-button">English</button>
+     </div>
+    </header>
+    <div class="console-scroll">
+     <section id="workspace" tabindex="-1" aria-label="当前管理功能"></section>
+    </div>
+   </div>
+   <div id="notice" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+   <dialog id="detail-drawer" class="detail-drawer" aria-label="详情"></dialog>
   </section>
   <p id="loading" class="loading-state" role="status">正在读取账户…</p>
-  <noscript><p class="loading-state">账户登录需要 JavaScript。请启用后刷新，或<a href="/">返回网站</a>。</p></noscript>
+  <noscript><p class="loading-state">账户登录需要 JavaScript。请启用后刷新，或<a href="/prologue/">返回网站</a>。</p></noscript>
  </main>
 </body>
 </html>
