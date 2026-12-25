@@ -15,12 +15,13 @@ export function initAuthentication({
 }) {
 	const $ = (selector) => document.querySelector(selector),
 		form = $('#login-form'),
-		fieldNames = ['identifier', 'username', 'email', 'code', 'password', 'confirm-password'];
+		fieldNames = ['identifier', 'username', 'email', 'code', 'totp', 'password', 'confirm-password'];
 	let entry = {},
 		mode = 'login',
 		resetStep = 1,
 		resetToken = null,
 		resetEmail = '',
+		totpChallengeToken = null,
 		openedFromAccount = false,
 		busy = false,
 		needsUsername = false,
@@ -102,7 +103,8 @@ export function initAuthentication({
 				(isResetStep2 && needsUsername),
 			email: mode === 'register' || isResetStep1,
 			code: mode === 'register' || isResetStep1,
-			password: mode !== 'reset' || isResetStep2,
+			totp: mode === 'totp',
+			password: (mode !== 'reset' && mode !== 'totp') || isResetStep2,
 			'confirm-password': mode === 'register' || mode === 'owner' || isResetStep2
 		};
 		const labelKeys = {
@@ -110,6 +112,7 @@ export function initAuthentication({
 			username: 'username',
 			email: 'email',
 			code: 'code',
+			totp: 'totpCode',
 			password: isResetStep2 ? 'newPassword' : 'password',
 			'confirm-password': isResetStep2 ? 'confirmNewPassword' : 'confirmPassword'
 		};
@@ -125,10 +128,11 @@ export function initAuthentication({
 		$('#password').autocomplete =
 			mode === 'login' ? 'current-password' : 'new-password';
 		$('#confirm-password').autocomplete = 'new-password';
-		$('#password-help').hidden = mode === 'login' || !shown.password;
+		$('#password-help').hidden = mode === 'login' || mode === 'totp' || !shown.password;
 		$('#password-help').textContent = text.passwordHelp;
 		$('#username-help').textContent = text.usernameHelp;
 		$('#code-expiry').textContent = text.expiry;
+		if ($('#totp-help')) $('#totp-help').textContent = text.totpHelp;
 
 		const rememberField = $('#remember-field'),
 			rememberBox = $('#remember'),
@@ -141,9 +145,11 @@ export function initAuthentication({
 		$('#sign-in').textContent =
 			mode === 'login'
 				? text.login
-				: isResetStep1
-					? text.resetNext
-					: text[mode + 'Submit'];
+				: mode === 'totp'
+					? text.totpSubmit
+					: isResetStep1
+						? text.resetNext
+						: text[mode + 'Submit'];
 		$('#sign-in').disabled = busy;
 		$('#password-toggle').disabled = busy;
 		$('#confirm-password-toggle').disabled = busy;
@@ -235,6 +241,14 @@ export function initAuthentication({
 				$('#account').hidden = false;
 			});
 			options.append(returnBtn);
+		} else if (mode === 'totp') {
+			const backBtn = el('button', text.totpBack, 'text-button');
+			backBtn.type = 'button';
+			backBtn.disabled = busy;
+			backBtn.addEventListener('click', () => {
+				if (!busy) show('login', false);
+			});
+			options.append(backBtn);
 		} else {
 			link('back', 'login');
 		}
@@ -247,11 +261,12 @@ export function initAuthentication({
 
 	function show(next, historyUpdate = true) {
 		if (busy) return;
-		mode = ['login', 'register', 'reset', 'owner'].includes(next)
+		mode = ['login', 'register', 'reset', 'owner', 'totp'].includes(next)
 			? next
 			: 'login';
 		if (adminEntry && mode === 'register') mode = 'login';
 		if (mode !== 'reset') openedFromAccount = false;
+		if (mode !== 'totp') totpChallengeToken = null;
 		resetStep = 1;
 		resetToken = null;
 		resetEmail = '';
@@ -264,8 +279,9 @@ export function initAuthentication({
 		$('#confirm-password').value = '';
 		$('#confirm-password').type = 'password';
 		$('#code').value = '';
+		if ($('#totp')) $('#totp').value = '';
 		$('#username-status').textContent = '';
-		if (historyUpdate) {
+		if (historyUpdate && mode !== 'totp') {
 			const url = new URL(location.href);
 			url.searchParams.set('view', mode);
 			if (embeddedAuth) history.replaceState({}, '', url.pathname + url.search);
@@ -281,6 +297,13 @@ export function initAuthentication({
 			needsUsername = true;
 			render();
 		}
+		if (error.code === 'TOTP_CHALLENGE_EXPIRED') {
+			totpChallengeToken = null;
+			show('login', false);
+			$('#login-status').textContent = authError(error);
+			$('#password').focus();
+			return;
+		}
 		const fieldKey = error.field === 'confirmPassword' ? 'confirm-password' : error.field;
 		const input = fieldNames.includes(fieldKey) ? $('#' + fieldKey) : null;
 		if (input && !input.disabled) {
@@ -294,6 +317,8 @@ export function initAuthentication({
 		$('#password').value = '';
 		$('#confirm-password').value = '';
 		$('#code').value = '';
+		if ($('#totp')) $('#totp').value = '';
+		totpChallengeToken = null;
 		openedFromAccount = false;
 		if (user.role === 'admin' && user.needsSetup) {
 			document.body.removeAttribute('data-authenticated');
@@ -457,6 +482,28 @@ export function initAuthentication({
 			return;
 		}
 
+		if (mode === 'totp') {
+			const totpCode = value('totp').trim();
+			setBusy(true);
+			$('#login-status').textContent = authText().working;
+			try {
+				const result = await api('auth/login/totp', {
+					method: 'POST',
+					body: JSON.stringify({
+						challengeToken: totpChallengeToken,
+						code: totpCode
+					})
+				});
+				setupToken = null;
+				await accept(result.user);
+			} catch (error) {
+				failure(error);
+			} finally {
+				setBusy(false);
+			}
+			return;
+		}
+
 		const email = isResetStep2 ? resetEmail : value('email').trim().toLowerCase(),
 			password = value('password'),
 			username = value('username');
@@ -497,6 +544,13 @@ export function initAuthentication({
 				method: 'POST',
 				body: JSON.stringify(payload)
 			});
+			if (mode === 'login' && result.totpRequired && result.challengeToken) {
+				totpChallengeToken = result.challengeToken;
+				busy = false;
+				show('totp', false);
+				$('#totp').focus();
+				return;
+			}
 			if (mode === 'reset') {
 				setBusy(false);
 				openedFromAccount = false;

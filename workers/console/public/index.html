@@ -11,8 +11,8 @@
  <link rel="preload" href="./wordmark.woff2" as="font" type="font/woff2" crossorigin>
  <link rel="preload" href="./Compact-Reverse.svg" as="image" type="image/svg+xml">
  <link rel="stylesheet" href="./tokens.css?v=camellia-v1">
- <link rel="stylesheet" href="./style.css?v=camellia-v5">
- <script src="./app.js?v=camellia-v5" type="module"></script>
+ <link rel="stylesheet" href="./style.css?v=camellia-v6">
+ <script src="./app.js?v=camellia-v6" type="module"></script>
 </head>
 <body>
  <a class="skip-link" href="#main">跳至主要内容</a>
@@ -60,6 +60,12 @@
      <div class="field-caption"><label for="code">六位验证码</label><span id="code-expiry">5 分钟内有效</span></div>
      <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-describedby="code-expiry code-error" disabled>
      <span id="code-error" class="field-error"></span>
+    </div>
+    <div id="totp-field" class="field" hidden>
+     <label for="totp">两步验证码</label>
+     <input id="totp" name="totp" class="code-input" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" maxlength="16" placeholder="000000" aria-describedby="totp-help totp-error" disabled>
+     <span id="totp-help" class="field-help">请输入验证器 App 中的 6 位动态码，或 8 位备用恢复码（如 XXXX-XXXX）。</span>
+     <span id="totp-error" class="field-error"></span>
     </div>
     <div id="password-field" class="field">
      <label for="password">密码</label>
