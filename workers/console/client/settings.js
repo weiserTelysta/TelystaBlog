@@ -178,6 +178,7 @@ Object.assign(
 			['smoothNavigation', '平滑跳转', 'Smooth navigation'],
 			['starlight', '星光光泽', 'Starlight finish'],
 			['steam', 'Steam', 'Steam'],
+			['subtitle', '副标题', 'Subtitle'],
 			['subtitleEn', '英文副标题', 'English subtitle'],
 			['titleSeparator', '标题分隔符', 'Title separator'],
 			['toc', '文章目录', 'Table of contents'],
@@ -338,8 +339,21 @@ export function renderSettings(context) {
 							: naming(node.key)
 					)
 				);
-			for (const child of node.children || [])
-				renderNode(child, parent, section);
+			const grid = el('div', '', 'settings-grid');
+			for (const child of node.children || []) {
+				if (child.kind === 'object' || child.kind === 'array') {
+					renderNode(child, parent, section);
+				} else {
+					renderNode(child, grid, section);
+				}
+			}
+			if (grid.childElementCount) {
+				if (parent.querySelector('legend')) {
+					parent.querySelector('legend').after(grid);
+				} else {
+					parent.prepend(grid);
+				}
+			}
 			if (parent.querySelector('input,textarea,select')) target.append(parent);
 			return;
 		}
@@ -379,7 +393,9 @@ export function renderSettings(context) {
 			dirty(true);
 		});
 		const label = node.key ? naming(node.key) : ['服务地址', 'Service address'];
-		target.append(field(label, control));
+		const wrapped = field(label, control);
+		if (control.tagName === 'TEXTAREA') wrapped.classList.add('settings-grid__full');
+		target.append(wrapped);
 	}
 	render();
 }

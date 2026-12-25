@@ -189,8 +189,8 @@ export async function renderDisplay(context) {
 		}
 	}
 	let saving = false;
-	const save = button(['保存草稿', 'Save draft'], async () => {
-		if (saving) return;
+	async function saveDraft() {
+		if (saving) return false;
 		saving = true;
 		renderState();
 		try {
@@ -199,21 +199,36 @@ export async function renderDisplay(context) {
 				body: JSON.stringify({ revision: state.revision, display: draft }),
 			});
 			if (current()) Object.assign(state, result);
+			return true;
 		} catch (error) {
 			context.tell(
 				error.code === 'VERSION_CONFLICT'
 					? ['版本已改变，请核对后重新读取。', 'Version conflict. Check and reload.']
 					: copyError(error),
+				'error',
 			);
+			return false;
 		} finally {
 			saving = false;
 			if (current()) renderState();
 		}
-	});
-	const publish = button(['发布更改', 'Publish changes'], release.open, 'primary');
+	}
+	const save = button(['保存草稿', 'Save draft'], () => void saveDraft(), 'secondary');
+	const publish = button(
+		['发布更改', 'Publish changes'],
+		async () => {
+			const changed = JSON.stringify(state.display) !== JSON.stringify(draft);
+			if (changed) {
+				const ok = await saveDraft();
+				if (!ok || !current()) return;
+			}
+			release.open();
+		},
+		'primary',
+	);
 	head.append(
 		el('h1', context.names.display),
-		button(['重新读取', 'Reload'], () => navigate('display')),
+		button(['重新读取', 'Reload'], () => navigate('display'), 'ghost-button'),
 		save,
 		publish,
 	);
@@ -280,7 +295,7 @@ export async function renderDisplay(context) {
 		const changed = JSON.stringify(state.display) !== JSON.stringify(draft);
 		dirty(changed);
 		save.disabled = saving || !changed;
-		publish.disabled = changed || saving || activeJob() || state.revision <= state.liveRevision;
+		publish.disabled = saving || activeJob() || (!changed && state.revision <= state.liveRevision);
 		const phase = {
 			queued: ['已排队', 'Queued'],
 			checking: ['检查中', 'Checking'],

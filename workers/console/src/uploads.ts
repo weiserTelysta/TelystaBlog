@@ -80,7 +80,15 @@ export async function handleUploads(request: Request, env: ConsoleEnv, user: Use
    if(record.owner_id!==user.id&&!can(user,'site:manage'))throw new HttpError(403,'不能修改他人资源资料。');
    const metadata=input.metadata as Record<string,unknown>;
    if(!metadata||typeof metadata!=='object'||Array.isArray(metadata)||typeof metadata.title!=='string'||!metadata.title.trim()||metadata.title.length>300||!Array.isArray(metadata.authors)||metadata.authors.length>20||metadata.authors.some(value=>typeof value!=='string'||value.length>100)||typeof metadata.description!=='string'||metadata.description.length>2000)throw new HttpError(400,'请填写标题、作者列表和简短介绍。');
-   const cleaned={title:metadata.title.trim(),authors:metadata.authors,description:metadata.description};
+   const cleaned: Record<string, unknown> = {title:metadata.title.trim(),authors:metadata.authors,description:metadata.description};
+   if (typeof metadata.clcClass === 'string' && /^[A-Z]$/.test(metadata.clcClass)) cleaned.clcClass = metadata.clcClass;
+   if (typeof metadata.clcCode === 'string' && metadata.clcCode.trim().length <= 80) cleaned.clcCode = metadata.clcCode.trim();
+   if (typeof metadata.publisher === 'string' && metadata.publisher.trim().length <= 160) cleaned.publisher = metadata.publisher.trim();
+   if (typeof metadata.publicationYear === 'string' && metadata.publicationYear.trim().length <= 20) cleaned.publicationYear = metadata.publicationYear.trim();
+   if (metadata.access === 'public' || metadata.access === 'protected') cleaned.access = metadata.access;
+   if (typeof metadata.sha256 === 'string' && /^[a-f0-9]{64}$/.test(metadata.sha256)) cleaned.sha256 = metadata.sha256;
+   if (typeof metadata.bookId === 'string' && /^WEISER[a-f0-9]{12}$/.test(metadata.bookId)) cleaned.bookId = metadata.bookId;
+   if (typeof metadata.format === 'string' && /^(?:PDF|EPUB|MOBI|AZW3)$/.test(metadata.format)) cleaned.format = metadata.format;
    await env.DB.prepare('UPDATE uploads SET metadata=?1,review_state=\'pending\',updated_at=?2 WHERE id=?3').bind(JSON.stringify(cleaned),now,record.id).run();await audit(env,user.id,'uploads.metadata',record.id);
   }
   return json({ok:true});

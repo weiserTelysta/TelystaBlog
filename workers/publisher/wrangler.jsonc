@@ -9,7 +9,7 @@
   "version_metadata": { "binding": "VERSION" },
   "preview_urls": false,
   "triggers": { "crons": ["* * * * *"] },
-  "vars": { "PUBLISH_ENABLED": "false" },
+  "vars": { "PUBLISH_ENABLED": "true" },
   "secrets": {
     "required": ["GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID", "GITHUB_APP_PRIVATE_KEY"]
   },
