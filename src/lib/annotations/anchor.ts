@@ -93,12 +93,85 @@ export function rectsContainPoint(range: Range, x: number, y: number, pad = 2): 
 	return false;
 }
 
-export function focusQuote(location: QuoteLocation, quote: QuoteSelector) {
+const CITE_HASH_PREFIX = 'q=';
+const MAX_CITE_HASH_LENGTH = 2048;
+const CITE_CONTEXT_CHARS = 12;
+
+function toBase64Url(bytes: Uint8Array): string {
+	let binary = '';
+	for (const byte of bytes) binary += String.fromCharCode(byte);
+	return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(encoded: string): Uint8Array | null {
+	if (!/^[A-Za-z0-9_-]{1,2048}$/.test(encoded)) return null;
+	const padded = encoded.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (encoded.length % 4)) % 4);
+	try {
+		const binary = atob(padded);
+		const bytes = new Uint8Array(binary.length);
+		for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+		return bytes;
+	} catch {
+		return null;
+	}
+}
+
+export function encodeQuoteHash(quote: QuoteSelector): string {
+	const payload: { b: number; s: number; t: string; p?: string; x?: string } = {
+		b: quote.block,
+		s: quote.start,
+		t: quote.exact,
+	};
+	const prefix = [...quote.prefix].slice(-CITE_CONTEXT_CHARS).join('');
+	const suffix = [...quote.suffix].slice(0, CITE_CONTEXT_CHARS).join('');
+	if (prefix) payload.p = prefix;
+	if (suffix) payload.x = suffix;
+	return `#${CITE_HASH_PREFIX}${toBase64Url(new TextEncoder().encode(JSON.stringify(payload)))}`;
+}
+
+export function decodeQuoteHash(hash: string, revision: string): QuoteSelector | null {
+	const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+	if (!raw.startsWith(CITE_HASH_PREFIX)) return null;
+	const encoded = raw.slice(CITE_HASH_PREFIX.length);
+	if (!encoded || encoded.length > MAX_CITE_HASH_LENGTH) return null;
+	const bytes = fromBase64Url(encoded);
+	if (!bytes) return null;
+	try {
+		const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+		const data = parsed as Record<string, unknown>;
+		return readQuote({
+			revision,
+			block: data.b,
+			start: data.s,
+			exact: data.t,
+			prefix: typeof data.p === 'string' ? data.p : '',
+			suffix: typeof data.x === 'string' ? data.x : '',
+		});
+	} catch {
+		return null;
+	}
+}
+
+export function buildQuoteCitationUrl(quote: QuoteSelector, baseUrl = window.location.href): string {
+	const url = new URL(baseUrl);
+	if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+		throw new Error('Citation URL must use http or https.');
+	}
+	url.hash = '';
+	return `${url.origin}${url.pathname}${url.search}${encodeQuoteHash(quote)}`;
+}
+
+export function focusQuote(location: QuoteLocation, quote: QuoteSelector, behavior: ScrollBehavior = 'smooth') {
 	const range = rangeFromLocation(location, quote);
-	if (range && typeof Highlight !== 'undefined') {
+	if (range && typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined') {
 		CSS.highlights.set('discussion-quote', new Highlight(range));
+	} else {
+		location.block.classList.add('is-quote-target');
+		window.setTimeout(() => location.block.classList.remove('is-quote-target'), 2600);
 	}
 	location.block.tabIndex = -1;
 	location.block.focus({ preventScroll: true });
-	location.block.scrollIntoView({ block: 'center', behavior: 'smooth' });
+	const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+	location.block.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : behavior });
 }
