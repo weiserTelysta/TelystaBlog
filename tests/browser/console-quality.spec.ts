@@ -121,10 +121,11 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 			return { main, heading };
 		};
 		const trigger = page.locator('#menu-trigger');
-		const workspaceBrand = page.locator('.console-sidebar .telysta-lockup');
+		const workspaceBrand = page.locator('.console-sidebar .sidebar-wordmark');
 		await expect(workspaceBrand).toBeVisible();
+		await expect(page.locator('.console-sidebar .telysta-lockup__art')).toHaveCount(0);
 		await expect(page.locator('.sidebar-heading .site-header__brand')).toHaveAttribute('href', '/prologue/');
-		await expect(workspaceBrand.locator('.telysta-lockup__word')).toHaveCSS('font-family', wordmark.family);
+		await expect(workspaceBrand).toHaveCSS('font-family', /Telysta Wordmark/);
 		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 		const texture = await fixture.mf.dispatchFetch(site + '/console/rococo-filigree.webp');
 		expect(texture.headers.get('content-type')).toBe('image/webp');

@@ -5,7 +5,7 @@ export type Role = typeof ROLES[number];
 export type User = { id: string; email: string; role: Role; status: 'active' | 'suspended'; restricted_access?: number; display_name?: string | null; username?: string | null; email_verified_at?: number | null; credential_version?: number; has_password?: number; avatar_key?: string | null };
 export type Capability = 'library:read' | 'restricted:read' | 'own:write' | 'content:review' | 'users:manage' | 'site:manage';
 const capabilities: Record<Role, readonly Capability[]> = {
- viewer: [], member: ['library:read', 'own:write'],
+ viewer: [], member: ['library:read'],
  superuser: ['library:read', 'own:write', 'content:review'],
  admin: ['library:read', 'restricted:read', 'own:write', 'content:review', 'users:manage', 'site:manage'],
 };

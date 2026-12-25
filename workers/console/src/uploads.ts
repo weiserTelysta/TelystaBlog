@@ -13,7 +13,7 @@ function signature(extension: string, bytes: Uint8Array) {
  return text.startsWith('RIFF') && text.slice(8,12)==='WEBP';
 }
 export async function handleUploads(request: Request, env: ConsoleEnv, user: User, url: URL) {
- if (!can(user,'own:write')) throw new HttpError(403,'正式用户才能上传和管理资源。');
+ if (!can(user,'own:write')) throw new HttpError(403,'只有管理员才能上传和管理资源。');
  const moderator = can(user,'content:review'), now=nowSeconds();
  if (url.pathname==='/api/uploads' && request.method==='GET') {
   const result = moderator ? await env.DB.prepare('SELECT id,owner_id,filename,bytes,state,review_state,metadata FROM uploads WHERE state=\'ready\' ORDER BY created_at DESC LIMIT 100').all() : await env.DB.prepare('SELECT id,owner_id,filename,bytes,state,review_state,metadata FROM uploads WHERE owner_id=?1 AND state=\'ready\' ORDER BY created_at DESC LIMIT 100').bind(user.id).all();
