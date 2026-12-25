@@ -32,7 +32,7 @@ for (const width of [390, 1440]) {
 			await page.goto('/ebooks/WEISER8cf630042445/', { waitUntil: 'domcontentloaded' });
 			await expect(page.locator('h1')).toHaveText('伯里曼人体结构绘画教学（最新版）');
 			await expect(page.locator('dl')).toContainText('乔治·伯里曼');
-			await expect(page.locator('.ebook-format-chips')).toContainText('PDF');
+			await expect(page.locator('.ebook-detail__formats-meta')).toContainText('PDF');
 			await expect(page.locator('[data-public-book-access] a[href^="mailto:weiser@telysta.com"]').first()).toBeVisible();
 			await expect(page.locator('a[href*="download=1"]')).toHaveCount(0);
 			await page.goto('/ebooks/WEISERd073e41fae03/', { waitUntil: 'domcontentloaded' });

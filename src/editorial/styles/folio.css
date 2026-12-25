@@ -27,7 +27,7 @@ html[data-section] .article-page__content.prose :is(p,li) {font-family:var(--fon
 html[data-section] .article-page__content.prose p {margin-block:.85em}
 html[data-section] .article-page__content.prose h2 {font:500 1.32em/1.45 var(--font-editorial-title);color:var(--accent);margin-block:1.35em .44em;letter-spacing:.045em}
 html[data-section] .article-page__content.prose :is(h2,h3,h4) {scroll-margin-top:5rem}
-html[data-section] .ebook-detail-page .ebook-detail {gap:clamp(24px,5vw,76px);align-items:start}
+html[data-section] .ebook-detail-page .ebook-detail {gap:clamp(28px,4.2vw,56px);align-items:start}
 html[data-section] .ebook-detail-page .ebook-detail__cover {box-shadow:2px 3px 6px #41231322,9px 17px 32px #41231318}
 html[data-section] .ebook-detail-page h1 {line-height:1.5;letter-spacing:.03em;text-wrap:balance}
 html[data-section] .ebook-detail-page .ebook-reading-links {margin-block:24px;padding-block:1rem;border-block:0}

@@ -9,7 +9,8 @@
 
 ## public 与 protected
 
-`access: public` 可匿名展示、下载和阅览。`access: protected` 的完整资料由Worker鉴权后返回，匿名索引、静态HTML和客户端脚本不包含其标题、作者、封面或文件URL。
+- `access: public`：书目元信息、封面与详情页可公开展示与参与讨论；**但受美国 1998 年 DMCA 对托管基础设施（Cloudflare / GitHub）的合规约束，原文件在线阅读与下载目前仅对经站主人工审核的正式用户（`member`）及管理员（`admin` / `superuser`）开放**，未登录访客与自助注册的普通用户（`viewer`）不可获取原文件。
+- `access: protected`：完整资料由 Worker 鉴权后返回，匿名索引、静态 HTML 和客户端脚本不包含其标题、作者、封面或文件 URL；仅超级管理员或获明确 `restricted_access` 授权的账户可见可阅。
 
 作者目前要求：仅将明确指定的成人题材及六四事件相关书目标记为受保护；不因A／D类号、一般政治、宗教或历史话题自动整类上锁。保护标记不等于删除、移动或重新上传原书，也不自动授权处理其他文件。
 
@@ -22,7 +23,7 @@ npm run library:access -- --id WEISERxxxxxxxxxxxx --access public
 
 工具先保留完整书目，再写公开占位；缺少私有资料时明确失败。不要手工把完整受保护资料留在公开JSON后直接提交。新书仍需核对作者、文件与公开范围，不按关键词自动发布整批。
 
-首页Hero头像进入 `/console/`。受保护内容由超级管理员（admin）始终访问，其他账户必须获站主明确的独立授权（restricted_access）；升为正式用户或超级用户（superuser）不自动取得该权限。旧有已授权账户在迁移时保留访问资格。只有固定超级管理员能提升角色，其他注册用户保持普通身份。专属管理工作台 `/telysta-console/`；固定超级管理员邮箱为 `weiser@telysta.com`。账户会话由Console Worker和D1管理，书库通过Service Binding核对权限，原公共密码锁已经由账户权限替代。前端不保存密码或会话令牌。退出后清除私有书目并停止阅览，文件接口仍逐次鉴权。
+公开站侧栏进入 `/console/`（专属管理工作台 `/telysta-console/`）。角色分为普通用户（`viewer`：仅浏览书目与评论）、正式用户（`member`：可在线阅读与下载公开书室原文件，无上传权限）与管理员（`admin` / `superuser`：含上传与管理权限）。受保护内容由超级管理员始终访问，其他账户必须获站主明确的独立授权（`restricted_access`）；升为正式用户不自动取得该权限。账户会话由 Console Worker 和 D1 管理，书库通过 Service Binding 核对权限，原公共密码锁已经由账户权限替代。前端不保存密码或会话令牌，登录与找回密码界面不得预填或硬编码站主邮箱。退出后清除私有书目并停止阅览，文件接口仍逐次鉴权。
 
 账户部署与邮件Secret见 [docs/console.md](../../../../docs/console.md)。不得把SMTP密码、验证码、会话令牌写入书目、Skill或日志。受保护元信息依然不能进入公开Git、静态HTML或匿名索引。
 
@@ -36,7 +37,7 @@ npm run library:access -- --id WEISERxxxxxxxxxxxx --access public
 3. 先部署Console认证服务和D1迁移，再部署声明 `AuthService` Service Binding的网关。认证服务不可用时保持受保护，不回退到公共密码。SMTP与验证码Secret只属于Console项目，不放在书库JSON。
 4. 在已有发布授权内部署Worker并验证实际运行。首次接管域名时先测Worker，再解除R2的同名直连域绑定，关闭其他R2公开访问方式，交由Worker自定义域提供资源。不能只保护网页、保留可匿名直取同一对象的 `r2.dev` 或其他域。
 5. 匿名目录不能包含受保护记录；匿名GET／HEAD／Range不能读取它们的书籍或封面。明确获授权的用户登录后检验文件字节、PDF的206／Content-Range、EPUB读取，普通用户、伪造会话与退出登录均要验证。邮箱验证码限频与PDF分段请求分开处理。
-6. Worker就绪后再推送网站元信息并验证Cloudflare Pages及保留的GitHub Pages流水线，避免页面已上线但后台未更新。Git push不会自动部署这个独立Worker。
+6. Worker 就绪后再推送网站元信息并验证 GitHub Actions（`verify-frontend.yml` / `verify-main.yml`）与 Cloudflare Pages 生产构建，避免页面已上线但后台未更新。Git push 不会自动部署这个独立 Worker。
 
 Worker运行时只流式读取R2文件，未列入部署catalog的对象不会自动透传。私有catalog可以在R2所有直连入口关闭后备份到manifest指定的 `gateway/` key；HTTP网关不公开这个前缀，恢复通过认证的R2工具读取。换机器前备份私有JSON，保留原书与既有对象。
 
@@ -54,10 +55,6 @@ Worker运行时只流式读取R2文件，未列入部署catalog的对象不会�
 
 恢复旧漫画先核对R2实际对象key。现有受保护漫画位于 `books/J 艺术/J2 绘画/J238 各国漫画/成人漫画/`；分类名与本机目录不用于猜测或重建已经上传的key。私有JSON保存完整书名、封面和文件URL，公开JSON只保留中性privateStub；匿名索引和静态页不包含这些资料。站主和获明确授权的账户进入全部藏书、书单与搜索后可以看到它们。
 
-## 匿名下载每日额度（2026-11-22）
+## 权限分级与历史配额模块说明
 
-未登录IP每日可首次获取10个不同的电子书文件，按北京时间零点重置。同文件的重试、断点续传和PDF Range/在线阅读的分段请求不重复扣次；不同格式是不同文件。在线阅读首次取得原文件也计一次，不能通过省略download参数绕过。书目、封面、HEAD、304、404、416不扣额度。取得R2对象后、开始发送正文前计次；无法判断浏览器是否完整保存，故中途断开仍可免费重试同一文件。
-
-配额由 `workers/library-gateway/src/downloadQuota.ts` 的SQLite Durable Object原子维护，每个IP与日期独立；仅信任Cloudflare提供的CF-Connecting-IP，HMAC使用Cloudflare Secret `ANONYMOUS_QUOTA_SECRET`，不保存明文IP。计数到期由alarm清理。不同网关域名或查询参数使用同一对象Key计数。超限429包含Retry-After及X-Download-*，书籍响应private/no-store，封面仍可缓存。
-
-已登录账户不受该匿名额度约束；限制内容权限仍单独鉴权，伪造或失效Cookie不能免配额。后台角色与限制授权不能混为一谈。部署时保留DO迁移tag和Secret，新增实例必须先配置Secret并运行真实Workers/Miniflare并发与Range测试，不用KV或按节点近似限速代替严格每日额度。配额只限制不同文件数量，不声称能阻止更换IP或对已用文件的突发请求；基础网络防护仍由Cloudflare负责。
+当前生产策略已停止匿名及普通用户（`viewer`）的电子书原文件阅读与下载，原文件接口要求 `member` 及以上权限；封面图片仍保持公开缓存访问。网关代码中的 `workers/library-gateway/src/downloadQuota.ts`（SQLite Durable Object + `ANONYMOUS_QUOTA_SECRET`）作为底层限流基础设施保留，部署时须保留 DO 迁移 tag 与 Secret，但不得在未经站主明确授权的情况下重新开放匿名原文件下载。
