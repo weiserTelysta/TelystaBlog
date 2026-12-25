@@ -35,11 +35,7 @@ export function mountAccountMenu(account) {
 			sidebar.classList.toggle('is-open', mobileOpen);
 			if (backdrop) backdrop.hidden = !mobileOpen;
 			trigger.setAttribute('aria-expanded', String(mobileOpen));
-			bind(
-				trigger,
-				mobileOpen ? ['关闭导航', 'Close navigation'] : ['打开导航', 'Open navigation'],
-				'aria-label'
-			);
+			bind(trigger, ['打开导航', 'Open navigation'], 'aria-label');
 			trigger.replaceChildren(icon('menu'));
 		}
 	}
