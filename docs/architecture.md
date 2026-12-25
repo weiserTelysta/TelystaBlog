@@ -41,7 +41,7 @@ flowchart LR
 - `src/components`、`src/layouts`、`src/lib` 和 `src/styles` 继续提供正式文章、兼容博客、基础书籍及档案阅读功能。兼容页面有独立路由，可与栏目共用纯数据而保持各自排版。[源码分类与迁移清单](engineering/source-tree-cleanup.md)记录各条保留路径的真实消费者。
 - `src/content` 是文章、Gallery 元数据、书目与简谱的源。`src/config/content` 和 `src/config/library.ts` 保留稳定的登记文件位置，供 Astro、作者工具和 Console 编辑契约使用。`src/generated` 维护交付清单和生成简谱。
 - `shared/contracts` 容纳前端、运维工具和 Worker 都需要的纯数据规则。`shared/browser` 保存共用视觉变量与模态焦点隔离，只供浏览器构建。Console 打包选用共享暖色变量和公开品牌图形。Worker 服务端不依赖 Astro 视图或浏览器模块。
-- `scripts` 管理构建、索引、离线素材、字体子集化和本地编辑后台。内容维护脚本不会进入浏览器包。生产的展示层统一解析 `EditorialLayout`（EPUB/PDF 全屏阅读器使用 `ReaderLayout`）。
+- `scripts` 管理构建、索引、离线素材与字体子集化。内容维护脚本不会进入浏览器包。生产的展示层统一解析 `EditorialLayout`（EPUB/PDF 全屏阅读器使用 `ReaderLayout`）。
 - `workers/console` 负责账户、草稿和发布授权。`workers/library-gateway` 独立处理访问控制、下载额度与 R2 传输。`workers/publisher` 通过内部服务绑定执行已授权的文章发布，并核对 Git 和生产部署。Git 是正式文章源码，D1 保存草稿、历史和发布记录。D1 与 R2 二进制继续独立备份和授权。
 
 ## 固定契约
@@ -52,7 +52,7 @@ flowchart LR
 | Gallery 公开范围、资源地址和下载 | [Gallery](resources.md)、[CDN](cdn-assets.md) |
 | 档案固定版本与卷路径 | [文献档案](resource-archives.md) |
 | 目录、受保护书籍、访问和阅读器 | [Library](library.md)、[阅读器](ebooks.md) |
-| Console 草稿、账号、备份与上传 | [线上管理](console.md)、[本地后台](local-admin.md) |
+| Console 草稿、账号、备份与上传 | [线上管理](console.md) |
 | 发布与运维 | [部署](deployment.md)、[资源登记](asset-ownership.md) |
 
 工程门禁、剩余缺口和批次回退点见 [工程治理](engineering/README.md)。

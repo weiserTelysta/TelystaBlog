@@ -15,9 +15,7 @@
 
 ## 常见维护入口
 
-日常改文案先看 [作者配置入口](../src/config/README.md)，无需查找组件内部。
-
-也可运行 `npm run admin` 使用本地浏览器编辑；网站预览另运行 `npm run dev`。保存只改当前工作区，冲突时保留输入并重新读取后合并，详细流程见 [本地后台](local-admin.md)。
+日常改文案先看 [作者配置入口](../src/config/README.md)，无需查找组件内部；线上草稿与账户管理见 [线上管理](console.md)。
 
 - `src/config/site.ts`、`src/components/site/ShareMetadata.astro`：默认分享图及静态 Open Graph/Twitter 信息；文章封面与日期由文章路由传入。详见 [链接分享记录](archive/2026-09/link-sharing-2026-09-06.md)。
 - `astro.config.mjs`：Astro 7 站点配置，以及通过 `@astrojs/markdown-remark` unified processor 接入的 Remark/Rehype 插件。
@@ -166,4 +164,4 @@ $env:NAPI_RS_FORCE_WASI = 'true'
 npm run check
 ```
 
-同一终端可运行 npm run dev；普通 npm run admin 不依赖该原生模块。其他电脑先按普通安装流程执行，不应依赖这份本地临时目录。WASI 的实验性提示是已知环境提示，不能据此修改线上 CI 配置。
+同一终端可运行 npm run dev。其他电脑先按普通安装流程执行，不应依赖这份本地临时目录。WASI 的实验性提示是已知环境提示，不能据此修改线上 CI 配置。

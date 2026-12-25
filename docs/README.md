@@ -13,8 +13,7 @@
 
 | 要做什么 | 操作与指南 |
 | --- | --- |
-| 打开管理后台 | `npm run admin` → http://127.0.0.1:4323/；[完整使用说明](local-admin.md) |
-| 打开网站预览 | 另开终端 `npm run dev`；[环境与排错](maintenance.md) |
+| 打开网站预览 | `npm run dev`；[环境与排错](maintenance.md) |
 | 写文章与插入图片 | [文章写作](article-authoring.md) |
 | 文章编号、改名与旧网址 | [WEISER 永久链接](post-permalinks-2026-11-03.md) |
 | 引用另一篇文章 | [WikiLink](wikilinks-2026-09-21.md) |
@@ -40,7 +39,7 @@
 - [Gallery／Ebooks 改造说明](archive/2026-11/gallery-ebooks-proposal-2026-11-13.md)：分区、四列图文书目、R2 方案与迁移记录。
 - [2026-11-08 标题与跳转排查](title-navigation-audit-2026-11-08.md)：标题优先级修复、导航重定向与线上加载分阶段测量。
 - [2026-10-11 项目排查](archive/2026-10/project-audit-2026-10-11.md)：架构评估、已修复问题、验证范围与后续建议。
-- 后台现有功能、保存和图片处理统一以 [本地后台](local-admin.md) 为准；[后台阶段计划](archive/2026-09/admin-ux-plan-2026-09-15.md) 保留执行过程与剩余计划，不作为启动指南。
+- 历史本地后台（`npm run admin`）已于 2026-12-26 退役，见[退役说明](local-admin.md)；[后台阶段计划](archive/2026-09/admin-ux-plan-2026-09-15.md) 仅作历史档案保留。
 - [云端后台研判](archive/2026-09/local-admin-assessment-2026-09-13.md)：历史方案；现行认证、上传与发布边界以[线上管理](console.md)为准。
 - [多语言 Markdown 研判](archive/2026-09/multilingual-markdown-assessment-2026-09-21.md)：方案研究，尚未实施正文语言切换。
 

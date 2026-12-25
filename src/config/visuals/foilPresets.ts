@@ -1,4 +1,4 @@
-/** Preset IDs select the foil preview textures in scripts/admin/ui/foil.css. */
+/** Preset IDs used by category visual metadata. */
 export const FOIL_PRESETS = {
 	starlight: '星光 · Starlight',
 	aurora: '极光 · Aurora',

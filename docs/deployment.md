@@ -48,7 +48,7 @@ npm run preview
 
 推送到 `main` 后触发 Cloudflare Pages 构建（Git SSH 使用 Bitwarden SSH Agent，密钥保留在 Bitwarden 中）。部署失败时，先在 Cloudflare Pages 构建日志中定位最早失败的步骤。
 
-提交涉及原有文章、阅读器或旧界面兼容时，运行 `npm run test:browser`。新版公开界面用 `npm run check` 和 `npm run preview` 打开 `dist/` 核对，并在 Cloudflare 分支预览复测。涉及本地后台时，另运行 `npm run test:admin`。浏览器检查独立于 Pages 构建。
+提交涉及原有文章、阅读器或旧界面兼容时，运行 `npm run test:browser`。新版公开界面用 `npm run check` 和 `npm run preview` 打开 `dist/` 核对，并在 Cloudflare 分支预览复测。浏览器检查独立于 Pages 构建。
 
 Windows 环境若出现 Satteri 原生模块被 Application Control 阻止的错误，请查看 [已验证的 WASI 兼容方式](maintenance.md#windows-本机原生模块加载失败)。本地兼容方式不修改 CI 环境，也不随 Git 提交临时依赖。
 
@@ -58,7 +58,7 @@ Windows 环境若出现 Satteri 原生模块被 Application Control 阻止的错
 2. 访问 `https://telysta.com/` 和本次修改的页面，核对 HTML 中的 `telysta-commit` 及相关静态资源。
 3. 如果生产页面仍显示旧版本，核对生产部署对应的 SHA、域名及缓存响应。需要紧急回退时，在 Pages 的 Deployments 中选择上一条已验证的生产部署。[Cloudflare Pages 回退指南](https://developers.cloudflare.com/pages/configuration/rollbacks/)
 
-本地管理入口仍是 `npm run admin` → `http://127.0.0.1:4323/`。`scripts/admin/` 不在 Pages 产物中，没有线上写入接口或 GitHub 登录入口。保存内容只改变本地文件；提交和推送由作者执行。
+线上管理入口为 `/telysta-console/`（详见 [线上管理](console.md)）；原本地后台 `scripts/admin/` 已于 2026-12-26 退役。
 
 ## 本地生产验收
 
