@@ -307,4 +307,9 @@ export async function renderProfile({
 	);
 	securityCard.append(change);
 	grid.append(securityCard);
+	if (user.role === 'admin') {
+		void import('./totp-settings.js').then(({ mountAdminTotpSection }) =>
+			mountAdminTotpSection({ container: securityCard, api, report })
+		);
+	}
 }
