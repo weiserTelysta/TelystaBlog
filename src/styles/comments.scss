@@ -635,6 +635,14 @@
 	color: inherit;
 }
 
+@supports not selector(::highlight(discussion-quote)) {
+	.is-quote-target {
+		background-color: color-mix(in srgb, var(--accent, var(--color-accent, #700724)) 12%, transparent);
+		border-radius: 4px;
+		transition: background-color 240ms ease;
+	}
+}
+
 @keyframes quote-pop-in {
 	from { opacity: 0; transform: translateY(4px); }
 	to { opacity: 1; transform: none; }
@@ -650,9 +658,13 @@
 		max-height: 70dvh;
 		border-radius: 14px;
 	}
+	.quote-toolbar {
+		max-width: calc(100vw - 16px);
+	}
 	.quote-toolbar__btn {
 		min-height: 40px;
-		padding-inline: 10px;
+		padding-inline: 9px;
+		gap: 4px;
 	}
 }
 

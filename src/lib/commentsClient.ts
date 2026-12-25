@@ -1,4 +1,4 @@
-import { focusQuote, locateQuote, rangeFromLocation, rectsContainPoint } from './annotations/anchor';
+import { decodeQuoteHash, focusQuote, locateQuote, rangeFromLocation, rectsContainPoint } from './annotations/anchor';
 import { createInlinePassagePopover } from './annotations/inlinePopover';
 import { bindQuoteSelection, type PassageApplauseState } from './annotations/selection';
 import {
@@ -778,6 +778,14 @@ function initDiscussion(root: HTMLElement) {
 	}) : null;
 
 	if (content && revision && inlinePopover) {
+		function focusCitationFromHash(behavior: ScrollBehavior = 'smooth') {
+			const cited = decodeQuoteHash(window.location.hash, revision);
+			if (!cited || !content) return;
+			const target = locateQuote(content, revision, cited);
+			if (!target) return;
+			focusQuote(target, cited, behavior);
+		}
+
 		bindQuoteSelection(content, revision, {
 			locale,
 			getApplause: getApplauseState,
@@ -787,6 +795,9 @@ function initDiscussion(root: HTMLElement) {
 				inlinePopover.open(selector, rect, true);
 			},
 		});
+
+		requestAnimationFrame(() => focusCitationFromHash('smooth'));
+		window.addEventListener('hashchange', () => focusCitationFromHash('smooth'), { signal: route.signal });
 
 		content.addEventListener('pointermove', event => {
 			if (!annotatedAnchors.length) return;
