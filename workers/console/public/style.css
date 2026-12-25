@@ -464,7 +464,17 @@ body[data-authenticated] > main { position: relative; isolation: isolate; width:
 }
 .console-sidebar { display: flex; flex-direction: column; min-height: 0; height: 100%; width: 248px; }
 .sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 12px 20px; min-height: 60px; border-bottom: 1px solid color-mix(in oklch, var(--line) 66%, transparent); }
-.sidebar-heading .site-header__brand { min-width: 0; --telysta-lockup-size: 24px; }
+.sidebar-heading .site-header__brand { min-width: 0; text-decoration: none; }
+.sidebar-wordmark {
+	display: inline-block;
+	font-family: 'Telysta Wordmark', var(--font-script), Georgia, serif;
+	font-size: 30px;
+	font-weight: 400;
+	line-height: 1.1;
+	letter-spacing: 0.02em;
+	color: var(--accent);
+	white-space: nowrap;
+}
 .sidebar-close-btn { display: none; }
 .console-sidebar nav#navigation { display: block; min-height: 0; overflow: auto; overscroll-behavior: contain; flex: 1; margin: 0; padding: 14px 12px; border: 0; }
 .nav-group + .nav-group { margin-top: 16px; }

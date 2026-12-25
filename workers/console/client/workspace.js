@@ -151,7 +151,7 @@ function display() {
 			['内容管理', 'Content'],
 			['post', 'series', 'ebook', 'gallery', 'score', 'uploads']
 		]);
-	else if (['member', 'superuser'].includes(user.role))
+	else if (user.role === 'superuser')
 		groups.push([['内容', 'Content'], ['uploads']]);
 	if (user.role === 'admin')
 		groups.push([
@@ -579,8 +579,7 @@ const authentication = initAuthentication({
 				: [
 						'profile',
 						'sessions',
-						...(['member', 'superuser'].includes(user.role) ? ['uploads'] : []),
-                        ...(user.role==='superuser'?['comments']:[])
+						...(user.role === 'superuser' ? ['uploads', 'comments'] : [])
 					];
 		const requested = location.hash.slice(1);
 		await navigate(
