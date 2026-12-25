@@ -28,7 +28,6 @@ npx playwright install chromium webkit
 npm run test:production
 npm run test:compat
 npm run test:console
-npm run test:admin
 npx playwright test --config playwright.ebooks.config.ts
 npm run docs:check -- --strict-archive
 ~~~

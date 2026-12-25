@@ -2,25 +2,21 @@
 
 [访问网站](https://telysta.com) · Weiser 的个人主页、博客、画廊与电子书架。使用 Astro、TypeScript、SCSS、Markdown 和书目 JSON；Cloudflare Pages 发布主站，Cloudflare Workers 提供后台、发布器与书库鉴权，R2 存储媒体与电子书。
 
-## 启动网站与本地后台
+## 启动网站预览
 
 首次使用需要 Node.js 22.23.4 或更新版本，在仓库根目录运行 `npm ci` 安装依赖。
 
 | 要做什么 | 命令 | 打开地址 |
 | --- | --- | --- |
-| 修改文章、头像、问候语、分类、系列与联系方式 | `npm run admin` | http://127.0.0.1:4323/ |
 | 预览及编辑正式网站 | `npm run dev` | http://localhost:4321/（以终端输出为准） |
 | 查看正式构建 | `npm run check`，再 `npm run preview` | 以终端输出为准 |
 
-后台和网站预览使用两个终端分别启动，按 Ctrl+C 停止。本地后台地址必须使用 **127.0.0.1**，不要改为 localhost；保存只写本地文件，不会自动 push 或上传 R2。另有独立的[线上账户与管理系统](docs/console.md)，从新版侧栏的 Console 进入。云端草稿不会自动覆盖 Git 发布源码。
-
-**[本地后台完整使用说明](docs/local-admin.md)**：新增文章／身份／系列、图片上传、保存冲突、端口设置和功能限制。
+另有独立的[线上账户与管理系统](docs/console.md)，从侧栏的 Console 进入。云端草稿不会自动覆盖 Git 发布源码。（历史本地后台 `npm run admin` 已于 2026-12-26 退役，见[退役说明](docs/local-admin.md)。）
 
 ## 按任务查找
 
 | 任务 | 直接入口 |
 | --- | --- |
-| 用后台编辑网站 | [后台使用说明](docs/local-admin.md) |
 | 线上账户、角色、Session与备份 | [线上管理](docs/console.md) |
 | 统一字体、页面与交互风格 | [设计规范](DESIGN.md) |
 | Resources 文献档案与交接 | [资源维护](docs/resource-archives.md) |
@@ -49,7 +45,6 @@ npm run check          # 类型、单元测试、内容和生产构建
 npm run test:browser   # 页面交互／移动布局回归
 npm run test:compat    # 现行兼容路径与 Worker 联合浏览器回归，先准备 Worker fixture
 npm run test:console   # Console 登录、账户与工作台的 Chromium / WebKit 回归
-npm run test:admin     # 本地后台回归
 npm run docs:check     # Markdown 相对路径与标题锚点检查
 ```
 
@@ -66,8 +61,7 @@ npm run docs:check     # Markdown 相对路径与标题锚点检查
 | src/content/ebooks/catalog/ | 按中图大类分JSON，细类Booklist分组；封面与书籍文件保存在R2 |
 | src/content/scores/ | 简谱源文件；改后运行 `npm run score:render -- <id>` |
 | src/generated/ | 提交到 Git 的 CDN 清单和生成乐谱 |
-| src/assets/、public/ | 本地图标、字体、文章图片和后台上传图片 |
-| scripts/admin/ | 本地后台；不随静态站点发布 |
+| src/assets/、public/ | 本地图标、字体、文章图片与静态资源 |
 | shared/ | 跨运行环境数据契约和浏览器基础能力 |
 | workers/ | Console、Publisher 和书库网关各自的源码、依赖与测试 |
 | docs/ | 当前操作指南与开发记录；archive/ 保存历史 |
