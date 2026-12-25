@@ -1,6 +1,7 @@
 import { HttpError, json } from './http';
 import { ADMIN_EMAIL, normalizeEmail, type User } from './permissions';
-import { authenticatedResponse, authenticatedSession, authAudit, clearSessionCookies, nowSeconds, pruneUserSessions, sessionInsert, tokenHash, USER_FIELDS } from './authTokens';
+import { authenticatedResponse, authenticatedSession, authAudit, clearSessionCookies, nowSeconds, pruneUserSessions, randomToken, sessionInsert, tokenHash, USER_FIELDS } from './authTokens';
+import { normalizeUsername } from '../../../shared/contracts/usernames';
 import { challengeError, checkChallenge, liveChallenge } from './emailChallenges';
 import { hashPassword, passwordInput, verifyPassword } from './passwords';
 import { usernameInput } from './usernames';
@@ -70,7 +71,7 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   if (typeof input.identifier !== 'string' || !input.identifier.trim() || input.identifier.length > 254) throw invalidLogin();
   if (input.remember !== undefined && typeof input.remember !== 'boolean') throw new HttpError(400, '账户参数无效。');
   const persistent = input.remember !== false;
-  const identifier = input.identifier.trim().toLowerCase(), password = passwordInput(input.password, false);
+  const identifier = normalizeUsername(input.identifier), password = passwordInput(input.password, false);
   await identityLimit(env, identifier);
   const user = await env.DB.prepare(`${SELECT} WHERE email=?1 OR username=?1`).bind(identifier).first<Account>();
   const valid = await verifyPassword(password, user?.password_hash || null, env.AUTH_PEPPER);
@@ -89,22 +90,58 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
  if (path === '/api/auth/setup') {
   throw new HttpError(410,'请使用密码重置完成账户设置。','PASSWORD_LOGIN_REQUIRED');
  }
- if (path === '/api/auth/reset') {
-  only(input, ['email','code','password','username']);
-  const email = emailInput(input, adminEntry), password = passwordInput(input.password);
+ if (path === '/api/auth/reset/verify') {
+  only(input, ['email', 'code']);
+  const email = emailInput(input, adminEntry);
   const proof = await checkChallenge(env, email, input.code, 'reset');
+  const old = await account(env, 'email', email);
+  if (!old || old.status !== 'active') throw new HttpError(401, '此账户暂时无法恢复。');
+  const resetToken = randomToken();
+  const resetHash = await tokenHash(`reset:${resetToken}`);
+  const updated = await env.DB.prepare(
+   "UPDATE email_codes SET consumed_by=?1,digest='verified',expires_at=?2 WHERE email=?3 AND challenge_id=?4 AND purpose='reset' AND used_at IS NULL AND expires_at>?5 RETURNING challenge_id"
+  ).bind(resetHash, now + 600, email, proof.challenge_id, now).first();
+  if (!updated) throw challengeError();
+  return json({ ok: true, resetToken, needsUsername: !old.username });
+ }
+ if (path === '/api/auth/reset') {
+  only(input, ['email','code','resetToken','password','username']);
+  const email = emailInput(input, adminEntry), password = passwordInput(input.password);
+  let challengeId: string;
+  let resetHash: string | null = null;
+  if (typeof input.resetToken === 'string' && input.resetToken) {
+   if (!/^[a-f0-9]{64}$/.test(input.resetToken)) throw challengeError();
+   resetHash = await tokenHash(`reset:${input.resetToken}`);
+   const verified = await env.DB.prepare(
+    "SELECT challenge_id FROM email_codes WHERE email=?1 AND purpose='reset' AND consumed_by=?2 AND used_at IS NULL AND expires_at>?3"
+   ).bind(email, resetHash, now).first<{ challenge_id: string }>();
+   if (!verified) throw challengeError();
+   challengeId = verified.challenge_id;
+  } else {
+   const proof = await checkChallenge(env, email, input.code, 'reset');
+   challengeId = proof.challenge_id;
+  }
   const old = await account(env, 'email', email);
   if (!old || old.status !== 'active') throw new HttpError(401, '此账户暂时无法恢复。');
   if (!old.username && !input.username) throw new HttpError(409, '请为旧账户设置用户名。', 'USERNAME_REQUIRED', 'username');
   const username = old.username || usernameInput(input.username, old.email);
   if (await env.DB.prepare('SELECT id FROM users WHERE username=?1 AND id<>?2').bind(username,old.id).first()) throw new HttpError(409, '这个用户名已被使用，请换一个。', 'USERNAME_TAKEN', 'username');
   const hash = await hashPassword(password, env.AUTH_PEPPER);
+  const proofGuard = resetHash
+   ? "EXISTS(SELECT 1 FROM email_codes WHERE email=?1 AND challenge_id=?2 AND purpose=?3 AND consumed_by=?9 AND used_at IS NULL AND expires_at>?4)"
+   : liveChallenge;
+  const updateStmt = resetHash
+   ? env.DB.prepare(`UPDATE users SET username=?5,password_hash=?6,credential_version=credential_version+1,updated_at=?4,email_verified_at=?4
+     WHERE email=?1 AND status='active' AND credential_version=?7 AND ${proofGuard}
+     AND NOT EXISTS(SELECT 1 FROM users WHERE username=?5 AND id<>?8) RETURNING id`)
+     .bind(email,challengeId,'reset',now,username,hash,old.credential_version,old.id,resetHash)
+   : env.DB.prepare(`UPDATE users SET username=?5,password_hash=?6,credential_version=credential_version+1,updated_at=?4,email_verified_at=?4
+     WHERE email=?1 AND status='active' AND credential_version=?7 AND ${proofGuard}
+     AND NOT EXISTS(SELECT 1 FROM users WHERE username=?5 AND id<>?8) RETURNING id`)
+     .bind(email,challengeId,'reset',now,username,hash,old.credential_version,old.id);
   const result = await env.DB.batch([
-   env.DB.prepare(`UPDATE users SET username=?5,password_hash=?6,credential_version=credential_version+1,updated_at=?4,email_verified_at=?4
-    WHERE email=?1 AND status='active' AND credential_version=?7 AND ${liveChallenge}
-    AND NOT EXISTS(SELECT 1 FROM users WHERE username=?5 AND id<>?8) RETURNING id`)
-    .bind(email,proof.challenge_id,'reset',now,username,hash,old.credential_version,old.id),
-   consumeForHash(env,email,proof.challenge_id,hash,old.id,now),
+   updateStmt,
+   consumeForHash(env,email,challengeId,hash,old.id,now),
    env.DB.prepare('DELETE FROM sessions WHERE user_id=?1 AND EXISTS(SELECT 1 FROM users WHERE id=?1 AND password_hash=?2)').bind(old.id,hash),
    authAudit(env,old.id,'auth.password.reset',{passwordHash:hash}),
   ]);

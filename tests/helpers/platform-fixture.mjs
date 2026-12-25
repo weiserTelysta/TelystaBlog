@@ -91,15 +91,36 @@ export async function createPlatformFixture({publicationEnabled=false}={}){
   const owner=email==='weiser@telysta.com';
   if(owner&&!existing?.password_hash){
    const token=randomBytes(32).toString('hex');await db.prepare("INSERT INTO owner_initialization(id,token_hash,expires_at) VALUES('owner',?1,?2) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,used_at=NULL").bind(createHash('sha256').update(token).digest('hex'),Math.floor(Date.now()/1000)+300).run();
-   await page.goto('https://telysta.com/telysta-console/#setup='+token);await page.getByLabel('用户名',{exact:true}).fill('telysta');await page.getByLabel('密码',{exact:true}).fill(password);await page.getByRole('button',{name:'保存并进入控制台'}).click();return;
+   await page.goto('https://telysta.com/telysta-console/#setup='+token);await page.getByLabel('用户名',{exact:true}).fill('telysta');await page.getByLabel('密码',{exact:true}).fill(password);await page.getByLabel('确认密码',{exact:true}).fill(password);await page.getByRole('button',{name:'保存并进入控制台'}).click();return;
   }
   if(existing?.password_hash){await page.getByLabel('用户名或邮箱').fill(email);await page.getByLabel('密码',{exact:true}).fill(password);await page.getByRole('button',{name:'登录',exact:true}).click();return;}
   await page.goto('https://telysta.com/console/?view='+(existing?'reset':'register'));
-  if(!existing)await page.getByLabel('用户名',{exact:true}).fill('reader_'+randomBytes(6).toString('hex'));
-  await page.getByLabel('邮箱',{exact:true}).fill(email);await page.getByLabel('密码',{exact:true}).fill(password);await page.getByRole('button',{name:'获取验证码',exact:true}).click();
-  await page.locator('#login-status').getByText('验证码已发送，五分钟内有效。').waitFor();
-  const{code}=await db.prepare('SELECT code FROM test_outbox WHERE email=?1 ORDER BY rowid DESC LIMIT 1').bind(email).first();await page.getByLabel('六位验证码').fill(code);await page.locator('#sign-in').click();
-  if(existing){await page.getByLabel('用户名',{exact:true}).fill('reader_'+randomBytes(6).toString('hex'));await page.locator('#sign-in').click();await page.locator('#identifier').waitFor();await page.getByLabel('密码',{exact:true}).fill(password);await page.getByRole('button',{name:'登录',exact:true}).click();}
+  if(!existing){
+   await page.getByLabel('用户名',{exact:true}).fill('reader_'+randomBytes(6).toString('hex'));
+   await page.getByLabel('邮箱',{exact:true}).fill(email);
+   await page.getByLabel('密码',{exact:true}).fill(password);
+   await page.getByLabel('确认密码',{exact:true}).fill(password);
+   await page.getByRole('button',{name:'获取验证码',exact:true}).click();
+   await page.locator('#login-status').getByText('验证码已发送，五分钟内有效。').waitFor();
+   const{code}=await db.prepare('SELECT code FROM test_outbox WHERE email=?1 ORDER BY rowid DESC LIMIT 1').bind(email).first();
+   await page.getByLabel('六位验证码').fill(code);
+   await page.locator('#sign-in').click();
+  }else{
+   await page.getByLabel('邮箱',{exact:true}).fill(email);
+   await page.getByRole('button',{name:'获取验证码',exact:true}).click();
+   await page.locator('#login-status').getByText('验证码已发送，五分钟内有效。').waitFor();
+   const{code}=await db.prepare('SELECT code FROM test_outbox WHERE email=?1 ORDER BY rowid DESC LIMIT 1').bind(email).first();
+   await page.getByLabel('六位验证码').fill(code);
+   await page.locator('#sign-in').click();
+   await page.getByLabel('新密码',{exact:true}).waitFor();
+   if(await page.getByLabel('用户名',{exact:true}).isVisible())await page.getByLabel('用户名',{exact:true}).fill('reader_'+randomBytes(6).toString('hex'));
+   await page.getByLabel('新密码',{exact:true}).fill(password);
+   await page.getByLabel('确认新密码',{exact:true}).fill(password);
+   await page.locator('#sign-in').click();
+   await page.locator('#identifier').waitFor();
+   await page.getByLabel('密码',{exact:true}).fill(password);
+   await page.getByRole('button',{name:'登录',exact:true}).click();
+  }
  },async startOwnerSession(context){
   // Shell tests start from a real local Worker session without depending on
   // WebKit preserving authentication cookies set by an intercepted POST.

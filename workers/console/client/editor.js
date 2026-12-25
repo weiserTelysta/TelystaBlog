@@ -1,6 +1,6 @@
 import { attachImages } from './article-images.js';
 import { mountMarkdownPreview } from './markdown-preview.js';
-import { bind, button, el, field, locale, word } from './ui.js';
+import { bind, button, el, field, icon, locale, word } from './ui.js';
 import { authError } from './auth-copy.js';
 import { renderSettings } from './settings.js';
 import { mountPublicationDialog } from './publication-dialog.js';
@@ -178,23 +178,27 @@ export async function editDocument({
 		getters.clear();
 		controls.clear();
 		const rawMode = editor.format === 'advanced';
-		const head = el('div', '', 'task-heading'),
-			title = el('h1', fields.title || record.title),
-			state = el('span', stateLabel, 'status-label');
-		head.append(title, state);
-		const actions = el('div', '', 'editor-actions'),
-			taskActions = el('div', '', 'editor-task-actions'),
-			save = button(['保存草稿', 'Save draft'], saveRecord, 'primary');
+		const stickyBar = el('div', '', 'editor-sticky-bar');
+		const barLeft = el('div', '', 'editor-sticky-bar__left');
+		const backBtn = button('', back, 'quiet-button editor-back-btn');
+		backBtn.append(icon('chevronLeft'), el('span', ['返回列表', 'Back to list']));
+		const titleWrap = el('div', '', 'editor-title-group');
+		const title = el('h1', fields.title || record.title);
+		const state = el('span', stateLabel, 'status-label');
+		titleWrap.append(title, state);
+		barLeft.append(backBtn, titleWrap);
+
+		const barRight = el('div', '', 'editor-sticky-bar__right');
+		const taskActions = el('div', '', 'editor-task-actions');
+		const save = button(['保存草稿', 'Save draft'], saveRecord, 'primary');
 		taskActions.append(save);
-		actions.append(
-			button(['返回列表', 'Back to list'], back, 'quiet-button'),
-			taskActions
-		);
-		const feedback = el('div', '', 'editor-feedback');
 		const saveStatus = el('p', saveMessage, 'editor-save-status');
 		saveStatus.setAttribute('role', 'status');
-		feedback.append(saveStatus);
-		container.append(head, actions, feedback);
+		barRight.append(saveStatus, taskActions);
+
+		stickyBar.append(barLeft, barRight);
+		const feedback = el('div', '', 'editor-feedback');
+		container.append(stickyBar, feedback);
 		if (record.kind === 'post' && record.source_path) {
 			const info = el('details');
 			info.append(el('summary', '源文件与搜索摘要'), el('code', record.source_path));

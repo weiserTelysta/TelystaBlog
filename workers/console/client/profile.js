@@ -6,8 +6,14 @@ export async function renderProfile({
 	user,
 	api,
 	profileUpdated,
-	onOpenReset
+	onOpenReset,
+	notify
 }) {
+	const report = (msg, tone = 'success') => {
+		if (typeof msg === 'string') status.textContent = msg;
+		else bind(status, msg);
+		notify?.(msg, tone);
+	};
 	container.replaceChildren();
 	const status = el('p', '', 'form-status');
 	status.setAttribute('role', 'status');
@@ -58,9 +64,9 @@ export async function renderProfile({
 				renderAvatarThumb();
 				removeAvatarBtn.hidden = !currentAvatarUrl;
 				profileUpdated({ ...user, avatarUrl: currentAvatarUrl }, user.id);
-				bind(status, label('removedAvatar'));
+				report(label('removedAvatar'));
 			} catch (error) {
-				status.textContent = authError(error);
+				report(authError(error), 'error');
 			} finally {
 				removeAvatarBtn.disabled = false;
 				uploadAvatarBtn.disabled = false;
@@ -92,10 +98,10 @@ export async function renderProfile({
 				renderAvatarThumb();
 				removeAvatarBtn.hidden = !currentAvatarUrl;
 				profileUpdated({ ...user, avatarUrl: currentAvatarUrl }, user.id);
-				bind(status, label('savedAvatar'));
+				report(label('savedAvatar'));
 			}
 		} catch (error) {
-			status.textContent = authError(error);
+			report(authError(error), 'error');
 		}
 	});
 
@@ -193,9 +199,9 @@ export async function renderProfile({
 				body: JSON.stringify({ displayName: name.value })
 			});
 			profileUpdated(result, user.id);
-			bind(status, label('savedProfile'));
+			report(label('savedProfile'));
 		} catch (error) {
-			status.textContent = authError(error);
+			report(authError(error), 'error');
 		} finally {
 			save.disabled = false;
 		}
@@ -245,13 +251,15 @@ export async function renderProfile({
 
 	const current = passwordField('currentPassword'),
 		next = passwordField('newPassword'),
-		submit = button(label('changePassword'), () => {});
+		confirm = passwordField('confirmNewPassword'),
+		submit = button(label('changePassword'), () => {}, 'primary');
 	submit.type = 'submit';
 	const pwActions = el('div', '', 'form-actions');
 	pwActions.append(submit);
 	change.append(
 		current.group,
 		next.group,
+		confirm.group,
 		el('p', label('passwordHelp'), 'field-help'),
 		pwActions
 	);
@@ -265,6 +273,11 @@ export async function renderProfile({
 			next.input.reportValidity();
 			return;
 		}
+		if (next.input.value !== confirm.input.value) {
+			confirm.input.setCustomValidity(authText().passwordMismatch);
+			confirm.input.reportValidity();
+			return;
+		}
 		submit.disabled = true;
 		try {
 			const result = await api('auth/password', {
@@ -276,16 +289,21 @@ export async function renderProfile({
 			});
 			current.input.value = '';
 			next.input.value = '';
+			confirm.input.value = '';
 			profileUpdated(result.user, user.id);
-			bind(status, label('changedPassword'));
+			report(label('changedPassword'));
 		} catch (error) {
-			status.textContent = authError(error);
+			report(authError(error), 'error');
 		} finally {
 			submit.disabled = false;
 		}
 	});
-	next.input.addEventListener('input', () =>
-		next.input.setCustomValidity('')
+	next.input.addEventListener('input', () => {
+		next.input.setCustomValidity('');
+		confirm.input.setCustomValidity('');
+	});
+	confirm.input.addEventListener('input', () =>
+		confirm.input.setCustomValidity('')
 	);
 	securityCard.append(change);
 	grid.append(securityCard);

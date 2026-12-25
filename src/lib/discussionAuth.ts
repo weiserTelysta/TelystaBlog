@@ -3,7 +3,7 @@ import { lockPageScroll, unlockPageScroll } from './scrollRuntime';
 
 export function bindDiscussionAuth(root: HTMLElement, onAuthenticated: () => void) {
 	const dialog = root.querySelector<HTMLDialogElement>('[data-comments-auth]');
-	const frame = dialog?.querySelector('iframe');
+	let frame = dialog?.querySelector('iframe') ?? null;
 	if (!dialog || !frame || typeof dialog.showModal !== 'function') {
 		return {
 			open(href: string) {
@@ -21,10 +21,18 @@ export function bindDiscussionAuth(root: HTMLElement, onAuthenticated: () => voi
 		locked = false;
 	}, { once: true });
 
+	function resetFrame() {
+		const fresh = frame!.cloneNode(false) as HTMLIFrameElement;
+		fresh.removeAttribute('src');
+		frame!.replaceWith(fresh);
+		frame = fresh;
+	}
+
 	function open(href: string, trigger?: HTMLElement | null) {
 		const url = new URL(href, location.origin);
 		url.searchParams.set(DISCUSSION_AUTH_PARAM, '1');
 		opener = trigger ?? null;
+		resetFrame();
 		if (!locked) lockPageScroll();
 		locked = true;
 		if (!dialog!.open) dialog!.showModal();
@@ -44,7 +52,7 @@ export function bindDiscussionAuth(root: HTMLElement, onAuthenticated: () => voi
 
 	dialog.addEventListener('close', () => {
 		if (dialog.open) return;
-		frame.removeAttribute('src');
+		resetFrame();
 		if (locked) unlockPageScroll();
 		locked = false;
 		if (opener?.isConnected) opener.focus({ preventScroll: true });
@@ -52,7 +60,7 @@ export function bindDiscussionAuth(root: HTMLElement, onAuthenticated: () => voi
 	});
 
 	window.addEventListener('message', event => {
-		if (!dialog.open || event.origin !== location.origin || event.source !== frame.contentWindow) return;
+		if (!dialog.open || event.origin !== location.origin || event.source !== frame?.contentWindow) return;
 		if (event.data === DISCUSSION_AUTH_CANCEL) dialog.close();
 		if (event.data === DISCUSSION_AUTH_COMPLETE) {
 			dialog.close();
