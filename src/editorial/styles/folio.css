@@ -8,7 +8,6 @@ html[data-palette=warm] .nav-link[aria-current] {color:var(--camellia-red)}
 html[data-palette=warm] .nav-link[aria-current=false] {color:inherit}
 html[data-palette=warm] :focus-visible {outline-color:var(--camellia-red)}
 html[data-section] {
-	scrollbar-gutter: stable;
 	--sidebar-collapsed-w:72px;
 	--stage-max:72rem;
 	--reading-measure:50rem;
@@ -39,6 +38,7 @@ html[data-section] .main-canvas > .lab-stage, html[data-section] .lib-wrap {widt
 		padding-block-start:clamp(32px,5vh,52px);
 	}
 }
+html[data-section='library'] {scrollbar-gutter:stable}
 html[data-section] .lib-head {padding-block-end:0;margin-bottom:12px}
 @media(max-width:900px) {
 	html[data-section] .atmosphere-layer {display:none}
