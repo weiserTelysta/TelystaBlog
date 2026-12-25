@@ -99,7 +99,19 @@ export function icon(name) {
 		device: ['M3 4h18v13H3ZM8 21h8M12 17v4'],
 		archive: ['M3 3h18v5H3ZM5 8v13h14V8M10 12h4'],
 		upload: ['m7 8 5-5 5 5M12 3v12M3 15v6h18v-6'],
-		history: ['M3 4v5h5M3 9a9 9 0 1 1-.1 5M12 7v5l3 2']
+		history: ['M3 4v5h5M3 9a9 9 0 1 1-.1 5M12 7v5l3 2'],
+		search: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM21 21l-4.35-4.35'],
+		chevronLeft: ['m15 18-6-6 6-6'],
+		externalLink: ['M14 4h6v6M10 14 20 4M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6'],
+		shield: ['M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z'],
+		info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-4M12 8h.01'],
+		check: ['m5 12 5 5L20 7'],
+		sliders: ['M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M10 16v4'],
+		sidebar: ['M4 4h16v16H4ZM9 4v16'],
+		link: ['M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07'],
+		music: ['M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'],
+		layers: ['m12 2 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 17l9 5 9-5'],
+		user: ['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z']
 	};
 	for (const d of paths[name] || paths.file) {
 		const path = document.createElementNS(svg.namespaceURI, 'path');
@@ -138,4 +150,81 @@ export function ask(message) {
 		dialog.showModal();
 		actions.firstElementChild.focus();
 	});
+}
+
+export function toast(message, tone = 'info') {
+	const region = document.querySelector('#notice');
+	if (!region) return;
+	const text = word(message);
+	if (!text) return;
+	const item = el('div', '', `toast toast--${tone}`);
+	const body = el('span', message, 'toast__text');
+	const dismiss = button('', () => removeToast(), 'toast__close');
+	dismiss.append(icon('close'));
+	bind(dismiss, ['关闭提示', 'Dismiss'], 'aria-label');
+	let timerId;
+	const removeToast = () => {
+		clearTimeout(timerId);
+		item.classList.add('is-leaving');
+		setTimeout(() => item.remove(), 180);
+	};
+	item.append(body, dismiss);
+	while (region.children.length >= 3) region.firstElementChild?.remove();
+	region.append(item);
+	timerId = setTimeout(removeToast, tone === 'error' ? 5200 : 3600);
+}
+
+export function toggleSwitch({ label, checked = false, disabled = false, onChange }) {
+	const root = el('label', '', 'toggle-switch');
+	const input = document.createElement('input');
+	input.type = 'checkbox';
+	input.setAttribute('role', 'switch');
+	input.checked = !!checked;
+	input.disabled = !!disabled;
+	const track = el('span', '', 'toggle-switch__track');
+	track.setAttribute('aria-hidden', 'true');
+	track.append(el('span', '', 'toggle-switch__thumb'));
+	root.append(input, track);
+	if (label) root.append(el('span', label, 'toggle-switch__label'));
+	if (onChange) {
+		input.addEventListener('change', () => onChange(input.checked, input));
+	}
+	return { root, input };
+}
+
+export function openDrawer({ title, subtitle, render }) {
+	const dialog = document.querySelector('#detail-drawer');
+	if (!dialog) return null;
+	dialog.replaceChildren();
+	const shell = el('div', '', 'detail-drawer__shell');
+	const header = el('header', '', 'detail-drawer__header');
+	const headingWrap = el('div', '', 'detail-drawer__heading');
+	headingWrap.append(el('h2', title, 'detail-drawer__title'));
+	if (subtitle) headingWrap.append(el('p', subtitle, 'detail-drawer__subtitle'));
+	const closeBtn = button('', () => close(), 'icon-button');
+	closeBtn.append(icon('close'));
+	bind(closeBtn, ['关闭抽屉', 'Close drawer'], 'aria-label');
+	header.append(headingWrap, closeBtn);
+	const body = el('div', '', 'detail-drawer__body');
+	shell.append(header, body);
+	dialog.append(shell);
+
+	const onBackdrop = (event) => {
+		if (event.target === dialog) close();
+	};
+	const onCancel = (event) => {
+		event.preventDefault();
+		close();
+	};
+	function close() {
+		dialog.removeEventListener('click', onBackdrop);
+		dialog.removeEventListener('cancel', onCancel);
+		if (dialog.open) dialog.close();
+	}
+	dialog.addEventListener('click', onBackdrop);
+	dialog.addEventListener('cancel', onCancel);
+	if (typeof render === 'function') render(body, { close });
+	if (!dialog.open) dialog.showModal();
+	closeBtn.focus({ preventScroll: true });
+	return { close, body };
 }

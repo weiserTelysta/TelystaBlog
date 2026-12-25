@@ -16,17 +16,34 @@ test('验证码用途和冷却生效，旧验证码登录入口已经关闭',asy
  assert.equal((await request('/api/auth/code','POST',{email:'one@example.com',purpose:'reset'})).status,429);
  assert.equal((await request('/api/auth/code','POST',{email:'two@example.com',purpose:'login'})).status,400);
 });
-test('角色只能由管理员修改，提升／停用撤销旧会话，超级用户无用户授权权',async t=>{
+test('角色只能由管理员修改，升级立即生效不踢下线，降级／停用／撤销私密权限退出旧会话，超级用户无用户授权权',async t=>{
  const{db,request,login}=await fixture(t);const admin=await login('weiser@telysta.com'),viewer=await login('member@example.com');
  assert.equal((await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'admin',status:'active'},admin.cookie)).status,400);
  assert.equal((await request('/api/users/'+admin.body.user.id,'PATCH',{role:'viewer',status:'suspended'},admin.cookie)).status,403);
- assert.equal((await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:false},admin.cookie)).status,200);
+ const upgraded=await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:false},admin.cookie);
+ assert.equal(upgraded.status,200);
+ const upgradedBody=await upgraded.json();
+ assert.equal(upgradedBody.sessionsRevoked,false);
+ assert.equal(upgradedBody.user.role,'member');
+ // Upgrading keeps the user's live session and immediately grants library access.
+ const upgradedSession=await (await request('/api/auth/session','GET',undefined,viewer.cookie)).json();
+ assert.equal(upgradedSession.user.role,'member');assert.equal(upgradedSession.library,true);assert.equal(upgradedSession.restricted,false);
+ const grantedPrivate=await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:true},admin.cookie);
+ assert.equal(grantedPrivate.status,200);assert.equal((await grantedPrivate.json()).sessionsRevoked,false);
+ const privateSession=await (await request('/api/auth/session','GET',undefined,viewer.cookie)).json();
+ assert.equal(privateSession.restricted,true);
+ // Revoking restricted access forces session revocation.
+ const revokedPrivate=await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:false},admin.cookie);
+ assert.equal(revokedPrivate.status,200);assert.equal((await revokedPrivate.json()).sessionsRevoked,true);
  assert.equal((await (await request('/api/auth/session','GET',undefined,viewer.cookie)).json()).user,null);
- await db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('member@example.com').run();const memberPublicOnly=await login('member@example.com');assert.equal(memberPublicOnly.body.library,true);assert.equal(memberPublicOnly.body.restricted,false);
- assert.equal((await request('/api/users/'+viewer.body.user.id,'PATCH',{role:'member',status:'active',restrictedAccess:true},admin.cookie)).status,200);
- await db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('member@example.com').run();const member=await login('member@example.com');assert.equal(member.body.library,true);assert.equal(member.body.restricted,true);
- await db.prepare('UPDATE users SET role=\'superuser\' WHERE email=?1').bind('member@example.com').run();assert.equal((await request('/api/users','GET',undefined,member.cookie)).status,403);
- await request('/api/users/'+member.body.user.id,'PATCH',{role:'member',status:'suspended'},admin.cookie);assert.equal((await request('/api/dashboard','GET',undefined,member.cookie)).status,401);
+ await db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('member@example.com').run();const member=await login('member@example.com');
+ await db.prepare("UPDATE users SET role='superuser' WHERE email=?1").bind('member@example.com').run();assert.equal((await request('/api/users','GET',undefined,member.cookie)).status,403);
+ // Downgrading role forces session revocation.
+ const downgraded=await request('/api/users/'+member.body.user.id,'PATCH',{role:'viewer',status:'active'},admin.cookie);
+ assert.equal(downgraded.status,200);assert.equal((await downgraded.json()).sessionsRevoked,true);
+ assert.equal((await (await request('/api/auth/session','GET',undefined,member.cookie)).json()).user,null);
+ await db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('member@example.com').run();const relogged=await login('member@example.com');
+ await request('/api/users/'+relogged.body.user.id,'PATCH',{role:'member',status:'suspended'},admin.cookie);assert.equal((await request('/api/dashboard','GET',undefined,relogged.cookie)).status,401);
 });
 test('异源和无Origin写入被拒绝，退出后会话失效',async t=>{
  const{mf,request,login}=await fixture(t);
@@ -136,10 +153,10 @@ test('按类型流式备份跨页完整导出并带完成标记，不混入其�
  assert.equal(backup.documents.length,27);assert.equal(new Set(backup.documents.map(row=>row.id)).size,27);assert.equal(backup.completed,true);assert.equal(backup.binaryFilesIncluded,false);assert.ok(backup.documents.every(row=>row._cursor===undefined));
 });
 
-test('专属入口提供首次设置状态，固定邮箱不可由公共注册或匿名初始化接管',async t=>{
+test('专属入口提供首次设置状态且不暴露站主邮箱与用户名，固定邮箱不可由公共注册或匿名初始化接管',async t=>{
  const{mf,request,login,ownerSetup}=await fixture(t),adminBase=origin+'/telysta-console';
  const context=await(await mf.dispatchFetch(adminBase+'/api/auth/session')).json();
- assert.equal(context.user,null);assert.equal(context.entry.email,'weiser@telysta.com');assert.equal(context.entry.username,'telysta');assert.equal(context.entry.setupRequired,true);
+ assert.equal(context.user,null);assert.equal(context.entry.admin,true);assert.equal(context.entry.email,undefined);assert.equal(context.entry.username,undefined);assert.equal(context.entry.setupRequired,true);
  assert.equal((await ownerSetup({username:'telysta',password:'Owner passphrase for test 2026!'})).status,403);
  assert.equal((await request('/api/auth/register','POST',{email:'weiser@telysta.com',username:'takeover',password:'Owner passphrase for test 2026!',code:'123456'})).status,403);
  const ordinary=await login('reader@example.com');assert.equal((await mf.dispatchFetch(adminBase+'/',{headers:{Cookie:ordinary.cookie},redirect:'manual'})).status,302);

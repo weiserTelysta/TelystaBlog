@@ -143,19 +143,57 @@ test('验证码尝试原子计数，并发猜测最多占用五次，第五次�
  await f.db.prepare('UPDATE email_codes SET attempts=4 WHERE email=?1').bind(fifthEmail).run();
  assert.equal((await f.request('/api/auth/register','POST',{email:fifthEmail,code:fifthCode,username:'fifth_reader',password})).status,200);
 });
-test('只有站主能分配角色与限制访问，提升角色不隐式开锁，授权变化退出旧设备',async t=>{
+test('只有站主能分配角色与限制访问，升级保留登录并立即生效，降级或收回私密权限退出旧设备',async t=>{
  const f=await fixture(t),reader=await register(f,'grants@example.com','grants_reader'),owner=await f.login('weiser@telysta.com');
  const path='/api/users/'+reader.body.user.id;
  assert.equal((await f.request(path,'PATCH',{role:'member'},reader.cookie)).status,403);
  assert.equal((await f.request('/api/profile','PATCH',{displayName:'Safe name',role:'admin'},reader.cookie)).status,400);
  assert.equal((await f.request(path,'PATCH',{role:'admin'},owner.cookie)).status,400);
- assert.equal((await f.request(path,'PATCH',{role:'member'},owner.cookie)).status,200);
+ const upMember=await f.request(path,'PATCH',{role:'member'},owner.cookie);
+ assert.equal(upMember.status,200);assert.equal((await upMember.json()).sessionsRevoked,false);
+ const memberView=await(await f.request('/api/auth/session','GET',undefined,reader.cookie)).json();
+ assert.equal(memberView.user.role,'member');assert.equal(memberView.library,true);assert.equal(memberView.restricted,false);
+ const grantPrivate=await f.request(path,'PATCH',{restrictedAccess:true},owner.cookie);
+ assert.equal(grantPrivate.status,200);assert.equal((await grantPrivate.json()).sessionsRevoked,false);
+ const privateView=await(await f.request('/api/auth/session','GET',undefined,reader.cookie)).json();
+ assert.equal(privateView.restricted,true);
+ // Revoking private access revokes the live session immediately.
+ const revokePrivate=await f.request(path,'PATCH',{restrictedAccess:false},owner.cookie);
+ assert.equal(revokePrivate.status,200);assert.equal((await revokePrivate.json()).sessionsRevoked,true);
  assert.equal((await(await f.request('/api/auth/session','GET',undefined,reader.cookie)).json()).user,null);
- const signin=await f.request('/api/auth/login','POST',{identifier:'grants_reader',password});
- const cookie=signin.headers.get('Set-Cookie').split(';')[0],view=await signin.json();assert.equal(view.user.role,'member');assert.equal(view.restricted,false);
- assert.equal((await f.request(path,'PATCH',{restrictedAccess:true},owner.cookie)).status,200);
- assert.equal((await(await f.request('/api/auth/session','GET',undefined,cookie)).json()).user,null);
- const allowed=await(await f.request('/api/auth/login','POST',{identifier:'grants_reader',password})).json();assert.equal(allowed.restricted,true);
- assert.equal((await f.request(path,'PATCH',{restrictedAccess:false},owner.cookie)).status,200);
- assert.equal((await(await f.request('/api/auth/login','POST',{identifier:'grants_reader',password})).json()).restricted,false);
+ const relogin=await(await f.request('/api/auth/login','POST',{identifier:'grants_reader',password})).json();assert.equal(relogin.restricted,false);
+});
+test('中文用户名支持单字与混合字符、严格拦截注入符号与保留词，并支持两步找回密码一次性令牌',async t=>{
+ const f=await fixture(t);
+ // Reject injection payloads, whitespace, pure digits, control/BiDi chars, and Chinese reserved names.
+ for (const bad of ['<script>','a b','12345','_bad','bad-','管理员','站主','a\u202eb','a\' OR 1=1--']) {
+  const res=await(await f.request('/api/auth/username?value='+encodeURIComponent(bad))).json();
+  assert.equal(res.available,false,`expected rejected: ${bad}`);
+ }
+ // Single Chinese character username succeeds and can sign in directly.
+ const zhUser=await register(f,'dang@example.com','珰');
+ assert.equal(zhUser.body.user.username,'珰');
+ const loginRes=await f.request('/api/auth/login','POST',{identifier:'珰',password});
+ assert.equal(loginRes.status,200);
+ assert.equal((await loginRes.json()).user.username,'珰');
+
+ // Two-step password reset works even on the 5th code attempt and invalidates code replay.
+ await f.db.prepare('UPDATE email_codes SET sent_at=0 WHERE email=?1').bind('dang@example.com').run();
+ const resetCode=await challenge(f,'dang@example.com','reset');
+ await f.db.prepare('UPDATE email_codes SET attempts=4 WHERE email=?1').bind('dang@example.com').run();
+ const step1=await f.request('/api/auth/reset/verify','POST',{email:'dang@example.com',code:resetCode});
+ assert.equal(step1.status,200);
+ const { resetToken, needsUsername }=await step1.json();
+ assert.match(resetToken,/^[a-f0-9]{64}$/);
+ assert.equal(needsUsername,false);
+ // Original 6-digit code cannot be replayed after Step 1.
+ assert.equal((await f.request('/api/auth/reset/verify','POST',{email:'dang@example.com',code:resetCode})).status,401);
+ // Step 2 completes password reset using resetToken.
+ const nextPassword='A fresh Chinese username passphrase 2026!';
+ const step2=await f.request('/api/auth/reset','POST',{email:'dang@example.com',resetToken,password:nextPassword});
+ assert.equal(step2.status,200);
+ // Reset token is single-use.
+ assert.equal((await f.request('/api/auth/reset','POST',{email:'dang@example.com',resetToken,password:nextPassword+'2'})).status,401);
+ // Sign in with Chinese username and new password works.
+ assert.equal((await f.request('/api/auth/login','POST',{identifier:'珰',password:nextPassword})).status,200);
 });

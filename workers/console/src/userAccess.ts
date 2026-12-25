@@ -1,8 +1,10 @@
 import { audit, nowSeconds } from './auth';
 import { avatarUrlFor } from './avatars';
 import { body, HttpError, json } from './http';
-import { ADMIN_EMAIL, can, publicDisplayName, ROLES, type User } from './permissions';
+import { ADMIN_EMAIL, can, publicDisplayName, ROLES, type Role, type User } from './permissions';
 import { displayNameInput } from './usernames';
+
+const ROLE_RANK: Record<Role, number> = { viewer: 0, member: 1, superuser: 2, admin: 3 };
 
 type UserRow = User & { created_at: number; last_login_at: number | null };
 function view(user: UserRow | User) {
@@ -39,21 +41,28 @@ export async function handleUsers(request: Request, env: ConsoleEnv, user: User,
  const id = /^\/api\/users\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
  if (!id) throw new HttpError(404, '未找到用户。');
  if (request.method !== 'PATCH') throw new HttpError(405, '方法不支持。');
- const target = await env.DB.prepare('SELECT id,email,role,status,restricted_access,display_name,username FROM users WHERE id=?1').bind(id).first<User>();
+ const target = await env.DB.prepare('SELECT id,email,role,status,restricted_access,display_name,username,avatar_key,created_at,last_login_at FROM users WHERE id=?1').bind(id).first<UserRow>();
  if (!target) throw new HttpError(404, '未找到用户。');
  if (target.email === ADMIN_EMAIL) throw new HttpError(403, '超级管理员身份和访问权限固定。');
  const input = await body(request);
  if (!Object.keys(input).length || Object.keys(input).some(key => !['role','status','restrictedAccess'].includes(key))) throw new HttpError(400, '授权参数无效。');
- const role = input.role ?? target.role, status = input.status ?? target.status;
+ const role = (input.role ?? target.role) as Role, status = (input.status ?? target.status) as 'active' | 'suspended';
  const restrictedAccess = input.restrictedAccess === undefined ? target.restricted_access === 1 : input.restrictedAccess;
  if (typeof role !== 'string' || typeof status !== 'string' || !['viewer','member','superuser'].includes(role) || !['active','suspended'].includes(status) || typeof restrictedAccess !== 'boolean') throw new HttpError(400, '角色、账号状态或访问权限无效。');
  const changed = role !== target.role || status !== target.status || restrictedAccess !== (target.restricted_access === 1);
+ const shouldRevoke = changed && (
+  status === 'suspended' ||
+  ROLE_RANK[role] < ROLE_RANK[target.role] ||
+  (target.restricted_access === 1 && !restrictedAccess)
+ );
  if (changed) {
-  await env.DB.batch([
+  const statements = [
    env.DB.prepare('UPDATE users SET role=?1,status=?2,restricted_access=?3,updated_at=?4 WHERE id=?5').bind(role, status, restrictedAccess ? 1 : 0, nowSeconds(), id),
-   env.DB.prepare('DELETE FROM sessions WHERE user_id=?1').bind(id),
-  ]);
+  ];
+  if (shouldRevoke) statements.push(env.DB.prepare('DELETE FROM sessions WHERE user_id=?1').bind(id));
+  await env.DB.batch(statements);
   await audit(env, user.id, 'users.update', id);
  }
- return json({ ok: true, sessionsRevoked: changed });
+ const updated: UserRow = { ...target, role, status, restricted_access: restrictedAccess ? 1 : 0 };
+ return json({ ok: true, sessionsRevoked: shouldRevoke, user: view(updated) });
 }

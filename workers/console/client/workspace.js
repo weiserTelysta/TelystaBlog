@@ -9,7 +9,9 @@ import {
 	locale,
 	setLocale,
 	field,
-	ask
+	ask,
+	icon,
+	toast
 } from './ui.js';
 import { createConsoleApi } from './console-api.js';
 import { mountAccountMenu } from './account-menu.js';
@@ -48,17 +50,34 @@ const roleNames = {
 	superuser: ['超级用户', 'Moderator'],
 	admin: ['超级管理员', 'Site owner']
 };
+const navIcons = {
+	post: 'file',
+	series: 'layers',
+	ebook: 'book',
+	gallery: 'image',
+	score: 'music',
+	uploads: 'upload',
+	display: 'home',
+	sync: 'archive',
+	config: 'settings',
+	users: 'users',
+	audit: 'history',
+	backup: 'shield',
+	comments: 'comment',
+	'link-exchange': 'link',
+	profile: 'user',
+	sessions: 'device'
+};
 let user = null,
 	active = 'profile',
 	dirty = false,
 	generation = 0;
-const workspace = $('#workspace'),
-	notice = $('#notice');
+const workspace = $('#workspace');
 const accountMenu = mountAccountMenu($('#account'));
 let viewRequests;
 
-function tell(message) {
-	bind(notice, message);
+function tell(message, tone = 'info') {
+	toast(message, tone);
 }
 
 const api = createConsoleApi({ session: () => user, expired: () => endSession(true) });
@@ -86,7 +105,7 @@ function startView() {
 		current,
 		api: (path, options = {}) => api(path,
 			!options.method || options.method === 'GET' ? { signal, ...options } : options),
-		tell: (message) => { if (current()) tell(message); },
+		tell: (message, tone) => { if (current()) tell(message, tone); },
 		dirty: (value) => { if (current()) dirty = value; },
 	};
 }
@@ -153,7 +172,9 @@ function display() {
 		for (const key of links) {
 			const link = el('a', '', 'nav-item');
 			link.href = '#' + key;
-			link.append(el('span', names[key]));
+			const glyph = el('span', '', 'nav-item__icon');
+			glyph.append(icon(navIcons[key] || 'file'));
+			link.append(glyph, el('span', names[key], 'nav-item__label'));
 			if (key === active) link.setAttribute('aria-current', 'page');
 			link.addEventListener('click', (event) => {
 				event.preventDefault();
@@ -164,6 +185,10 @@ function display() {
 		$('#navigation').append(group);
 	}
 	bind($('#current-task'), groups.find(([, links]) => links.includes(active))?.[0] || '');
+	const currentView = $('#current-view');
+	if (currentView) bind(currentView, names[active] || '');
+	const returnSite = $('#return-site');
+	if (returnSite) bind(returnSite, ['返回站点', 'Back to site']);
 }
 async function leave() {
 	return (
@@ -174,15 +199,19 @@ async function leave() {
 		]))
 	);
 }
-async function navigate(key, force = false, focus = false) {
-	accountMenu.close();
+async function navigate(key, force = false, focus = false, { push = true } = {}) {
+	accountMenu.close({ focus: false });
 	if (!force && !(await leave())) return;
 	dirty = false;
 	active = names[key] ? key : 'profile';
 	const view = startView();
 	display();
-	tell('');
-	history.replaceState(null, '', '#' + active);
+	const targetHash = '#' + active;
+	if (push && location.hash !== targetHash) {
+		history.pushState({ view: active }, '', targetHash);
+	} else {
+		history.replaceState({ view: active }, '', targetHash);
+	}
 	workspace.setAttribute('aria-busy', 'true');
 	workspace.replaceChildren(
 		el('p', ['正在读取…', 'Loading…'], 'loading-state')
@@ -525,6 +554,7 @@ const authentication = initAuthentication({
 	api,
 	adminEntry,
 	embeddedAuth,
+	notify: tell,
 	async authenticated(next) {
 		user = next;
 		if (embeddedAuth) {
@@ -559,7 +589,9 @@ const authentication = initAuthentication({
 				: user.role === 'admin'
 					? 'post'
 					: 'profile',
-			true
+			true,
+			false,
+			{ push: false }
 		);
 	},
 	profileUpdated(next, accountId) {
@@ -582,6 +614,13 @@ window.addEventListener('beforeunload', (event) => {
 	if (dirty) {
 		event.preventDefault();
 		event.returnValue = '';
+	}
+});
+window.addEventListener('popstate', () => {
+	if (!user) return;
+	const requested = location.hash.slice(1);
+	if (requested && names[requested] && requested !== active) {
+		void navigate(requested, false, false, { push: false });
 	}
 });
 const sessionRetry = $('#session-retry');

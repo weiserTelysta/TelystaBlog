@@ -4,8 +4,12 @@ import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
 const site = 'https://telysta.com';
 
 async function openAccountMenu(page: Page) {
-	await page.getByRole('button', { name: '打开导航', exact: true }).click();
-	return page.getByRole('dialog', { name: '账户导航', exact: true });
+	const nav = page.locator('#account-menu');
+	if (!(await nav.isVisible())) {
+		await page.locator('#menu-trigger').click();
+		await expect(nav).toBeVisible();
+	}
+	return nav;
 }
 
 async function fixtureFor(page: Page, beforeDispatch?: (request: Request) => Promise<void>) {
@@ -116,41 +120,20 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 			]);
 			return { main, heading };
 		};
-		const baseline = await geometry();
-		const trigger = page.getByRole('button', { name: '打开导航', exact: true });
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		await page.screenshot({ path: info.outputPath('workspace-sidebar-closed.png') });
-		await trigger.press('Enter');
-		const drawer = page.getByRole('dialog', { name: '账户导航', exact: true });
-		await expect(drawer.getByRole('button', { name: '关闭导航' })).toBeFocused();
-		expect(await geometry()).toEqual(baseline);
+		const trigger = page.locator('#menu-trigger');
 		const workspaceBrand = page.locator('.console-sidebar .telysta-lockup');
 		await expect(workspaceBrand).toBeVisible();
+		await expect(page.locator('.sidebar-heading .site-header__brand')).toHaveAttribute('href', '/prologue/');
 		await expect(workspaceBrand.locator('.telysta-lockup__word')).toHaveCSS('font-family', wordmark.family);
-		const pattern = await drawer.evaluate(node => {
-			const workspace = document.querySelector('body > main')!;
-			return ['::before', '::after'].map(layer => {
-				const values = (element: Element) => {
-					const { maskImage, maskPosition, maskSize, opacity, backgroundColor } = getComputedStyle(element, layer);
-					return { maskImage, maskPosition, maskSize, opacity, backgroundColor };
-				};
-				return { drawer: values(node), workspace: values(workspace) };
-			});
-		});
-		for (const layer of pattern) {
-			expect(layer.drawer.maskImage).toContain('rococo-filigree.webp');
-			expect(Number(layer.drawer.opacity)).toBeGreaterThan(0);
-			expect(layer.drawer).toEqual(layer.workspace);
-		}
+		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 		const texture = await fixture.mf.dispatchFetch(site + '/console/rococo-filigree.webp');
 		expect(texture.headers.get('content-type')).toBe('image/webp');
 		expect((await texture.arrayBuffer()).byteLength).toBeGreaterThan(0);
 		await page.screenshot({ path: info.outputPath('workspace-brand.png') });
-		await page.mouse.click(baseline.main!.width - 10, 200);
+		// Collapse sidebar on desktop and verify state persists across reload.
+		await trigger.click();
 		await expect(workspaceBrand).not.toBeVisible();
-		await expect(trigger).toBeFocused();
 		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		expect(await geometry()).toEqual(baseline);
 		await page.reload();
 		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 		await openAccountMenu(page);
@@ -186,9 +169,11 @@ test('讨论弹窗在原文章内登录与注册，账户嵌入限定为同源�
 		await dialog.getByRole('button', { name: '关闭', exact: true }).click();
 		await expect(registration).toBeFocused();
 		await registration.press('Enter');
+		await expect(frame.getByRole('heading', { name: '创建账户', exact: true })).toBeVisible();
 		await frame.getByLabel('用户名', { exact: true }).fill('discussion_popup_reader');
 		await frame.getByLabel('邮箱', { exact: true }).fill('discussion-popup@example.com');
 		await frame.getByLabel('密码', { exact: true }).fill('Browser fixture discussion passphrase 2026!');
+		await frame.getByLabel('确认密码', { exact: true }).fill('Browser fixture discussion passphrase 2026!');
 		await frame.getByRole('button', { name: '获取验证码', exact: true }).click();
 		await expect(frame.locator('#login-status')).toContainText('验证码已发送');
 		const message = await fixture.db.prepare('SELECT code FROM test_outbox WHERE email=?1').bind('discussion-popup@example.com').first();
@@ -271,16 +256,15 @@ test('Console 账户保存失败保留输入，重试成功且会话过期可恢
 		await expect(page.getByRole('button', { name: '上传并裁切头像' })).toBeVisible();
 		await page.getByLabel('当前密码', { exact: true }).fill('Browser fixture library passphrase 2026!');
 		await page.getByLabel('新密码', { exact: true }).fill('Updated profile passphrase 2026!');
+		await page.getByLabel('确认新密码', { exact: true }).fill('Updated profile passphrase 2026!');
 		await page.getByRole('button', { name: '修改密码', exact: true }).click();
 		await expect(page.locator('.profile-panel .form-status')).toContainText('密码已修改，其他设备已退出。');
 
 		const trigger = page.getByRole('button', { name: '打开导航', exact: true });
 		await trigger.focus();
 		await page.keyboard.press('Enter');
-		const drawer = page.getByRole('dialog', { name: '账户导航', exact: true });
+		const drawer = page.locator('#account-menu');
 		await expect(drawer).toBeVisible();
-		const mask = await drawer.evaluate(node => getComputedStyle(node, '::after').maskImage);
-		expect(mask).toContain('rococo-filigree.webp');
 		await expect(drawer.getByRole('button', { name: '关闭导航' })).toBeFocused();
 		await expect(drawer).toHaveCSS('animation-name', 'none');
 		await expect(drawer.getByRole('link', { name: '站点设置' })).toHaveCount(0);
