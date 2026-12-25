@@ -58,7 +58,7 @@ const navIcons = {
 	score: 'music',
 	uploads: 'upload',
 	display: 'home',
-	sync: 'archive',
+	sync: 'sync',
 	config: 'settings',
 	users: 'users',
 	audit: 'history',
@@ -149,10 +149,10 @@ function display() {
 	if (user.role === 'admin')
 		groups.push([
 			['内容管理', 'Content'],
-			['post', 'series', 'ebook', 'gallery', 'score', 'uploads']
+			['post', 'series', 'ebook']
 		]);
 	else if (user.role === 'superuser')
-		groups.push([['内容', 'Content'], ['uploads']]);
+		groups.push([['内容管理', 'Content'], ['ebook']]);
 	if (user.role === 'admin')
 		groups.push([
 			['站点管理', 'Site management'],
@@ -372,12 +372,77 @@ async function documents(kind, context) {
 		}
 		tools.prepend(tabs);
 	}
-	workspace.replaceChildren(heading, tools, createPanel, list, pages);
-	toolbar.addEventListener('submit', (event) => {
-		event.preventDefault();
-		offset = 0;
-		void load();
-	});
+	if (kind === 'ebook') {
+		let ebookTab = context.user.role === 'admin' ? 'catalog' : 'queue';
+		const queueContainer = el('div', '', 'library-queue');
+		queueContainer.hidden = ebookTab !== 'queue';
+		let queueCount = 0;
+
+		const tabs = el('nav', '', 'section-tabs library-tabs');
+		bind(tabs, ['书室视图', 'Library views'], 'aria-label');
+		const catalogTabBtn = button(['书目目录', 'Catalog'], () => switchEbookTab('catalog'));
+		const queueTabBtn = button(() => queueCount ? `${word(['待入库队列', 'Ingest queue'])} (${queueCount})` : word(['待入库队列', 'Ingest queue']), () => switchEbookTab('queue'));
+		if (context.user.role === 'admin') tabs.append(catalogTabBtn, queueTabBtn);
+		else tabs.append(queueTabBtn);
+
+		const uploadBtn = button(['上传电子书', 'Upload ebook'], async () => {
+			const { openEbookUploadDialog } = await import('./library-uploads.js');
+			if (!context.current()) return;
+			openEbookUploadDialog(context, {
+				onUploaded: async () => {
+					switchEbookTab('queue');
+				},
+			});
+		}, 'primary');
+		heading.append(uploadBtn);
+
+		function switchEbookTab(next) {
+			ebookTab = next;
+			catalogTabBtn.setAttribute('aria-current', String(ebookTab === 'catalog'));
+			queueTabBtn.setAttribute('aria-current', String(ebookTab === 'queue'));
+			tools.hidden = ebookTab !== 'catalog';
+			list.hidden = ebookTab !== 'catalog';
+			pages.hidden = ebookTab !== 'catalog';
+			queueContainer.hidden = ebookTab !== 'queue';
+			if (ebookTab === 'queue') {
+				void import('./library-uploads.js').then(({ renderLibraryQueue }) => {
+					if (context.current()) {
+						return renderLibraryQueue(queueContainer, context, {
+							onCountChange(count) {
+								queueCount = count;
+								bind(queueTabBtn, () => queueCount ? `${word(['待入库队列', 'Ingest queue'])} (${queueCount})` : word(['待入库队列', 'Ingest queue']));
+							},
+						});
+					}
+				});
+			}
+		}
+
+		workspace.replaceChildren(heading, tabs, tools, createPanel, list, pages, queueContainer);
+		toolbar.addEventListener('submit', (event) => {
+			event.preventDefault();
+			offset = 0;
+			void load();
+		});
+		if (context.user.role === 'admin') {
+			switchEbookTab('catalog');
+			void context.api('uploads').then((items) => {
+				if (!context.current() || !Array.isArray(items)) return;
+				queueCount = items.length;
+				bind(queueTabBtn, () => queueCount ? `${word(['待入库队列', 'Ingest queue'])} (${queueCount})` : word(['待入库队列', 'Ingest queue']));
+			}).catch(() => {});
+		} else {
+			switchEbookTab('queue');
+			return;
+		}
+	} else {
+		workspace.replaceChildren(heading, tools, createPanel, list, pages);
+		toolbar.addEventListener('submit', (event) => {
+			event.preventDefault();
+			offset = 0;
+			void load();
+		});
+	}
 	async function load() {
 		const ticket = ++loading;
 		list.setAttribute('aria-busy', 'true');

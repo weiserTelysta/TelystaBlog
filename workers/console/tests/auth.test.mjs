@@ -74,10 +74,11 @@ test('资源上传仅限管理员，普通用户和正式用户无上传权，�
  const created=await upload(first.cookie);assert.equal(created.status,201);const{id}=await created.json();
  assert.equal((await request('/api/uploads/'+id+'/content','GET',undefined,member.cookie)).status,403);
  assert.equal((await request('/api/uploads/'+id+'/content','GET',undefined,first.cookie)).status,200);
- assert.equal((await request('/api/uploads/'+id,'PATCH',{metadata:{title:'My book',authors:['Author'],description:'Description'}},first.cookie)).status,200);
+ assert.equal((await request('/api/uploads/'+id,'PATCH',{metadata:{title:'My book',authors:['Author'],description:'Description',clcClass:'I',clcCode:'I247.5',publisher:'人民文学出版社',publicationYear:'2021',access:'protected',bookId:'WEISER0123456789ab',format:'PDF'}},first.cookie)).status,200);
  assert.equal((await request('/api/uploads/'+id,'PATCH',{review:'approved'},first.cookie)).status,403);
  assert.equal((await request('/api/uploads/'+id,'PATCH',{review:'approved'},other.cookie)).status,200);
- const record=await db.prepare('SELECT object_key,review_state FROM uploads WHERE id=?1').bind(id).first();assert.ok(record.object_key.startsWith('incoming/'));assert.equal(record.review_state,'approved');
+ const record=await db.prepare('SELECT object_key,review_state,metadata FROM uploads WHERE id=?1').bind(id).first();assert.ok(record.object_key.startsWith('incoming/'));assert.equal(record.review_state,'approved');
+ const parsedMeta=JSON.parse(record.metadata);assert.equal(parsedMeta.clcClass,'I');assert.equal(parsedMeta.clcCode,'I247.5');assert.equal(parsedMeta.access,'protected');assert.equal(parsedMeta.bookId,'WEISER0123456789ab');
 });
 test('管理员可创建固定编号草稿，普通用户无法创建或借此修改角色',async t=>{
  const{request,login}=await fixture(t),admin=await login('weiser@telysta.com'),viewer=await login('reader@example.com');
