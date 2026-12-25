@@ -40,7 +40,7 @@ test('详情使用稳定 ID，未授权展示申请引导，授权后解锁下�
 	await expect(page).toHaveURL(/\/ebooks\/test-ebook-1\/$/);
 	await expect(page.locator('h1')).toHaveText('一本拥有很长中文标题的电子书：跨越文明与时间的阅读');
 	await expect(page.locator('.ebook-body h2')).toHaveText('书籍介绍');
-	await expect(page.locator('.ebook-format-chips')).toContainText('EPUB');
+	await expect(page.locator('.ebook-detail__formats-meta')).toContainText('EPUB');
 	await expect(page.locator('[data-public-book-access] a[href^="mailto:weiser@telysta.com"]').first()).toBeVisible();
 	await expect(page.locator('a[href*="download=1"]')).toHaveCount(0);
 	authorized = true;
