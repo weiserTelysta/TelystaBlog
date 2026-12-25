@@ -16,10 +16,13 @@ for (const width of [390, 1440]) {
 		await expect(page.locator('#discussion')).toHaveAttribute('data-thread-id', publicId);
 		const notice = page.locator('[data-library-copyright-notice]');
 		await expect(notice).toBeVisible();
+		await expect(notice).toContainText('1998');
+		await expect(notice).toContainText('DMCA');
 		await expect(notice).toContainText('24–48 小时');
 		await expect(notice.locator('a[href^="mailto:weiser@telysta.com"]').first()).toHaveAttribute('href', new RegExp(publicId));
 		const access = page.locator('[data-public-book-access]');
 		await expect(access).toBeVisible();
+		await expect(access.locator('a[href="#library-dmca-notice"]')).toBeVisible();
 		await expect(access.locator('a[href^="mailto:weiser@telysta.com"]').first()).toBeVisible();
 		await expect(page.locator('a[href*="download=1"]')).toHaveCount(0);
 		await expect(page.locator('a[href^="/ebooks/read/"]')).toHaveCount(0);

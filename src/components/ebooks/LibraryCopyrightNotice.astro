@@ -13,37 +13,71 @@ const subject = variant === 'book' && bookTitle && bookId
 const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`;
 ---
 
-<footer class:list={['library-notice', `library-notice--${variant}`]} aria-label="书室说明与版权下架通道" data-library-copyright-notice>
+<footer
+	id="library-dmca-notice"
+	class:list={['library-notice', `library-notice--${variant}`]}
+	aria-label="书室说明与版权下架通道"
+	data-library-copyright-notice
+>
+	<p class="library-notice__dmca">
+		<strong>关于阅览与下载权限：</strong>本站页面托管、代码仓库与文件存储均部署在受美国法律管辖的云服务（Cloudflare、GitHub）上，必须遵循美国 1998 年《数字千年版权法》（DMCA）。若向未授权访客或所有自助注册账户开放原文件下载，一旦触发版权投诉，服务商为履行「避风港」义务不仅会要求移除文件，多次投诉更可能连带封停整个托管账号并危及主站与个人博客。站主正在寻找更稳妥的长期解决办法；在此期间，书籍原文件暂仅向经人工审核的正式用户开放，感谢理解。
+	</p>
 	<p class="library-notice__zh">
-		{variant === 'book'
-			? '说明：本页收录电子书仅用于站主个人阅读整理与学习备查，不作任何商业用途，作品版权归原作者及出版方所有。如涉及您的合法权益，请直接致信 '
-			: '书室说明：公开书室所收电子书仅用于个人阅读整理与学习备查，不作商业用途，版权归原作者及原出版方所有。如涉及您的合法权益，请直接致信 '}
-		<a class="library-notice__email" href={mailtoHref}>{contactEmail}</a>
+		<strong>版权说明：</strong>{variant === 'book'
+			? '本页收录电子书仅用于站主个人阅读整理与学习备查，不作任何商业用途，作品版权归原作者及出版方所有。如涉及您的合法权益，请直接致信 '
+			: '公开书室所收电子书仅用于个人阅读整理与学习备查，不作商业用途，版权归原作者及原出版方所有。如涉及您的合法权益，请直接致信 '}
+		<a class="library-notice__email" href={mailtoHref} data-notice-email={contactEmail} data-notice-href={mailtoHref}>{contactEmail}</a>
 		{variant === 'book'
 			? '（邮件将自动附带本书编号，收到通知并核实后将于 24–48 小时内下架移除）。'
 			: '（请附书名、页面链接及权属说明，收到版权通知后将于 24–48 小时内下架移除）。'}
 	</p>
 	<p class="library-notice__en" lang="en">
-		Non-commercial personal reading archive. Rights holders may contact{' '}
-		<a class="library-notice__email" href={mailtoHref}>{contactEmail}</a>{' '}
+		Non-commercial personal reading archive operated in compliance with the U.S. Digital Millennium Copyright Act (DMCA, 1998). Full-file access is currently restricted to manually approved accounts while a better long-term solution is explored. Rights holders may contact{' '}
+		<a class="library-notice__email" href={mailtoHref} data-notice-email={contactEmail} data-notice-href={mailtoHref}>{contactEmail}</a>{' '}
 		for prompt takedown within 24–48 hours.
 	</p>
 </footer>
 
+<script>
+	import { onPage } from '../../editorial/scripts/page';
+
+	onPage('[data-library-copyright-notice]', () => {
+		for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-library-copyright-notice] a[data-notice-email]')) {
+			const email = link.dataset.noticeEmail;
+			const href = link.dataset.noticeHref;
+			if (email && (link.textContent?.includes('[email') || link.querySelector('.__cf_email__'))) {
+				link.textContent = email;
+			}
+			if (href && (!link.getAttribute('href')?.startsWith('mailto:'))) {
+				link.href = href;
+			}
+		}
+	});
+</script>
+
 <style>
 	.library-notice {
-		margin-top: clamp(2.25rem, 4.5vw, 3.5rem);
-		padding-top: 1.15rem;
+		margin-top: clamp(2.5rem, 5vw, 3.75rem);
+		padding-top: 1.35rem;
 		border-top: 1px solid color-mix(in srgb, var(--rule, var(--color-border, #d8cfc3)) 78%, transparent);
 		color: var(--ink-muted, var(--color-text-muted, #75645c));
-		font: 400 0.8125rem/1.75 var(--font-sans, var(--font-body, sans-serif));
+		font: 400 0.8125rem/1.8 var(--font-sans, var(--font-body, sans-serif));
 		letter-spacing: 0.01em;
-		max-width: var(--reading-measure, 50rem);
+		scroll-margin-top: 5rem;
 	}
 
 	.library-notice--shelf {
+		max-width: var(--stage-max, 72rem);
 		margin-inline: auto;
-		text-align: center;
+	}
+
+	.library-notice--shelf p {
+		max-width: 56rem;
+		margin-inline: auto;
+	}
+
+	.library-notice--book p {
+		max-width: 52rem;
 	}
 
 	.library-notice p {
@@ -52,10 +86,18 @@ const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)
 		overflow-wrap: anywhere;
 	}
 
+	.library-notice p + p {
+		margin-top: 0.65rem;
+	}
+
+	.library-notice strong {
+		color: var(--ink-secondary, var(--color-text, #554743));
+		font-weight: 500;
+	}
+
 	.library-notice__en {
-		margin-top: 0.35rem !important;
 		font-size: 0.76rem;
-		line-height: 1.6;
+		line-height: 1.65;
 		opacity: 0.85;
 	}
 

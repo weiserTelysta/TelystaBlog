@@ -62,37 +62,27 @@ const bookRegisterHref = /^WEISER[a-f0-9]{12}$/.test(book.id)
 					{book.publisher && <><dt>出版社</dt><dd>{book.publisher}</dd></>}
 					{book.publicationYear && <><dt>出版年份</dt><dd>{book.publicationYear}</dd></>}
 					{book.clcCode && <><dt>分类</dt><dd>{clcHref ? <a class="ebook-detail__clc-link" href={clcHref}>{book.clcCode} · {book.clcName}</a> : `${book.clcCode} · ${book.clcName}`}</dd></>}
+					{book.files.length > 0 && <><dt>格式</dt><dd class="ebook-detail__formats-meta">{book.files.map(file => `${file.format}${file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}`).join(' / ')}</dd></>}
 				</dl>
 				{book.authorStatus === 'partial-collection' && <p class="ebook-detail__note">合集含多位作者，此处列出已核实的署名。</p>}
-				<div class="ebook-actions-row">
-					<DiscussionLink />
-					<ReactionButton kind="ebook" id={book.id} />
-				</div>
 				<section class="ebook-access-panel" data-public-book-access data-access-state="guest" data-book-id={book.id} data-book-title={book.title} aria-label="阅览与原文件获取">
-					<div class="ebook-access-panel__head">
-						<h2>阅览与下载</h2>
-						<ul class="ebook-format-chips" aria-label="收录格式">
-							{book.files.map(file => (
-								<li>{file.format}{file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</li>
-							))}
-						</ul>
-					</div>
 					<div class="ebook-access-panel__locked" data-book-access-locked>
-						<p class="ebook-access-panel__title" data-book-access-heading>在线阅读与原文件下载需经站主授权</p>
 						<p class="ebook-access-panel__copy" data-book-access-copy>
-							为遵守个人阅读整理边界，书籍原文件暂不对未授权访客直接开放。请先注册并登录账户，随后致信站主{' '}
-							<a class="ebook-access-panel__email" href={requestMailtoHref}>{contactEmail}</a>{' '}
-							申请开通正式用户权限。
+							受美国 1998 年 DMCA 版权规则约束，书籍原文件暂仅向人工审核的正式用户开放（<a class="ebook-access-panel__note-link" href="#library-dmca-notice">详见页末说明</a>）。
 						</p>
 						<div class="ebook-access-panel__actions" data-book-access-actions>
 							<a class="ui-control ui-control--primary" href={bookLoginHref} data-astro-reload data-astro-prefetch="false">登录账户</a>
-							<a class="ui-control ui-control--surface" href={bookRegisterHref} data-astro-reload data-astro-prefetch="false">注册账户</a>
-							<a class="ui-control ui-control--surface" href={requestMailtoHref}>致信站主申请权限</a>
+							<a class="ui-control ui-control--text" href={bookRegisterHref} data-astro-reload data-astro-prefetch="false">注册账户</a>
+							<a class="ui-control ui-control--text" href={requestMailtoHref}>致信站主申请权限</a>
 						</div>
 					</div>
 					<div class="ebook-access-panel__unlocked" data-book-access-unlocked hidden></div>
 					<script is:inline type="application/json" data-book-files set:html={serializeStructuredData(book.files)} />
 				</section>
+				<div class="ebook-actions-row">
+					<DiscussionLink />
+					<ReactionButton kind="ebook" id={book.id} />
+				</div>
 			</div>
 		</div>}
 		{summaryText && <section class="ebook-body"><h2>书籍介绍</h2><p>{summaryText}</p></section>}

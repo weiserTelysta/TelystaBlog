@@ -478,7 +478,7 @@ test('禁用 JavaScript 后首页、序章、书室、书籍单开页与文章�
 		const firstBookHref = await page.locator('[data-lib-list] a.book-card').first().getAttribute('href');
 		await page.goto(`${baseURL}${firstBookHref}`);
 		await expect(page.locator('h1')).toBeVisible();
-		await expect(page.locator('.ebook-format-chips li').first()).toBeVisible();
+		await expect(page.locator('.ebook-detail__formats-meta')).toBeVisible();
 		await expect(page.locator('[data-public-book-access] a[href^="mailto:weiser@telysta.com"]').first()).toBeVisible();
 		await expect(page.locator('a[href*="download=1"]')).toHaveCount(0);
 

@@ -34,10 +34,9 @@ export function initPublicBookAccess(root: HTMLElement) {
 	const files = parseFiles(root);
 	const locked = root.querySelector<HTMLElement>('[data-book-access-locked]');
 	const unlocked = root.querySelector<HTMLElement>('[data-book-access-unlocked]');
-	const lockedHeading = root.querySelector<HTMLElement>('[data-book-access-heading]');
 	const lockedCopy = root.querySelector<HTMLElement>('[data-book-access-copy]');
 	const lockedActions = root.querySelector<HTMLElement>('[data-book-access-actions]');
-	if (!locked || !unlocked || !lockedHeading || !lockedCopy || !lockedActions) return;
+	if (!locked || !unlocked || !lockedCopy || !lockedActions) return;
 
 	let renderedMode: '' | 'guest' | 'viewer' | 'authorized' = '';
 
@@ -63,27 +62,23 @@ export function initPublicBookAccess(root: HTMLElement) {
 			readingWrap.append(anchor);
 		}
 
-		const downloadHeading = document.createElement('h3');
-		downloadHeading.className = 'ebook-access-panel__subhead';
-		downloadHeading.textContent = '原文件下载';
-
 		const formatList = document.createElement('ul');
 		formatList.className = 'ebook-formats';
 		for (const file of files) {
 			const li = document.createElement('li');
 			const anchor = document.createElement('a');
-			anchor.className = 'ui-control ui-control--surface';
+			anchor.className = 'ui-control ui-control--text';
 			anchor.href = fileDownloadHref(file.href);
 			anchor.target = '_blank';
 			anchor.rel = BOOK_FILE_LINK_REL;
 			anchor.download = '';
 			anchor.setAttribute('aria-label', `下载 ${title}（${file.format}）`);
-			anchor.textContent = `${file.format}${file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}`;
+			anchor.textContent = `下载 ${file.format}${file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}`;
 			li.append(anchor);
 			formatList.append(li);
 		}
 
-		unlocked!.replaceChildren(readingWrap, downloadHeading, formatList);
+		unlocked!.replaceChildren(readingWrap, formatList);
 	}
 
 	function renderLocked(signedIn: boolean) {
@@ -103,27 +98,23 @@ export function initPublicBookAccess(root: HTMLElement) {
 			? `/console/?${new URLSearchParams({ view: 'register', returnTo: `/ebooks/${id}/` })}`
 			: '/console/?view=register';
 
-		lockedHeading!.textContent = signedIn
-			? '当前账户尚未开通阅读与下载权限'
-			: '在线阅读与原文件下载需经站主授权';
-
 		lockedCopy!.replaceChildren();
-		const mailInline = document.createElement('a');
-		mailInline.className = 'ebook-access-panel__email';
-		mailInline.href = mailHref;
-		mailInline.textContent = CONTACT_EMAIL;
+		const noticeLink = document.createElement('a');
+		noticeLink.className = 'ebook-access-panel__note-link';
+		noticeLink.href = '#library-dmca-notice';
+		noticeLink.textContent = '详见页末说明';
 
 		if (signedIn) {
 			lockedCopy!.append(
-				'您当前为普通用户，可正常浏览书目与参与讨论；书籍在线阅读与原文件下载需由站主在控制台授予正式用户权限。如需开通，请致信 ',
-				mailInline,
-				'（附您的注册邮箱或用户名）。',
+				'您当前为普通用户，可正常浏览书目与参与讨论；阅读与下载需站主审核开通正式用户权限（',
+				noticeLink,
+				'）。',
 			);
 		} else {
 			lockedCopy!.append(
-				'为遵守个人阅读整理边界，书籍原文件暂不对未授权访客直接开放。请先注册并登录账户，随后致信站主 ',
-				mailInline,
-				' 申请开通正式用户权限。',
+				'受美国 1998 年 DMCA 版权规则约束，书籍原文件暂仅向人工审核的正式用户开放（',
+				noticeLink,
+				'）。',
 			);
 		}
 
@@ -134,7 +125,7 @@ export function initPublicBookAccess(root: HTMLElement) {
 			mailBtn.href = mailHref;
 			mailBtn.textContent = '致信站主申请开通';
 			const accountBtn = document.createElement('a');
-			accountBtn.className = 'ui-control ui-control--surface';
+			accountBtn.className = 'ui-control ui-control--text';
 			accountBtn.href = '/console/';
 			accountBtn.dataset.astroReload = '';
 			accountBtn.dataset.astroPrefetch = 'false';
@@ -148,13 +139,13 @@ export function initPublicBookAccess(root: HTMLElement) {
 			loginBtn.dataset.astroPrefetch = 'false';
 			loginBtn.textContent = '登录账户';
 			const registerBtn = document.createElement('a');
-			registerBtn.className = 'ui-control ui-control--surface';
+			registerBtn.className = 'ui-control ui-control--text';
 			registerBtn.href = registerHref;
 			registerBtn.dataset.astroReload = '';
 			registerBtn.dataset.astroPrefetch = 'false';
 			registerBtn.textContent = '注册账户';
 			const mailBtn = document.createElement('a');
-			mailBtn.className = 'ui-control ui-control--surface';
+			mailBtn.className = 'ui-control ui-control--text';
 			mailBtn.href = mailHref;
 			mailBtn.textContent = '致信站主申请权限';
 			lockedActions!.append(loginBtn, registerBtn, mailBtn);

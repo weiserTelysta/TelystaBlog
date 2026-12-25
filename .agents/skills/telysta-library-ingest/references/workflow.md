@@ -49,7 +49,7 @@ Windows rclone remote 目前名为 `r2`，配置在 `%APPDATA%\rclone\rclone.con
 
 将批准名单与远端 key／大小逐项对账。rclone 对 R2 可用的MD5比较不等于远端完整SHA-256；报告实际使用的哈希算法，保留本地SHA-256。大文件的多段ETag不自动视为MD5，可用工具报告的实际hash或下载校验。
 
-验证真实对象链接而非桶根目录：匿名GET、封面MIME，PDF以小Range请求确认206和Content-Range。此域名曾对默认脚本UA返回1010，正常浏览器UA可访问；应结合真实浏览器确认，不因脚本403擅自关闭防护。跨域阅览的CORS由Worker处理，不另外开放R2直连入口。
+验证真实对象链接而非桶根目录：封面确认匿名可访与 MIME；书籍原文件确认匿名与普通用户被鉴权拒绝，正式用户登录后可正常读取及 PDF 小 Range 返回 206 与 Content-Range。跨域阅览的 CORS 由 Worker 处理，不另外开放 R2 直连入口。
 
 失败后先核对状态、日志与已完成对象，有限重试同一批准批次；认证失败、路径无法无歧义绑定或书目不一致时，停止依赖写入并报告，继续不依赖它的本地准备。不要以重新上传全库、换桶或删除旧对象试错。确需回滚时只处理本批次确实新建的对象，并遵守当前任务授权，不动原书或其他书籍。
 
@@ -59,7 +59,7 @@ Windows rclone remote 目前名为 `r2`，配置在 `%APPDATA%\rclone\rclone.con
 
 不要覆盖其他人在编辑的文章、目录移动或书目。只 stage 本次明确修改的文件，检查 diff 后提交。依次验证 `npm run content:check`、适用的测试与 `npm run check`；上传工具变动执行 `python -m unittest discover -s tests -p 'library_*test.py'`。使用符合 `package.json` engines 的 Node，离线封面工具依赖不进入网站 CI。
 
-Git commit、Git push、R2上传、网站部署是四种不同结果。上传文件不会自动生成书架；提交JSON但未部署也不会改变线上页面。用户只授权整理或写Skill时停在可审阅结果，不执行新书发布。已授权发布则推送后检查 `.github/workflows/deploy.yml` 的实际运行状态，并抽查线上书籍、分类与链接。
+Git commit、Git push、R2 上传、网站部署是四种不同结果。上传文件不会自动生成书架；提交 JSON 但未部署也不会改变线上页面。用户只授权整理或写 Skill 时停在可审阅结果，不执行新书发布。已授权发布则推送 PR 后检查 `verify-frontend.yml`、`verify-main.yml` 与 Cloudflare Pages 的实际运行状态，并抽查线上书籍、分类与链接。
 
 更新公开审计清单时，批次清单使用独立前缀；只有确实合并并核验全量公开书目时才更新全库 `catalog/latest.json`。不要上传含私人路径或下载来源的清单。
 
