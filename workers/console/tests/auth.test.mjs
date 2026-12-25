@@ -62,18 +62,20 @@ test('云端保存检查版本冲突，保留旧版，普通用户不能写入�
  assert.equal((await request('/api/documents/post_WEISER012345abcdef','PUT',change,admin.cookie)).status,409);
  assert.equal((await db.prepare('SELECT source FROM document_revisions WHERE document_id=?1').bind('post_WEISER012345abcdef').first()).source,'---\nuuid: 012345abcdef\n---\nOriginal');
 });
-test('资源上传保留所有者，普通用户和其他正式用户不能读取或修改，审核不等于公开',async t=>{
- const{db,mf,request,login}=await fixture(t),first=await login('first@example.com'),other=await login('other@example.com'),viewer=await login('viewer@example.com');
- await db.exec("UPDATE users SET role='member' WHERE email IN ('first@example.com','other@example.com')");
+test('资源上传仅限管理员，普通用户和正式用户无上传权，保留所有者且审核不等于公开',async t=>{
+ const{db,mf,request,login}=await fixture(t),first=await login('first@example.com'),other=await login('other@example.com'),viewer=await login('viewer@example.com'),member=await login('member-noupload@example.com');
+ await db.exec("UPDATE users SET role='member' WHERE email='member-noupload@example.com'");
+ await db.exec("UPDATE users SET role='superuser' WHERE email IN ('first@example.com','other@example.com')");
  const content=new TextEncoder().encode('%PDF-1.7\n'+'.'.repeat(100));
  const upload=async cookie=>mf.dispatchFetch(base+'/api/uploads?filename=example.pdf',{method:'PUT',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/pdf','Content-Length':String(content.length)},body:content});
  assert.equal((await upload(viewer.cookie)).status,403);
+ assert.equal((await upload(member.cookie)).status,403);
+ assert.equal((await request('/api/uploads','GET',undefined,member.cookie)).status,403);
  const created=await upload(first.cookie);assert.equal(created.status,201);const{id}=await created.json();
- assert.equal((await request('/api/uploads/'+id+'/content','GET',undefined,other.cookie)).status,403);
+ assert.equal((await request('/api/uploads/'+id+'/content','GET',undefined,member.cookie)).status,403);
  assert.equal((await request('/api/uploads/'+id+'/content','GET',undefined,first.cookie)).status,200);
  assert.equal((await request('/api/uploads/'+id,'PATCH',{metadata:{title:'My book',authors:['Author'],description:'Description'}},first.cookie)).status,200);
  assert.equal((await request('/api/uploads/'+id,'PATCH',{review:'approved'},first.cookie)).status,403);
- await db.prepare("UPDATE users SET role='superuser' WHERE email=?1").bind('other@example.com').run();
  assert.equal((await request('/api/uploads/'+id,'PATCH',{review:'approved'},other.cookie)).status,200);
  const record=await db.prepare('SELECT object_key,review_state FROM uploads WHERE id=?1').bind(id).first();assert.ok(record.object_key.startsWith('incoming/'));assert.equal(record.review_state,'approved');
 });
@@ -134,15 +136,15 @@ test('审核不能由超级用户自行通过，管理员自审必须明确确�
 });
 
 test('R2写入失败退回额度并保留失败记录，额度满时不建立孤立记录',async t=>{
- const{db,mf,login}=await fixture(t),member=await login('uploader@example.com');
- await db.prepare("UPDATE users SET role='member' WHERE id=?1").bind(member.body.user.id).run();
+ const{db,mf,login}=await fixture(t),uploader=await login('uploader@example.com');
+ await db.prepare("UPDATE users SET role='superuser' WHERE id=?1").bind(uploader.body.user.id).run();
  const data=new TextEncoder().encode('%PDF-1.7\n'+'.'.repeat(100));
- const failed=await mf.dispatchFetch(base+'/api/uploads?filename=truncated.pdf',{method:'PUT',headers:{Origin:origin,Cookie:member.cookie,'Content-Length':String(data.length),'X-Test-R2-Failure':'1'},body:data});
+ const failed=await mf.dispatchFetch(base+'/api/uploads?filename=truncated.pdf',{method:'PUT',headers:{Origin:origin,Cookie:uploader.cookie,'Content-Length':String(data.length),'X-Test-R2-Failure':'1'},body:data});
  assert.equal(failed.status,503);
  const quota=await db.prepare('SELECT bytes,count FROM upload_limits').first();assert.equal(quota.count,0);assert.equal(quota.bytes,0);
  assert.equal((await db.prepare("SELECT count(*) AS count FROM uploads WHERE state='failed'").first()).count,1);
  await db.exec('UPDATE upload_limits SET count=20');
- assert.equal((await mf.dispatchFetch(base+'/api/uploads?filename=full.pdf',{method:'PUT',headers:{Origin:origin,Cookie:member.cookie,'Content-Length':String(data.length)},body:data})).status,429);
+ assert.equal((await mf.dispatchFetch(base+'/api/uploads?filename=full.pdf',{method:'PUT',headers:{Origin:origin,Cookie:uploader.cookie,'Content-Length':String(data.length)},body:data})).status,429);
  assert.equal((await db.prepare('SELECT count(*) AS count FROM uploads').first()).count,1);
 });
 

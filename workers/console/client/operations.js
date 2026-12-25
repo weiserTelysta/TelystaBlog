@@ -9,8 +9,8 @@ const roles = {
 };
 const roleTiers = [
 	['viewer', ['普通用户', 'Reader'], ['自行注册获得。可浏览公开页面、参与评论与文段称赞；不可在线阅读或下载电子书原文件。', 'Default on registration. Can browse public pages and join discussions; cannot read online or download ebook files.']],
-	['member', ['正式用户', 'Contributor'], ['由站主授予。开通全站公开书室在线阅读与原文件下载，并可上传维护个人资料。', 'Granted by owner. Unlocks online reading & file downloads across the public library, plus uploads.']],
-	['superuser', ['超级用户', 'Moderator'], ['由站主授予。拥有正式用户全部权限，并可审核他人上传与管理社区评论。', 'Granted by owner. Includes full member library access plus upload & comment moderation.']],
+	['member', ['正式用户', 'Member'], ['由站主授予。开通全站公开书室在线阅读与原文件下载；不可上传资料。', 'Granted by owner. Unlocks online reading & file downloads across the public library; cannot upload files.']],
+	['superuser', ['超级用户', 'Moderator'], ['由站主授予。拥有正式用户全部权限，并可上传资料、审核上传与管理社区评论。', 'Granted by owner. Includes full member library access plus file uploads, upload review & comment moderation.']],
 	['restricted', ['受邀私密内容（独立开关）', 'Invited private content (separate switch)'], ['额外开放受保护私密书目（/library/invited/）与受保护文章；提升角色不会自动授予。', 'Separately unlocks protected private books (/library/invited/) and protected posts; never granted automatically by role.']],
 ];
 export async function operations(key, c) {
