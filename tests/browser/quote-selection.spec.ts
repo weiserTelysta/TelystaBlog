@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('同段多句显示三图标选文栏并支持就地评论与称赞，拒绝单字和跨段，不跳转底部', async ({ page }) => {
+test('同段多句显示选文栏并支持就地评论、称赞与引用链接定位，拒绝单字和跨段，不跳转底部', async ({ page }) => {
 	let record: Record<string, unknown> | undefined;
 	let applauded: { quote: unknown; count: number; liked: boolean } | undefined;
 	await page.route('**/console/api/comments?**', async route => {
@@ -42,6 +42,7 @@ test('同段多句显示三图标选文栏并支持就地评论与称赞，拒�
 	const toolbar = page.locator('.quote-toolbar');
 	const commentBtn = toolbar.getByRole('button', { name: '评论选文' });
 	const applaudBtn = toolbar.getByRole('button', { name: /称赞选文/ });
+	const citeBtn = toolbar.getByRole('button', { name: '引用并复制定位链接' });
 	const copyBtn = toolbar.getByRole('button', { name: '复制选文' });
 
 	await select('short');
@@ -52,7 +53,27 @@ test('同段多句显示三图标选文栏并支持就地评论与称赞，拒�
 	await expect(toolbar).toBeVisible();
 	await expect(commentBtn).toBeVisible();
 	await expect(applaudBtn).toBeVisible();
+	await expect(citeBtn).toBeVisible();
 	await expect(copyBtn).toBeVisible();
+
+	// Copy citation link and verify URL-safe deep-link format
+	await page.evaluate(() => {
+		let written = '';
+		Object.defineProperty(navigator, 'clipboard', {
+			configurable: true,
+			value: {
+				writeText: async (text: string) => {
+					written = text;
+					(window as unknown as { __copiedCitation?: string }).__copiedCitation = text;
+				},
+				readText: async () => written,
+			},
+		});
+	});
+	await citeBtn.click();
+	await expect(citeBtn).toHaveClass(/is-copied/);
+	const copiedCitation = await page.evaluate(() => (window as unknown as { __copiedCitation?: string }).__copiedCitation ?? '');
+	expect(copiedCitation).toMatch(/\/blog\/WEISER1cb3c69c6556\/#q=[A-Za-z0-9_-]+$/);
 
 	// Applaud directly from floating toolbar
 	await applaudBtn.click();
@@ -79,6 +100,84 @@ test('同段多句显示三图标选文栏并支持就地评论与称赞，拒�
 	await expect(popover).toBeHidden();
 	await page.getByRole('button', { name: '定位原文' }).click();
 	await expect(page.locator('#quote-start')).toBeFocused();
+});
+
+test('打开带 #q= 引用链接的文章自动定位并高亮对应段落', async ({ page }) => {
+	await page.route('**/console/api/comments?**', route =>
+		route.fulfill({ json: { records: [], viewer: null, nextCursor: null } }));
+	await page.route('**/console/api/passage-reactions?**', route =>
+		route.fulfill({ json: { records: [] } }));
+
+	await page.goto('/blog/WEISER1cb3c69c6556/');
+	await expect(page.locator('[data-cloud-comments]')).toBeVisible();
+	const targetIndex = await page.locator('[data-article-content] p').evaluateAll(paragraphs => {
+		const idx = paragraphs.findIndex(p => !p.closest('pre, table, figure, [data-no-quote]') && (p.textContent?.trim().length ?? 0) >= 12);
+		return idx;
+	});
+	expect(targetIndex).toBeGreaterThanOrEqual(0);
+
+	await page.evaluate(() => {
+		Object.defineProperty(navigator, 'clipboard', {
+			configurable: true,
+			value: {
+				writeText: async (text: string) => {
+					(window as unknown as { __copiedCitation?: string }).__copiedCitation = text;
+				},
+			},
+		});
+	});
+
+	await page.locator('[data-article-content] p').nth(targetIndex).evaluate(p => {
+		const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+		const firstText = walker.nextNode();
+		if (!firstText || !firstText.textContent) return;
+		const range = document.createRange();
+		range.setStart(firstText, 0);
+		range.setEnd(firstText, Math.min(8, firstText.textContent.length));
+		document.getSelection()!.removeAllRanges();
+		document.getSelection()!.addRange(range);
+	});
+
+	const toolbar = page.locator('.quote-toolbar');
+	await expect(toolbar).toBeVisible();
+	await toolbar.getByRole('button', { name: '引用并复制定位链接' }).click();
+	const copiedUrl = await page.evaluate(() => (window as unknown as { __copiedCitation?: string }).__copiedCitation ?? '');
+	expect(copiedUrl).toContain('#q=');
+
+	// Navigate fresh to the citation URL and verify paragraph receives focus & highlight
+	await page.goto('about:blank');
+	await page.goto(copiedUrl);
+	const targetParagraph = page.locator('[data-article-content] p').nth(targetIndex);
+	await expect(targetParagraph).toBeFocused();
+	const hasHighlight = await page.evaluate(() => typeof CSS !== 'undefined' && 'highlights' in CSS && CSS.highlights.has('discussion-quote'));
+	expect(hasHighlight).toBe(true);
+});
+
+test('移动端 390px 下四按钮选文栏不溢出视口', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.route('**/console/api/comments?**', route =>
+		route.fulfill({ json: { records: [], viewer: null, nextCursor: null } }));
+	await page.route('**/console/api/passage-reactions?**', route =>
+		route.fulfill({ json: { records: [] } }));
+
+	await page.goto('/blog/WEISER1cb3c69c6556/');
+	await expect(page.locator('[data-cloud-comments]')).toBeVisible();
+	await page.locator('[data-article-content] p').first().evaluate(p => {
+		const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+		const firstText = walker.nextNode();
+		if (!firstText || !firstText.textContent) return;
+		const range = document.createRange();
+		range.setStart(firstText, 0);
+		range.setEnd(firstText, Math.min(8, firstText.textContent.length));
+		document.getSelection()!.removeAllRanges();
+		document.getSelection()!.addRange(range);
+	});
+	const toolbar = page.locator('.quote-toolbar');
+	await expect(toolbar).toBeVisible();
+	const box = await toolbar.boundingBox();
+	expect(box).not.toBeNull();
+	expect(box!.x).toBeGreaterThanOrEqual(4);
+	expect(box!.x + box!.width).toBeLessThanOrEqual(386);
 });
 
 test('元素法典档案页支持选句悬浮栏与就地批注', async ({ page }) => {

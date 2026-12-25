@@ -1,4 +1,4 @@
-import { quoteFromRange } from './anchor';
+import { buildQuoteCitationUrl, quoteFromRange } from './anchor';
 import { quoteSignature, type QuoteSelector } from '../../../shared/contracts/quoteSelector';
 
 export type PassageApplauseState = {
@@ -11,10 +11,12 @@ export type QuoteToolbarHandlers = {
 	onComment: (quote: QuoteSelector, rect: DOMRect) => void;
 	onApplaud?: (quote: QuoteSelector) => Promise<PassageApplauseState | null>;
 	getApplause?: (quote: QuoteSelector) => PassageApplauseState;
+	buildCitationUrl?: (quote: QuoteSelector) => string;
 };
 
 const ICON_COMMENT = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.25 4.75h11.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9.1l-3.35 2.5v-2.5H4.25a1.5 1.5 0 0 1-1.5-1.5v-7a1.5 1.5 0 0 1 1.5-1.5Z"/></svg>';
 const ICON_HEART = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5 3.9 10.7C1.5 8.3 3.2 4.2 6.5 4.2c1.45 0 2.65.8 3.5 1.95.85-1.15 2.05-1.95 3.5-1.95 3.3 0 5 4.1 2.6 6.5L10 16.5Z"/></svg>';
+const ICON_LINK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11.5 11.5 8.5"/><path d="M7.6 14.4a3.2 3.2 0 0 1-4.5-4.5l2-2a3.2 3.2 0 0 1 4.5 0"/><path d="M12.4 5.6a3.2 3.2 0 0 1 4.5 4.5l-2 2a3.2 3.2 0 0 1-4.5 0"/></svg>';
 const ICON_COPY = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="1.6"/><path d="M13 7V4.6A1.6 1.6 0 0 0 11.4 3H4.6A1.6 1.6 0 0 0 3 4.6v6.8A1.6 1.6 0 0 0 4.6 13H7"/></svg>';
 const ICON_CHECK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>';
 
@@ -79,6 +81,14 @@ export function bindQuoteSelection(
 	applaudBtn.innerHTML = `${ICON_HEART}<span class="quote-toolbar__label" aria-hidden="true">${zh ? '称赞' : 'Like'}</span><span class="quote-toolbar__count" data-quote-applause-count hidden></span>`;
 	const applaudCount = applaudBtn.querySelector<HTMLElement>('[data-quote-applause-count]')!;
 
+	const citeBtn = document.createElement('button');
+	citeBtn.type = 'button';
+	citeBtn.className = 'quote-toolbar__btn';
+	citeBtn.dataset.quoteAction = 'cite';
+	citeBtn.setAttribute('aria-label', zh ? '引用并复制定位链接' : 'Copy link to passage');
+	citeBtn.title = zh ? '复制可定位到此处的引用链接' : 'Copy link to this passage';
+	citeBtn.innerHTML = `${ICON_LINK}<span class="quote-toolbar__label" aria-hidden="true">${zh ? '引用' : 'Cite'}</span>`;
+
 	const copyBtn = document.createElement('button');
 	copyBtn.type = 'button';
 	copyBtn.className = 'quote-toolbar__btn';
@@ -92,14 +102,15 @@ export function bindQuoteSelection(
 	statusEl.setAttribute('role', 'status');
 	statusEl.setAttribute('aria-live', 'polite');
 
-	if (handlers.onApplaud) toolbar.append(commentBtn, applaudBtn, copyBtn, statusEl);
-	else toolbar.append(commentBtn, copyBtn, statusEl);
+	if (handlers.onApplaud) toolbar.append(commentBtn, applaudBtn, citeBtn, copyBtn, statusEl);
+	else toolbar.append(commentBtn, citeBtn, copyBtn, statusEl);
 	document.body.append(toolbar);
 
 	let quote: QuoteSelector | null = null;
 	let lastRect: DOMRect | null = null;
 	let scheduled = 0;
 	let copyTimer = 0;
+	let citeTimer = 0;
 	let pointerIsDown = false;
 	let applaudBusy = false;
 	let dismissed = '';
@@ -123,9 +134,16 @@ export function bindQuoteSelection(
 		copyBtn.innerHTML = `${ICON_COPY}<span class="quote-toolbar__label" aria-hidden="true">${zh ? '复制' : 'Copy'}</span>`;
 	}
 
+	function resetCiteButton() {
+		clearTimeout(citeTimer);
+		citeBtn.classList.remove('is-copied');
+		citeBtn.innerHTML = `${ICON_LINK}<span class="quote-toolbar__label" aria-hidden="true">${zh ? '引用' : 'Cite'}</span>`;
+	}
+
 	function hideToolbar() {
 		toolbar.hidden = true;
 		resetCopyButton();
+		resetCiteButton();
 	}
 
 	function refresh() {
@@ -133,7 +151,10 @@ export function bindQuoteSelection(
 		const range = selection && !selection.isCollapsed && selection.rangeCount === 1 ? selection.getRangeAt(0) : null;
 		quote = range && root.contains(range.commonAncestorContainer) ? quoteFromRange(root, revision, range) : null;
 		const nextSignature = quote ? quoteSignature(quote) : '';
-		if (nextSignature !== signature) resetCopyButton();
+		if (nextSignature !== signature) {
+			resetCopyButton();
+			resetCiteButton();
+		}
 		signature = nextSignature;
 		if (!signature) dismissed = '';
 		const shouldHide = !range || !quote || pointerIsDown || signature === dismissed;
@@ -160,6 +181,7 @@ export function bindQuoteSelection(
 	function cleanup() {
 		cancelAnimationFrame(scheduled);
 		clearTimeout(copyTimer);
+		clearTimeout(citeTimer);
 		route.abort();
 		toolbar.remove();
 	}
@@ -211,6 +233,20 @@ export function bindQuoteSelection(
 			applaudBusy = false;
 			applaudBtn.removeAttribute('aria-busy');
 		}
+	});
+
+	citeBtn.addEventListener('click', async () => {
+		if (!quote) return;
+		const url = handlers.buildCitationUrl ? handlers.buildCitationUrl(quote) : buildQuoteCitationUrl(quote);
+		const ok = await copyPassageText(url);
+		if (!ok) return;
+		citeBtn.classList.add('is-copied');
+		citeBtn.innerHTML = `${ICON_CHECK}<span class="quote-toolbar__label" aria-hidden="true">${zh ? '已复制' : 'Copied'}</span>`;
+		statusEl.textContent = zh ? '已复制定位引用链接。' : 'Link to passage copied.';
+		clearTimeout(citeTimer);
+		citeTimer = window.setTimeout(() => {
+			resetCiteButton();
+		}, 1500);
 	});
 
 	copyBtn.addEventListener('click', async () => {

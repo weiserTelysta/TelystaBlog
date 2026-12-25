@@ -57,6 +57,14 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Cache editorial web fonts
+        uses: actions/cache@v4
+        with:
+          path: .astro/editorial-web-fonts
+          key: ${{ runner.os }}-web-fonts-${{ hashFiles('src/assets/fonts/**', 'scripts/web-fonts.mjs', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-web-fonts-
+
       - name: Verify the static site
         run: |
           npm ci

@@ -6,6 +6,10 @@ on:
     branches: [review/unified-frontend-acceptance, review/engineering-excellence, review/component-quality]
   workflow_dispatch:
 
+concurrency:
+  group: verify-frontend-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -16,6 +20,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      content_only: ${{ steps.scope.outputs.content_only }}
+      run_admin: ${{ steps.scope.outputs.run_admin }}
     steps:
       - name: Verify automated publication changes
         if: github.event_name == 'pull_request'
@@ -103,6 +110,74 @@ jobs:
           }
           NODE
 
+      - name: Classify changed paths
+        id: scope
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const setOutputs = (contentOnly, runAdmin) => {
+            appendFileSync(process.env.GITHUB_OUTPUT, `content_only=${contentOnly}\nrun_admin=${runAdmin}\n`);
+            console.log(`CI scope: content_only=${contentOnly}, run_admin=${runAdmin}`);
+          };
+
+          if (process.env.GITHUB_EVENT_NAME !== 'pull_request') {
+            setOutputs(false, true);
+            process.exit(0);
+          }
+
+          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const prNumber = event.pull_request?.number;
+          if (!prNumber) {
+            setOutputs(false, true);
+            process.exit(0);
+          }
+
+          const url = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/pulls/${prNumber}/files?per_page=100`;
+          let files;
+          try {
+            const response = await fetch(url, {
+              headers: {
+                Authorization: 'Bearer ' + process.env.GH_READ_TOKEN,
+                Accept: 'application/vnd.github+json',
+              },
+              signal: AbortSignal.timeout(15_000),
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            files = await response.json();
+          } catch (error) {
+            console.warn('Falling back to full CI suite:', error instanceof Error ? error.message : String(error));
+            setOutputs(false, true);
+            process.exit(0);
+          }
+
+          // Fail closed: empty or possibly paginated PRs always run the full suite.
+          if (!Array.isArray(files) || files.length === 0 || files.length >= 100) {
+            setOutputs(false, true);
+            process.exit(0);
+          }
+
+          const touchedPaths = files.flatMap(file =>
+            [file.filename, file.previous_filename].filter(path => typeof path === 'string' && path.length > 0));
+
+          const contentOnlyAllowlist = [
+            /^src\/content\/weiser-posts\/(?:[^/]+\/)*[^/]+\.md$/u,
+            /^data\/post-authors\.json$/,
+            /^data\/blog-assets\/attachments\/WEISER[a-f0-9]{12}\.json$/,
+            /^data\/site-display\.json$/,
+            /^docs\//,
+            /^README\.md$/,
+          ];
+
+          const adminRelevantPattern = /^(?:scripts\/admin\/|scripts\/lib\/|scripts\/remark-(?:article-title|post-links)\.mjs$|src\/config\/|src\/lib\/(?:blogExcerpt|markdownTitle|markdownSource|postMetadata|homeGreeting)\.ts$|tests\/admin|tests\/helpers\/admin|playwright\.admin\.config\.ts$|package(?:-lock)?\.json$|\.github\/workflows\/verify-frontend\.yml$)/;
+
+          const contentOnly = touchedPaths.every(path => contentOnlyAllowlist.some(rule => rule.test(path)));
+          const runAdmin = !contentOnly && touchedPaths.some(path => adminRelevantPattern.test(path));
+          setOutputs(contentOnly, runAdmin);
+          NODE
+
   production:
     needs: publication-policy
     runs-on: ubuntu-latest
@@ -112,19 +187,46 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Cache editorial web fonts
+        uses: actions/cache@v4
+        with:
+          path: .astro/editorial-web-fonts
+          key: ${{ runner.os }}-web-fonts-${{ hashFiles('src/assets/fonts/**', 'scripts/web-fonts.mjs', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-web-fonts-
       - run: npm ci
       - run: npm run docs:check
       - run: npm run check
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:production
+      - name: Cache Playwright browsers
+        if: needs.publication-policy.outputs.content_only != 'true'
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright browser dependencies
+        if: needs.publication-policy.outputs.content_only != 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+      - name: Install Playwright browsers
+        if: needs.publication-policy.outputs.content_only != 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run production browser regression
+        if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm run test:production
       - run: node scripts/measure-site.mjs dist performance-report.json --verify-budgets
 
   compatibility:
     needs: publication-policy
     runs-on: ubuntu-latest
     steps:
+      - name: Skip browser/worker matrix on content-only PR
+        if: needs.publication-policy.outputs.content_only == 'true'
+        run: |
+          echo "Content-only PR: full content validation, unit tests, Astro build, output verification, and performance budgets run in the production job."
       - uses: actions/checkout@v6
+        if: needs.publication-policy.outputs.content_only != 'true'
       - uses: actions/setup-node@v6
+        if: needs.publication-policy.outputs.content_only != 'true'
         with:
           node-version: 22
           cache: npm
@@ -133,21 +235,56 @@ jobs:
             workers/console/package-lock.json
             workers/library-gateway/package-lock.json
             workers/publisher/package-lock.json
-      - run: npm ci
-      - run: npm ci --prefix workers/console
-      - run: npm ci --prefix workers/library-gateway
-      - run: npm ci --prefix workers/publisher
-      - run: npm run check --prefix workers/publisher && npm test --prefix workers/publisher
-      - run: npm run check --prefix workers/console && npm test --prefix workers/console
-      - run: npm run check --prefix workers/library-gateway && npm test --prefix workers/library-gateway
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:compat -- --workers=3
-      - run: npm run test:console
-      - run: npx playwright test tests/browser/article-toc.spec.ts --grep "目录点击后原位淡入淡出"
-      - run: npm run test:admin
-      - run: npx playwright test --config playwright.ebooks.config.ts
-      - run: node scripts/prepare-kindle-fixtures.mjs
-      - run: npx playwright test --config playwright.kindle.config.ts
+      - name: Cache editorial web fonts
+        if: needs.publication-policy.outputs.content_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .astro/editorial-web-fonts
+          key: ${{ runner.os }}-web-fonts-${{ hashFiles('src/assets/fonts/**', 'scripts/web-fonts.mjs', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-web-fonts-
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm ci
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm ci --prefix workers/console
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm ci --prefix workers/library-gateway
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm ci --prefix workers/publisher
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm run check --prefix workers/publisher && npm test --prefix workers/publisher
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm run check --prefix workers/console && npm test --prefix workers/console
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm run check --prefix workers/library-gateway && npm test --prefix workers/library-gateway
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm run build
+      - name: Cache Playwright browsers
+        if: needs.publication-policy.outputs.content_only != 'true'
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright browser dependencies
+        if: needs.publication-policy.outputs.content_only != 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+      - name: Install Playwright browsers
+        if: needs.publication-policy.outputs.content_only != 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm run test:compat -- --workers=3
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npm run test:console
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npx playwright test tests/browser/article-toc.spec.ts --grep "目录点击后原位淡入淡出"
+      - if: needs.publication-policy.outputs.run_admin == 'true'
+        run: npm run test:admin
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npx playwright test --config playwright.ebooks.config.ts
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: node scripts/prepare-kindle-fixtures.mjs
+      - if: needs.publication-policy.outputs.content_only != 'true'
+        run: npx playwright test --config playwright.kindle.config.ts
         env:
           TELYSTA_KINDLE_FIXTURES: .tmp/kindle-fixtures
