@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { createPlatformFixture } from '../helpers/platform-fixture.mjs';
 
@@ -172,6 +173,84 @@ test('旧账户两步找回密码自动提示补设用户名，一次性令牌�
 		await page.getByLabel('密码', { exact: true }).fill(password);
 		await page.getByRole('button', { name: '登录', exact: true }).click();
 		await expect(page.locator('#identity')).toContainText('legacy_reset');
+	} finally {
+		await page.context().unrouteAll({ behavior: 'wait' });
+		await fixture.mf.dispose();
+	}
+});
+
+test('超级管理员在账户设置中启用 TOTP 2FA、生成恢复码并通过两步验证登录与关闭', async ({ page }, info) => {
+	test.setTimeout(60_000);
+	const fixture = await createPlatformFixture();
+	const ownerPassword = 'Browser fixture owner passphrase 2026!';
+	try {
+		await fixture.attach(page.context());
+		await fixture.startOwnerSession(page.context());
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('https://telysta.com/telysta-console/');
+		await expect(page.locator('#account')).toBeVisible();
+		await page.getByRole('link', { name: '账户设置', exact: true }).click();
+		await expect(page.locator('.profile-totp')).toContainText('两步验证（TOTP 2FA）');
+		await page.getByRole('button', { name: '开启两步验证' }).click();
+		const dialog = page.locator('dialog.totp-dialog');
+		await expect(dialog).toBeVisible();
+		await dialog.getByLabel('当前密码', { exact: true }).fill(ownerPassword);
+		await dialog.getByRole('button', { name: '生成二维码' }).click();
+		await expect(dialog.locator('.totp-qr-wrap img')).toBeVisible();
+		const secret = (await dialog.locator('.totp-secret-box code').innerText()).replace(/\s+/g, '');
+		expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+		await page.screenshot({ path: info.outputPath('totp-setup-qr.png') });
+
+		// Compute valid RFC 6238 code for current step
+		const base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+		let bits = 0, val = 0;
+		const bytes: number[] = [];
+		for (const ch of secret) {
+			val = (val << 5) | base32.indexOf(ch);
+			bits += 5;
+			if (bits >= 8) { bytes.push((val >>> (bits - 8)) & 255); bits -= 8; }
+		}
+		const step = Math.floor(Date.now() / 1000 / 30);
+		const counterBuf = Buffer.alloc(8);
+		counterBuf.writeUInt32BE(Math.floor(step / 0x100000000), 0);
+		counterBuf.writeUInt32BE(step >>> 0, 4);
+		const hmac = createHmac('sha1', Buffer.from(bytes)).update(counterBuf).digest();
+		const offset = hmac[hmac.length - 1] & 0x0f;
+		const code = String(
+			(((hmac[offset] & 0x7f) << 24) |
+				((hmac[offset + 1] & 0xff) << 16) |
+				((hmac[offset + 2] & 0xff) << 8) |
+				(hmac[offset + 3] & 0xff)) % 1_000_000,
+		).padStart(6, '0');
+
+		await dialog.getByLabel('6 位动态验证码', { exact: true }).fill(code);
+		await dialog.getByRole('button', { name: '确认并启用' }).click();
+		await expect(dialog.locator('.totp-recovery-grid li')).toHaveCount(8);
+		const recovery1 = await dialog.locator('.totp-recovery-grid li').nth(0).innerText();
+		const recovery2 = await dialog.locator('.totp-recovery-grid li').nth(1).innerText();
+		await dialog.getByRole('button', { name: '我已保存恢复码' }).click();
+		await expect(page.locator('.profile-totp')).toContainText('已开启');
+
+		// Sign out and sign back in -> must prompt for 2FA
+		await page.getByRole('button', { name: '退出登录' }).click();
+		await expect(page.locator('#login')).toBeVisible();
+		await page.getByLabel('用户名或邮箱', { exact: true }).fill('weiser@telysta.com');
+		await page.getByLabel('密码', { exact: true }).fill(ownerPassword);
+		await page.getByRole('button', { name: '登录', exact: true }).click();
+		await expect(page.locator('#totp-field')).toBeVisible();
+		await page.getByLabel('两步验证码', { exact: true }).fill(recovery1.trim());
+		await page.getByRole('button', { name: '验证并登录' }).click();
+		await expect(page.locator('#account')).toBeVisible();
+
+		// Disable 2FA cleanly using second recovery code
+		await page.getByRole('link', { name: '账户设置', exact: true }).click();
+		await expect(page.locator('.profile-totp')).toContainText('剩余 7 / 8');
+		await page.getByRole('button', { name: '关闭两步验证' }).click();
+		const disableDialog = page.locator('dialog.totp-dialog');
+		await disableDialog.getByLabel('当前密码', { exact: true }).fill(ownerPassword);
+		await disableDialog.getByLabel('6 位动态码或备用恢复码', { exact: true }).fill(recovery2.trim());
+		await disableDialog.getByRole('button', { name: '确认关闭' }).click();
+		await expect(page.locator('.profile-totp')).toContainText('未开启');
 	} finally {
 		await page.context().unrouteAll({ behavior: 'wait' });
 		await fixture.mf.dispose();

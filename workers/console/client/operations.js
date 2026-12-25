@@ -690,6 +690,12 @@ async function activity(c) {
 		'documents.create': ['新建文章', 'Article created'],
 		'auth.owner.initialize': ['完成站主设置', 'Owner setup completed'],
 		'auth.login': ['登录账户', 'Signed in'],
+		'auth.login.password': ['密码登录', 'Signed in with password'],
+		'auth.login.totp': ['两步验证登录', 'Signed in with 2FA'],
+		'auth.login.recovery': ['恢复码登录', 'Signed in with recovery code'],
+		'auth.2fa.enabled': ['开启两步验证', 'Enabled 2FA'],
+		'auth.2fa.disabled': ['关闭两步验证', 'Disabled 2FA'],
+		'auth.2fa.recovery.regenerated': ['重置两步验证恢复码', 'Regenerated 2FA recovery codes'],
 		'auth.logout': ['退出登录', 'Signed out'],
 		'users.update': ['更新用户权限', 'User access updated']
 	};

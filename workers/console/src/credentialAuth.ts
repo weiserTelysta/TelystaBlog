@@ -5,6 +5,7 @@ import { normalizeUsername } from '../../../shared/contracts/usernames';
 import { challengeError, checkChallenge, liveChallenge } from './emailChallenges';
 import { hashPassword, passwordInput, verifyPassword } from './passwords';
 import { usernameInput } from './usernames';
+import { isUserTotpEnabled, verifyAndConsumeUserSecondFactor } from './totp';
 
 type Account = User & { password_hash: string | null; credential_version: number };
 const SELECT = `SELECT ${USER_FIELDS},password_hash,(password_hash IS NOT NULL) AS has_password FROM users`;
@@ -76,6 +77,14 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   const user = await env.DB.prepare(`${SELECT} WHERE email=?1 OR username=?1`).bind(identifier).first<Account>();
   const valid = await verifyPassword(password, user?.password_hash || null, env.AUTH_PEPPER);
   if (!valid || !user || user.status !== 'active' || user.email_verified_at == null || adminEntry && user.email !== ADMIN_EMAIL) throw invalidLogin();
+  if (user.role === 'admin' && await isUserTotpEnabled(env, user.id)) {
+   const challengeToken = randomToken();
+   const challengeHash = await tokenHash(`totp:${challengeToken}`);
+   await env.DB.prepare(
+    'INSERT INTO totp_challenges(id,user_id,token_hash,persistent,credential_version,password_hash,attempts,expires_at,used_at,created_at) VALUES(?1,?2,?3,?4,?5,?6,0,?7,NULL,?8)'
+   ).bind(crypto.randomUUID(), user.id, challengeHash, persistent ? 1 : 0, user.credential_version, user.password_hash!, now + 300, now).run();
+   return json({ totpRequired: true, challengeToken, expiresIn: 300 });
+  }
   const session = await sessionInsert(env, request, user.id, user.credential_version, null, user.password_hash!, undefined, persistent);
   // An old password verified immediately before a reset must not create a valid new session.
   const result = await env.DB.batch([
@@ -86,6 +95,55 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   if (result[0].meta.changes !== 1) throw invalidLogin();
   await pruneUserSessions(env, user.id);
   return authenticatedResponse(env, await readAfterWrite(env,user.id), session);
+ }
+ if (path === '/api/auth/login/totp') {
+  only(input, ['challengeToken', 'code']);
+  if (typeof input.challengeToken !== 'string' || !/^[a-f0-9]{64}$/.test(input.challengeToken)) {
+   throw new HttpError(401, '验证已过期，请返回重新输入账号密码。', 'TOTP_CHALLENGE_EXPIRED');
+  }
+  const challengeHash = await tokenHash(`totp:${input.challengeToken}`);
+  await identityLimit(env, `totp-login:${challengeHash}`, 'totp', 8);
+  const challenge = await env.DB.prepare(
+   'SELECT id,user_id,persistent,credential_version,password_hash,attempts,expires_at,used_at FROM totp_challenges WHERE token_hash=?1'
+  ).bind(challengeHash).first<{
+   id: string;
+   user_id: string;
+   persistent: number;
+   credential_version: number;
+   password_hash: string;
+   attempts: number;
+   expires_at: number;
+   used_at: number | null;
+  }>();
+  if (!challenge || challenge.used_at !== null || challenge.expires_at <= now || challenge.attempts >= 5) {
+   throw new HttpError(401, '验证已过期或尝试次数过多，请重新登录。', 'TOTP_CHALLENGE_EXPIRED');
+  }
+  const bump = await env.DB.prepare(
+   'UPDATE totp_challenges SET attempts=attempts+1 WHERE id=?1 AND used_at IS NULL AND expires_at>?2 AND attempts<5 RETURNING id'
+  ).bind(challenge.id, now).first();
+  if (!bump) throw new HttpError(401, '验证已过期或尝试次数过多，请重新登录。', 'TOTP_CHALLENGE_EXPIRED');
+
+  const user = await account(env, 'id', challenge.user_id);
+  if (!user || user.status !== 'active' || user.credential_version !== challenge.credential_version || user.password_hash !== challenge.password_hash || (adminEntry && user.email !== ADMIN_EMAIL)) {
+   throw new HttpError(401, '账户状态已改变，请重新登录。', 'TOTP_CHALLENGE_EXPIRED');
+  }
+  const verified = await verifyAndConsumeUserSecondFactor(env, user.id, input.code);
+  if (!verified) throw new HttpError(401, '两步验证码或备用恢复码不正确，请重试。', 'TOTP_INVALID', 'totp');
+
+  const persistent = challenge.persistent === 1;
+  const session = await sessionInsert(env, request, user.id, user.credential_version, null, user.password_hash!, undefined, persistent);
+  const sessionHash = await tokenHash(session.token);
+  const result = await env.DB.batch([
+   env.DB.prepare('UPDATE totp_challenges SET used_at=?1 WHERE id=?2 AND used_at IS NULL RETURNING id').bind(now, challenge.id),
+   session.statement,
+   env.DB.prepare('UPDATE users SET last_login_at=?1 WHERE id=?2 AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=?3)').bind(now, user.id, sessionHash),
+   authAudit(env, user.id, verified.method === 'recovery' ? 'auth.login.recovery' : 'auth.login.totp', { sessionHash }),
+  ]);
+  if (!result[0].results.length || result[1].meta.changes !== 1) {
+   throw new HttpError(401, '验证已失效，请重新登录。', 'TOTP_CHALLENGE_EXPIRED');
+  }
+  await pruneUserSessions(env, user.id);
+  return authenticatedResponse(env, await readAfterWrite(env, user.id), session);
  }
  if (path === '/api/auth/setup') {
   throw new HttpError(410,'请使用密码重置完成账户设置。','PASSWORD_LOGIN_REQUIRED');

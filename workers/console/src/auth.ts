@@ -3,6 +3,7 @@ import { initializeOwner, ownerEntry } from './ownerSetup';
 import { authenticatedSession, clearSessionCookies, nowSeconds, refreshToken, revokeCookieSession, rotateSession, sessionView } from './authTokens';
 import { sendChallenge } from './emailChallenges';
 import { handleCredentials, usernameAvailability } from './credentialAuth';
+import { handleTotpManagement } from './totp';
 export { SESSION_COOKIE, authenticatedSession, sessionUser, sessionView, audit, nowSeconds, refreshToken, sessionToken, tokenHash, randomToken } from './authTokens';
 
 export async function cleanupAuth(env: ConsoleEnv) {
@@ -12,6 +13,7 @@ export async function cleanupAuth(env: ConsoleEnv) {
   env.DB.prepare('DELETE FROM sessions WHERE absolute_expires_at IS NULL OR absolute_expires_at<=?1').bind(now),
   env.DB.prepare('DELETE FROM auth_limits WHERE expires_at<?1').bind(now),
   env.DB.prepare('DELETE FROM upload_limits WHERE expires_at<?1').bind(now),
+  env.DB.prepare('DELETE FROM totp_challenges WHERE expires_at<?1').bind(now-600),
  ]);
 }
 export async function handleAuth(request: Request, env: ConsoleEnv, path: string, adminEntry = false) {
@@ -25,6 +27,7 @@ export async function handleAuth(request: Request, env: ConsoleEnv, path: string
   });
  }
  if (path === '/api/auth/username' && request.method === 'GET') return usernameAvailability(request,env,new URL(request.url).searchParams.get('value') || '',adminEntry);
+ if (path === '/api/auth/2fa' && request.method === 'GET') return handleTotpManagement(request, env, path);
  if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
  if (path === '/api/auth/refresh') {
   const hasRefresh = Boolean(refreshToken(cookies));
@@ -50,6 +53,7 @@ export async function handleAuth(request: Request, env: ConsoleEnv, path: string
  const input = await body(request);
  if (path === '/api/auth/owner-setup') { if(!adminEntry)throw new HttpError(404,'未找到接口。');return initializeOwner(request,env,input); }
  if (path === '/api/auth/code') return sendChallenge(request,env,input,adminEntry);
+ if (path.startsWith('/api/auth/2fa/')) return handleTotpManagement(request, env, path, input);
  if (path !== '/api/auth/verify') return handleCredentials(request,env,path,input,adminEntry);
  throw new HttpError(410,'请使用用户名与密码登录。','PASSWORD_LOGIN_REQUIRED');
 }
