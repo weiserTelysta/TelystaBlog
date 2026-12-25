@@ -199,7 +199,14 @@ export function initEbookShelf() {
 		if (isFiltering() || index) void apply(page, 'none');
 	}
 	window.addEventListener('popstate', restoreFromUrl, { signal: route.signal });
-	window.addEventListener('library-access-change', () => { index = undefined; void apply(currentPage, 'none'); }, { signal: route.signal });
+	let lastUnlocked = isLibraryUnlocked();
+	window.addEventListener('library-access-change', () => {
+		const nextUnlocked = isLibraryUnlocked();
+		if (nextUnlocked === lastUnlocked) return;
+		lastUnlocked = nextUnlocked;
+		index = undefined;
+		void apply(currentPage, 'none');
+	}, { signal: route.signal });
 	initLibraryAccess();
 	void checkLibrarySession();
 	restoreFromUrl();

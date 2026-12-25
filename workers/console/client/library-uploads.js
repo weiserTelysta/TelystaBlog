@@ -203,12 +203,13 @@ export function openEbookUploadDialog(context, { onUploaded } = {}) {
 		submit.disabled = cancel.disabled = true;
 		bind(status, ['正在上传原文件至 R2 私有待入库区…', 'Uploading file to private R2 ingest staging…']);
 		try {
+			const fileBytes = await selectedFile.arrayBuffer();
 			const uploaded = await context.api('uploads?filename=' + encodeURIComponent(selectedFile.name), {
 				method: 'PUT',
 				headers: {
 					'Content-Type': selectedFile.type || 'application/octet-stream',
 				},
-				body: selectedFile,
+				body: fileBytes,
 			});
 			bind(status, ['正在保存编目元数据…', 'Saving cataloging metadata…']);
 			await context.api('uploads/' + encodeURIComponent(uploaded.id), {

@@ -71,12 +71,7 @@ const curatedCategories = [...new Set(CURATED_LINKS.map((item) => item.category)
 										)}
 										<div class="link-row__body">
 											<div class="link-row__head">
-												<span class="link-row__name">
-													<span id={`link-${id}-${item.id}-title`}>{item.name}</span>
-													<svg class="link-row__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-														<path d="M3 9l6-6M4 3h5v5" />
-													</svg>
-												</span>
+												<span class="link-row__name" id={`link-${id}-${item.id}-title`}>{item.name}</span>
 												{item.subLabel && <span class="link-row__category">{item.subLabel}</span>}
 											</div>
 											<p class="link-row__description" id={`link-${id}-${item.id}-note`}>{item.description}</p>
@@ -177,15 +172,6 @@ const curatedCategories = [...new Set(CURATED_LINKS.map((item) => item.category)
 		color: var(--ink);
 		font-size: clamp(1.2rem, 2.1vw, 1.375rem);
 		line-height: 1.35;
-	}
-
-	.link-row__arrow {
-		display: inline-block;
-		inline-size: 0.66em;
-		block-size: 0.66em;
-		margin-inline-start: 0.18em;
-		color: var(--accent);
-		vertical-align: 0.04em;
 	}
 
 	.link-row:is(:hover, :focus-visible) .link-row__name {

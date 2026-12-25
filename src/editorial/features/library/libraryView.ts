@@ -55,6 +55,7 @@ export function mountLibrary(root: HTMLElement) {
 		? () => invitedCatalog.then((catalog) => catalog.loadInvitedBooks())
 		: createCatalogClient('/api/library-catalog.json', lifecycle.signal);
 	let catalogRevision = 0;
+	let minHeightTimer = 0;
 	let renderedFolderClass: string | undefined;
 	let activeClc = 'ALL';
 	let activeBooklist = '';
@@ -254,15 +255,16 @@ export function mountLibrary(root: HTMLElement) {
 		renderPager();
 
 		const previousHeight = listEl.offsetHeight;
+		clearTimeout(minHeightTimer);
 		if (historyMode !== 'none' && previousHeight > 0) {
 			listEl.style.minBlockSize = `${previousHeight}px`;
 		}
 		listEl.replaceChildren(...slice.map(createCard));
 		if (historyMode !== 'none') {
 			reveal(listEl, 0);
-			requestAnimationFrame(() => {
+			minHeightTimer = window.setTimeout(() => {
 				if (listEl.isConnected) listEl.style.minBlockSize = '';
-			});
+			}, 180);
 		}
 	}
 
@@ -428,14 +430,27 @@ export function mountLibrary(root: HTMLElement) {
 	}
 
 	if (invitedCatalog) {
+		let refreshingInvited = false;
 		const refresh = async () => {
-			showInvitedState('正在核对受邀权限…', false);
-			await invitedCatalog.then((catalog) => catalog.refreshInvitedSession());
-			if (!lifecycle.signal.aborted) void renderCatalog('none');
+			if (refreshingInvited) return;
+			refreshingInvited = true;
+			try {
+				if (!listEl.childElementCount) showInvitedState('正在核对受邀权限…', false);
+				await invitedCatalog.then((catalog) => catalog.refreshInvitedSession());
+				if (!lifecycle.signal.aborted) await renderCatalog('none');
+			} finally {
+				refreshingInvited = false;
+			}
 		};
 		accessRetry?.addEventListener('click', () => { void refresh(); }, events);
-		window.addEventListener('library-access-change', () => {
-			clearInvitedBooks();
+		window.addEventListener('library-access-change', (event) => {
+			if (refreshingInvited) return;
+			const unlocked = Boolean((event as CustomEvent<{ authenticated?: boolean }>).detail?.authenticated);
+			if (!unlocked) {
+				clearInvitedBooks();
+				showInvitedState('请使用受邀账户登录。', true);
+				return;
+			}
 			void renderCatalog('none');
 		}, events);
 		window.addEventListener('pageshow', (event) => { if (event.persisted) void refresh(); }, events);
@@ -445,6 +460,7 @@ export function mountLibrary(root: HTMLElement) {
 		restoreFromUrl(true);
 	}
 	window.addEventListener('pagehide', (event) => {
+		clearTimeout(minHeightTimer);
 		if (invited) {
 			clearInvitedBooks();
 			showInvitedState('正在核对受邀权限…', false);
