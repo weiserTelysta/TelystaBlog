@@ -1,4 +1,4 @@
-import { canReadLibraryBooks, checkLibrarySession, initLibraryAccess, isLibrarySignedIn } from './libraryAccess';
+import { canReadLibraryBooks, checkLibrarySession, initLibraryAccess, isLibrarySessionFresh, isLibrarySignedIn } from './libraryAccess';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from './readerLinks';
 import type { Ebook } from './ebooks';
 
@@ -40,6 +40,21 @@ export function initPublicBookAccess(root: HTMLElement) {
 
 	let renderedMode: '' | 'guest' | 'viewer' | 'authorized' = '';
 
+	function isPlainPrimaryClick(event: MouseEvent) {
+		return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+	}
+
+	function triggerFreshDownload(href: string) {
+		const link = document.createElement('a');
+		link.href = href;
+		link.download = '';
+		link.rel = BOOK_FILE_LINK_REL;
+		link.style.display = 'none';
+		document.body.append(link);
+		link.click();
+		link.remove();
+	}
+
 	function renderUnlocked() {
 		if (renderedMode === 'authorized') return;
 		renderedMode = 'authorized';
@@ -59,6 +74,19 @@ export function initPublicBookAccess(root: HTMLElement) {
 			anchor.textContent = link.label;
 			if (link.target) anchor.target = link.target;
 			if (link.rel) anchor.rel = link.rel;
+			if (file.format === 'PDF') {
+				anchor.addEventListener('click', event => {
+					if (!isPlainPrimaryClick(event) || isLibrarySessionFresh()) return;
+					event.preventDefault();
+					void checkLibrarySession(true).then(() => {
+						if (controller.signal.aborted) return;
+						sync();
+						if (!canReadLibraryBooks()) return;
+						const opened = window.open(anchor.href, '_blank', 'noopener,noreferrer');
+						if (!opened) location.assign(anchor.href);
+					});
+				}, { signal: controller.signal });
+			}
 			readingWrap.append(anchor);
 		}
 
@@ -74,6 +102,19 @@ export function initPublicBookAccess(root: HTMLElement) {
 			anchor.download = '';
 			anchor.setAttribute('aria-label', `下载 ${title}（${file.format}）`);
 			anchor.textContent = `下载 ${file.format}${file.bytes ? ` · ${(file.bytes / 1024 / 1024).toFixed(1)} MB` : ''}`;
+			anchor.addEventListener('click', event => {
+				if (!isPlainPrimaryClick(event)) return;
+				event.preventDefault();
+				if (anchor.dataset.downloading === '1') return;
+				anchor.dataset.downloading = '1';
+				void checkLibrarySession(true).then(() => {
+					if (controller.signal.aborted) return;
+					sync();
+					if (canReadLibraryBooks()) triggerFreshDownload(anchor.href);
+				}).finally(() => {
+					delete anchor.dataset.downloading;
+				});
+			}, { signal: controller.signal });
 			li.append(anchor);
 			formatList.append(li);
 		}
