@@ -1,12 +1,15 @@
 import { LINK_EXCHANGE_LIMITS } from '../../../shared/contracts/linkExchange';
-import { nowSeconds } from './auth';
+import { audit, nowSeconds } from './auth';
 import { body, HttpError, json } from './http';
 import { can, normalizeEmail, type User } from './permissions';
 
 const requestId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const pageSize = 25;
+const DEFAULT_PAGE_SIZE = 12;
+const MAX_PAGE_SIZE = 50;
+const VALID_DECISIONS = new Set(['pending', 'accepted', 'rejected']);
 export const LINK_EXCHANGE_DAILY_GLOBAL_LIMIT = 50;
 type Field = keyof typeof LINK_EXCHANGE_LIMITS;
+type Decision = 'pending' | 'accepted' | 'rejected';
 type InboxRow = {
 	id: string;
 	siteName: string;
@@ -16,6 +19,8 @@ type InboxRow = {
 	email: string | null;
 	createdAt: number;
 	handledAt: number | null;
+	decision: Decision;
+	decisionNote: string | null;
 };
 
 function readField(data: Record<string, unknown>, key: Field, label: string, optional = false) {
@@ -51,9 +56,9 @@ export async function submitLinkExchange(request: Request, env: ConsoleEnv) {
 	const description = readField(data, 'description', '站点简介');
 	const avatar = readField(data, 'avatarUrl', '头像地址', true);
 	const avatarUrl = avatar ? readUrl(avatar, 'avatarUrl') : null;
-	const contact = readField(data, 'email', '联系邮箱', true);
-	const email = contact ? normalizeEmail(contact) : null;
-	if (contact && !email) throw new HttpError(400, '请输入有效的联系邮箱。', 'INVALID_FIELD', 'email');
+	const contact = readField(data, 'email', '联系邮箱', false);
+	const email = normalizeEmail(contact);
+	if (!email) throw new HttpError(400, '请输入有效的联系邮箱，以便站主回复。', 'INVALID_FIELD', 'email');
 
 	const existing = await env.DB.prepare('SELECT 1 FROM link_exchange_requests WHERE id = ?').bind(data.id).first();
 	if (existing) return json({ submitted: true }, 201);
@@ -62,8 +67,8 @@ export async function submitLinkExchange(request: Request, env: ConsoleEnv) {
 	const globalKey = `link-exchange:global:${Math.floor(now / 86400)}`;
 	const [inserted] = await env.DB.batch([
 		env.DB.prepare(`INSERT INTO link_exchange_requests
-			(id, site_name, site_url, description, avatar_url, email, created_at)
-			SELECT ?, ?, ?, ?, ?, ?, ?
+			(id, site_name, site_url, description, avatar_url, email, created_at, decision)
+			SELECT ?, ?, ?, ?, ?, ?, ?, 'pending'
 			WHERE coalesce((SELECT count FROM auth_limits WHERE key = ?), 0) < ?
 			ON CONFLICT(id) DO NOTHING`)
 			.bind(data.id, siteName, siteUrl, description, avatarUrl, email, Date.now(), globalKey, LINK_EXCHANGE_DAILY_GLOBAL_LIMIT),
@@ -83,32 +88,87 @@ export async function submitLinkExchange(request: Request, env: ConsoleEnv) {
 export async function handleLinkExchangeInbox(request: Request, env: ConsoleEnv, user: User, url: URL, id?: string) {
 	if (!can(user, 'site:manage')) throw new HttpError(403, '仅站主可以处理友链申请。');
 	if (!id && request.method === 'GET') {
-		const cursor = url.searchParams.get('before');
-		const [beforeTime, beforeId] = cursor?.split(':') ?? [];
-		const before = Number(beforeTime);
-		if (cursor !== null && (!Number.isSafeInteger(before) || before < 1 || !beforeId || !requestId.test(beforeId) || cursor !== `${before}:${beforeId}`)) {
-			throw new HttpError(400, '分页位置无效。');
+		const statusParam = (url.searchParams.get('status') || '').trim();
+		if (statusParam && statusParam !== 'all' && !VALID_DECISIONS.has(statusParam)) {
+			throw new HttpError(400, '筛选状态无效。');
 		}
-		const query = `SELECT id, site_name AS siteName, site_url AS siteUrl, description,
-			avatar_url AS avatarUrl, email, created_at AS createdAt, handled_at AS handledAt
+		const statusFilter = statusParam && statusParam !== 'all' ? statusParam : '';
+		const pageSizeParam = Number(url.searchParams.get('pageSize') || DEFAULT_PAGE_SIZE);
+		const pageSize = Number.isSafeInteger(pageSizeParam)
+			? Math.min(MAX_PAGE_SIZE, Math.max(5, pageSizeParam))
+			: DEFAULT_PAGE_SIZE;
+
+		const cursor = url.searchParams.get('before');
+		const selectCols = `SELECT id, site_name AS siteName, site_url AS siteUrl, description,
+			avatar_url AS avatarUrl, email, created_at AS createdAt, handled_at AS handledAt,
+			decision, decision_note AS decisionNote
 			FROM link_exchange_requests`;
-		const order = ' ORDER BY created_at DESC, id DESC LIMIT ?';
-		const statement = cursor === null
-			? env.DB.prepare(query + order).bind(pageSize + 1)
-			: env.DB.prepare(query + ' WHERE (created_at, id) < (?, ?)' + order).bind(before, beforeId, pageSize + 1);
-		const { results } = await statement.all<InboxRow>();
-		const requests = results.slice(0, pageSize);
+
+		if (cursor !== null) {
+			const [beforeTime, beforeId] = cursor.split(':');
+			const before = Number(beforeTime);
+			if (!Number.isSafeInteger(before) || before < 1 || !beforeId || !requestId.test(beforeId) || cursor !== `${before}:${beforeId}`) {
+				throw new HttpError(400, '分页位置无效。');
+			}
+			const where = statusFilter
+				? ' WHERE decision = ?1 AND (created_at, id) < (?2, ?3)'
+				: ' WHERE (created_at, id) < (?1, ?2)';
+			const binds = statusFilter ? [statusFilter, before, beforeId, pageSize + 1] : [before, beforeId, pageSize + 1];
+			const { results } = await env.DB.prepare(selectCols + where + ' ORDER BY created_at DESC, id DESC LIMIT ?')
+				.bind(...binds).all<InboxRow>();
+			const requests = results.slice(0, pageSize);
+			const last = requests.at(-1);
+			return json({ requests, next: results.length > pageSize && last ? `${last.createdAt}:${last.id}` : null });
+		}
+
+		const pageParam = Number(url.searchParams.get('page') || 1);
+		if (!Number.isSafeInteger(pageParam) || pageParam < 1 || pageParam > 4000) {
+			throw new HttpError(400, '页码无效。');
+		}
+		const offset = (pageParam - 1) * pageSize;
+		const where = statusFilter ? ' WHERE decision = ?1' : '';
+		const listStmt = statusFilter
+			? env.DB.prepare(selectCols + where + ' ORDER BY created_at DESC, id DESC LIMIT ?2 OFFSET ?3').bind(statusFilter, pageSize + 1, offset)
+			: env.DB.prepare(selectCols + ' ORDER BY created_at DESC, id DESC LIMIT ?1 OFFSET ?2').bind(pageSize + 1, offset);
+		const countStmt = statusFilter
+			? env.DB.prepare('SELECT count(*) AS count FROM link_exchange_requests WHERE decision = ?1').bind(statusFilter)
+			: env.DB.prepare('SELECT count(*) AS count FROM link_exchange_requests');
+		const [listRes, countRes] = await env.DB.batch([listStmt, countStmt]);
+		const rawRows = listRes.results as InboxRow[];
+		const requests = rawRows.slice(0, pageSize);
 		const last = requests.at(-1);
-		return json({ requests, next: results.length > pageSize && last ? `${last.createdAt}:${last.id}` : null });
+		const total = Number((countRes.results[0] as { count: number } | undefined)?.count || 0);
+		return json({
+			requests,
+			total,
+			page: pageParam,
+			pageSize,
+			next: rawRows.length > pageSize && last ? `${last.createdAt}:${last.id}` : null,
+		});
 	}
 	if (id && request.method === 'PATCH' && requestId.test(id)) {
 		const data = await body(request);
-		if (typeof data.handled !== 'boolean') throw new HttpError(400, '处理状态无效。');
-		const handledAt = data.handled ? Date.now() : null;
-		const { meta } = await env.DB.prepare('UPDATE link_exchange_requests SET handled_at = ? WHERE id = ?')
-			.bind(handledAt, id).run();
+		let decision: Decision | null = null;
+		if (typeof data.decision === 'string' && VALID_DECISIONS.has(data.decision)) {
+			decision = data.decision as Decision;
+		} else if (typeof data.handled === 'boolean') {
+			decision = data.handled ? 'accepted' : 'pending';
+		}
+		if (!decision) throw new HttpError(400, '处理状态无效。');
+		let decisionNote: string | null = null;
+		if (data.note !== undefined && data.note !== null) {
+			if (typeof data.note !== 'string') throw new HttpError(400, '备注格式无效。');
+			const trimmed = data.note.trim();
+			if (trimmed.length > 300) throw new HttpError(400, '备注最多 300 个字符。');
+			decisionNote = trimmed || null;
+		}
+		const handledAt = decision === 'pending' ? null : Date.now();
+		const { meta } = await env.DB.prepare(
+			'UPDATE link_exchange_requests SET decision = ?1, decision_note = ?2, handled_at = ?3 WHERE id = ?4',
+		).bind(decision, decision === 'pending' ? null : decisionNote, handledAt, id).run();
 		if (!meta.changes) throw new HttpError(404, '未找到这封申请。');
-		return json({ handledAt });
+		await audit(env, user.id, `link_exchange.${decision}`, id);
+		return json({ decision, decisionNote: decision === 'pending' ? null : decisionNote, handledAt });
 	}
 	throw new HttpError(405, '方法不支持。');
 }

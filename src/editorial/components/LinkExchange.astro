@@ -50,7 +50,7 @@ const fields = [
 			<label>站点网址 <input name="siteUrl" type="url" inputmode="url" placeholder="https://" maxlength={LINK_EXCHANGE_LIMITS.siteUrl} required /></label>
 			<label>站点简介 <textarea name="description" rows="3" maxlength={LINK_EXCHANGE_LIMITS.description} required></textarea></label>
 			<label>头像地址（选填） <input name="avatarUrl" type="url" inputmode="url" maxlength={LINK_EXCHANGE_LIMITS.avatarUrl} /></label>
-			<label>联系邮箱（选填） <input name="email" type="email" autocomplete="email" maxlength={LINK_EXCHANGE_LIMITS.email} /></label>
+			<label>联系邮箱 <input name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength={LINK_EXCHANGE_LIMITS.email} required /></label>
 			<label class="link-request__hp" aria-hidden="true">留空 <input name="contact_fax_ext" type="text" tabindex="-1" autocomplete="one-time-code" data-1p-ignore data-lpignore="true" data-bwignore="true" /></label>
 			<button type="submit" class="ui-control ui-control--primary">提交申请</button>
 		</form>

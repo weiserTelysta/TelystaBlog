@@ -60,7 +60,7 @@ test('Links 表单可重试，提交后进入站主友链收件区', async ({ pa
 		await dialog.getByLabel('站点网址').fill('https://example.org/');
 		await dialog.getByLabel('站点简介').fill('独立站的测试简介。');
 		await dialog.getByLabel('头像地址（选填）').fill('https://example.org/avatar.png');
-		await dialog.getByLabel('联系邮箱（选填）').fill('hello@example.org');
+		await dialog.getByLabel('联系邮箱').fill('hello@example.org');
 		await page.screenshot({ path: info.outputPath('link-request-mobile.png') });
 		await dialog.getByRole('button', { name: '提交申请' }).click();
 		await expect(dialog.getByRole('status')).toHaveText('测试网络故障，请重试。');
@@ -78,7 +78,8 @@ test('Links 表单可重试，提交后进入站主友链收件区', async ({ pa
 		const record = page.locator('.records > li').filter({ hasText: '独立书斋' });
 		await expect(record.getByRole('link', { name: '独立书斋' })).toHaveAttribute('href', 'https://example.org/');
 		await expect(record.getByRole('link', { name: 'hello@example.org' })).toHaveAttribute('href', 'mailto:hello@example.org');
-		await record.getByRole('button', { name: '标记已处理' }).click();
+		await expect(record.getByRole('link', { name: '邮件回复' })).toBeVisible();
+		await record.getByRole('button', { name: '通过' }).click();
 		await expect(record.getByRole('button', { name: '恢复待处理' })).toBeVisible();
 		await page.reload();
 		await expect(record.getByRole('button', { name: '恢复待处理' })).toBeVisible();

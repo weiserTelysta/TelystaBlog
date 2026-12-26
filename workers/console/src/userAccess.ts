@@ -30,13 +30,15 @@ export async function handleUsers(request: Request, env: ConsoleEnv, user: User,
  if (url.pathname === '/api/users' && request.method === 'GET') {
   const pageValue = Number(url.searchParams.get('page') || 1);
   if (!Number.isSafeInteger(pageValue) || pageValue < 1 || pageValue > 4000) throw new HttpError(400, '页码无效。');
+  const sizeParam = Number(url.searchParams.get('pageSize') || 25);
+  const pageSize = Number.isSafeInteger(sizeParam) ? Math.min(50, Math.max(5, sizeParam)) : 25;
   const query = (url.searchParams.get('q') || '').trim().slice(0, 100);
   const role = url.searchParams.get('role') || '', status = url.searchParams.get('status') || '';
   if (role && !(ROLES as readonly string[]).includes(role) || status && !['active','suspended'].includes(status)) throw new HttpError(400, '筛选条件无效。');
   const clause = "(instr(lower(email),lower(?1))>0 OR instr(lower(coalesce(username,'')),lower(?1))>0 OR instr(lower(coalesce(display_name,'')),lower(?1))>0) AND (?2='' OR role=?2) AND (?3='' OR status=?3)";
-  const rows = await env.DB.prepare(`SELECT id,email,role,status,restricted_access,display_name,username,avatar_key,created_at,last_login_at FROM users WHERE ${clause} ORDER BY created_at DESC,id LIMIT 25 OFFSET ?4`).bind(query, role, status, (pageValue - 1) * 25).all<UserRow>();
+  const rows = await env.DB.prepare(`SELECT id,email,role,status,restricted_access,display_name,username,avatar_key,created_at,last_login_at FROM users WHERE ${clause} ORDER BY created_at DESC,id LIMIT ?4 OFFSET ?5`).bind(query, role, status, pageSize, (pageValue - 1) * pageSize).all<UserRow>();
   const count = await env.DB.prepare(`SELECT count(*) AS count FROM users WHERE ${clause}`).bind(query, role, status).first<{count:number}>();
-  return json({ records: rows.results.map(view), total: count?.count || 0, page: pageValue, pageSize: 25 });
+  return json({ records: rows.results.map(view), total: count?.count || 0, page: pageValue, pageSize });
  }
  const id = /^\/api\/users\/([a-f0-9-]{36})$/.exec(url.pathname)?.[1];
  if (!id) throw new HttpError(404, '未找到用户。');

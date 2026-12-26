@@ -1,4 +1,4 @@
-import { el, button, field, word, bind } from './ui.js';
+import { el, button, buttonWithIcon, field, word, bind } from './ui.js';
 import { authError } from './auth-copy.js';
 const labels = {
 	title: ['标题', 'Title'],
@@ -211,7 +211,7 @@ export function renderSettings(context) {
 	workspace.replaceChildren(container);
 	const top = el('div', '', 'workspace-heading'),
 		heading = el('h1', ['站点设置', 'Site settings']);
-	top.append(heading, button(['返回设置列表', 'Back to settings'], back));
+	top.append(heading, buttonWithIcon('chevronLeft', ['返回设置列表', 'Back to settings'], back, 'secondary'));
 	container.append(top);
 	const sectionMenu = el('nav', '', 'section-tabs');
 	bind(sectionMenu, ['设置分组', 'Settings groups'], 'aria-label');
