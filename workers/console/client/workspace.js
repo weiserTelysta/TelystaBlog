@@ -261,7 +261,7 @@ async function navigate(key, force = false, focus = false, { push = true } = {})
 				el('p', authError(error), 'empty'),
 				button(['重试', 'Retry'], () => navigate(active, true))
 			);
-			tell(authError(error));
+			tell(authError(error), 'error');
 		}
 	} finally {
 		if (current()) workspace.removeAttribute('aria-busy');
@@ -285,7 +285,7 @@ async function editor(id, kind, section) {
 			back: () => navigate(kind)
 		});
 	} catch (error) {
-		view.tell(authError(error));
+		view.tell(authError(error), 'error');
 	} finally {
 		if (view.current()) workspace.removeAttribute('aria-busy');
 	}
@@ -351,7 +351,7 @@ async function documents(kind, context) {
 				});
 				if (context.current()) await editor(created.id, kind);
 			} catch (error) {
-				context.tell(authError(error));
+				context.tell(authError(error), 'error');
 			} finally {
 				submit.disabled = false;
 			}
@@ -553,7 +553,7 @@ async function documents(kind, context) {
 				next
 			);
 		} catch (error) {
-			if (context.current() && ticket === loading) context.tell(authError(error));
+			if (context.current() && ticket === loading) context.tell(authError(error), 'error');
 		} finally {
 			if (context.current() && ticket === loading)
 				list.removeAttribute('aria-busy');

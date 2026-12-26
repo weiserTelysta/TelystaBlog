@@ -20,14 +20,14 @@ export async function comments(c) {
     const row=el('li'),copy=el('div'),title=el('a',record.threadTitle,'record-title'),body=el('p',record.body,'comment-review-body'),actions=el('div','','record-actions');
     title.href=(record.threadKind==='ebook'?'/ebooks/':'/blog/')+encodeURIComponent(record.threadId)+'/#discussion';title.target='_blank';title.rel='noopener noreferrer';
     copy.append(title,el('p',()=>record.authorName+' · '+word(record.state==='hidden'?['已隐藏','Hidden']:['可见','Visible']),'record-meta'),body);row.append(copy,actions);
-    const update=async(change)=>{try{await c.api('comments/'+record.id,{method:change?'PATCH':'DELETE',...(change?{body:JSON.stringify(change)}:{})});await load(true);}catch(error){c.tell(authError(error));}};
+    const update=async(change)=>{try{await c.api('comments/'+record.id,{method:change?'PATCH':'DELETE',...(change?{body:JSON.stringify(change)}:{})});await load(true);}catch(error){c.tell(authError(error),'error');}};
     actions.append(button(record.state==='hidden'?['恢复显示','Restore']:['隐藏','Hide'],()=>update({state:record.state==='hidden'?'visible':'hidden'})),button(['删除','Delete'],async()=>{if(await ask(['删除这条评论？此操作会移除评论正文。','Delete this comment? Its text will be removed.']))await update();}));
     list.append(row);
    }
    const pages=Math.max(1,Math.ceil(data.total/data.pageSize)),prev=button(['上一页','Previous'],()=>{page--;void load(true);}),next=button(['下一页','Next'],()=>{page++;void load(true);});prev.disabled=page<=1;next.disabled=page>=pages;
    pagination.replaceChildren(prev,el('span',`${page} / ${pages}`),next);
    if(focus){status.tabIndex=-1;status.focus();}
-  }catch(error){if(c.current())c.tell(authError(error));}finally{if(run===version)submit.disabled=false;}
+  }catch(error){if(c.current())c.tell(authError(error),'error');}finally{if(run===version)submit.disabled=false;}
  }
  toolbar.addEventListener('submit',event=>{event.preventDefault();page=1;void load();});
  await load();

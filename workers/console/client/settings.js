@@ -308,7 +308,7 @@ export function renderSettings(context) {
 				tell([
 					'设置草稿已保存，公开网站尚未更新。',
 					'Settings draft saved. The public site has not changed.'
-				]);
+				], 'success');
 			} catch (error) {
 				tell(
 					error.code === 'VERSION_CONFLICT'
@@ -316,7 +316,8 @@ export function renderSettings(context) {
 								'设置已有新版本，当前输入仍保留。请对照后再保存。',
 								'A newer version exists. Your input is preserved. Compare before saving again.'
 							]
-						: authError(error)
+						: authError(error),
+					'error'
 				);
 			} finally {
 				busy = false;

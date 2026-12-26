@@ -932,12 +932,16 @@ td .record-link { padding: 4px 0; border: 0; max-width: 100%; text-align: left; 
 
 /* Account Profile: Balanced 2-Column Spatial Layout */
 .profile-panel { max-width: none; }
-.profile-panel .form-status { margin: 0; font-size: var(--type-label-size); color: var(--accent); }
-.profile-panel .form-status:not(:empty) {
-	margin-bottom: 18px;
-	padding: .65rem .95rem;
-	background: var(--wash);
-	border-left: 2px solid var(--accent);
+.profile-panel .form-status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
 }
 .profile-grid {
 	display: grid;
@@ -1650,17 +1654,27 @@ button.danger-button:hover:not(:disabled) {
 	flex-shrink: 0;
 }
 
-/* Floating Bottom-Right Toast Region */
+/* Floating Bottom-Right Toast Region (Top-Layer Popover above all modals & drawers) */
 .toast-region {
 	position: fixed;
-	right: clamp(14px, 2.5vw, 24px);
-	bottom: clamp(14px, 2.5vw, 24px);
+	inset: auto clamp(14px, 2.5vw, 24px) clamp(14px, 2.5vw, 24px) auto;
 	z-index: 70;
-	display: flex;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	overflow: visible;
 	flex-direction: column;
 	gap: 10px;
 	max-width: min(390px, calc(100vw - 28px));
 	pointer-events: none;
+}
+.toast-region:popover-open {
+	display: flex;
+}
+@supports not selector(:popover-open) {
+	.toast-region { display: flex; }
 }
 .toast {
 	pointer-events: auto;
@@ -1674,13 +1688,14 @@ button.danger-button:hover:not(:disabled) {
 	color: var(--text);
 	border: 1px solid var(--line);
 	border-left: 3.5px solid var(--accent);
-	box-shadow: 0 10px 28px -8px oklch(20% 0.02 40 / 0.2), 0 2px 6px oklch(20% 0.02 40 / 0.08);
+	box-shadow: 0 12px 32px -8px oklch(20% 0.02 40 / 0.24), 0 2px 6px oklch(20% 0.02 40 / 0.08);
 	font-size: 13.5px;
 	line-height: 1.5;
 	animation: toast-in 180ms ease-out;
 }
 .toast--success { border-left-color: #246c44; }
 .toast--error { border-left-color: #9e1b32; }
+.toast.is-pulsing { animation: toast-pulse 220ms ease-out; }
 .toast.is-leaving { opacity: 0; transform: translateY(6px); transition: opacity 160ms ease, transform 160ms ease; }
 .toast__close {
 	display: grid;
@@ -1697,6 +1712,11 @@ button.danger-button:hover:not(:disabled) {
 @keyframes toast-in {
 	from { opacity: 0; transform: translateY(10px); }
 	to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-pulse {
+	0% { transform: scale(1); }
+	50% { transform: scale(1.015); }
+	100% { transform: scale(1); }
 }
 
 /* Modern Users & Permissions Page */

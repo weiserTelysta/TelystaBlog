@@ -286,7 +286,7 @@ function cropEditor(item, tell) {
 			draw();
 		} catch {
 			if (loading === version)
-				tell(['无法打开图片，请选择 16 MB 以内的 JPEG、PNG 或 WebP。', 'Choose a JPEG, PNG, or WebP up to 16 MB.']);
+				tell(['无法打开图片，请选择 16 MB 以内的 JPEG、PNG 或 WebP。', 'Choose a JPEG, PNG, or WebP up to 16 MB.'], 'error');
 		}
 	});
 	adjust.addEventListener('input', draw);
