@@ -748,7 +748,8 @@ export async function editDocument({
 								'版本已更新，你的输入仍保留。请在另一窗口对照最新内容后再合并。',
 								'A newer version exists. Your input is preserved. Compare it in another window before merging.'
 							]
-						: authError(error)
+						: authError(error),
+					'error'
 				);
 				const input = controls.get(error.field);
 				if (input) {

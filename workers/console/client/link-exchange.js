@@ -36,7 +36,7 @@ export async function renderLinkExchange(context) {
 			if (current()) pagination.querySelector('button:not(:disabled)')?.focus();
 		} catch (error) {
 			for (const control of controls) control.disabled = false;
-			tell(authError(error));
+			tell(authError(error), 'error');
 		}
 	}
 
@@ -66,7 +66,7 @@ export async function renderLinkExchange(context) {
 				bind(meta, statusLabel);
 				bind(toggle, toggleLabel);
 			} catch (error) {
-				tell(authError(error));
+				tell(authError(error), 'error');
 			} finally {
 				if (current()) { toggle.disabled = false; toggle.focus({ preventScroll: true }); }
 			}

@@ -243,7 +243,6 @@ export function openEbookUploadDialog(context, { onUploaded } = {}) {
 			await onUploaded?.();
 		} catch (error) {
 			bind(status, authError(error));
-			context.tell(authError(error), 'error');
 		} finally {
 			busy = false;
 			submit.disabled = cancel.disabled = false;

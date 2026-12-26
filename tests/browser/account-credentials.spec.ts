@@ -199,6 +199,13 @@ test('超级管理员在账户设置中启用 TOTP 2FA、生成恢复码并通�
 		await expect(dialog.locator('.totp-qr-wrap img')).toBeVisible();
 		const secret = (await dialog.locator('.totp-secret-box code').innerText()).replace(/\s+/g, '');
 		expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+		// Verify top-layer popover toast appears cleanly above modal, deduplicates, and does not show a duplicate top banner
+		await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+		await dialog.getByRole('button', { name: '复制密钥' }).click();
+		await dialog.getByRole('button', { name: '已复制' }).click();
+		await expect(page.locator('#notice .toast')).toHaveCount(1);
+		await expect(page.locator('#notice .toast')).toContainText('手动密钥已复制');
+		expect(await page.locator('#notice').evaluate((el) => el.matches(':popover-open'))).toBe(true);
 		await page.screenshot({ path: info.outputPath('totp-setup-qr.png') });
 
 		// Compute valid RFC 6238 code for current step

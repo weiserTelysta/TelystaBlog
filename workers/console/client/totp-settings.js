@@ -41,19 +41,24 @@ function renderRecoveryGrid(container, codes, report) {
 		grid.append(li);
 	}
 	const tools = el('div', '', 'totp-recovery-tools');
+	const copyAllBtn = button(
+		['复制全部恢复码', 'Copy all codes'],
+		async () => {
+			try {
+				await navigator.clipboard.writeText(codes.join('\n'));
+				bind(copyAllBtn, ['已复制', 'Copied']);
+				setTimeout(() => {
+					if (copyAllBtn.isConnected) bind(copyAllBtn, ['复制全部恢复码', 'Copy all codes']);
+				}, 1800);
+				report?.(['恢复码已复制到剪贴板。', 'Recovery codes copied.'], 'success');
+			} catch {
+				report?.(['无法自动复制，请手动记录。', 'Could not copy automatically.'], 'error');
+			}
+		},
+		'secondary',
+	);
 	tools.append(
-		button(
-			['复制全部恢复码', 'Copy all codes'],
-			async () => {
-				try {
-					await navigator.clipboard.writeText(codes.join('\n'));
-					report?.(['恢复码已复制到剪贴板。', 'Recovery codes copied.'], 'success');
-				} catch {
-					report?.(['无法自动复制，请手动记录。', 'Could not copy automatically.'], 'error');
-				}
-			},
-			'secondary',
-		),
+		copyAllBtn,
 		button(['下载为文本', 'Download .txt'], () => downloadRecoveryCodes(codes), 'quiet-button'),
 	);
 	container.append(grid, tools);
@@ -152,8 +157,14 @@ export async function mountAdminTotpSection({ container, api, report }) {
 				async () => {
 					try {
 						await navigator.clipboard.writeText(setup.secret);
+						bind(copySecret, ['已复制', 'Copied']);
+						setTimeout(() => {
+							if (copySecret.isConnected) bind(copySecret, ['复制密钥', 'Copy key']);
+						}, 1800);
 						report?.(['手动密钥已复制。', 'Secret key copied.'], 'success');
-					} catch {}
+					} catch {
+						report?.(['无法自动复制，请手动记录。', 'Could not copy automatically.'], 'error');
+					}
 				},
 				'quiet-button',
 			);

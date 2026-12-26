@@ -154,26 +154,76 @@ export function ask(message) {
 	});
 }
 
+const toastTimers = new WeakMap();
+
+function promoteToastRegion(region) {
+	if (typeof region.showPopover !== 'function') return;
+	try {
+		if (region.matches(':popover-open')) region.hidePopover();
+		region.showPopover();
+	} catch {}
+}
+
+function hideToastRegionIfEmpty(region) {
+	if (region.childElementCount > 0 || typeof region.hidePopover !== 'function') return;
+	try {
+		if (region.matches(':popover-open')) region.hidePopover();
+	} catch {}
+}
+
 export function toast(message, tone = 'info') {
 	const region = document.querySelector('#notice');
 	if (!region) return;
 	const text = word(message);
 	if (!text) return;
+	const duration = tone === 'error' ? 5200 : 3600;
+
+	const existing = [...region.children].find(
+		(node) => !node.classList.contains('is-leaving') && node.dataset.toastText === text,
+	);
+	if (existing) {
+		clearTimeout(toastTimers.get(existing));
+		existing.className = `toast toast--${tone}`;
+		promoteToastRegion(region);
+		existing.classList.remove('is-pulsing');
+		void existing.offsetWidth;
+		existing.classList.add('is-pulsing');
+		toastTimers.set(
+			existing,
+			setTimeout(() => removeNode(existing), duration),
+		);
+		return;
+	}
+
 	const item = el('div', '', `toast toast--${tone}`);
+	item.dataset.toastText = text;
 	const body = el('span', message, 'toast__text');
-	const dismiss = button('', () => removeToast(), 'toast__close');
+	const removeNode = (node) => {
+		clearTimeout(toastTimers.get(node));
+		toastTimers.delete(node);
+		if (!node.isConnected || node.classList.contains('is-leaving')) return;
+		node.classList.add('is-leaving');
+		setTimeout(() => {
+			node.remove();
+			hideToastRegionIfEmpty(region);
+		}, 180);
+	};
+	const dismiss = button('', () => removeNode(item), 'toast__close');
 	dismiss.append(icon('close'));
 	bind(dismiss, ['关闭提示', 'Dismiss'], 'aria-label');
-	let timerId;
-	const removeToast = () => {
-		clearTimeout(timerId);
-		item.classList.add('is-leaving');
-		setTimeout(() => item.remove(), 180);
-	};
 	item.append(body, dismiss);
-	while (region.children.length >= 3) region.firstElementChild?.remove();
+	while (region.children.length >= 3) {
+		const oldest = region.firstElementChild;
+		if (!oldest) break;
+		clearTimeout(toastTimers.get(oldest));
+		oldest.remove();
+	}
 	region.append(item);
-	timerId = setTimeout(removeToast, tone === 'error' ? 5200 : 3600);
+	promoteToastRegion(region);
+	toastTimers.set(
+		item,
+		setTimeout(() => removeNode(item), duration),
+	);
 }
 
 export function toggleSwitch({ label, checked = false, disabled = false, onChange }) {
