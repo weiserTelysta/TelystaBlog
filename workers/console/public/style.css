@@ -552,6 +552,7 @@ body[data-authenticated] > main { position: relative; isolation: isolate; width:
 	align-items: center;
 	justify-content: space-between;
 	gap: 14px;
+	min-width: 0;
 	padding: 8px clamp(16px, 3vw, 32px);
 	background: color-mix(in srgb, var(--surface) 88%, transparent);
 	backdrop-filter: blur(8px);
@@ -564,6 +565,8 @@ body[data-authenticated] > main { position: relative; isolation: isolate; width:
 	gap: 10px;
 	min-width: 0;
 }
+.console-bar__left { flex: 1 1 auto; overflow: hidden; }
+.console-bar__right { flex-shrink: 0; }
 .console-breadcrumb {
 	display: flex;
 	align-items: center;
@@ -1516,6 +1519,11 @@ input:-webkit-autofill:focus {
 	.display-columns { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 540px) {
+	.console-bar { gap: 8px; padding: 8px 12px; }
+	.console-bar__right { gap: 4px; }
+	.console-breadcrumb__group, .console-breadcrumb__sep { display: none; }
+	.quiet-link { padding: 5px 7px; }
+	.display-manager__title-group .status-badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
 	.display-list li:has(.display-actions) { align-items: flex-start; flex-direction: column; }
 	.display-list li:has(.display-actions) .display-actions { align-self: flex-end; }
 	.display-nav-row { grid-template-columns: minmax(0, 1fr) auto; }
