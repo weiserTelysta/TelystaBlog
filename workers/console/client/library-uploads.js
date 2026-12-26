@@ -1,4 +1,4 @@
-import { ask, bind, button, el, field, icon, word } from './ui.js';
+import { ask, bind, button, el, field, icon, renderPagination, word } from './ui.js';
 import { authError } from './auth-copy.js';
 
 const CLC_CLASSES = [
@@ -126,8 +126,8 @@ export function openEbookUploadDialog(context, { onUploaded } = {}) {
 	status.setAttribute('role', 'status');
 
 	const actions = el('div', '', 'dialog-actions');
-	const cancel = button(['取消', 'Cancel'], () => dialog.close());
-	const submit = button(['上传并登记编目', 'Upload & catalog'], () => {}, 'primary');
+	const cancel = button(['取消', 'Cancel'], () => dialog.close(), 'secondary');
+	const submit = button(['上传并登记编目', 'Upload & catalog'], null, 'primary');
 	submit.type = 'submit';
 	actions.append(cancel, submit);
 
@@ -313,8 +313,8 @@ function openEditMetadataDialog(context, record, metadata, onSaved) {
 	);
 
 	const actions = el('div', '', 'dialog-actions');
-	const cancel = button(['取消', 'Cancel'], () => dialog.close());
-	const save = button(['保存编目', 'Save metadata'], () => {}, 'primary');
+	const cancel = button(['取消', 'Cancel'], () => dialog.close(), 'secondary');
+	const save = button(['保存编目', 'Save metadata'], null, 'primary');
 	save.type = 'submit';
 	actions.append(cancel, save);
 
@@ -372,77 +372,111 @@ export async function renderLibraryQueue(container, context, { onCountChange } =
 		approved: ['已核验', 'Approved'],
 		rejected: ['已退回', 'Returned'],
 	};
-	const list = el('ul', '', 'records library-queue-list');
-	for (const record of records) {
-		const row = el('li');
-		let metadata = {};
-		try {
-			metadata = JSON.parse(record.metadata || '{}');
-		} catch {}
-		const copy = el('div', '', 'library-queue-item__info');
-		const head = el('div', '', 'user-row-head');
-		head.append(el('span', metadata.title || record.filename, 'record-title'));
-		if (metadata.bookId) head.append(el('span', metadata.bookId, 'user-badge user-badge--muted'));
-		if (metadata.access === 'protected') {
-			head.append(el('span', ['受保护', 'Protected'], 'user-badge user-badge--private'));
+	let page = 1;
+	const pageSize = 10;
+
+	function renderQueuePage() {
+		const list = el('ul', '', 'records library-queue-list');
+		const slice = records.slice((page - 1) * pageSize, page * pageSize);
+		for (const record of slice) {
+			const row = el('li');
+			let metadata = {};
+			try {
+				metadata = JSON.parse(record.metadata || '{}');
+			} catch {}
+			const copy = el('div', '', 'library-queue-item__info');
+			const head = el('div', '', 'user-row-head');
+			head.append(el('span', metadata.title || record.filename, 'record-title'));
+			if (metadata.bookId) head.append(el('span', metadata.bookId, 'status-badge'));
+			if (metadata.access === 'protected') {
+				head.append(el('span', ['受保护', 'Protected'], 'status-badge status-badge--warn'));
+			}
+			const stateBadge = el(
+				'span',
+				states[record.review_state] || states.pending,
+				record.review_state === 'approved'
+					? 'status-badge status-badge--ok'
+					: record.review_state === 'rejected'
+						? 'status-badge status-badge--danger'
+						: 'status-badge',
+			);
+			head.append(stateBadge);
+
+			const parts = [
+				`${(record.bytes / 1048576).toFixed(1)} MB`,
+				metadata.format || (record.filename.split('.').pop() || '').toUpperCase(),
+			];
+			if (metadata.authors?.length) parts.push(metadata.authors.join('、'));
+			if (metadata.clcCode || metadata.clcClass) parts.push(`中图 ${metadata.clcCode || metadata.clcClass}`);
+			if (metadata.publisher) parts.push(metadata.publisher);
+			copy.append(head, el('span', parts.filter(Boolean).join(' · '), 'record-meta'));
+
+			const controls = el('div', '', 'record-actions');
+			const download = el('a', '', 'button-link');
+			download.href = './api/uploads/' + record.id + '/content';
+			download.append(icon('download'), el('span', ['下载原文件', 'Download']));
+			controls.append(download);
+
+			if (record.owner_id === context.user.id || context.user.role === 'admin') {
+				controls.append(
+					button(
+						['编辑编目', 'Edit'],
+						() => openEditMetadataDialog(context, record, metadata, () => renderLibraryQueue(container, context, { onCountChange })),
+						'secondary',
+					),
+				);
+			}
+			if (context.user.role === 'admin' || (context.user.role === 'superuser' && record.owner_id !== context.user.id)) {
+				const nextState = record.review_state === 'approved' ? 'rejected' : 'approved';
+				const label = nextState === 'approved' ? ['标记通过', 'Approve'] : ['退回', 'Return'];
+				controls.append(
+					button(
+						label,
+						async () => {
+							const self = record.owner_id === context.user.id;
+							const ok = await ask(
+								self
+									? ['确认自审此待入库电子书？通过后不会直接公开，仍需合并进正式书目与网关。', 'Confirm self-review? Approval stages the book for catalog ingest without publishing immediately.']
+									: ['确认更新核验状态？', 'Update verification status?'],
+							);
+							if (!ok) return;
+							try {
+								await context.api('uploads/' + record.id, {
+									method: 'PATCH',
+									body: JSON.stringify({ review: nextState, overrideSelfReview: self }),
+								});
+								context.tell(['状态已更新。', 'Status updated.'], 'success');
+								await renderLibraryQueue(container, context, { onCountChange });
+							} catch (error) {
+								context.tell(authError(error), 'error');
+							}
+						},
+						nextState === 'rejected' ? 'danger-button' : 'secondary',
+					),
+				);
+			}
+			row.append(copy, controls);
+			list.append(row);
 		}
-		const stateBadge = el('span', states[record.review_state] || states.pending, `user-badge ${record.review_state === 'approved' ? 'user-badge--granted' : 'user-badge--muted'}`);
-		head.append(stateBadge);
-
-		const parts = [
-			`${(record.bytes / 1048576).toFixed(1)} MB`,
-			metadata.format || (record.filename.split('.').pop() || '').toUpperCase(),
-		];
-		if (metadata.authors?.length) parts.push(metadata.authors.join('、'));
-		if (metadata.clcCode || metadata.clcClass) parts.push(`中图 ${metadata.clcCode || metadata.clcClass}`);
-		if (metadata.publisher) parts.push(metadata.publisher);
-		copy.append(head, el('span', parts.filter(Boolean).join(' · '), 'record-meta'));
-
-		const controls = el('div', '', 'record-actions');
-		const download = el('a', ['下载原文件', 'Download'], 'quiet-link');
-		download.href = './api/uploads/' + record.id + '/content';
-		controls.append(download);
-
-		if (record.owner_id === context.user.id || context.user.role === 'admin') {
-			controls.append(
-				button(['编辑编目', 'Edit'], () =>
-					openEditMetadataDialog(context, record, metadata, () => renderLibraryQueue(container, context, { onCountChange })),
-					'quiet-button',
-				),
+		if (!records.length) {
+			list.append(
+				el('li', ['待入库队列为空。点击右上角「上传电子书」即可直传 R2 并自动分配 WEISER 书号。', 'Ingest queue is empty. Click "Upload ebook" above to upload to R2 and pre-assign a WEISER ID.'], 'empty'),
 			);
 		}
-		if (context.user.role === 'admin' || (context.user.role === 'superuser' && record.owner_id !== context.user.id)) {
-			const nextState = record.review_state === 'approved' ? 'rejected' : 'approved';
-			const label = nextState === 'approved' ? ['标记通过', 'Approve'] : ['退回', 'Return'];
-			controls.append(
-				button(label, async () => {
-					const self = record.owner_id === context.user.id;
-					const ok = await ask(
-						self
-							? ['确认自审此待入库电子书？通过后不会直接公开，仍需合并进正式书目与网关。', 'Confirm self-review? Approval stages the book for catalog ingest without publishing immediately.']
-							: ['确认更新核验状态？', 'Update verification status?'],
-					);
-					if (!ok) return;
-					try {
-						await context.api('uploads/' + record.id, {
-							method: 'PATCH',
-							body: JSON.stringify({ review: nextState, overrideSelfReview: self }),
-						});
-						context.tell(['状态已更新。', 'Status updated.'], 'success');
-						await renderLibraryQueue(container, context, { onCountChange });
-					} catch (error) {
-						context.tell(authError(error), 'error');
-					}
-				}, 'quiet-button'),
-			);
-		}
-		row.append(copy, controls);
-		list.append(row);
+		const pager = records.length > pageSize
+			? renderPagination({
+					page,
+					total: records.length,
+					pageSize,
+					pageSizeOptions: [],
+					ariaLabel: ['待入库队列分页', 'Ingest queue pagination'],
+					onChange: (next) => {
+						page = next;
+						renderQueuePage();
+					},
+				})
+			: null;
+		container.replaceChildren(...(pager ? [list, pager] : [list]));
 	}
-	if (!records.length) {
-		list.append(
-			el('li', ['待入库队列为空。点击右上角「上传电子书」即可直传 R2 并自动分配 WEISER 书号。', 'Ingest queue is empty. Click "Upload ebook" above to upload to R2 and pre-assign a WEISER ID.'], 'empty'),
-		);
-	}
-	container.replaceChildren(list);
+	renderQueuePage();
 }

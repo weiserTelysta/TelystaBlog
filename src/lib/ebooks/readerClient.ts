@@ -251,10 +251,13 @@ function mountReader(root: HTMLElement) {
 			};
 			const fetchBook = () => fetch(file.href, { credentials: 'include', signal });
 			let response = await fetchBook();
-			if (response.status === 401 && current() && await checkLibrarySession()) {
-				await response.body?.cancel();
-				if (!current()) return;
-				response = await fetchBook();
+			if (response.status === 401 && current()) {
+				await checkLibrarySession(true);
+				if (current() && canReadLibraryBooks()) {
+					await response.body?.cancel();
+					if (!current()) return;
+					response = await fetchBook();
+				}
 			}
 			if (!current()) return;
 			if (response.status === 429) {
@@ -327,7 +330,7 @@ function mountReader(root: HTMLElement) {
 	}
 	if (!document.fullscreenEnabled) fullscreen.hidden = true;
 	fullscreen.addEventListener('click', () => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { fullscreen.title = '浏览器暂不支持全屏；当前已使用完整窗口阅览。'; }); }, options);
-	document.addEventListener('fullscreenchange', () => { fullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement)); fullscreen.querySelector('span')!.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; }, options);
+	document.addEventListener('fullscreenchange', () => { fullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement)); fullscreen.querySelector('span')!.textContent = document.fullscreenElement ? '退出全屏' : '全屏'; }, options);
 	previous.addEventListener('click', () => navigation('previous'), options);
 	next.addEventListener('click', () => navigation('next'), options);
 	edgePrevious.addEventListener('click', () => navigation('previous'), options);

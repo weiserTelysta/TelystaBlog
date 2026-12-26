@@ -164,6 +164,63 @@ test('普通用户无法阅读和下载公开书目，在控制台展示站主�
   await expect(panel.getByRole('link', { name: /下载.*（EPUB）/ })).toHaveAttribute('href', /[?&]download=1(?:&|$)/);
   await page.screenshot({ path: testInfo.outputPath('book-member-unlocked.png') });
 
+  // Verify real EPUB download + online reading for a regular member (restricted_access=0),
+  // including silent 15-minute token renewal on both download click and reader 401 retry.
+  const memberZip = new JSZip();
+  memberZip.file('mimetype', 'application/epub+zip');
+  memberZip.file('META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  memberZip.file('book.opf', '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">member-pub</dc:identifier><dc:title>Public fixture book</dc:title><dc:language>zh</dc:language></metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine toc="ncx"><itemref idref="ch1"/></spine></package>');
+  memberZip.file('toc.ncx', '<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head/><docTitle><text>Public fixture book</text></docTitle><navMap><navPoint id="ch1" playOrder="1"><navLabel><text>第一章</text></navLabel><content src="ch1.xhtml"/></navPoint></navMap></ncx>');
+  memberZip.file('ch1.xhtml', '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>第一章</title></head><body><h1>正式用户可读正文</h1><p>Member public book text.</p></body></html>');
+  const memberEpubBytes = await memberZip.generateAsync({ type: 'uint8array' });
+  const bucket = await fixture.mf.getR2Bucket('LIBRARY_BUCKET', 'library-fixture');
+  await bucket.put('books/fixture/public.epub', memberEpubBytes, { httpMetadata: { contentType: 'application/epub+zip' } });
+
+  // Rewrite detail page download link + search-index.json file href to the fixture R2 key.
+  await page.evaluate(() => {
+    const dl = document.querySelector<HTMLAnchorElement>('a[href*="download=1"]');
+    if (dl) dl.href = 'https://library-files.telysta.com/books/fixture/public.epub?download=1';
+  });
+  await fixture.db.prepare('UPDATE sessions SET expires_at=0').run();
+  const downloadRefresh = page.waitForResponse(response => response.url() === host + '/console/api/auth/refresh');
+  const downloadPromise = page.waitForEvent('download');
+  await panel.getByRole('link', { name: /下载.*（EPUB）/ }).click();
+  expect((await downloadRefresh).status()).toBe(200);
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('public.epub');
+  expect(await download.failure()).toBeNull();
+
+  // Reader 401 retry specifically for a regular member (restricted_access=0):
+  // let /api/session pass first, then expire the session right before the EPUB fetch triggers 401.
+  await page.route(host + '/ebooks/search-index.json', async route => {
+    await route.fulfill({
+      json: [{
+        id: 'WEISER82d055db40bc',
+        title: 'Public fixture book',
+        authors: ['Fixture author'],
+        access: 'public',
+        clcCode: 'B0',
+        clcName: '哲学理论',
+        categoryOnly: false,
+        href: '/ebooks/WEISER82d055db40bc/',
+        files: [{ format: 'EPUB', href: 'https://library-files.telysta.com/books/fixture/public.epub' }],
+      }],
+    });
+  });
+  let expiredBeforeFirstBookFetch = false;
+  await page.route('https://library-files.telysta.com/books/fixture/public.epub', async route => {
+    if (!expiredBeforeFirstBookFetch) {
+      expiredBeforeFirstBookFetch = true;
+      await fixture.db.prepare('UPDATE sessions SET expires_at=0').run();
+    }
+    await route.fallback();
+  });
+  const readerRefresh = page.waitForResponse(response => response.url() === host + '/console/api/auth/refresh');
+  await panel.getByRole('link', { name: /在线阅读 EPUB/ }).click();
+  expect((await readerRefresh).status()).toBe(200);
+  const memberFrame = page.locator('[data-reader-surface] iframe').last().contentFrame();
+  await expect(memberFrame.locator('body')).toContainText('正式用户可读正文');
+
   // Protected book remains strictly inaccessible to a member without restricted_access.
   await page.goto(host + '/ebooks/WEISER94f87086f630/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('h1')).toHaveText('受保护书籍');
@@ -187,19 +244,20 @@ test('站主在控制台用户管理中可查看分级说明、筛选角色并�
   if (!(await usersLink.isVisible())) await page.locator('#menu-trigger').click();
   await usersLink.click();
   await expect(page.locator('.role-tiers-collapse')).toBeVisible();
-  await expect(page.locator('.user-card-list > li')).toHaveCount(3);
-  await expect(page.locator('.user-card-list')).toContainText('公开书室阅读与下载');
-  await expect(page.locator('.user-card-list')).toContainText('仅评论 · 无书室阅读下载权');
+  const userRows = page.locator('.console-table tbody tr');
+  await expect(userRows).toHaveCount(3);
+  await expect(page.locator('.console-table')).toContainText('公开书室');
+  await expect(page.locator('.console-table')).toContainText('仅评论');
   // Instant inline role upgrade without reload + toast feedback.
-  const viewerCard = page.locator('.user-card').filter({ hasText: 'viewer-tier@example.com' });
-  await viewerCard.locator('.user-role-select').selectOption('member');
-  await expect(viewerCard).toContainText('公开书室阅读与下载');
+  const viewerRow = userRows.filter({ hasText: 'viewer-tier@example.com' });
+  await viewerRow.locator('.user-role-select').selectOption('member');
+  await expect(viewerRow).toContainText('公开书室');
   await expect(page.locator('#notice')).toContainText('升级为');
   await page.screenshot({ path: testInfo.outputPath('console-users-tiers.png') });
   // Role filter pills work cleanly.
   await page.locator('.filter-pills').getByRole('button', { name: '正式用户', exact: true }).click();
-  await expect(page.locator('.user-card-list > li')).toHaveCount(2);
-  await expect(page.locator('.user-card-list')).toContainText('viewer-tier@example.com');
+  await expect(userRows).toHaveCount(2);
+  await expect(page.locator('.console-table')).toContainText('viewer-tier@example.com');
  } finally {
   await page.context().unrouteAll({ behavior: 'wait' });
   await fixture.mf.dispose();

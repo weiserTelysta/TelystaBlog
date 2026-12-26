@@ -1,5 +1,5 @@
 import { authError } from './auth-copy.js';
-import { ask, button, el, field, icon, locale } from './ui.js';
+import { ask, bind, button, buttonWithIcon, el, field, icon, locale } from './ui.js';
 
 const labels = {
 	id: ['固定链接编号', 'Permanent URL ID'],
@@ -28,8 +28,9 @@ export async function renderSeries({ api, workspace, current, tell, dirty, navig
 	const shell = el('div', '', 'series-manager');
 	const heading = el('div', '', 'workspace-heading');
 	const headingActions = el('div', '', 'workspace-heading__actions');
-	const articles = button(['分配文章', 'Assign articles'], () => navigate('post'), 'secondary');
-	const create = button(
+	const articles = buttonWithIcon('file', ['分配文章', 'Assign articles'], () => navigate('post'), 'secondary');
+	const create = buttonWithIcon(
+		'plus',
 		['新建系列', 'New series'],
 		async () => {
 			if (!(await discard())) return;
@@ -45,8 +46,20 @@ export async function renderSeries({ api, workspace, current, tell, dirty, navig
 	const railHead = el('div', '', 'series-rail__head');
 	const railCount = el('span', '', 'series-rail__count');
 	railHead.append(el('span', ['已有系列', 'All series'], 'series-rail__title'), railCount);
+
+	const railSearchWrap = el('div', '', 'series-rail__search');
+	const searchBox = el('div', '', 'search-input-wrap');
+	const searchGlyph = el('span', '', 'search-input-wrap__icon');
+	searchGlyph.append(icon('search'));
+	const searchInput = el('input', '', 'search-input');
+	searchInput.type = 'search';
+	bind(searchInput, ['筛选系列…', 'Filter series…'], 'placeholder');
+	bind(searchInput, ['筛选系列', 'Filter series'], 'aria-label');
+	searchBox.append(searchGlyph, searchInput);
+	railSearchWrap.append(searchBox);
+
 	const railList = el('ul', '', 'series-rail__list');
-	rail.append(railHead, railList);
+	rail.append(railHead, railSearchWrap, railList);
 
 	const editor = el('div', '', 'series-detail');
 	studio.append(rail, editor);
@@ -55,16 +68,36 @@ export async function renderSeries({ api, workspace, current, tell, dirty, navig
 
 	let selected = series[0]?.id || '',
 		changed = false,
-		saving = false;
+		saving = false,
+		filterText = '';
+
+	searchInput.addEventListener('input', () => {
+		filterText = searchInput.value.trim().toLowerCase();
+		updateRail();
+	});
 
 	function updateRail() {
-		railCount.textContent = String(series.length);
+		railSearchWrap.hidden = series.length <= 5;
+		const filtered = filterText
+			? series.filter((item) =>
+				`${item.title || ''} ${item.titleEn || ''} ${item.id || ''} ${categoryName(item.category)}`
+					.toLowerCase()
+					.includes(filterText),
+			)
+			: series;
+		railCount.textContent = filterText ? `${filtered.length}/${series.length}` : String(series.length);
 		railList.replaceChildren();
-		if (!series.length) {
-			railList.append(el('li', ['暂无文章系列。', 'No series yet.'], 'series-rail__empty'));
+		if (!filtered.length) {
+			railList.append(
+				el(
+					'li',
+					series.length ? ['没有匹配的系列。', 'No matching series.'] : ['暂无文章系列。', 'No series yet.'],
+					'series-rail__empty',
+				),
+			);
 			return;
 		}
-		for (const item of series) {
+		for (const item of filtered) {
 			const li = el('li');
 			const btn = el('button', '', 'series-rail__item');
 			btn.type = 'button';
@@ -114,7 +147,7 @@ export async function renderSeries({ api, workspace, current, tell, dirty, navig
 			el(
 				'span',
 				item ? ['编辑已有系列', 'Editing existing'] : ['新草稿', 'New draft'],
-				'user-badge user-badge--muted',
+				item ? 'status-badge' : 'status-badge status-badge--warn',
 			),
 		);
 
@@ -146,7 +179,7 @@ export async function renderSeries({ api, workspace, current, tell, dirty, navig
 
 		const crop = cropEditor(item, tell);
 		const footer = el('div', '', 'series-detail__footer');
-		const save = button(['保存系列草稿', 'Save series draft'], null, 'primary');
+		const save = buttonWithIcon('check', ['保存系列草稿', 'Save series draft'], null, 'primary');
 		save.type = 'submit';
 		const validity = el(
 			'p',
@@ -220,9 +253,15 @@ function cropEditor(item, tell) {
 
 	const context = canvas.getContext('2d', { alpha: false });
 	const controlsWrap = el('div', '', 'series-cover-bar__controls');
-	const input = el('input');
+	const pickerWrap = el('div', '', 'file-picker');
+	const trigger = el('label', '', 'file-picker__trigger');
+	const input = el('input', '', 'file-picker__input');
 	input.type = 'file';
 	input.accept = 'image/jpeg,image/png,image/webp';
+	trigger.append(icon('upload'), el('span', ['选取封面图片', 'Choose cover image']), input);
+	const fileName = el('span', ['未选择新图片', 'No new file chosen'], 'file-picker__name');
+	pickerWrap.append(trigger, fileName);
+
 	const adjust = el('fieldset', '', 'series-crop__sliders');
 	adjust.hidden = true;
 	adjust.append(el('legend', ['裁剪构图', 'Cover framing']));
@@ -279,6 +318,7 @@ function cropEditor(item, tell) {
 			await image.decode();
 			if (loading !== version) return;
 			source = image;
+			fileName.textContent = file.name;
 			zoom.value = '100';
 			x.value = y.value = '50';
 			canvas.hidden = adjust.hidden = false;
@@ -291,7 +331,7 @@ function cropEditor(item, tell) {
 	});
 	adjust.addEventListener('input', draw);
 	controlsWrap.append(
-		field(['选取封面图片', 'Choose cover image'], input),
+		pickerWrap,
 		el(
 			'p',
 			[

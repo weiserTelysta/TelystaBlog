@@ -7,12 +7,17 @@ let unlocked = false;
 let libraryAuthorized = false;
 let signedIn = false;
 let checked = false;
+let lastVerifiedAt = 0;
+let lastRenew = false;
 let initialized = false;
 let statusPromise: Promise<boolean> | undefined;
 let catalogPromise: Promise<LibraryBook[]> | undefined;
 export function isLibraryUnlocked() { return unlocked; }
 export function canReadLibraryBooks() { return libraryAuthorized || unlocked; }
 export function isLibrarySignedIn() { return signedIn; }
+export function isLibrarySessionFresh(maxAgeMs = 10 * 60_000) {
+	return canReadLibraryBooks() && !lastRenew && lastVerifiedAt > 0 && (Date.now() - lastVerifiedAt) < maxAgeMs;
+}
 export function getLibraryAccessState() {
 	return { authenticated: unlocked, library: libraryAuthorized || unlocked, signedIn, checked };
 }
@@ -55,6 +60,8 @@ export function checkLibrarySession(refresh = false) {
 		.catch((): LibraryStatus => ({ authenticated: false, library: false, signedIn: false }))
 		.then(value => {
 			if (statusPromise !== request) return statusPromise ?? unlocked;
+			lastRenew = value.renew === true;
+			lastVerifiedAt = (value.authenticated === true || value.library === true) ? Date.now() : 0;
 			applyAccessState(value.authenticated === true, value.library === true, value.signedIn === true);
 			return unlocked;
 		})

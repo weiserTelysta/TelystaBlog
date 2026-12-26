@@ -5,7 +5,7 @@ import {
 	shortDate,
 	validDestination,
 } from '../../../shared/contracts/siteDisplay';
-import { ask, bind, button, el, field, word } from './ui.js';
+import { ask, bind, button, buttonWithIcon, el, field, iconButton, word } from './ui.js';
 import { createVerification, copyError, errors } from './publication-verification.js';
 
 const endpoint = 'management/site-display';
@@ -32,8 +32,9 @@ function editAnnouncement(original, apply) {
 	for (const input of [title, href]) input.oninput = () => input.setCustomValidity('');
 	const actions = el('div', '', 'dialog-actions');
 	const submit = el('button', ['应用', 'Apply'], 'primary');
+	submit.type = 'submit';
 	actions.append(
-		button(['取消', 'Cancel'], () => dialog.close()),
+		button(['取消', 'Cancel'], () => dialog.close(), 'secondary'),
 		submit,
 	);
 	form.append(
@@ -70,7 +71,7 @@ function publication(context, state, draft, saved) {
 	notice.setAttribute('role', 'status');
 	const announce = (copy) => bind(notice, copy);
 	const actions = el('div', '', 'dialog-actions');
-	const close = button(['取消', 'Cancel'], () => dialog.close());
+	const close = button(['取消', 'Cancel'], () => dialog.close(), 'secondary');
 	const publish = button(['确认发布', 'Publish changes'], () => run(save), 'primary');
 	const mounted = () => current() && dialog.isConnected;
 	const isOpen = () => mounted() && dialog.open;
@@ -167,8 +168,11 @@ export async function renderDisplay(context) {
 	const draft = structuredClone(state.display);
 	const view = el('div', '', 'display-manager');
 	const head = el('div', '', 'workspace-heading');
-	const status = el('p', '', 'field-help');
+	const titleGroup = el('div', '', 'display-manager__title-group');
+	const status = el('span', '', 'status-badge');
 	status.setAttribute('role', 'status');
+	titleGroup.append(el('h1', context.names.display), status);
+
 	const release = publication(context, state, draft, () => {
 		update();
 		void poll();
@@ -185,7 +189,7 @@ export async function renderDisplay(context) {
 			renderState();
 			void poll();
 		} catch {
-			if (current()) bind(status, ['暂时无法核对，请重新读取。', 'Reload to check publication.']);
+			if (current()) bind(status, ['暂时无法核对，请重新读取', 'Reload to check']);
 		}
 	}
 	let saving = false;
@@ -199,6 +203,7 @@ export async function renderDisplay(context) {
 				body: JSON.stringify({ revision: state.revision, display: draft }),
 			});
 			if (current()) Object.assign(state, result);
+			context.tell(['草稿已保存。', 'Draft saved.'], 'success');
 			return true;
 		} catch (error) {
 			context.tell(
@@ -213,6 +218,7 @@ export async function renderDisplay(context) {
 			if (current()) renderState();
 		}
 	}
+	const reloadBtn = buttonWithIcon('refresh', ['重新读取', 'Reload'], () => navigate('display'), 'secondary');
 	const save = button(['保存草稿', 'Save draft'], () => void saveDraft(), 'secondary');
 	const publish = button(
 		['发布更改', 'Publish changes'],
@@ -226,24 +232,27 @@ export async function renderDisplay(context) {
 		},
 		'primary',
 	);
-	head.append(
-		el('h1', context.names.display),
-		button(['重新读取', 'Reload'], () => navigate('display'), 'ghost-button'),
-		save,
-		publish,
-	);
+	const headActions = el('div', '', 'workspace-heading__actions');
+	headActions.append(reloadBtn, save, publish);
+	head.append(titleGroup, headActions);
 
 	const columns = el('div', '', 'display-columns');
-	const messages = el('section'),
-		navigation = el('section');
-	const top = el('div', '', 'display-line');
-	const add = button(['新增消息', 'New update'], () =>
-		editAnnouncement(null, (item) => {
-			draft.announcements.unshift(item);
-			update();
-		}),
+	const messages = el('section', '', 'display-card'),
+		navigation = el('section', '', 'display-card');
+
+	const msgHead = el('div', '', 'display-card__head');
+	const add = buttonWithIcon(
+		'plus',
+		['新增消息', 'New update'],
+		() =>
+			editAnnouncement(null, (item) => {
+				draft.announcements.unshift(item);
+				update();
+			}),
+		'secondary',
 	);
-	top.append(el('h2', ['首页消息', 'Updates']), add);
+	msgHead.append(el('h2', ['首页消息', 'Updates']), add);
+
 	const fill = el('input');
 	fill.type = 'checkbox';
 	fill.checked = draft.autoFill;
@@ -251,22 +260,28 @@ export async function renderDisplay(context) {
 		draft.autoFill = fill.checked;
 		update();
 	};
+	const fillWrap = el('div', '', 'display-card__sub');
 	const label = el('label', '', 'display-check');
 	label.append(fill, el('span', ['用最新动态补足五条', 'Fill remaining slots with recent updates']));
-	const feed = el('ol', '', 'display-list');
-	const nav = el('ol', '', 'display-list');
-	messages.append(top, label, feed);
-	navigation.append(
-		el('h2', ['全站导航', 'Navigation']),
+	fillWrap.append(label);
+
+	const navHead = el('div', '', 'display-card__head');
+	navHead.append(el('h2', ['全站导航', 'Navigation']));
+	const navSub = el('div', '', 'display-card__sub');
+	navSub.append(
 		el(
 			'p',
 			['取消勾选可隐藏入口，原地址仍可访问。', 'Unchecking a section hides its link. Its URL stays accessible.'],
 			'field-help',
 		),
-		nav,
 	);
+
+	const feed = el('ol', '', 'display-list');
+	const nav = el('ol', '', 'display-list');
+	messages.append(msgHead, fillWrap, feed);
+	navigation.append(navHead, navSub, nav);
 	columns.append(messages, navigation);
-	view.append(head, status, columns, release.dialog);
+	view.append(head, columns, release.dialog);
 	workspace.replaceChildren(view);
 	let automatic = [];
 
@@ -274,18 +289,17 @@ export async function renderDisplay(context) {
 		const actions = el('div', '', 'display-actions');
 		for (const delta of [-1, 1]) {
 			const target = index + delta;
-			const move = button(delta < 0 ? '↑' : '↓', () => {
-				items.splice(target, 0, ...items.splice(index, 1));
-				update();
-				const row = list.children[target];
-				(row.querySelector(`button[data-move="${delta}"]:enabled`) ?? row.querySelector('button:enabled'))?.focus();
-			});
-			move.dataset.move = delta;
-			bind(
-				move,
+			const move = iconButton(
+				delta < 0 ? 'arrowUp' : 'arrowDown',
 				() => word(delta < 0 ? ['上移', 'Move up'] : ['下移', 'Move down']) + ' ' + word(name),
-				'aria-label',
+				() => {
+					items.splice(target, 0, ...items.splice(index, 1));
+					update();
+					const row = list.children[target];
+					(row.querySelector(`button[data-move="${delta}"]:enabled`) ?? row.querySelector('button:enabled'))?.focus();
+				},
 			);
+			move.dataset.move = delta;
 			move.disabled = target < start || target >= items.length;
 			actions.append(move);
 		}
@@ -308,6 +322,11 @@ export async function renderDisplay(context) {
 			: state.liveRevision === state.revision
 				? ['与线上一致', 'Up to date']
 				: ['草稿已保存', 'Draft saved'];
+		status.className = changed
+			? 'status-badge status-badge--warn'
+			: state.liveRevision === state.revision
+				? 'status-badge status-badge--ok'
+				: 'status-badge';
 		bind(
 			status,
 			() =>
@@ -341,12 +360,17 @@ export async function renderDisplay(context) {
 			copy.append(edit, el('p', item.date + ' · ' + item.href, 'field-help'));
 			const actions = controls(items, index, item.title, feed);
 			actions.append(
-				button(['移除', 'Remove'], async () => {
-					if (!(await ask(['从首页移除这条消息？', 'Remove this update from the homepage?']))) return;
-					items.splice(index, 1);
-					update();
-					add.focus();
-				}),
+				iconButton(
+					'trash',
+					['移除', 'Remove'],
+					async () => {
+						if (!(await ask(['从首页移除这条消息？', 'Remove this update from the homepage?']))) return;
+						items.splice(index, 1);
+						update();
+						add.focus();
+					},
+					'icon-btn icon-btn--danger',
+				),
 			);
 			row.append(copy, actions);
 			feed.append(row);
@@ -354,7 +378,7 @@ export async function renderDisplay(context) {
 		if (draft.autoFill) {
 			for (const item of remainingUpdates(draft, automatic)) {
 				const row = el('li', '', 'display-auto');
-				row.append(el('span', item.title), el('time', shortDate(item.date)));
+				row.append(el('span', item.title), el('span', shortDate(item.date), 'display-auto__badge'));
 				feed.append(row);
 			}
 		}
@@ -373,8 +397,8 @@ export async function renderDisplay(context) {
 		const order = [...visible, ...SITE_SECTIONS.map((item) => item.id).filter((id) => !visible.includes(id))];
 		order.forEach((id, index) => {
 			const item = section(id);
-			const row = el('li');
-			const label = el('label', '', 'display-check');
+			const row = el('li', '', 'display-nav-row');
+			const checkLabel = el('label', '', 'display-check');
 			const check = el('input');
 			check.type = 'checkbox';
 			check.checked = visible.includes(id);
@@ -386,7 +410,7 @@ export async function renderDisplay(context) {
 				nav.querySelector(`[data-section="${id}"]`).focus();
 			};
 			check.dataset.section = id;
-			label.append(check, el('span', [item.name, item.label]));
+			checkLabel.append(check, el('span', [item.name, item.label]));
 			const name = el('input');
 			name.maxLength = 14;
 			name.value = draft.labels?.[id] ?? item.label;
@@ -397,9 +421,10 @@ export async function renderDisplay(context) {
 				draft.labels[id] = name.value;
 				renderState();
 			};
-			row.append(label, name);
+			row.append(checkLabel, name);
 			if (index && check.checked) row.append(controls(visible, index, [item.name, item.label], nav, 1));
-			else if (!index) row.append(el('span', ['固定', 'Fixed'], 'field-help'));
+			else if (!index) row.append(el('span', ['固定', 'Fixed'], 'status-badge'));
+			else row.append(el('span', ['隐藏', 'Hidden'], 'status-badge'));
 			nav.append(row);
 		});
 	}

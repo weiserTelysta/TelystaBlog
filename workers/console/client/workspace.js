@@ -4,6 +4,7 @@ import { authError } from './auth-copy.js';
 import {
 	el,
 	button,
+	buttonWithIcon,
 	bind,
 	word,
 	locale,
@@ -11,6 +12,7 @@ import {
 	field,
 	ask,
 	icon,
+	renderPagination,
 	toast
 } from './ui.js';
 import { createConsoleApi } from './console-api.js';
@@ -188,7 +190,13 @@ function display() {
 	const currentView = $('#current-view');
 	if (currentView) bind(currentView, names[active] || '');
 	const returnSite = $('#return-site');
-	if (returnSite) bind(returnSite, ['返回站点', 'Back to site']);
+	if (returnSite) {
+		returnSite.replaceChildren(icon('externalLink'), el('span', ['返回站点', 'Back to site']));
+	}
+	const langToggle = $('#console-language');
+	if (langToggle) {
+		langToggle.replaceChildren(icon('globe'), el('span', () => (locale() === 'zh' ? 'English' : '中文')));
+	}
 }
 async function leave() {
 	return (
@@ -291,23 +299,27 @@ async function editor(id, kind, section) {
 	}
 }
 async function documents(kind, context) {
-	let offset = 0,
+	let page = 1,
+		pageSize = kind === 'config' ? 100 : 20,
 		loading = 0;
 	const heading = el('div', '', 'workspace-heading');
 	heading.append(el('h1', names[kind]));
 	const toolbar = el('form', '', 'list-toolbar');
 	toolbar.method = 'get';
-	const query = el('input');
+	const searchWrap = el('div', '', 'search-input-wrap');
+	const searchGlyph = el('span', '', 'search-input-wrap__icon');
+	searchGlyph.append(icon('search'));
+	const query = el('input', '', 'search-input');
 	query.type = 'search';
 	query.maxLength = 100;
 	bind(query, ['搜索名称', 'Search by name'], 'placeholder');
 	bind(query, ['搜索内容', 'Search content'], 'aria-label');
-	const search = button(['搜索', 'Search'], () => {});
+	searchWrap.append(searchGlyph, query);
+	const search = button(['搜索', 'Search'], null, 'secondary');
 	search.type = 'submit';
-	toolbar.append(query, search);
+	toolbar.append(searchWrap, search);
 	const list = el('div', '', 'content-list'),
-		pages = el('nav', '', 'pagination');
-	bind(pages, ['内容分页', 'Content pages'], 'aria-label');
+		pages = el('div', '', 'documents-pager-host');
 	const createPanel = el('dialog', '', 'console-confirm create-panel');
 	bind(createPanel,['新建文章','New article'],'aria-label');
 	let filter='all';
@@ -315,7 +327,8 @@ async function documents(kind, context) {
 	tools.append(toolbar);
 	if (kind === 'post') {
 		heading.append(
-			button(
+			buttonWithIcon(
+				'plus',
 				['新建文章', 'New article'],
 				() => {
 					createPanel.showModal();
@@ -328,14 +341,14 @@ async function documents(kind, context) {
 			title = el('input');
 		title.required = true;
 		title.maxLength = 300;
-		const submit = button(['创建草稿', 'Create draft'], () => {}, 'primary');
+		const submit = button(['创建草稿', 'Create draft'], null, 'primary');
 		submit.type = 'submit';
 		const createActions = el('div', '', 'form-actions');
 		createActions.append(
 			submit,
 			button(['取消', 'Cancel'], () => {
 				createPanel.close();
-			})
+			}, 'secondary')
 		);
 		form.append(
 			field(['文章标题', 'Article title'], title),
@@ -363,7 +376,7 @@ async function documents(kind, context) {
 		bind(tabs,['筛选文章','Filter posts'],'aria-label');
 		for(const [key,label] of Object.entries({all:['全部','All'],draft:['待发布','Drafts'],running:['发布中','Publishing'],attention:['需处理','Attention']})){
 			const tab=button(label,()=>{
-				filter=key;offset=0;
+				filter=key;page=1;
 				for(const other of tabs.children) other.setAttribute('aria-pressed',String(other===tab));
 				void load();
 			});
@@ -385,7 +398,7 @@ async function documents(kind, context) {
 		if (context.user.role === 'admin') tabs.append(catalogTabBtn, queueTabBtn);
 		else tabs.append(queueTabBtn);
 
-		const uploadBtn = button(['上传电子书', 'Upload ebook'], async () => {
+		const uploadBtn = buttonWithIcon('upload', ['上传电子书', 'Upload ebook'], async () => {
 			const { openEbookUploadDialog } = await import('./library-uploads.js');
 			if (!context.current()) return;
 			openEbookUploadDialog(context, {
@@ -421,7 +434,7 @@ async function documents(kind, context) {
 		workspace.replaceChildren(heading, tabs, tools, createPanel, list, pages, queueContainer);
 		toolbar.addEventListener('submit', (event) => {
 			event.preventDefault();
-			offset = 0;
+			page = 1;
 			void load();
 		});
 		if (context.user.role === 'admin') {
@@ -439,7 +452,7 @@ async function documents(kind, context) {
 		workspace.replaceChildren(heading, tools, createPanel, list, pages);
 		toolbar.addEventListener('submit', (event) => {
 			event.preventDefault();
-			offset = 0;
+			page = 1;
 			void load();
 		});
 	}
@@ -447,8 +460,9 @@ async function documents(kind, context) {
 		const ticket = ++loading;
 		list.setAttribute('aria-busy', 'true');
 		try {
+			const offset = (page - 1) * pageSize;
 			const data = await context.api(
-				`documents?kind=${kind}&filter=${filter}&offset=${offset}&q=${encodeURIComponent(query.value)}`
+				`documents?kind=${kind}&filter=${filter}&offset=${offset}&limit=${pageSize}&q=${encodeURIComponent(query.value)}`
 			);
 			if (!context.current() || ticket !== loading) return;
 			list.replaceChildren();
@@ -502,7 +516,7 @@ async function documents(kind, context) {
 						),
 						action = el('td');
 					action.append(
-						button(['编辑', 'Edit'], () => editor(record.id, kind))
+						button(['编辑', 'Edit'], () => editor(record.id, kind), 'secondary')
 					);
 					if(kind==='post'){
 						const live=record.live?['第 '+record.live+' 版','v'+record.live]:
@@ -533,25 +547,25 @@ async function documents(kind, context) {
 					)
 				);
 			pages.replaceChildren();
-			if (data.total.count <= 100) return;
-			const prev = button(['上一页', 'Previous'], () => {
-					offset -= 100;
+			const totalCount = Number(data.total?.count || 0);
+			if (kind === 'config' || totalCount <= 0) return;
+			const pager = renderPagination({
+				page,
+				total: totalCount,
+				pageSize,
+				pageSizeOptions: [20, 50, 100],
+				ariaLabel: ['内容分页', 'Content pages'],
+				onChange: (next) => {
+					page = next;
 					void load();
-				}),
-				next = button(['下一页', 'Next'], () => {
-					offset += 100;
+				},
+				onPageSizeChange: (nextSize) => {
+					pageSize = nextSize;
+					page = 1;
 					void load();
-				});
-			prev.disabled = offset === 0;
-			next.disabled = offset + data.records.length >= data.total.count;
-			pages.append(
-				prev,
-				el(
-					'span',
-					`${Math.floor(offset / 100) + 1} / ${Math.max(1, Math.ceil(data.total.count / 100))}`
-				),
-				next
-			);
+				},
+			});
+			if (pager) pages.append(pager);
 		} catch (error) {
 			if (context.current() && ticket === loading) context.tell(authError(error), 'error');
 		} finally {
@@ -592,7 +606,7 @@ async function documents(kind, context) {
 				);
 				li.append(
 					copy,
-					button(['编辑', 'Edit'], () => editor(record.id, kind, item.name))
+					button(['编辑', 'Edit'], () => editor(record.id, kind, item.name), 'secondary')
 				);
 				rows.append(li);
 			}
@@ -605,7 +619,6 @@ async function documents(kind, context) {
 $('#console-language').addEventListener('click', () =>
 	setLocale(locale() === 'zh' ? 'en' : 'zh')
 );
-bind($('#console-language'), () => (locale() === 'zh' ? 'English' : '中文'));
 bind($('#logout'), ['退出登录', 'Sign out']);
 window.addEventListener('console-locale-change', () => {
 	if (user) display();

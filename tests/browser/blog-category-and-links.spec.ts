@@ -61,8 +61,11 @@ test('/links/ 友链申请隐藏防自动填充蜜罐，合法提交与 429 上�
 	await expect(honeypotInput).toHaveAttribute('autocomplete', 'one-time-code');
 	await expect(dialog.locator('input[name="website"]')).toHaveCount(0);
 
+	const emailInput = dialog.locator('input[name="email"]');
+	await expect(emailInput).toHaveAttribute('required', '');
 	await dialog.locator('input[name="siteName"]').fill('独立小站');
 	await dialog.locator('input[name="siteUrl"]').fill('https://friend.example');
+	await emailInput.fill('friend@example.com');
 	await dialog.locator('textarea[name="description"]').fill('记录技术与读书笔记。');
 
 	// First test 429 daily quota error feedback keeps form visible and inputs intact.
@@ -70,6 +73,7 @@ test('/links/ 友链申请隐藏防自动填充蜜罐，合法提交与 429 上�
 	await dialog.getByRole('button', { name: '提交申请' }).click();
 	await expect(dialog.locator('[data-link-request-status]')).toContainText('今日友链申请已达上限');
 	await expect(dialog.locator('[data-link-request]')).toBeVisible();
+	expect(receivedBodies.at(-1)?.email).toBe('friend@example.com');
 	expect(receivedBodies.at(-1)?.contact_fax_ext).toBe('');
 
 	// Retry once quota is available -> succeeds and hides form.
