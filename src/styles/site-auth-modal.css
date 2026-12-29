@@ -1,0 +1,157 @@
+.site-auth-modal {
+	width: min(calc(100vw - 24px), 27.5rem);
+	max-width: none;
+	max-height: calc(100dvh - 32px);
+	margin: auto;
+	padding: 0;
+	border: 1px solid color-mix(in srgb, var(--rule, #d8cfc3) 82%, transparent);
+	border-top: 2.5px solid var(--accent, var(--color-accent, #700724));
+	border-radius: 12px;
+	background: var(--telysta-paper, #f7f2e9);
+	color: var(--telysta-ink, #29211f);
+	box-shadow:
+		0 28px 68px -20px rgb(34 24 20 / 0.34),
+		0 6px 18px -6px rgb(34 24 20 / 0.12);
+	overflow: hidden;
+	opacity: 0;
+	transform: translateY(12px) scale(0.982);
+	transition:
+		opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+		transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-auth-modal[open].is-visible {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+}
+
+.site-auth-modal::backdrop {
+	background: rgb(32 24 20 / 0);
+	backdrop-filter: blur(0px);
+	-webkit-backdrop-filter: blur(0px);
+	transition:
+		background-color 220ms ease,
+		backdrop-filter 220ms ease,
+		-webkit-backdrop-filter 220ms ease;
+}
+
+.site-auth-modal[open].is-visible::backdrop {
+	background: rgb(32 24 20 / 0.34);
+	backdrop-filter: blur(5px);
+	-webkit-backdrop-filter: blur(5px);
+}
+
+.site-auth-modal__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.72rem 0.9rem 0.68rem 1.35rem;
+	border-bottom: 1px solid color-mix(in srgb, var(--rule, #d8cfc3) 64%, transparent);
+	background: color-mix(in srgb, var(--telysta-paper-raised, #fcf8f1) 70%, var(--telysta-paper, #f7f2e9));
+}
+
+.site-auth-modal__title {
+	margin: 0;
+	color: var(--telysta-ink, #29211f);
+	font: 500 0.98rem/1.4 var(--font-editorial-title, serif);
+	letter-spacing: 0.04em;
+}
+
+.site-auth-modal__close {
+	display: inline-grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--ink-muted, #6a5b53);
+	cursor: pointer;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+.site-auth-modal__close:hover,
+.site-auth-modal__close:focus-visible {
+	background: color-mix(in srgb, var(--accent, #700724) 9%, transparent);
+	color: var(--accent, #700724);
+	outline: none;
+}
+
+.site-auth-modal__close:focus-visible {
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #700724) 45%, transparent);
+}
+
+.site-auth-modal__body {
+	position: relative;
+	background: var(--telysta-paper, #f7f2e9);
+	overflow-y: auto;
+	max-height: calc(100dvh - 88px);
+}
+
+.site-auth-modal__skeleton {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 2rem;
+	pointer-events: none;
+	opacity: 1;
+	transition: opacity 150ms ease;
+}
+
+.site-auth-modal.is-ready .site-auth-modal__skeleton {
+	opacity: 0;
+}
+
+.site-auth-modal__pulse {
+	width: 100%;
+	max-width: 20rem;
+	display: grid;
+	gap: 14px;
+}
+
+.site-auth-modal__pulse span {
+	display: block;
+	height: 12px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--rule, #d8cfc3) 48%, transparent);
+	animation: site-auth-shimmer 1.4s ease-in-out infinite;
+}
+
+.site-auth-modal__pulse span:nth-child(1) { width: 42%; height: 18px; }
+.site-auth-modal__pulse span:nth-child(2) { width: 100%; height: 38px; border-radius: 6px; }
+.site-auth-modal__pulse span:nth-child(3) { width: 100%; height: 38px; border-radius: 6px; }
+.site-auth-modal__pulse span:nth-child(4) { width: 100%; height: 42px; border-radius: 6px; margin-top: 6px; }
+
+.site-auth-modal iframe {
+	display: block;
+	width: 100%;
+	height: 410px;
+	border: 0;
+	background: transparent;
+	opacity: 0;
+	transition: opacity 150ms ease, height 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-auth-modal.is-ready iframe {
+	opacity: 1;
+}
+
+@keyframes site-auth-shimmer {
+	0%, 100% { opacity: 0.45; }
+	50% { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.site-auth-modal,
+	.site-auth-modal::backdrop,
+	.site-auth-modal__skeleton,
+	.site-auth-modal iframe {
+		transition: none !important;
+	}
+	.site-auth-modal__pulse span {
+		animation: none !important;
+	}
+}

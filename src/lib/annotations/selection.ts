@@ -228,6 +228,11 @@ export function bindQuoteSelection(
 				statusEl.textContent = zh
 					? (next.liked ? '已称赞该文段。' : '已取消称赞。')
 					: (next.liked ? 'Applauded passage.' : 'Applause removed.');
+				if (!next.liked && next.count === 0) {
+					// Release the browser text selection when applause is cancelled so no pink highlight lingers.
+					document.getSelection()?.removeAllRanges();
+					hideToolbar();
+				}
 			}
 		} finally {
 			applaudBusy = false;

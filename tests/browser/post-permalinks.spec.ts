@@ -43,7 +43,6 @@ for (const width of [390, 1440]) {
 	test(`拜占庭文明史系列与长篇阅读保留现有版式：${width}px`, async ({ page }, testInfo) => {
 		await page.setViewportSize({ width, height: 1000 });
 		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await page.route('https://giscus.app/**', route => route.abort());
 		await page.goto('/blog/');
 		await expect(page.locator(`a[href="${byzantium}"]`)).toHaveText(byzantiumTitle);
 		const search = await (await page.request.get('/blog/search-index.json')).json();

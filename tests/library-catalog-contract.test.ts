@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LIBRARY_PAGE_SIZE, readPublicLibraryBooks, serializeLibraryCatalog, type LibraryBook } from '../shared/contracts/libraryCatalog';
 
-test('正式书室每页条数整除 5 / 4 / 2 / 1 列网格布局', () => {
-	assert.equal(LIBRARY_PAGE_SIZE, 20);
-	for (const cols of [5, 4, 2, 1]) {
+test('正式书室每页条数整除 3 / 2 / 1 列网格布局', () => {
+	assert.equal(LIBRARY_PAGE_SIZE, 24);
+	for (const cols of [3, 2, 1]) {
 		assert.equal(LIBRARY_PAGE_SIZE % cols, 0);
 	}
 });

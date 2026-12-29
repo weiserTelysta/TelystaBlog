@@ -3,10 +3,14 @@ export type AuthBroadcastKind = 'login' | 'logout' | 'profile';
 type AuthBroadcastPayload = {
 	kind: AuthBroadcastKind;
 	at: number;
+	sender: string;
 };
 
 const CHANNEL_NAME = 'telysta-auth';
 const STORAGE_KEY = 'telysta.account.event';
+const TAB_ID = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+	? crypto.randomUUID()
+	: Math.random().toString(36).slice(2);
 
 function parseKind(raw: unknown): AuthBroadcastKind {
 	if (raw === 'login' || raw === 'logout' || raw === 'profile') return raw;
@@ -26,7 +30,7 @@ function parseAt(raw: unknown): number {
 }
 
 export function broadcastAuthEvent(kind: AuthBroadcastKind = 'login'): void {
-	const payload: AuthBroadcastPayload = { kind, at: Date.now() };
+	const payload: AuthBroadcastPayload = { kind, at: Date.now(), sender: TAB_ID };
 	try {
 		if (typeof BroadcastChannel !== 'undefined') {
 			const channel = new BroadcastChannel(CHANNEL_NAME);
@@ -62,6 +66,7 @@ export function subscribeAuthEvent(
 		if (typeof BroadcastChannel !== 'undefined') {
 			channel = new BroadcastChannel(CHANNEL_NAME);
 			channel.addEventListener('message', (event) => {
+				if (event.data && typeof event.data === 'object' && (event.data as { sender?: unknown }).sender === TAB_ID) return;
 				dispatch(parseKind(event.data), parseAt(event.data));
 			});
 		}
@@ -70,12 +75,14 @@ export function subscribeAuthEvent(
 	}
 
 	const onStorage = (event: StorageEvent) => {
-		if (event.key !== STORAGE_KEY || !event.newValue) return;
+		if (event.key !== STORAGE_KEY) return;
 		let parsed: unknown = event.newValue;
-		try {
-			parsed = JSON.parse(event.newValue);
-		} catch {
-			// Legacy timestamp string fallback
+		if (typeof event.newValue === 'string') {
+			try {
+				parsed = JSON.parse(event.newValue);
+			} catch {
+				// Legacy timestamp string fallback
+			}
 		}
 		dispatch(parseKind(parsed), parseAt(parsed));
 	};

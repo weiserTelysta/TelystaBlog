@@ -9,13 +9,18 @@ export function lockPageScroll() {
 	if (lockCount++ === 0) {
 		// Cancel an in-flight anchor animation before a dialog takes focus.
 		window.scrollTo({ top: window.scrollY, left: window.scrollX, behavior: 'instant' });
+		const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+		document.documentElement.style.setProperty('--scrollbar-compensation', `${scrollbarWidth}px`);
 		document.documentElement.classList.add('is-page-scroll-locked');
 	}
 }
 
 export function unlockPageScroll() {
 	lockCount = Math.max(0, lockCount - 1);
-	if (lockCount === 0) document.documentElement.classList.remove('is-page-scroll-locked');
+	if (lockCount === 0) {
+		document.documentElement.classList.remove('is-page-scroll-locked');
+		document.documentElement.style.removeProperty('--scrollbar-compensation');
+	}
 }
 
 export function scrollToTop() {

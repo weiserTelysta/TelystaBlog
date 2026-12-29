@@ -7,8 +7,9 @@ import {
 	readQuote,
 	type QuoteSelector,
 } from '../../shared/contracts/quoteSelector';
+import { subscribeAuthEvent } from '../../shared/authBroadcast';
 import { ensureSiteSession } from '../../shared/sessionClient';
-import { bindDiscussionAuth } from './discussionAuth';
+import { openSiteAuthModal, prefetchSiteAuthModal } from './siteAuthModal';
 
 type Comment = {
 	id: string;
@@ -16,6 +17,8 @@ type Comment = {
 	quote?: QuoteSelector | null;
 	parentId: string | null;
 	parentAuthorName: string | null;
+	replyToId?: string | null;
+	replyToAuthorName?: string | null;
 	authorName: string;
 	authorAvatarUrl?: string | null;
 	createdAt: number;
@@ -40,7 +43,8 @@ type AnnotatedAnchor = {
 type Viewer = { id: string; displayName: string } | null;
 type Page = { records: Comment[]; nextCursor: string | null; viewer: Viewer; refreshAvailable?: boolean };
 type CommentEntry = { article: HTMLElement; branch: HTMLElement | null; record: Comment };
-type ReplyTarget = { id: string; author: string; branch: HTMLElement; trigger: HTMLButtonElement };
+type ReplyTarget = { id: string; author: string; branch: HTMLElement; anchor: HTMLElement | null; trigger: HTMLButtonElement };
+type PendingSubmission = { body: string; parentId: string | null; quote: QuoteSelector | null };
 
 class CommentsRequestError extends Error {
 	constructor(readonly status: number, message: string) { super(message); }
@@ -49,6 +53,8 @@ class CommentsRequestError extends Error {
 const reactionStorageKey = 'telysta.reaction.id';
 const reactionTokenFormat = /^[a-f0-9]{64}$/;
 let ephemeralReactionToken: string | undefined;
+
+const ICON_LOCATE = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5h7v7"/><path d="M12.5 3.5 3.5 12.5"/></svg>';
 
 function makeReactionToken() {
 	return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -72,10 +78,11 @@ const copy = {
 	zh: {
 		heading: '讨论', login: '登录参与', register: '注册', auth: '参与讨论', authClose: '关闭', refresh: '刷新',
 		loading: '正在读取讨论…', empty: '还没有评论', failure: '讨论暂时无法加载，请重试。',
-		quote: '评论选文', quoteCancel: '取消引用', quoteLocate: '定位原文', quoteUnavailable: '原选文已无法定位', label: '写评论', placeholder: '分享阅读感受或提出问题…', submit: '发表评论',
+		quote: '评论选文', quoteCancel: '取消引用', quoteLocate: '定位原文', quoteUnavailable: '原选文已无法定位',
+		label: '写评论', placeholder: '分享阅读感受或提出问题…', submit: '发表评论', submitGuest: '登录并发表',
 		submitting: '正在发表…', posted: '评论已发表。',
 		postedRefreshFailed: '评论已发表，请刷新讨论查看。',
-		reply: '回复', replying: '回复 {name}', cancelReply: '取消回复',
+		reply: '回复', replying: '回复 {name}', replyBadge: '回复 {name}', cancelReply: '取消回复',
 		edit: '编辑', save: '保存修改', cancel: '取消', remove: '删除',
 		confirm: '删除这条评论？', confirmRemove: '确认删除', removed: '评论已删除。',
 		saved: '修改已保存。', edited: '已编辑', more: '更早的评论',
@@ -85,10 +92,11 @@ const copy = {
 	en: {
 		heading: 'Discussion', login: 'Sign in to join', register: 'Register', auth: 'Join the discussion', authClose: 'Close', refresh: 'Refresh',
 		loading: 'Loading discussion…', empty: 'No comments yet', failure: 'Unable to load the discussion. Please try again.',
-		quote: 'Comment on selection', quoteCancel: 'Remove quote', quoteLocate: 'Find passage', quoteUnavailable: 'Passage no longer matches', label: 'Write a comment', placeholder: 'Share a reading experience or ask a question…', submit: 'Post comment',
+		quote: 'Comment on selection', quoteCancel: 'Remove quote', quoteLocate: 'Find passage', quoteUnavailable: 'Passage no longer matches',
+		label: 'Write a comment', placeholder: 'Share a reading experience or ask a question…', submit: 'Post comment', submitGuest: 'Sign in & post',
 		submitting: 'Posting…', posted: 'Comment posted.',
 		postedRefreshFailed: 'Comment posted. Refresh the discussion to see it.',
-		reply: 'Reply', replying: 'Reply to {name}', cancelReply: 'Cancel reply',
+		reply: 'Reply', replying: 'Reply to {name}', replyBadge: 'replied to {name}', cancelReply: 'Cancel reply',
 		edit: 'Edit', save: 'Save changes', cancel: 'Cancel', remove: 'Delete',
 		confirm: 'Delete this comment?', confirmRemove: 'Delete comment', removed: 'Comment deleted.',
 		saved: 'Changes saved.', edited: 'Edited', more: 'Earlier comments',
@@ -139,6 +147,7 @@ function initDiscussion(root: HTMLElement) {
 	const total = root.querySelector<HTMLElement>('[data-comments-total]');
 	const form = root.querySelector<HTMLFormElement>('[data-comments-form]')!;
 	const formHome = root.querySelector<HTMLElement>('[data-comments-composer-home]')!;
+	const composerHead = root.querySelector<HTMLElement>('[data-comments-composer-head]');
 	const formStatus = root.querySelector<HTMLElement>('[data-comments-form-status]')!;
 	const input = root.querySelector<HTMLTextAreaElement>('[data-comments-input]')!;
 	const submit = root.querySelector<HTMLButtonElement>('[data-comments-submit]')!;
@@ -148,7 +157,6 @@ function initDiscussion(root: HTMLElement) {
 	const identity = root.querySelector<HTMLElement>('[data-comments-identity]')!;
 	const counter = root.querySelector<HTMLElement>('[data-comments-count]')!;
 	const signIn = root.querySelector<HTMLElement>('[data-comments-sign-in]')!;
-	const guestQuote = root.querySelector<HTMLElement>('[data-comments-guest-quote]');
 	const composerQuote = root.querySelector<HTMLElement>('[data-comments-composer-quote]');
 	const signInLink = root.querySelector<HTMLAnchorElement>('[data-comments-login]')!;
 	const registerLink = root.querySelector<HTMLAnchorElement>('[data-comments-register]')!;
@@ -174,6 +182,8 @@ function initDiscussion(root: HTMLElement) {
 	let annotatedAnchors: AnnotatedAnchor[] = [];
 	let hoveredAnchorSignature = '';
 	let replyTarget: ReplyTarget | null = null;
+	let pendingSubmission: PendingSubmission | null = null;
+	let pendingInlineNote: { quote: QuoteSelector; body: string } | null = null;
 	let cursor: string | null = null;
 	let viewer: Viewer = null;
 	let generation = 0;
@@ -182,19 +192,22 @@ function initDiscussion(root: HTMLElement) {
 	let refreshBlocked = false;
 
 	root.querySelector('[data-comments-heading]')!.textContent = t.heading;
-	root.querySelector('[data-comments-login]')!.textContent = t.login;
+	signInLink.textContent = t.login;
 	registerLink.textContent = t.register;
-	root.querySelector('[data-comments-auth] h2')!.textContent = t.auth;
-	root.querySelector('[data-comments-auth-close]')!.textContent = t.authClose;
-	root.querySelector('[data-comments-auth] iframe')!.setAttribute('title', t.auth);
 	refresh.setAttribute('aria-label', t.refresh);
 	refresh.title = t.refresh;
 	refresh.hidden = false;
 	label.textContent = t.label;
 	input.placeholder = t.placeholder;
-	submit.textContent = t.submit;
+	input.setAttribute('aria-label', t.label);
+	submit.textContent = t.submitGuest;
 	more.textContent = t.more;
 	cancel.textContent = t.cancelReply;
+
+	function syncSubmitLabel() {
+		if (submitting) return;
+		submit.textContent = viewer ? t.submit : t.submitGuest;
+	}
 
 	function updateCounter() {
 		const remaining = input.maxLength - input.value.length;
@@ -207,22 +220,29 @@ function initDiscussion(root: HTMLElement) {
 		replyTarget?.trigger.setAttribute('aria-expanded', 'false');
 		replyTarget = target;
 		target?.trigger.setAttribute('aria-expanded', 'true');
-		label.textContent = target ? t.replying.replace('{name}', () => target.author) : t.label;
-		cancel.hidden = !target && !quote;
-		if (!target && quote) label.textContent = t.quote;
+		const contextLabel = target ? t.replying.replace('{name}', () => target.author) : quote ? t.quote : t.label;
+		label.textContent = contextLabel;
+		input.setAttribute('aria-label', contextLabel);
+		const showHead = Boolean(target || quote);
+		if (composerHead) composerHead.hidden = !showHead;
+		cancel.hidden = !showHead;
 		cancel.textContent = quote ? t.quoteCancel : t.cancelReply;
-		if (target) target.branch.prepend(form);
-		else formHome.append(form);
+		if (target) {
+			if (target.anchor && target.anchor.parentElement === target.branch) {
+				target.anchor.after(form);
+			} else {
+				target.branch.prepend(form);
+			}
+		} else {
+			formHome.append(form);
+		}
 	}
 
 	function showQuote(value: QuoteSelector | null) {
 		quote = value;
-		if (guestQuote) {
-			guestQuote.textContent = value?.exact ?? '';
-			guestQuote.hidden = !value;
-		}
 		if (composerQuote) {
 			composerQuote.textContent = value?.exact ?? '';
+			composerQuote.title = value?.exact ?? '';
 			composerQuote.hidden = !value;
 		}
 	}
@@ -352,6 +372,12 @@ function initDiscussion(root: HTMLElement) {
 				passageApplause.delete(sig);
 			}
 			syncAnnotatedPassages();
+			if (result.count === 0 && !result.liked && getCommentsForQuote(selector).length === 0) {
+				if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
+					CSS.highlights.delete('discussion-quote');
+					CSS.highlights.delete('discussion-annotated-hover');
+				}
+			}
 			inlinePopover?.refresh();
 			return { count: result.count, liked: result.liked };
 		} catch {
@@ -378,32 +404,42 @@ function initDiscussion(root: HTMLElement) {
 		return matched.sort((a, b) => a.createdAt - b.createdAt);
 	}
 
+	function draftKey(author: string) { return 'telysta.draft.' + author + '.' + threadId; }
+
 	function updateViewer(next: Viewer) {
-		const changed = viewer?.id !== next?.id;
-		if (changed && viewer) {
-			try { sessionStorage.removeItem(draftKey(viewer.id)); } catch { /* optional */ }
+		const prev = viewer;
+		const changed = prev?.id !== next?.id;
+		const loggingInFromGuest = !prev && Boolean(next);
+		if (changed && prev) {
+			try { sessionStorage.removeItem(draftKey(prev.id)); } catch { /* optional */ }
 		}
 		viewer = next;
 		if (next) refreshBlocked = false;
-		form.hidden = !next;
+		form.hidden = restricted && !next;
 		signIn.hidden = !!next;
+		identity.hidden = !next;
 		identity.textContent = next ? t.identity.replace('{name}', () => next.displayName) : '';
+		syncSubmitLabel();
+
 		if (changed) {
-			drafts.clear();
-			quoteDrafts.clear();
-			if (!next) showQuote(null);
-			placeComposer(null);
-			input.value = '';
-			formStatus.textContent = '';
-			if (next) {
-				try {
-					const pending = sessionStorage.getItem(quoteKey);
-					sessionStorage.removeItem(quoteKey);
-					if (pending) showQuote(readQuote(JSON.parse(pending)));
-				} catch { /* session storage is optional */ }
+			const keepGuestDraft = loggingInFromGuest && (Boolean(pendingSubmission) || Boolean(input.value.trim()));
+			if (!keepGuestDraft) {
+				drafts.clear();
+				quoteDrafts.clear();
+				if (!next) showQuote(null);
 				placeComposer(null);
-				if (!quote && !restricted) {
-					try { input.value = sessionStorage.getItem(draftKey(next.id)) || ''; } catch { /* optional */ }
+				input.value = '';
+				formStatus.textContent = '';
+				if (next) {
+					try {
+						const pending = sessionStorage.getItem(quoteKey);
+						sessionStorage.removeItem(quoteKey);
+						if (pending) showQuote(readQuote(JSON.parse(pending)));
+					} catch { /* session storage is optional */ }
+					placeComposer(null);
+					if (!quote && !restricted) {
+						try { input.value = sessionStorage.getItem(draftKey(next.id)) || ''; } catch { /* optional */ }
+					}
 				}
 			}
 			updateCounter();
@@ -509,31 +545,62 @@ function initDiscussion(root: HTMLElement) {
 		article.dataset.commentId = record.id;
 		article.tabIndex = -1;
 		metadata.append(node('span', record.authorName, 'cloud-comment__author'));
+		if (record.parentId && record.replyToAuthorName) {
+			metadata.append(node('span', t.replyBadge.replace('{name}', () => record.replyToAuthorName!), 'cloud-comment__reply-to'));
+		}
 		const createdAt = new Date(record.createdAt * 1000);
 		const time = node('time', date.format(createdAt));
 		time.dateTime = createdAt.toISOString();
 		metadata.append(time);
-		if (record.updatedAt > record.createdAt) metadata.append(node('span', t.edited));
+		if (record.updatedAt > record.createdAt) metadata.append(node('span', t.edited, 'cloud-comment__edited'));
 		article.append(avatar, metadata);
+
 		const selector = readQuote(record.quote);
 		if (selector) {
-			const excerpt = node('blockquote', selector.exact, 'cloud-comment__quote');
 			const target = content && locateQuote(content, revision, selector);
-			const details = target ? action(t.quoteLocate, () => focusQuote(target, selector)) : node('small', t.quoteUnavailable);
-			excerpt.append(details);
-			article.append(excerpt);
+			if (target) {
+				const quoteBtn = document.createElement('button');
+				quoteBtn.type = 'button';
+				quoteBtn.className = 'cloud-comment__quote cloud-comment__quote--link';
+				quoteBtn.setAttribute('aria-label', t.quoteLocate);
+				quoteBtn.title = `${t.quoteLocate}：${selector.exact}`;
+				const quoteText = node('span', selector.exact, 'cloud-comment__quote-text');
+				const quoteIcon = node('span', '', 'cloud-comment__quote-icon');
+				quoteIcon.setAttribute('aria-hidden', 'true');
+				quoteIcon.innerHTML = ICON_LOCATE;
+				quoteBtn.append(quoteText, quoteIcon);
+				quoteBtn.addEventListener('click', () => focusQuote(target, selector));
+				article.append(quoteBtn);
+			} else {
+				const stale = node('div', '', 'cloud-comment__quote cloud-comment__quote--stale');
+				stale.title = selector.exact;
+				stale.append(
+					node('span', selector.exact, 'cloud-comment__quote-text'),
+					node('small', t.quoteUnavailable, 'cloud-comment__quote-stale-label'),
+				);
+				article.append(stale);
+			}
 		}
 		article.append(text);
 
-		if (viewer && branch) {
+		// Allow replying to BOTH top-level and 2nd-level comments (for signed-in users and write-first guests).
+		const replyBranch = branch ?? (record.parentId ? entries.get(record.parentId)?.branch ?? null : null);
+		if (replyBranch) {
 			const reply = action(t.reply, () => {
 				if (submitting) return;
-				if (replyTarget?.id !== record.id) switchDraft(targets.get(record.id)!);
+				const currentTarget = targets.get(record.id);
+				if (currentTarget && replyTarget?.id !== record.id) switchDraft(currentTarget);
 				input.focus();
 			});
 			reply.setAttribute('aria-expanded', 'false');
 			controls.append(reply);
-			targets.set(record.id, { id: record.id, author: record.authorName, branch, trigger: reply });
+			targets.set(record.id, {
+				id: record.id,
+				author: record.authorName,
+				branch: replyBranch,
+				anchor: record.parentId ? article : null,
+				trigger: reply,
+			});
 		}
 
 		if (record.canEdit) {
@@ -541,7 +608,7 @@ function initDiscussion(root: HTMLElement) {
 				const edit = node('form', '', 'cloud-comment__edit');
 				const field = node('textarea');
 				const buttons = node('div', '', 'cloud-comment__actions');
-				const save = node('button', t.save);
+				const save = node('button', t.save, 'cloud-comments__submit');
 				field.value = record.body;
 				field.maxLength = input.maxLength;
 				field.required = true;
@@ -614,9 +681,29 @@ function initDiscussion(root: HTMLElement) {
 		return article;
 	}
 
-	function attachReply(branch: HTMLElement, reply: HTMLElement) {
+	function attachReply(branch: HTMLElement, reply: HTMLElement, record: Comment) {
 		reply.classList.remove('cloud-comment--unattached');
 		reply.querySelector('.cloud-comment__reply')?.remove();
+		// Ensure replies that arrived before their parent also receive a working Reply button.
+		if (!targets.has(record.id)) {
+			let controls = reply.querySelector<HTMLElement>('.cloud-comment__actions');
+			let feedback = reply.querySelector<HTMLElement>('.cloud-comment__feedback');
+			if (!controls) {
+				controls = node('div', '', 'cloud-comment__actions');
+				feedback = node('p', '', 'cloud-comment__feedback');
+				feedback.setAttribute('role', 'status');
+				reply.append(controls, feedback);
+			}
+			const replyBtn = action(t.reply, () => {
+				if (submitting) return;
+				const currentTarget = targets.get(record.id);
+				if (currentTarget && replyTarget?.id !== record.id) switchDraft(currentTarget);
+				input.focus();
+			});
+			replyBtn.setAttribute('aria-expanded', 'false');
+			controls.prepend(replyBtn);
+			targets.set(record.id, { id: record.id, author: record.authorName, branch, anchor: reply, trigger: replyBtn });
+		}
 		// The API pages from newest to oldest. Within a thread, read replies in conversation order.
 		branch.insertBefore(reply, branch.querySelector('article'));
 	}
@@ -633,16 +720,20 @@ function initDiscussion(root: HTMLElement) {
 				const thread = node('div', '', 'cloud-comment-thread');
 				thread.append(article, branch);
 				list.append(thread);
-				for (const reply of waitingReplies.get(record.id) ?? []) attachReply(branch, reply);
+				for (const waitingReply of waitingReplies.get(record.id) ?? []) {
+					const waitingId = waitingReply.dataset.commentId;
+					const waitingRecord = waitingId ? entries.get(waitingId)?.record : undefined;
+					if (waitingRecord) attachReply(branch, waitingReply, waitingRecord);
+				}
 				waitingReplies.delete(record.id);
 			} else if (record.parentId) {
 				const parentBranch = entries.get(record.parentId)?.branch;
 				if (parentBranch) {
-					attachReply(parentBranch, article);
+					attachReply(parentBranch, article, record);
 				} else {
 					article.classList.add('cloud-comment--unattached');
-					const parentAuthor = record.parentAuthorName;
-					if (parentAuthor) {
+					const parentAuthor = record.replyToAuthorName || record.parentAuthorName;
+					if (parentAuthor && !record.replyToAuthorName) {
 						article.querySelector('.cloud-comment__meta')?.after(
 							node('p', t.replying.replace('{name}', () => parentAuthor), 'cloud-comment__reply'),
 						);
@@ -727,18 +818,105 @@ function initDiscussion(root: HTMLElement) {
 		}
 	}
 
-	const authDialog = bindDiscussionAuth(root, async () => {
-		try { localStorage.setItem('telysta.account.event', String(Date.now())); } catch {}
-		const loaded = await load();
-		if (loaded && viewer) {
-			if (inlinePopover?.isOpen()) {
-				inlinePopover.refresh();
-				inlinePopover.focusComposer();
-			} else if (document.activeElement === signInLink || document.activeElement === registerLink || document.activeElement === document.body) {
-				input.focus({ preventScroll: true });
+	async function postComment(payload: PendingSubmission) {
+		if (submitting || !viewer) return false;
+		const author = viewer.id;
+		submitting = submit.disabled = true;
+		cancel.disabled = true;
+		input.readOnly = true;
+		submit.textContent = t.submitting;
+		formStatus.textContent = '';
+		try {
+			const result = await api<{ id: string }>(endpoint + '?' + query, {
+				method: 'POST',
+				body: JSON.stringify({
+					body: payload.body,
+					parentId: payload.parentId,
+					...(payload.quote ? { quote: payload.quote } : {}),
+				}),
+			});
+			if (viewer?.id !== author) return false;
+			const focusInForm = form.contains(document.activeElement) || document.activeElement === document.body;
+			if (!payload.parentId && !payload.quote) {
+				try { sessionStorage.removeItem(draftKey(author)); } catch { /* optional */ }
 			}
+			input.value = '';
+			switchDraft(null);
+			const loaded = await load();
+			if (viewer?.id !== author) return true;
+			status.textContent = loaded ? t.posted : t.postedRefreshFailed;
+			if (focusInForm) (entries.get(result.id)?.article ?? input).focus({ preventScroll: !loaded });
+			return true;
+		} catch (error) {
+			if (viewer?.id === author) showError(error, formStatus);
+			return false;
+		} finally {
+			submitting = submit.disabled = false;
+			cancel.disabled = false;
+			input.readOnly = false;
+			syncSubmitLabel();
 		}
-	});
+	}
+
+	async function handleAuthenticated() {
+		const queuedMain = pendingSubmission;
+		pendingSubmission = null;
+		const queuedInline = pendingInlineNote;
+		pendingInlineNote = null;
+		const loaded = await load();
+		if (!viewer) return;
+
+		if (queuedInline) {
+			const error = await submitInlinePassageComment(queuedInline.quote, queuedInline.body);
+			if (inlinePopover?.isOpen()) {
+				inlinePopover.notifyPosted(error);
+			}
+			return;
+		}
+		if (queuedMain) {
+			await postComment(queuedMain);
+			return;
+		}
+		if (!loaded) return;
+		if (inlinePopover?.isOpen()) {
+			inlinePopover.refresh();
+			inlinePopover.focusComposer();
+		} else if (document.activeElement === signInLink || document.activeElement === registerLink || document.activeElement === document.body) {
+			input.focus({ preventScroll: true });
+		}
+	}
+
+	function openAuth(href: string, trigger?: HTMLElement | null) {
+		openSiteAuthModal({
+			href,
+			title: t.auth,
+			closeLabel: t.authClose,
+			trigger,
+			onAuthenticated: handleAuthenticated,
+			onCancel: () => {
+				pendingSubmission = null;
+				pendingInlineNote = null;
+			},
+		});
+	}
+
+	async function submitInlinePassageComment(selector: QuoteSelector, bodyText: string): Promise<string | null> {
+		if (!viewer) return t.failure;
+		const author = viewer.id;
+		try {
+			await api<{ id: string }>(endpoint + '?' + query, {
+				method: 'POST',
+				body: JSON.stringify({ body: bodyText, parentId: null, quote: selector }),
+			});
+			if (viewer?.id !== author) return null;
+			const loaded = await load();
+			status.textContent = loaded ? t.posted : t.postedRefreshFailed;
+			return null;
+		} catch (error) {
+			if (accessDenied(error)) return t.failure;
+			return error instanceof CommentsRequestError ? error.message : t.failure;
+		}
+	}
 
 	const inlinePopover = content && revision ? createInlinePassagePopover({
 		locale,
@@ -751,29 +929,15 @@ function initDiscussion(root: HTMLElement) {
 		getCommentsForQuote,
 		getApplause: getApplauseState,
 		onToggleApplause: togglePassageApplause,
-		onSubmitComment: async (selector, bodyText) => {
-			if (!viewer) return t.failure;
-			const author = viewer.id;
-			try {
-				await api<{ id: string }>(endpoint + '?' + query, {
-					method: 'POST',
-					body: JSON.stringify({ body: bodyText, parentId: null, quote: selector }),
-				});
-				if (viewer?.id !== author) return null;
-				const loaded = await load();
-				status.textContent = loaded ? t.posted : t.postedRefreshFailed;
-				return null;
-			} catch (error) {
-				if (accessDenied(error)) return t.failure;
-				return error instanceof CommentsRequestError ? error.message : t.failure;
-			}
-		},
-		onOpenAuth: (href, selector) => {
+		onSubmitComment: submitInlinePassageComment,
+		onGuestSubmitComment: (selector, bodyText, trigger) => {
+			pendingInlineNote = { quote: selector, body: bodyText };
 			try { sessionStorage.setItem(quoteKey, JSON.stringify(selector)); } catch { /* optional */ }
-			authDialog.open(href);
+			openAuth(signInLink.href, trigger);
 		},
-		onJumpToDiscussion: () => {
-			root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		onOpenAuth: (href, selector, trigger) => {
+			try { sessionStorage.setItem(quoteKey, JSON.stringify(selector)); } catch { /* optional */ }
+			openAuth(href, trigger);
 		},
 	}) : null;
 
@@ -842,12 +1006,23 @@ function initDiscussion(root: HTMLElement) {
 	}
 
 	for (const link of [signInLink, registerLink]) {
+		link.setAttribute('aria-haspopup', 'dialog');
+		link.addEventListener('pointerenter', prefetchSiteAuthModal, { once: true, signal: route.signal });
+		link.addEventListener('focus', prefetchSiteAuthModal, { once: true, signal: route.signal });
 		link.addEventListener('click', event => {
-			if (event.defaultPrevented || !quote) return;
-			try { sessionStorage.setItem(quoteKey, JSON.stringify(quote)); } catch { /* The fallback still works. */ }
-		});
+			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			if (quote) {
+				try { sessionStorage.setItem(quoteKey, JSON.stringify(quote)); } catch { /* optional */ }
+			}
+			openAuth(link.href, link);
+		}, { signal: route.signal });
 	}
-	function draftKey(author: string) { return 'telysta.draft.' + author + '.' + threadId; }
+
+	input.addEventListener('focus', () => {
+		if (!viewer) prefetchSiteAuthModal();
+	}, { signal: route.signal });
+
 	input.addEventListener('input', () => {
 		updateCounter();
 		if (viewer && !replyTarget && !quote && !restricted) {
@@ -864,52 +1039,30 @@ function initDiscussion(root: HTMLElement) {
 	refresh.addEventListener('click', () => { void load(); void loadPassageReactions(); });
 	form.addEventListener('submit', async event => {
 		event.preventDefault();
-		if (submitting || !viewer) return;
+		if (submitting) return;
 		if (!input.value.trim()) {
 			input.setCustomValidity(t.invalid);
 			input.reportValidity();
 			return;
 		}
-		const author = viewer.id;
-		const parentId = replyTarget?.id ?? null;
-		submitting = submit.disabled = true;
-		cancel.disabled = true;
-		input.readOnly = true;
-		submit.textContent = t.submitting;
-		formStatus.textContent = '';
-		try {
-			const result = await api<{ id: string }>(endpoint + '?' + query, {
-				method: 'POST',
-				body: JSON.stringify({ body: input.value, parentId, ...(quote ? { quote } : {}) }),
-			});
-			if (viewer?.id !== author) return;
-			const focusInForm = form.contains(document.activeElement) || document.activeElement === document.body;
-			if (!parentId && !quote) {
-				try { sessionStorage.removeItem(draftKey(author)); } catch { /* optional */ }
-			}
-			input.value = '';
-			switchDraft(null);
-			const loaded = await load();
-			if (viewer?.id !== author) return;
-			status.textContent = loaded ? t.posted : t.postedRefreshFailed;
-			if (focusInForm) (entries.get(result.id)?.article ?? input).focus({ preventScroll: !loaded });
-		} catch (error) {
-			if (viewer?.id === author) showError(error, formStatus);
-		} finally {
-			submitting = submit.disabled = false;
-			cancel.disabled = false;
-			input.readOnly = false;
-			submit.textContent = t.submit;
+		const payload: PendingSubmission = {
+			body: input.value,
+			parentId: replyTarget?.id ?? null,
+			quote,
+		};
+		if (!viewer) {
+			pendingSubmission = payload;
+			openAuth(signInLink.href, submit);
+			return;
 		}
+		await postComment(payload);
 	});
 
-	window.addEventListener('storage', event => {
-		if (event.key === 'telysta.account.event') {
-			refreshBlocked = false;
-			clearAccess();
-			void load();
-		}
-	}, { signal: route.signal });
+	subscribeAuthEvent((kind) => {
+		refreshBlocked = false;
+		if (kind === 'logout') clearAccess();
+		void load();
+	}, route.signal);
 	window.addEventListener('library-access-change', () => {
 		refreshBlocked = false;
 		if (restricted) clearAccess();

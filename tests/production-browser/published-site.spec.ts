@@ -48,10 +48,10 @@ test('受邀入口使用正式书室，只有获得网关授权的书目才可�
 	await expect(page.getByRole('link', { name: '受邀藏书入口' })).toHaveCount(0);
 	await page.goto('/library/invited/');
 	await expect(page).toHaveURL('/library/invited/');
-	await expect(page.getByRole('heading', { name: '受邀藏书' })).toBeVisible();
+	await expect(page.locator('.lib-invited-head__label')).toHaveText('受邀藏书');
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 	await expect(page.locator('[data-lib-access-status]')).toHaveText('请使用受邀账户登录。');
-	await expect(page.getByRole('link', { name: /登录账户/ })).toHaveAttribute('href', '/console/');
+	await expect(page.getByRole('link', { name: /登录账户/ })).toHaveAttribute('href', /^\/console\//);
 	await expect(page.locator('[data-book-link]')).toHaveCount(0);
 	expect(catalogRequests).toBe(0);
 
@@ -403,7 +403,7 @@ test('Library 书目请求失败后可恢复全部，保留原生单开页卡片
 	await page.getByRole('searchbox', { name: '搜索书名、作者、出版社或格式' }).fill('西方哲学史');
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toBeVisible();
 	await page.getByRole('button', { name: '恢复全部' }).click();
-	await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(20);
+	await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(24);
 	await expect(page.getByRole('status').filter({ hasText: '暂时无法读取书目' })).toHaveCount(0);
 	await expect(page.locator('[data-lib-list] a.book-card').first()).toHaveAttribute('href', /^\/ebooks\/WEISER[a-f0-9]{12}\/$/);
 });
@@ -470,7 +470,7 @@ test('禁用 JavaScript 后首页、序章、书室、书籍单开页与文章�
 		await expect(page.locator('.daily-book').first()).toHaveAttribute('href', /^\/ebooks\/WEISER[a-f0-9]{12}\/$/);
 
 		await page.goto(`${baseURL}/library/`);
-		await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(20);
+		await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(24);
 		await expect(page.locator('[data-lib-list] a.book-card').first()).toHaveAttribute('href', /^\/ebooks\/WEISER[a-f0-9]{12}\/$/);
 		await expect(page.locator('.lib-noscript-nav a[href="/ebooks/clc/A/"]')).toBeVisible();
 		await expect(page.locator('.lib-noscript-nav a[href="/ebooks/page/2/"]')).toBeVisible();
@@ -760,10 +760,10 @@ test('R2 连续丝绸提花不出现矩形底块覆盖（序章更新、系列�
 	}
 });
 
-test('R5.A 书室数字页码与表单跳页、越界提示和 20 条网格整除', async ({ page }) => {
+test('R5.A 书室数字页码与表单跳页、越界提示和 24 条网格整除', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/library/');
-	await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(20);
+	await expect(page.locator('[data-lib-list] a.book-card')).toHaveCount(24);
 	await expect(page.locator('[data-page-numbers] button').first()).toHaveAttribute('aria-current', 'page');
 
 	const jumpInput = page.locator('[data-lib-jump-input]');
@@ -995,9 +995,9 @@ test('山茶色板与站点实际渲染的组件同步',async({page})=>{
 	expect(colors).toEqual(['rgb(112, 7, 36)','rgb(188, 16, 54)','rgb(243, 182, 170)','rgb(252, 242, 226)','rgb(252, 247, 239)']);
 	await page.goto('/library/');
 	await expect(page.locator('body')).toHaveCSS('background-color',colors[4]);
-	await expect(page.locator('.shelf-heading')).toHaveCSS('color',colors[0]);
+	await expect(page.locator('.book-card__formats').first()).toHaveCSS('color',colors[0]);
 	await expect(page.locator('.book-card__cover').first()).toHaveCSS('background-color',colors[3]);
 	await expect(page.locator('.lib-pager__num[aria-current=page]')).toHaveCSS('color',colors[1]);
-	const selection=await page.locator('.shelf-heading h1').evaluate(node=>getComputedStyle(node,'::selection').backgroundColor);
+	const selection=await page.locator('.book-card__title').first().evaluate(node=>getComputedStyle(node,'::selection').backgroundColor);
 	expect(selection).toBe(colors[2]);
 });

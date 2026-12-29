@@ -75,29 +75,47 @@ test('同段多句显示选文栏并支持就地评论、称赞与引用链接�
 	const copiedCitation = await page.evaluate(() => (window as unknown as { __copiedCitation?: string }).__copiedCitation ?? '');
 	expect(copiedCitation).toMatch(/\/blog\/WEISER1cb3c69c6556\/#q=[A-Za-z0-9_-]+$/);
 
-	// Applaud directly from floating toolbar
+	// Applaud directly from floating toolbar, then cancel and verify no lingering highlight or selection
+	await applaudBtn.click();
+	await expect(applaudBtn).toHaveAttribute('aria-pressed', 'true');
+	await applaudBtn.click();
+	await expect(toolbar).toBeHidden();
+	const highlightAfterCancel = await page.evaluate(() => ({
+		annotated: typeof CSS !== 'undefined' && 'highlights' in CSS && CSS.highlights.has('discussion-annotated'),
+		quote: typeof CSS !== 'undefined' && 'highlights' in CSS && CSS.highlights.has('discussion-quote'),
+		selectionText: document.getSelection()?.toString() ?? '',
+	}));
+	expect(highlightAfterCancel).toEqual({ annotated: false, quote: false, selectionText: '' });
+
+	// Re-select and applaud, then open inline comment popover without scrolling to bottom #discussion
+	await select('valid');
+	await expect(toolbar).toBeVisible();
 	await applaudBtn.click();
 	await expect(applaudBtn).toHaveAttribute('aria-pressed', 'true');
 
-	// Open inline comment popover without scrolling to bottom #discussion
 	const scrollBefore = await page.evaluate(() => window.scrollY);
 	await commentBtn.click();
 	const popover = page.locator('[data-passage-popover]');
 	await expect(popover).toBeVisible();
+	await expect(popover.getByText('查看底部全部讨论')).toHaveCount(0);
 	const scrollAfter = await page.evaluate(() => window.scrollY);
 	expect(Math.abs(scrollAfter - scrollBefore)).toBeLessThan(8);
 
 	const input = popover.getByRole('textbox', { name: '评论选文' });
 	await expect(input).toBeFocused();
 	await expect(popover.locator('[data-inline-passage-quote]')).toHaveText('甲乙。丙丁。');
+	await expect(popover.locator('[data-inline-passage-quote]')).toHaveCSS('white-space', 'nowrap');
 	await input.fill('两句话一起读。');
 	await popover.getByRole('button', { name: '发表评论', exact: true }).click();
 	await expect(popover.locator('[data-inline-passage-list]')).toContainText('两句话一起读。');
 	await expect(page.locator('.cloud-comment')).toContainText('两句话一起读。');
 
-	// Close popover and verify Locate Passage from bottom #discussion still focuses #quote-start
+	// Close popover and verify clicking the entire single-line quote strip focuses #quote-start
 	await page.keyboard.press('Escape');
 	await expect(popover).toBeHidden();
+	const quoteStrip = page.locator('.cloud-comment__quote--link');
+	await expect(quoteStrip).toBeVisible();
+	await expect(quoteStrip.locator('.cloud-comment__quote-text')).toHaveCSS('white-space', 'nowrap');
 	await page.getByRole('button', { name: '定位原文' }).click();
 	await expect(page.locator('#quote-start')).toBeFocused();
 });

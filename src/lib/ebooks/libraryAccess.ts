@@ -1,5 +1,6 @@
 import { LIBRARY_FILE_ORIGIN } from '../../config/library';
 import type { Ebook } from './ebooks';
+import { subscribeAuthEvent } from '../../../shared/authBroadcast';
 import { ensureSiteSession } from '../../../shared/sessionClient';
 
 export type LibraryBook = Pick<Ebook, 'id' | 'title' | 'authors' | 'authorStatus' | 'clcCode' | 'clcName' | 'categoryOnly' | 'access' | 'cover' | 'files' | 'href'> & Partial<Pick<Ebook, 'translator' | 'publisher' | 'publicationYear' | 'description' | 'notes'>>;
@@ -84,7 +85,7 @@ export function getLibraryCatalog() {
 export function initLibraryAccess() {
 	if (initialized) return;
 	initialized = true;
-	window.addEventListener('storage', event => { if (event.key === 'telysta.account.event') void checkLibrarySession(true); });
+	subscribeAuthEvent(() => { void checkLibrarySession(true); });
 	window.setInterval(() => { if ((unlocked || signedIn) && !document.hidden) void checkLibrarySession(); }, 30_000);
 	window.addEventListener('pageshow', event => { if (event.persisted) void checkLibrarySession(); });
 	document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkLibrarySession(); });

@@ -2,6 +2,7 @@ import { canReadLibraryBooks, checkLibrarySession, getLibraryCatalog, initLibrar
 import { bindReaderNavigation, type ReaderCallbacks, type ReaderInitialTarget, type ReaderView } from './readerTypes';
 import { createReaderContents } from './readerContents';
 import { BOOK_FILE_LINK_REL, pdfPreviewHref, REFLOW_FORMATS } from './readerLinks';
+import { openSiteAuthModal, prefetchSiteAuthModal } from '../siteAuthModal';
 
 const mounts = new WeakMap<HTMLElement, () => void>();
 const THEME_STORAGE_KEY = 'vt.reader.theme';
@@ -32,6 +33,23 @@ function mountReader(root: HTMLElement) {
 	const edgePrevious = pageEdges.querySelector<HTMLButtonElement>('[data-reader-edge="previous"]')!;
 	const edgeNext = pageEdges.querySelector<HTMLButtonElement>('[data-reader-edge="next"]')!;
 	const params = new URLSearchParams(location.search), id = params.get('book');
+
+	if (loginLink) {
+		loginLink.setAttribute('aria-haspopup', 'dialog');
+		loginLink.addEventListener('pointerenter', prefetchSiteAuthModal, { once: true, ...options });
+		loginLink.addEventListener('focus', prefetchSiteAuthModal, { once: true, ...options });
+		loginLink.addEventListener('click', (event) => {
+			if (isLibrarySignedIn()) return;
+			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			openSiteAuthModal({
+				href: loginLink.href,
+				title: '登录账户',
+				trigger: loginLink,
+				onAuthenticated: () => { void checkLibrarySession(true).then(() => open(params.get('format') || undefined)); },
+			});
+		}, options);
+	}
 
 	// Resolve smart back destination (/library/invited/ or same-origin /library/ referrer)
 	if (backLink) {

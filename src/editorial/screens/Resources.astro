@@ -34,28 +34,35 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 		}
 	</script>
 	<div class="lab-stage section-index resources-compact resource-folio" data-compact-directory>
-		<div class="directory-index">
-			<h1>资源目录</h1>
-			<nav aria-label="资源分类" data-compact-categories class:list={{ extensive: categories.size > 4 }}>
-				{[['', resources.length] as const, ...categories].map(([category, count]) => (
-					<button type="button" data-compact-category={category} aria-pressed={!category}>
-						{category || '全部'}<small>{count}</small>
-					</button>
-				))}
-			</nav>
-		</div>
-		<div class="folio-leaf">
-			<div class="compact-toolbar" data-compact-toolbar>
-				<input type="search" aria-label="搜索资源" placeholder="搜索名称、标签或格式" autocomplete="off" data-compact-search />
-				{hasSeriesFilter && (
-					<select aria-label="资源系列" data-compact-series>
-						<option value="">全部系列</option>
-						{series.map((name) => <option value={name}>{name}</option>)}
-					</select>
-				)}
-				<span role="status" data-compact-count>{resources.length} 项资源</span>
+		<h1 class="lab-visually-hidden">资源目录</h1>
+		<header class="resources-head">
+			<div class="section-toolbar resources-toolbar">
+				<nav class="section-toolbar__filters resources-filters" aria-label="资源分类" data-compact-categories class:list={{ extensive: categories.size > 4 }}>
+					{[['', resources.length] as const, ...categories].map(([category, count]) => (
+						<button type="button" class="section-filter" data-compact-category={category} aria-pressed={!category}>
+							{category || '全部'}<small>{count}</small>
+						</button>
+					))}
+				</nav>
+				<div class="compact-toolbar" data-compact-toolbar>
+					<label class="compact-search">
+						<svg class="compact-search__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+							<circle cx="7" cy="7" r="4.5" />
+							<path d="m10.5 10.5 3 3" stroke-linecap="round" />
+						</svg>
+						<input type="search" aria-label="搜索资源" placeholder="搜索名称、标签或格式" autocomplete="off" data-compact-search />
+					</label>
+					{hasSeriesFilter && (
+						<select aria-label="资源系列" data-compact-series>
+							<option value="">全部系列</option>
+							{series.map((name) => <option value={name}>{name}</option>)}
+						</select>
+					)}
+					<span class="section-toolbar__aside compact-toolbar__count" role="status" data-compact-count>{resources.length} 项资源</span>
+				</div>
 			</div>
-
+		</header>
+		<div class="folio-leaf">
 			<ul class="compact-grid" data-resources-grid role="list">
 				{resources.map((resource, index) => (
 					<li
@@ -87,62 +94,120 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 
 <style>
 	.resources-compact.resource-folio {
-		display:grid;
-		grid-template-columns:minmax(0,1fr) auto;
-		align-items:center;
-		gap:2rem;
-		padding-block:0 4rem;
+		display: block;
+		padding-block: 0 4rem;
 	}
-	.folio-leaf,.directory-index {display:contents}
-	.directory-index h1 {
-		grid-column:1/-1;
-		margin:0;
-		color:var(--accent);
-		font:400 1.7rem/1.45 var(--font-editorial-title);
-		letter-spacing:.14em;
+	.folio-leaf { display: block; }
+	.resources-head {
+		margin-bottom: 24px;
 	}
-	.directory-index nav:not([hidden]), .compact-toolbar, .compact-paging {
-		display:flex;
-		flex-wrap:wrap;
-		align-items:center;
-		gap:.45rem 1.35rem;
-		color:var(--ink-secondary);
+	.resources-toolbar {
+		justify-content: space-between;
+		gap: 8px 20px;
 	}
-	.directory-index button {font:1rem var(--font-editorial-title);letter-spacing:.06em}
-	.directory-index small {font:italic .85rem Georgia,serif;margin-left:.45rem}
-	.resources-compact button {min-height:40px}
-	.resources-compact button:is(:hover,[aria-pressed=true]) {color:var(--accent)}
-	.resources-compact :focus-visible {outline:1px solid var(--accent);outline-offset:3px}
-	.compact-toolbar {font:.9rem var(--font-sans)}
-	.compact-toolbar :is(input,select) {
-		border:0;
-		color:inherit;
-		background:transparent;
-		font:inherit;
-		max-width:100%;
-		min-width:0;
-		min-height:40px;
+	.resources-filters {
+		gap: 4px 10px;
 	}
-	.compact-toolbar input {width:min(15rem,65%);font:1rem var(--font-prose)}
-	.compact-toolbar input::placeholder {color:var(--ink-muted)}
-	.compact-grid, .compact-empty, .compact-paging {grid-column:1/-1}
+	.resources-filters button {
+		padding-inline: 4px;
+	}
+	.resources-filters small {
+		font: italic 0.82rem Georgia, serif;
+		margin-left: 0.35rem;
+		opacity: 0.78;
+	}
+	.compact-toolbar {
+		margin-inline-start: auto;
+		display: inline-flex;
+		flex-wrap: nowrap;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
+		color: var(--ink-secondary);
+		font: 400 13.5px/1.5 var(--font-sans);
+	}
+	.compact-search {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		padding: 0 2px;
+		min-block-size: 36px;
+		border-bottom: 1px solid transparent;
+		color: var(--ink-muted);
+		transition: border-color 160ms ease, color 160ms ease;
+	}
+	.compact-search:focus-within {
+		border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent);
+		color: var(--ink);
+	}
+	.compact-search__icon {
+		flex-shrink: 0;
+		opacity: 0.75;
+	}
+	.compact-toolbar :is(input, select) {
+		border: 0;
+		color: inherit;
+		background: transparent;
+		font: inherit;
+		min-width: 0;
+		min-height: 36px;
+	}
+	.compact-toolbar input {
+		width: 14.5rem;
+		max-width: 100%;
+		font: 400 13.5px/1.5 var(--font-prose);
+		color: var(--ink);
+	}
+	.compact-toolbar input:focus {
+		outline: none;
+	}
+	.compact-toolbar input::placeholder {
+		color: var(--ink-muted);
+	}
+	.compact-toolbar__count {
+		margin-inline-start: 0;
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+	.resources-compact button { min-height: 36px; }
+	.resources-compact button:is(:hover, [aria-pressed='true']) { color: var(--accent); }
+	.resources-compact :focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 	.compact-grid {
-		display:grid;
-		grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
-		gap:1.65rem 2rem;
-		padding:0;
-		margin:0;
-		list-style:none;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+		gap: 1.65rem 2rem;
+		padding: 0;
+		margin: 0;
+		list-style: none;
 	}
-	.compact-paging {justify-content:center}
-	.compact-paging[hidden] {display:none}
-	@media(max-width:900px) {
-		.resources-compact.resource-folio {grid-template-columns:minmax(0,1fr);gap:1rem}
-		.compact-toolbar {justify-content:space-between}
-		.directory-index nav.extensive:not([hidden]) {flex-wrap:nowrap;overflow:auto;white-space:nowrap}
+	.compact-paging {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem 1.35rem;
+		margin-top: 2rem;
+		color: var(--ink-secondary);
 	}
-	@media(scripting:none) {
-		.directory-index nav:not([hidden]), .compact-toolbar[data-compact-toolbar] {display:none}
+	.compact-paging[hidden] { display: none; }
+	@media (max-width: 900px) {
+		.resources-toolbar { gap: 8px 14px; }
+		.compact-toolbar {
+			margin-inline-start: 0;
+			width: 100%;
+			flex-wrap: wrap;
+			justify-content: space-between;
+		}
+		.compact-search { flex: 1 1 12rem; }
+		.compact-toolbar input { width: 100%; }
+		.resources-filters.extensive:not([hidden]) {
+			flex-wrap: nowrap;
+			overflow: auto;
+			white-space: nowrap;
+		}
+	}
+	@media (scripting: none) {
+		.resources-filters:not([hidden]), .compact-toolbar[data-compact-toolbar] { display: none; }
 	}
 </style>
 
