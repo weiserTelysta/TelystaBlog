@@ -55,6 +55,12 @@ button {
 	outline-offset: 3px;
 }
 
+[data-pointer-return-focus]:focus,
+[data-pointer-return-focus]:focus-visible {
+	outline: none !important;
+	box-shadow: none !important;
+}
+
 [hidden] {
 	display: none !important;
 }
@@ -923,9 +929,14 @@ html[data-clean='1']:not([data-editorial-article]) .back-to-top {
 	}
 }
 
-html.is-page-scroll-locked {
+html.is-page-scroll-locked,
+html.is-modal-scroll-locked {
 	overflow: hidden;
 	padding-inline-end: var(--scrollbar-compensation, 0px);
+}
+
+html:is(.is-page-scroll-locked, .is-modal-scroll-locked) .back-to-top {
+	margin-inline-end: var(--scrollbar-compensation, 0px);
 }
 
 html.has-modal-open .page-scroll-indicator {

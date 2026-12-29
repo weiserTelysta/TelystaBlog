@@ -22,6 +22,12 @@ for (const width of [390, 1440]) {
 		await volumes.getByRole('link', { name: '第二卷', exact: true }).click();
 		await expect(page.getByRole('heading', { name: '第二卷', exact: true })).toBeVisible();
 		await expect(page.locator('.archive-edition')).toBeVisible();
+		const archiveImg = page.locator('.archive-edition img').first();
+		await archiveImg.scrollIntoViewIfNeeded();
+		await archiveImg.click();
+		await expect(page.locator('.article-lightbox')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.article-lightbox')).toHaveCount(0);
 		await expect(page.getByRole('link', { name: '下载原件（DOCX）' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: '背景与保存说明' })).toHaveCount(0);
 		await page.locator('[data-article-toc-disclosure] > summary').click();

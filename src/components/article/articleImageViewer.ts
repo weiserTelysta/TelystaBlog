@@ -3,7 +3,23 @@ import { ARTICLE_PAGE_CONFIG } from '../../config/pages/article';
 import { unlockPageScroll, lockPageScroll } from '../../lib/scrollRuntime';
 import { acquireModalEnvironment, bindModalFocus, ownsModalEnvironment } from '../../../shared/browser/modalEnvironment';
 
-export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorElement, onDestroy: () => void) {
+function restoreTriggerFocus(trigger: HTMLElement, byKeyboard: boolean) {
+	if (!trigger.isConnected) return;
+	if (!byKeyboard) {
+		trigger.setAttribute('data-pointer-return-focus', '');
+		const clear = () => trigger.removeAttribute('data-pointer-return-focus');
+		trigger.addEventListener('blur', clear, { once: true });
+		trigger.addEventListener('keydown', clear, { once: true });
+	}
+	trigger.focus({ preventScroll: true });
+}
+
+export function openArticleImage(
+	image: HTMLImageElement,
+	trigger: HTMLAnchorElement,
+	onDestroy: () => void,
+	byKeyboard = false,
+) {
 	const copy = ARTICLE_PAGE_CONFIG.imageViewer;
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const isInlineTextLink = !image.isConnected;
@@ -104,11 +120,11 @@ export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorEle
 		const root = viewer.element!;
 		root.setAttribute('aria-label', `${copy.dialogLabel}${image.alt ? `：${image.alt}` : ''}`);
 		root.setAttribute('data-scroll-native', '');
+		lockPageScroll();
+		locked = true;
 		releaseModal = acquireModalEnvironment(root);
 		hadModalClass = document.documentElement.classList.contains('has-modal-open');
 		document.documentElement.classList.add('has-modal-open');
-		lockPageScroll();
-		locked = true;
 		root.focus({ preventScroll: true });
 		bindModalFocus(root, 'button:not([disabled])', abort.signal);
 
@@ -162,7 +178,7 @@ export function openArticleImage(image: HTMLImageElement, trigger: HTMLAnchorEle
 			if (!hadModalClass) document.documentElement.classList.remove('has-modal-open');
 			unlockPageScroll();
 		}
-		if (trigger.isConnected) trigger.focus({ preventScroll: true });
+		restoreTriggerFocus(trigger, byKeyboard);
 		onDestroy();
 	});
 

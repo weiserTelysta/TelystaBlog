@@ -19,6 +19,7 @@ export interface LightboxEntry {
 export interface SlideItem {
 	src: string;
 	msrc?: string;
+	element?: HTMLElement;
 	width: number;
 	height: number;
 	alt: string;

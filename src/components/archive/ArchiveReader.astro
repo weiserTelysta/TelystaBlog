@@ -9,6 +9,7 @@ import EditionBlock from './EditionBlock.astro';
 import type { ArchiveEdition } from '../../lib/archiveEdition';
 import type { Archive, ArchiveVolume } from '../../config/content/archives';
 import { buildArchiveVolumeSeoDescription, buildArchiveVolumeSeoTitle } from '../../lib/seoMetadata';
+import '../../components/article/ArticleImageViewer.scss';
 import '../../styles/archives.scss';
 
 interface Props {
@@ -110,3 +111,10 @@ const volumeSourceHash = createHash('sha256')
 		{!localPreview && <CloudComments kind="resource" id={archiveThreadId(archive.id, volume.id)} />}
 	</article>
 </ArchiveLayout>
+
+<script>
+	import { bindArticleImageRuntime, initArticleImageRuntime } from '../../lib/articleImageRuntime';
+
+	initArticleImageRuntime();
+	bindArticleImageRuntime();
+</script>

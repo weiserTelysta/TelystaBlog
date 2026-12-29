@@ -20,6 +20,10 @@
 	cursor: zoom-in;
 }
 
+.telysta-pswp.is-zoomed .pswp__img {
+	cursor: zoom-out;
+}
+
 .telysta-pswp .pswp__top-bar {
 	display: none !important;
 }
