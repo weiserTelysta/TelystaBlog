@@ -191,3 +191,46 @@ test('版本记录只向超级管理员开放，读取旧文不会覆盖当前�
  assert.equal((await request(endpoint+'?before=not-a-number','GET',undefined,admin.cookie)).status,400);
  assert.equal((await db.prepare('SELECT revision FROM documents WHERE id=?1').bind(id).first()).revision,2);
 });
+
+test('已登录站主访问 /console/ 在服务端直接 302 跳转至 /telysta-console/，并支持带刷新令牌的免闪屏启动标记',async t=>{
+ const{mf,db,login}=await fixture(t),admin=await login('weiser@telysta.com'),reader=await login('reader@example.com');
+ // Admin visiting /console/ redirects directly to /telysta-console/ at the edge
+ const adminHop=await mf.dispatchFetch(origin+'/console/',{headers:{Cookie:admin.cookie},redirect:'manual'});
+ assert.equal(adminHop.status,302);
+ assert.equal(adminHop.headers.get('Location'),origin+'/telysta-console/');
+ // With returnTo query param, preserve returnTo flow instead of redirecting away
+ const withReturn=await mf.dispatchFetch(origin+'/console/?returnTo=%2Flibrary%2F',{headers:{Cookie:admin.cookie},redirect:'manual'});
+ assert.equal(withReturn.status,200);
+ // Reader visiting /telysta-console/ redirects directly to /console/
+ const readerHop=await mf.dispatchFetch(origin+'/telysta-console/',{headers:{Cookie:reader.cookie},redirect:'manual'});
+ assert.equal(readerHop.status,302);
+ assert.equal(readerHop.headers.get('Location'),origin+'/console/');
+ // Even if short access token expired, valid refresh token still redirects admin at the edge
+ const adminRefreshCookies=await mf.dispatchFetch(origin+'/console/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identifier:'weiser@telysta.com',password:'Fixture library passphrase 2026!'})});
+ const refreshCookie=adminRefreshCookies.headers.getSetCookie().find(c=>c.startsWith('__Host-telysta-refresh=')).split(';')[0];
+ await db.prepare('UPDATE sessions SET expires_at=0').run();
+ const refreshHop=await mf.dispatchFetch(origin+'/console/',{headers:{Cookie:refreshCookie},redirect:'manual'});
+ assert.equal(refreshHop.status,302);
+ assert.equal(refreshHop.headers.get('Location'),origin+'/telysta-console/');
+});
+
+test('调整用户权限自动发送邮件通知且发信失败不回滚权限；SMTP 拒收返回 400 EMAIL_REJECTED',async t=>{
+ const{db,request,login}=await fixture(t),admin=await login('weiser@telysta.com'),target=await login('notify-me@example.com'),failing=await login('notice-fail@example.com');
+ const upgrade=await request('/api/users/'+target.body.user.id,'PATCH',{role:'member',restrictedAccess:true},admin.cookie);
+ assert.equal(upgrade.status,200);
+ const upgradeBody=await upgrade.json();
+ assert.equal(upgradeBody.notified,true);
+ const notice=await db.prepare("SELECT code FROM test_outbox WHERE email='notify-me@example.com' ORDER BY rowid DESC LIMIT 1").first();
+ assert.equal(notice.code,'access-notice:member:active:1');
+ // SMTP failure on notification must not fail or revert the role change
+ const failUpgrade=await request('/api/users/'+failing.body.user.id,'PATCH',{role:'member'},admin.cookie);
+ assert.equal(failUpgrade.status,200);
+ const failBody=await failUpgrade.json();
+ assert.equal(failBody.notified,false);
+ assert.equal(failBody.user.role,'member');
+ // SMTP 550 RCPT TO rejection returns clear 400 EMAIL_REJECTED and rolls back quota
+ const rejected=await request('/api/auth/code','POST',{email:'smtp-reject@example.com',purpose:'register'});
+ assert.equal(rejected.status,400);
+ assert.equal((await rejected.json()).code,'EMAIL_REJECTED');
+ assert.equal((await db.prepare("SELECT count(*) AS count FROM email_codes WHERE email='smtp-reject@example.com'").first()).count,0);
+});

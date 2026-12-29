@@ -1581,7 +1581,7 @@ dialog.create-panel { margin:auto; width:min(440px,92vw); }
 #workspace .records strong {overflow-wrap:anywhere;}
 
 /* Camellia III.10. The embedded discussion form keeps its own dimensions. */
-html:not([data-discussion-auth]) body:not([data-authenticated]) {
+html:not([data-discussion-auth]) body:not([data-authenticated]):not([data-boot="checking"]) {
 	--accent: var(--camellia-wine);
 	--bg: var(--camellia-porcelain);
 	--surface: var(--camellia-pearl);
@@ -1589,9 +1589,24 @@ html:not([data-discussion-auth]) body:not([data-authenticated]) {
 	grid-template-columns: 44% 1fr;
 	background: var(--bg);
 }
-html:not([data-discussion-auth]) body:not([data-authenticated])::before,
-html:not([data-discussion-auth]) body:not([data-authenticated])::after { display:none }
-html:not([data-discussion-auth]) body:not([data-authenticated]) > .site-header {
+html:not([data-discussion-auth]) body[data-boot="checking"] {
+	display: grid;
+	place-items: center;
+	min-height: 100dvh;
+	background: var(--bg);
+}
+html:not([data-discussion-auth]) body[data-boot="checking"] > .site-header {
+	display: none;
+}
+html:not([data-discussion-auth]) body[data-boot="checking"] main {
+	width: 100%;
+	padding: 2rem;
+	display: grid;
+	place-items: center;
+}
+html:not([data-discussion-auth]) body:not([data-authenticated]):not([data-boot="checking"])::before,
+html:not([data-discussion-auth]) body:not([data-authenticated]):not([data-boot="checking"])::after { display:none }
+html:not([data-discussion-auth]) body:not([data-authenticated]):not([data-boot="checking"]) > .site-header {
 	isolation:isolate;
 	overflow:hidden;
 	align-items:center;
@@ -1657,11 +1672,11 @@ html:not([data-discussion-auth]) .login-panel {
 }
 .login-panel .login-submit:hover:not(:disabled) {background:var(--camellia-red)}
 @media(max-width:760px) {
-	html:not([data-discussion-auth]) body:not([data-authenticated]) {grid-template-columns:100%;grid-template-rows:auto 1fr}
-	html:not([data-discussion-auth]) body:not([data-authenticated]) > .site-header {padding:2.2rem 0}
+	html:not([data-discussion-auth]) body:not([data-authenticated]):not([data-boot="checking"]) {grid-template-columns:100%;grid-template-rows:auto 1fr}
+	html:not([data-discussion-auth]) body:not([data-authenticated]):not([data-boot="checking"]) > .site-header {padding:2.2rem 0}
 	.site-header::before {width:64%;left:-12%;bottom:-65%}
 	body:not([data-authenticated]) .site-header__brand {width:205px}
-	html:not([data-discussion-auth]) body:not([data-authenticated]) main {align-content:start}
+	html:not([data-discussion-auth]) body:not([data-authenticated]):not([data-boot="checking"]) main {align-content:start}
 }
 
 /* ==========================================================================

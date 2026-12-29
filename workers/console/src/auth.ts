@@ -4,7 +4,7 @@ import { authenticatedSession, clearSessionCookies, nowSeconds, refreshToken, re
 import { sendChallenge } from './emailChallenges';
 import { handleCredentials, usernameAvailability } from './credentialAuth';
 import { handleTotpManagement } from './totp';
-export { SESSION_COOKIE, authenticatedSession, sessionUser, sessionView, audit, nowSeconds, refreshToken, sessionToken, tokenHash, randomToken } from './authTokens';
+export { SESSION_COOKIE, authenticatedSession, cookieSessionRole, sessionUser, sessionView, audit, nowSeconds, refreshToken, sessionToken, tokenHash, randomToken } from './authTokens';
 
 export async function cleanupAuth(env: ConsoleEnv) {
  const now = nowSeconds();
