@@ -285,7 +285,7 @@ async function users(c) {
 							const expiry = record.expires_at ? new Date(record.expires_at * 1000).toLocaleDateString() : '';
 							const kindLabel = record.persistent === false
 								? ['本次会话', 'Session']
-								: ['保持登录', '30-day'];
+								: ['保持登录', 'Persistent'];
 							info.append(
 								el('span', record.user_agent || ['未知设备', 'Unknown device'], 'drawer-device-item__ua'),
 								el('span', () => `${word(kindLabel)} · ${word(['有效期至', 'Expires'])} ${expiry}`, 'small muted'),
@@ -553,7 +553,7 @@ async function devices(c, target) {
 			const expiry = record.expires_at ? new Date(record.expires_at * 1000).toLocaleDateString() : '';
 			const kindLabel = record.persistent === false
 				? ['本次会话', 'Browser session']
-				: ['保持登录', '30-day session'];
+				: ['保持登录', 'Persistent session'];
 			const titleRow = el('div', '', 'user-row-head');
 			titleRow.append(
 				el('span', record.current ? ['当前设备', 'This device'] : ['其他设备', 'Other device'], 'record-title'),

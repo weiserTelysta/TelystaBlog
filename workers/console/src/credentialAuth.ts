@@ -10,10 +10,9 @@ import { isUserTotpEnabled, verifyAndConsumeUserSecondFactor } from './totp';
 type Account = User & { password_hash: string | null; credential_version: number };
 const SELECT = `SELECT ${USER_FIELDS},password_hash,(password_hash IS NOT NULL) AS has_password FROM users`;
 const invalidLogin = () => new HttpError(401, '用户名、邮箱或密码不正确。', 'LOGIN_INVALID');
-function emailInput(input: Record<string, unknown>, admin: boolean) {
+function emailInput(input: Record<string, unknown>) {
  const email = normalizeEmail(input.email);
  if (!email) throw new HttpError(400, '请输入有效邮箱。', 'EMAIL_INVALID', 'email');
- if (admin && email !== ADMIN_EMAIL) throw invalidLogin();
  return email;
 }
 function only(input: Record<string, unknown>, fields: string[]) {
@@ -27,11 +26,11 @@ export async function identityLimit(env: ConsoleEnv, identity: string, kind = 'l
  const result = await env.DB.prepare('INSERT INTO auth_limits(key,count,expires_at) VALUES(?1,1,?2) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE count<?3 RETURNING count').bind(key, now+120, maximum).first();
  if (!result) throw new HttpError(429, '尝试较多，请稍后再试。');
 }
-export async function usernameAvailability(request: Request, env: ConsoleEnv, value: string, adminEntry=false) {
+export async function usernameAvailability(request: Request, env: ConsoleEnv, value: string) {
  await identityLimit(env, request.headers.get('CF-Connecting-IP') || 'unknown', 'username', 20);
  let username: string;
- try { username = usernameInput(value,adminEntry?ADMIN_EMAIL:undefined); } catch { return json({ available: false }); }
- const existing = await env.DB.prepare('SELECT id FROM users WHERE username=?1 AND NOT(?2=1 AND email=?3 AND password_hash IS NULL)').bind(username,adminEntry?1:0,ADMIN_EMAIL).first();
+ try { username = usernameInput(value); } catch { return json({ available: false }); }
+ const existing = await env.DB.prepare('SELECT id FROM users WHERE username=?1').bind(username).first();
  return json({ available: !existing, normalized: username });
 }
 async function readAfterWrite(env: ConsoleEnv, id: string): Promise<Account> {
@@ -42,11 +41,11 @@ async function readAfterWrite(env: ConsoleEnv, id: string): Promise<Account> {
 function consumeForHash(env: ConsoleEnv, email: string, challenge: string, hash: string, id: string, now: number) {
  return env.DB.prepare('UPDATE email_codes SET used_at=?1 WHERE email=?2 AND challenge_id=?3 AND EXISTS(SELECT 1 FROM users WHERE id=?4 AND password_hash=?5)').bind(now,email,challenge,id,hash);
 }
-export async function handleCredentials(request: Request, env: ConsoleEnv, path: string, input: Record<string, unknown>, adminEntry: boolean) {
+export async function handleCredentials(request: Request, env: ConsoleEnv, path: string, input: Record<string, unknown>) {
  const now = nowSeconds();
  if (path === '/api/auth/register') {
   only(input, ['email','code','username','password']);
-  const email = emailInput(input, adminEntry);
+  const email = emailInput(input);
   if(email===ADMIN_EMAIL)throw new HttpError(403,'请在站主控制台设置账户。','OWNER_SETUP_REQUIRED');
   const username = usernameInput(input.username, email), password = passwordInput(input.password);
   const proof = await checkChallenge(env, email, input.code, 'register');
@@ -76,7 +75,7 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   await identityLimit(env, identifier);
   const user = await env.DB.prepare(`${SELECT} WHERE email=?1 OR username=?1`).bind(identifier).first<Account>();
   const valid = await verifyPassword(password, user?.password_hash || null, env.AUTH_PEPPER);
-  if (!valid || !user || user.status !== 'active' || user.email_verified_at == null || adminEntry && user.email !== ADMIN_EMAIL) throw invalidLogin();
+  if (!valid || !user || user.status !== 'active' || user.email_verified_at == null) throw invalidLogin();
   if (user.role === 'admin' && await isUserTotpEnabled(env, user.id)) {
    const challengeToken = randomToken();
    const challengeHash = await tokenHash(`totp:${challengeToken}`);
@@ -124,7 +123,7 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
   if (!bump) throw new HttpError(401, '验证已过期或尝试次数过多，请重新登录。', 'TOTP_CHALLENGE_EXPIRED');
 
   const user = await account(env, 'id', challenge.user_id);
-  if (!user || user.status !== 'active' || user.credential_version !== challenge.credential_version || user.password_hash !== challenge.password_hash || (adminEntry && user.email !== ADMIN_EMAIL)) {
+  if (!user || user.status !== 'active' || user.credential_version !== challenge.credential_version || user.password_hash !== challenge.password_hash) {
    throw new HttpError(401, '账户状态已改变，请重新登录。', 'TOTP_CHALLENGE_EXPIRED');
   }
   const verified = await verifyAndConsumeUserSecondFactor(env, user.id, input.code);
@@ -150,7 +149,7 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
  }
  if (path === '/api/auth/reset/verify') {
   only(input, ['email', 'code']);
-  const email = emailInput(input, adminEntry);
+  const email = emailInput(input);
   const proof = await checkChallenge(env, email, input.code, 'reset');
   const old = await account(env, 'email', email);
   if (!old || old.status !== 'active') throw new HttpError(401, '此账户暂时无法恢复。');
@@ -164,7 +163,7 @@ export async function handleCredentials(request: Request, env: ConsoleEnv, path:
  }
  if (path === '/api/auth/reset') {
   only(input, ['email','code','resetToken','password','username']);
-  const email = emailInput(input, adminEntry), password = passwordInput(input.password);
+  const email = emailInput(input), password = passwordInput(input.password);
   let challengeId: string;
   let resetHash: string | null = null;
   if (typeof input.resetToken === 'string' && input.resetToken) {

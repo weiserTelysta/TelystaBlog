@@ -26,6 +26,10 @@ type CommentRow = {
 	parent_username?: string | null;
 	parent_author_id?: string | null;
 	parent_display_name?: string | null;
+	reply_to_id?: string | null;
+	reply_to_author_id?: string | null;
+	reply_to_display_name?: string | null;
+	reply_to_username?: string | null;
 };
 
 function moderationAudit(env: ConsoleEnv, actor: string, action: string, target: string) {
@@ -82,9 +86,13 @@ function publicComment(row: CommentRow, user: User | null) {
 		id: row.id,
 		body: row.body,
 		parentId: row.parent_id,
+		replyToId: row.reply_to_id ?? null,
 		quote: row.quote_selector ? readQuote(JSON.parse(row.quote_selector)) : null,
 		parentAuthorName: row.parent_author_id
 			? publicDisplayName({ id: row.parent_author_id, display_name: row.parent_display_name, username: row.parent_username })
+			: null,
+		replyToAuthorName: row.reply_to_id && row.reply_to_author_id
+			? publicDisplayName({ id: row.reply_to_author_id, display_name: row.reply_to_display_name, username: row.reply_to_username })
 			: null,
 		authorName: publicDisplayName({ id: row.author_id, display_name: row.display_name, username: row.username }),
 		authorAvatarUrl: avatarUrlFor(row.avatar_key),
@@ -95,7 +103,7 @@ function publicComment(row: CommentRow, user: User | null) {
 	};
 }
 
-const selected = 'c.*,u.display_name,u.username,u.avatar_key,p.author_id AS parent_author_id,pu.display_name AS parent_display_name,pu.username AS parent_username';
+const selected = 'c.*,u.display_name,u.username,u.avatar_key,p.author_id AS parent_author_id,pu.display_name AS parent_display_name,pu.username AS parent_username,rt.author_id AS reply_to_author_id,rtu.display_name AS reply_to_display_name,rtu.username AS reply_to_username';
 
 export async function handleComments(request: Request, env: ConsoleEnv, user: User | null, url: URL) {
 	if (request.method !== 'GET') writeOrigin(request, env);
@@ -158,7 +166,7 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
 			if (cursor && !match) throw new HttpError(400, '分页位置无效。');
 			const before = match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
 			const beforeId = match?.[2] || 'z';
-			const joined = `${table} c JOIN users u ON u.id=c.author_id LEFT JOIN ${table} p ON p.id=c.parent_id LEFT JOIN users pu ON pu.id=p.author_id`;
+			const joined = `${table} c JOIN users u ON u.id=c.author_id LEFT JOIN ${table} p ON p.id=c.parent_id LEFT JOIN users pu ON pu.id=p.author_id LEFT JOIN ${table} rt ON rt.id=c.reply_to_id LEFT JOIN users rtu ON rtu.id=rt.author_id`;
 			const publicWhere = `c.${keyCol}=?1 AND c.state='visible' AND (c.parent_id IS NULL OR p.state='visible')`;
 			const records = await env.DB.prepare(
 				`SELECT ${selected} FROM ${joined} WHERE ${publicWhere} AND (c.created_at<?2 OR (c.created_at=?2 AND c.id<?3)) ORDER BY c.created_at DESC,c.id DESC LIMIT 21`,
@@ -181,6 +189,7 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
 		const input = await body(request, 20000);
 		const text = message(input.body);
 		let parent: string | null = null;
+		let replyTo: string | null = null;
 		if (input.parentId !== undefined && input.parentId !== null) {
 			if (typeof input.parentId !== 'string' || !/^[a-f0-9-]{36}$/.test(input.parentId)) {
 				throw new HttpError(400, '回复对象无效。');
@@ -188,8 +197,17 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
 			const original = await env.DB.prepare(`SELECT id,parent_id FROM ${table} WHERE id=?1 AND ${keyCol}=?2 AND state='visible'`)
 				.bind(input.parentId, document.id)
 				.first<{ id: string; parent_id: string | null }>();
-			if (!original || original.parent_id) throw new HttpError(400, '请回复一条仍可见的主评论。');
-			parent = original.id;
+			if (!original) throw new HttpError(400, '请回复一条仍可见的评论。');
+			if (original.parent_id) {
+				const root = await env.DB.prepare(`SELECT id,parent_id FROM ${table} WHERE id=?1 AND ${keyCol}=?2 AND state='visible'`)
+					.bind(original.parent_id, document.id)
+					.first<{ id: string; parent_id: string | null }>();
+				if (!root || root.parent_id) throw new HttpError(400, '请回复一条仍可见的评论。');
+				parent = root.id;
+				replyTo = original.id;
+			} else {
+				parent = original.id;
+			}
 		}
 		const quote = input.quote == null ? null : readQuote(input.quote);
 		if (input.quote != null && (!quote || parent || (document.kind !== 'post' && document.kind !== 'resource'))) {
@@ -199,8 +217,8 @@ export async function handleComments(request: Request, env: ConsoleEnv, user: Us
 		const commentId = crypto.randomUUID();
 		const now = nowSeconds();
 		await env.DB.prepare(
-			`INSERT INTO ${table}(id,${keyCol},author_id,parent_id,body,state,created_at,updated_at,quote_selector) VALUES(?1,?2,?3,?4,?5,'visible',?6,?6,?7)`,
-		).bind(commentId, document.id, user.id, parent, text, now, quote ? JSON.stringify(quote) : null).run();
+			`INSERT INTO ${table}(id,${keyCol},author_id,parent_id,reply_to_id,body,state,created_at,updated_at,quote_selector) VALUES(?1,?2,?3,?4,?5,?6,'visible',?7,?7,?8)`,
+		).bind(commentId, document.id, user.id, parent, replyTo, text, now, quote ? JSON.stringify(quote) : null).run();
 		return json({ ok: true, id: commentId }, 201);
 	}
 

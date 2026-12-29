@@ -163,18 +163,30 @@ main > .loading-state {
 		0 18px 46px -22px oklch(24% 0.02 50 / 0.14),
 		0 2px 6px oklch(24% 0.02 50 / 0.04);
 }
-[data-discussion-auth] body:not([data-authenticated]) { min-height: 0; }
+[data-discussion-auth] body:not([data-authenticated]) { min-height: 0; background: var(--bg); }
 [data-discussion-auth] .site-header { display: none; }
 [data-discussion-auth] body:not([data-authenticated]) main {
 	min-height: 0;
-	padding: 1.35rem 1.25rem 1.5rem;
+	padding: 1.25rem 1.5rem 1.35rem;
 }
 [data-discussion-auth] .login-panel {
+	width: 100%;
+	max-width: none;
 	padding: 0;
 	background: transparent;
 	border: 0;
 	border-radius: 0;
 	box-shadow: none;
+}
+[data-discussion-auth] .login-panel .login-heading {
+	margin-bottom: 1.35rem;
+}
+[data-discussion-auth] .login-submit {
+	margin-top: 1.25rem;
+}
+[data-discussion-auth] #login-status:empty {
+	min-height: 0;
+	margin: .35rem 0 0;
 }
 .login-heading {
 	display: flex;
@@ -375,14 +387,33 @@ input[aria-invalid="true"] { border-color: var(--accent); }
 	border-radius: var(--radius-control);
 	background: color-mix(in srgb, var(--surface) 92%, var(--bg));
 	align-items: center;
-	transition: border-color 160ms ease, background-color 160ms ease;
+	transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 .password-field:hover, .email-field:hover { border-color: var(--control-line-hover); }
-.password-field:focus-within, .email-field:focus-within { border-color: var(--accent); background: var(--surface); }
-.password-field input, .email-field input { border: 0; background: transparent; flex: 1; min-height: 46px; }
+.password-field:focus-within, .email-field:focus-within {
+	border-color: var(--accent);
+	background: var(--surface);
+	box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 11%, transparent);
+}
+.password-field input, .email-field input {
+	border: 0;
+	background: transparent;
+	flex: 1;
+	min-height: 46px;
+}
+.password-field input:focus,
+.password-field input:focus-visible,
+.email-field input:focus,
+.email-field input:focus-visible {
+	outline: none;
+	box-shadow: none;
+	background: transparent;
+}
 .password-field button, .email-field button {
 	flex-shrink: 0;
 	border: 0;
+	background: transparent;
+	min-height: 40px;
 	padding: .3rem .65rem;
 	color: var(--muted);
 	font-size: var(--type-label-size);
@@ -390,6 +421,12 @@ input[aria-invalid="true"] { border-color: var(--accent); }
 .password-field button:hover:not(:disabled),
 .email-field button:hover:not(:disabled) {
 	color: var(--accent);
+	background: transparent;
+}
+.password-field button:focus-visible,
+.email-field button:focus-visible {
+	outline: 1.5px solid var(--accent);
+	outline-offset: -3px;
 }
 .email-field button {
 	border-left: 1px solid color-mix(in oklch, var(--line) 80%, transparent);
@@ -1660,7 +1697,18 @@ html:not([data-discussion-auth]) .login-panel {
 	border-width:0 0 1px;
 }
 .login-panel .field input:not([type=checkbox]) {padding-inline-start:0}
-.login-panel :is(.password-field,.email-field):focus-within,.login-panel .field > input:focus {border-color:var(--camellia-red)}
+.login-panel :is(.password-field,.email-field):focus-within {
+	border-color:var(--camellia-red);
+	background:transparent;
+	box-shadow:none;
+}
+.login-panel .field > input:focus,
+.login-panel .field > input:focus-visible {
+	outline:none;
+	box-shadow:none;
+	border-color:var(--camellia-red);
+	background:transparent;
+}
 .login-panel input[type=checkbox] {accent-color:var(--camellia-red)}
 .login-panel .login-submit {
 	background:var(--accent);

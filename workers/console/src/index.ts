@@ -1,6 +1,7 @@
 /// <reference path="../worker-configuration.d.ts" />
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { authenticatedSession, cookieSessionRole, handleAuth, cleanupAuth } from './auth';
+import { authenticatedSession, cleanupAuth, handleAuth, nowSeconds, refreshToken, sessionView } from './auth';
+import { ownerEntry } from './ownerSetup';
 import { handleAvatarPublic, handleProfileAvatar } from './avatars';
 import { can } from './permissions';
 import { handleManagement } from './content';
@@ -38,25 +39,25 @@ const linkExchangePath = `/api/${LINK_EXCHANGE_RESOURCE}`;
 
 import { readBuildImage } from './articleImages';
 
-async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionContext, url: URL, admin: boolean) {
+async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionContext, url: URL) {
 	const { pathname } = url;
 	if (!safeMethods.has(request.method) && !request.headers.get('Origin')) {
 		throw new HttpError(403, '请求缺少来源。');
 	}
-	if (!admin && pathname.startsWith('/api/build-images/')) {
+	if (pathname.startsWith('/api/build-images/')) {
 		return readBuildImage(request, env, pathname.slice('/api/build-images/'.length));
 	}
 	if (pathname.startsWith('/api/avatars/')) {
 		return handleAvatarPublic(request, env, url);
 	}
 	if (pathname.startsWith('/api/auth/')) {
-		const response = await handleAuth(request, env, pathname, admin);
+		const response = await handleAuth(request, env, pathname);
 		if (pathname === '/api/auth/code' && response.ok) ctx.waitUntil(cleanupAuth(env));
 		return response;
 	}
 	if (pathname === '/api/reactions') return handleReactions(request, env, url);
 	if (pathname === '/api/passage-reactions') return handlePassageReactions(request, env, url);
-	if (pathname === linkExchangePath && request.method === 'POST' && !admin) return submitLinkExchange(request, env);
+	if (pathname === linkExchangePath && request.method === 'POST') return submitLinkExchange(request, env);
 	const session = await authenticatedSession(env, request.headers.get('Cookie'));
 	const user = session?.user ?? null;
 	if (pathname === '/api/comments' || pathname.startsWith('/api/comments/')) {
@@ -73,6 +74,15 @@ async function dispatchApi(request: Request, env: ConsoleEnv, ctx: ExecutionCont
 	if (pathname.startsWith('/api/uploads')) return handleUploads(request, env, session.user, url);
 	if (documentHistory.test(pathname)) return handleHistory(request, env, session.user, url);
 	return handleManagement(request, env, session.user, url);
+}
+
+function serializeBootstrap(value: unknown): string {
+	return JSON.stringify(value)
+		.replaceAll('<', '\\u003c')
+		.replaceAll('>', '\\u003e')
+		.replaceAll('&', '\\u0026')
+		.replaceAll('\u2028', '\\u2028')
+		.replaceAll('\u2029', '\\u2029');
 }
 
 function errorResponse(error: unknown) {
@@ -131,8 +141,22 @@ export default {
 			});
 		}
 		const origin = request.headers.get('Origin');
-		const admin = url.pathname === env.ADMIN_PATH || url.pathname.startsWith(env.ADMIN_PATH + '/');
-		const base = admin ? env.ADMIN_PATH : env.BASE_PATH;
+		const legacyAdmin = url.pathname === env.ADMIN_PATH || url.pathname.startsWith(env.ADMIN_PATH + '/');
+		if (legacyAdmin) {
+			const suffix = url.pathname.slice(env.ADMIN_PATH.length) || '/';
+			if (!suffix.startsWith('/api/')) {
+				const target = new URL(url.href);
+				target.pathname = env.BASE_PATH + (suffix.startsWith('/') ? suffix : '/' + suffix);
+				return new Response(null, {
+					status: 308,
+					headers: {
+						Location: target.href,
+						'Cache-Control': 'no-store',
+					},
+				});
+			}
+		}
+		const base = legacyAdmin ? env.ADMIN_PATH : env.BASE_PATH;
 		if (url.pathname === base) {
 			url.pathname += '/';
 			return Response.redirect(url.href, 308);
@@ -141,33 +165,45 @@ export default {
 
 		url.pathname = url.pathname.slice(base.length);
 		const api = url.pathname.startsWith('/api/');
-		const embeddedAuth = !admin && url.pathname === '/' && safeMethods.has(request.method)
+		const isDocument = !api && (url.pathname === '/' || url.pathname === '/index.html') && safeMethods.has(request.method);
+		const embeddedAuth = isDocument && url.pathname === '/'
 			&& url.origin === env.SITE_ORIGIN && url.searchParams.get(DISCUSSION_AUTH_PARAM) === '1';
 		const allowed: readonly string[] = [env.CONSOLE_ORIGIN, env.SITE_ORIGIN];
 		const trustedOrigin = origin && allowed.includes(origin) ? origin : null;
 		let response: Response;
+		let publicationDocument = false;
 		try {
 			if (origin && !trustedOrigin) throw new HttpError(403, '请求来源无效。');
 			if (request.method === 'OPTIONS') response = new Response(null, { status: origin ? 204 : 403 });
-			else if (api) response = await dispatchApi(request, env, ctx, url, admin);
+			else if (api) response = await dispatchApi(request, env, ctx, url);
 			else {
 				if (!safeMethods.has(request.method)) throw new HttpError(405, '方法不支持。');
-				let bootAuthenticated = false;
-				if ((url.pathname === '/' || url.pathname === '/index.html') && !embeddedAuth) {
-					const hint = await cookieSessionRole(env, request.headers.get('Cookie'));
-					if (admin && hint && hint.role !== 'admin') {
-						return Response.redirect(env.CONSOLE_ORIGIN + env.BASE_PATH + '/', 302);
-					}
-					if (!admin && hint && hint.role === 'admin' && !hint.needsSetup && !url.searchParams.get('returnTo')) {
-						return Response.redirect(env.CONSOLE_ORIGIN + env.ADMIN_PATH + '/', 302);
-					}
-					if (hint && !hint.needsSetup) bootAuthenticated = true;
-				}
 				response = await env.ASSETS.fetch(new Request(url, request));
-				if (bootAuthenticated && response.ok && (response.headers.get('Content-Type') || '').includes('text/html')) {
-					const html = (await response.text()).replace('<body>', '<body data-boot="checking">');
+				if (isDocument && response.ok && (response.headers.get('Content-Type') || '').includes('text/html')) {
+					const cookies = request.headers.get('Cookie');
+					const [session, entry] = await Promise.all([
+						authenticatedSession(env, cookies),
+						ownerEntry(env),
+					]);
+					const refreshAvailable = Boolean(refreshToken(cookies)) && (!session || session.accessExpiresAt <= nowSeconds() + 60);
+					const pubEnabled = publicationEnabled(env);
+					publicationDocument = Boolean(session?.user?.role === 'admin' && pubEnabled);
+					const bootstrap = {
+						...sessionView(session?.user ?? null),
+						refreshAvailable,
+						entry,
+						adminCsp: publicationDocument,
+						needsAdminCsp: !publicationDocument && pubEnabled,
+					};
+					let html = await response.text();
+					if (!embeddedAuth && ((bootstrap.user && !bootstrap.user.needsSetup) || (!bootstrap.user && refreshAvailable))) {
+						html = html.replace('<body>', '<body data-boot="checking">');
+					}
+					const scriptTag = `<script id="console-bootstrap" type="application/json">${serializeBootstrap(bootstrap)}</script>`;
+					html = html.includes('</body>') ? html.replace('</body>', `${scriptTag}</body>`) : `${html}${scriptTag}`;
 					const headers = new Headers(response.headers);
 					headers.set('Cache-Control', 'private, no-store');
+					headers.set('Vary', 'Cookie');
 					headers.delete('Content-Length');
 					response = new Response(html, { status: response.status, headers });
 				}
@@ -176,7 +212,6 @@ export default {
 			response = errorResponse(error);
 		}
 		const publicAvatar = url.pathname.startsWith('/api/avatars/');
-		const publicationDocument = admin && (url.pathname === '/' || url.pathname === '/index.html') && publicationEnabled(env);
 		return withConsoleHeaders(response, api, trustedOrigin, embeddedAuth && response.ok, publicAvatar && response.ok, publicationDocument);
 	},
 } satisfies ExportedHandler<ConsoleEnv>;

@@ -2,6 +2,7 @@ import { el, locale, setLocale } from './ui.js';
 import { authError, authText, errors, syncPasswordEye } from './auth-copy.js';
 import { renderProfile } from './profile.js';
 import { isValidUsername, normalizeUsername } from '../../../shared/contracts/usernames';
+import { DISCUSSION_AUTH_READY, DISCUSSION_AUTH_RESIZE } from '../../../shared/contracts/discussionAuth';
 
 export { authError };
 
@@ -9,7 +10,6 @@ export function initAuthentication({
 	api,
 	authenticated,
 	profileUpdated,
-	adminEntry,
 	embeddedAuth = false,
 	notify
 }) {
@@ -28,13 +28,23 @@ export function initAuthentication({
 		timer,
 		checkTimer,
 		checkGeneration = 0;
-	const fragment = new URLSearchParams(location.hash.slice(1));
-	let setupToken = fragment.get('setup');
-	if (setupToken) {
+	function consumeSetupToken() {
+		const frag = new URLSearchParams(location.hash.slice(1));
+		const next = frag.get('setup');
+		if (!next) return false;
+		setupToken = next;
 		const url = new URL(location.href);
 		url.hash = '';
 		history.replaceState({}, '', url.pathname + url.search);
+		return true;
 	}
+	let setupToken = null;
+	consumeSetupToken();
+	window.addEventListener('hashchange', () => {
+		if (consumeSetupToken() && entry.setupRequired) {
+			show('owner', false);
+		}
+	});
 	const sentTimes = new Map(),
 		inFlightCodes = new Set(),
 		value = (name) => $('#' + name).value;
@@ -190,11 +200,7 @@ export function initAuthentication({
 				const sep = el('span', '/', 'auth-switcher__sep');
 				sep.setAttribute('aria-hidden', 'true');
 				if (mode === 'login') {
-					const registerTab = makeTab(
-						'register',
-						'register',
-						adminEntry ? '/console/?view=register' : null
-					);
+					const registerTab = makeTab('register', 'register', null);
 					switcher.replaceChildren(title, sep, registerTab);
 				} else {
 					const loginTab = makeTab('login', 'login', null);
@@ -230,7 +236,7 @@ export function initAuthentication({
 		}
 		if (mode === 'login') {
 			link('reset', 'reset');
-			if (adminEntry && entry.setupRequired)
+			if (setupToken && entry.setupRequired)
 				options.append(el('p', text.setupHint, 'field-help'));
 		} else if (openedFromAccount && mode === 'reset') {
 			const returnBtn = el('button', text.backToAccount, 'text-button');
@@ -264,7 +270,6 @@ export function initAuthentication({
 		mode = ['login', 'register', 'reset', 'owner', 'totp'].includes(next)
 			? next
 			: 'login';
-		if (adminEntry && mode === 'register') mode = 'login';
 		if (mode !== 'reset') openedFromAccount = false;
 		if (mode !== 'totp') totpChallengeToken = null;
 		resetStep = 1;
@@ -582,15 +587,51 @@ export function initAuthentication({
 	window.addEventListener('popstate', () =>
 		show(new URL(location.href).searchParams.get('view') || 'login', false)
 	);
+	let readySent = false;
+	let lastReportedHeight = 0;
+
+	function measureEmbeddedHeight() {
+		const main = document.querySelector('main');
+		const panel = $('#login');
+		if (!main || !panel || panel.hidden) return 0;
+		return Math.ceil(Math.max(main.scrollHeight, main.getBoundingClientRect().height));
+	}
+
+	function postEmbeddedSize(isInitial = false) {
+		if (!embeddedAuth || window.parent === window) return;
+		const height = measureEmbeddedHeight();
+		if (!height) return;
+		if (isInitial || !readySent) {
+			readySent = true;
+			lastReportedHeight = height;
+			window.parent.postMessage({ type: DISCUSSION_AUTH_READY, height }, location.origin);
+			return;
+		}
+		if (Math.abs(height - lastReportedHeight) >= 2) {
+			lastReportedHeight = height;
+			window.parent.postMessage({ type: DISCUSSION_AUTH_RESIZE, height }, location.origin);
+		}
+	}
+
+	if (embeddedAuth && typeof ResizeObserver !== 'undefined') {
+		const ro = new ResizeObserver(() => postEmbeddedSize(false));
+		const loginPanel = $('#login');
+		if (loginPanel) ro.observe(loginPanel);
+	}
+
 	show(new URL(location.href).searchParams.get('view') || 'login', false);
 
 	return {
 		configure(next) {
 			entry = next || {};
-			if (adminEntry && setupToken && entry.setupRequired) {
+			if (setupToken && entry.setupRequired) {
 				show('owner', false);
 			}
 			render();
+			requestAnimationFrame(() => postEmbeddedSize(false));
+		},
+		notifyReady() {
+			requestAnimationFrame(() => postEmbeddedSize(true));
 		},
 		resume: accept,
 		show,
@@ -602,6 +643,7 @@ export function initAuthentication({
 				locale() === 'en'
 					? errors.HTTP_503
 					: '暂时无法读取登录状态，请稍后刷新。';
+			requestAnimationFrame(() => postEmbeddedSize(true));
 		},
 		async profile(container, user) {
 			await renderProfile({

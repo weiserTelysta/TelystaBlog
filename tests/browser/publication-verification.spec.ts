@@ -35,13 +35,13 @@ for (const width of [390, 1440]) {
 			}
 			const start = (uuid: string) => `documents/post_WEISER${uuid}/publication/start`;
 			const post = (path: string, data: Record<string, unknown>) => page.evaluate(async ({ path, data }) => {
-				const result = await fetch('/telysta-console/api/' + path, {
+				const result = await fetch('/console/api/' + path, {
 					method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
 				});
 				return { status: result.status, body: await result.json() };
 			}, { path, data });
 
-			await page.goto('https://telysta.com/telysta-console/');
+			await page.goto('https://telysta.com/console/');
 			await expect(page.getByText('Fixture 0', { exact: true })).toBeVisible();
 			expect(await post(start(entries[0]), { revision: 1 })).toMatchObject({
 				status: 403, body: { code: 'PUBLICATION_VERIFICATION_REQUIRED' },
@@ -86,13 +86,13 @@ for (const width of [390, 1440]) {
 			expect((await fixture.db.prepare('SELECT count(*) AS count FROM post_publication_jobs').first())?.count).toBe(0);
 
 
-			const otherSession: Response = await fixture.mf.dispatchFetch('https://telysta.com/telysta-console/api/auth/login', {
+			const otherSession: Response = await fixture.mf.dispatchFetch('https://telysta.com/console/api/auth/login', {
 				method: 'POST', headers: { Origin: 'https://telysta.com', 'Content-Type': 'application/json' },
 				body: JSON.stringify({ identifier: 'fixture_owner', password: 'Browser fixture owner passphrase 2026!' }),
 			});
 			expect(otherSession.ok).toBe(true);
 			const otherCookies = otherSession.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
-			const otherPublication = await fixture.mf.dispatchFetch('https://telysta.com/telysta-console/api/' + start(entries[0]), {
+			const otherPublication = await fixture.mf.dispatchFetch('https://telysta.com/console/api/' + start(entries[0]), {
 				method: 'POST', headers: { Origin: 'https://telysta.com', 'Content-Type': 'application/json', Cookie: otherCookies },
 				body: JSON.stringify({ revision: 1 }),
 			});
@@ -117,7 +117,7 @@ for (const width of [390, 1440]) {
 			const created = await post('documents', {kind:'post', title:'配图演练'});
 			expect(created.status).toBe(201);
 			const {id} = created.body;
-			await page.goto('https://telysta.com/telysta-console/');
+			await page.goto('https://telysta.com/console/');
 			await page.getByRole('row').filter({hasText:'配图演练'}).getByRole('button',{name:'编辑'}).click();
 			await page.getByLabel('摘要或介绍',{exact:true}).fill('仅供隔离测试使用的文章。');
 			await page.getByRole('tab',{name:'正文',exact:true}).click();
@@ -152,7 +152,7 @@ test('首页配置草稿独立于上线版本，验证后只排队一次', async
 		await fixture.startOwnerSession(context);
 		await fixture.attach(context);
 		fixture.useFixtureCookies(context);
-		await page.goto('https://telysta.com/telysta-console/');
+		await page.goto('https://telysta.com/console/');
 		await page.getByRole('button',{name:'打开导航'}).click();
 		await page.getByRole('link',{name:'首页消息与导航'}).click();
 		await page.getByRole('button',{name:'新增消息'}).click();

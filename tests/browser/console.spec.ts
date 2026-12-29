@@ -66,7 +66,7 @@ for(const width of [390,1440])test(`站主首次设置和全屏编辑工作流�
   const ownerName = browserName === 'webkit' ? 'fixture_owner' : 'custom_owner';
   if (browserName === 'webkit') {
    await fixture.startOwnerSession(page.context());
-   await page.goto('https://telysta.com/telysta-console/');
+   await page.goto('https://telysta.com/console/');
   } else {
    await page.goto(await fixture.ownerLink());await expect(page.locator('#login-title')).toHaveText('设置站主账户');await expect(page.locator('#email')).not.toBeVisible();
    await expect(page.getByRole('button',{name:'获取验证码',exact:true})).not.toBeVisible();await expect(page.locator('#login-description')).toHaveCount(0);expect(page.url()).not.toContain('setup=');
@@ -167,7 +167,7 @@ test('格式无效的旧稿可修正原文并回到普通编辑', async ({ page 
   await fixture.db.prepare("INSERT INTO documents(id,kind,title,source,updated_at,imported_at) VALUES(?1,'post','Fixture article',?2,0,0)").bind(id, malformed).run();
   await fixture.attach(page.context());
   await fixture.startOwnerSession(page.context());
-  await page.goto('https://telysta.com/telysta-console/');
+  await page.goto('https://telysta.com/console/');
   await page.getByRole('button', { name: '编辑', exact: true }).click();
   const raw = page.getByLabel('内容原文', { exact: true });
   await expect(raw).toHaveValue(malformed);

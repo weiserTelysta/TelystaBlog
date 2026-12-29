@@ -14,7 +14,16 @@ test('公开讨论匿名可读，已验证普通账户直接发表；作者使�
  assert.equal((await db.prepare('SELECT count(*) AS n FROM users WHERE email=?1').bind('comments@example.com').first()).n,1);
  const reply=await request(endpoint,'POST',{body:'Reply',parentId:id},reader.cookie);assert.equal(reply.status,201);
  const after=await(await request(endpoint)).json();assert.equal(after.records.find(c=>c.parentId===id).parentAuthorName,reader.body.user.username);
- const replyId=(await reply.json()).id;assert.equal((await request(endpoint,'POST',{body:'Nested',parentId:replyId},reader.cookie)).status,400);
+ const replyId=(await reply.json()).id;
+ const secondReader=await login('second-replier@example.com');
+ const nested=await request(endpoint,'POST',{body:'Nested reply',parentId:replyId},secondReader.cookie);
+ assert.equal(nested.status,201);
+ const nestedId=(await nested.json()).id;
+ const withNested=await(await request(endpoint)).json();
+ const nestedRow=withNested.records.find(c=>c.id===nestedId);
+ assert.equal(nestedRow.parentId,id);
+ assert.equal(nestedRow.replyToId,replyId);
+ assert.equal(nestedRow.replyToAuthorName,reader.body.user.username);
  await db.prepare('UPDATE users SET email_verified_at=NULL WHERE id=?1').bind(reader.body.user.id).run();
  assert.equal((await request(endpoint,'POST',{body:'Unverified'},reader.cookie)).status,401);
 });

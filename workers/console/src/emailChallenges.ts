@@ -1,5 +1,5 @@
 import { HttpError, json } from './http';
-import { ADMIN_EMAIL, normalizeEmail } from './permissions';
+import { normalizeEmail } from './permissions';
 import { hex, nowSeconds } from './authTokens';
 import { sendCode, SmtpRejectedError } from './smtp';
 
@@ -74,11 +74,10 @@ export async function checkChallenge(env: ConsoleEnv, email: string, code: unkno
 // Credential writes select this same live challenge INSIDE their transaction.
 // A successful check alone does not consume proof or authorize a later unguarded write.
 export const liveChallenge = "EXISTS(SELECT 1 FROM email_codes WHERE email=?1 AND challenge_id=?2 AND purpose=?3 AND used_at IS NULL AND attempts<=5 AND expires_at>?4)";
-export async function sendChallenge(request: Request, env: ConsoleEnv, input: Record<string, unknown>, adminEntry: boolean) {
+export async function sendChallenge(request: Request, env: ConsoleEnv, input: Record<string, unknown>) {
  const email = normalizeEmail(input.email), purpose = input.purpose ?? 'register';
  if (!email) throw new HttpError(400, '请输入有效邮箱。', 'EMAIL_INVALID', 'email');
  if (!['register','reset'].includes(String(purpose))) throw new HttpError(400, '验证用途无效。');
- if (adminEntry && email !== ADMIN_EMAIL) throw new HttpError(403, '请使用站主邮箱验证。');
  if (!env.SMTP_PASSWORD) throw new HttpError(503, '邮件服务暂未就绪。');
  if (!(await checkEmailDomainDeliverable(env, email))) {
   throw new HttpError(400, '该邮箱域名不存在或无法接收邮件，请检查拼写。', 'EMAIL_DOMAIN_INVALID', 'email');
