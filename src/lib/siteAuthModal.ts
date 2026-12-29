@@ -1,4 +1,4 @@
-import '../styles/site-auth-modal.css';
+import modalStyles from '../styles/site-auth-modal.css?inline';
 import {
 	DISCUSSION_AUTH_CANCEL,
 	DISCUSSION_AUTH_COMPLETE,
@@ -60,6 +60,12 @@ export function prefetchSiteAuthModal() {
 }
 
 function ensureDialog(): HTMLDialogElement | null {
+	if (!document.getElementById('site-auth-modal-styles')) {
+		const style = document.createElement('style');
+		style.id = 'site-auth-modal-styles';
+		style.textContent = modalStyles;
+		document.head.append(style);
+	}
 	if (dialogEl?.isConnected) return dialogEl;
 	if (typeof HTMLDialogElement === 'undefined') return null;
 

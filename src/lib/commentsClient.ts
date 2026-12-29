@@ -9,7 +9,10 @@ import {
 } from '../../shared/contracts/quoteSelector';
 import { subscribeAuthEvent } from '../../shared/authBroadcast';
 import { ensureSiteSession } from '../../shared/sessionClient';
-import { openSiteAuthModal, prefetchSiteAuthModal } from './siteAuthModal';
+const loadAuthModal = () => import('./siteAuthModal');
+const warmAuthModal = () => {
+	void loadAuthModal().then(mod => mod.prefetchSiteAuthModal());
+};
 
 type Comment = {
 	id: string;
@@ -887,16 +890,18 @@ function initDiscussion(root: HTMLElement) {
 	}
 
 	function openAuth(href: string, trigger?: HTMLElement | null) {
-		openSiteAuthModal({
-			href,
-			title: t.auth,
-			closeLabel: t.authClose,
-			trigger,
-			onAuthenticated: handleAuthenticated,
-			onCancel: () => {
-				pendingSubmission = null;
-				pendingInlineNote = null;
-			},
+		void loadAuthModal().then(({ openSiteAuthModal }) => {
+			openSiteAuthModal({
+				href,
+				title: t.auth,
+				closeLabel: t.authClose,
+				trigger,
+				onAuthenticated: handleAuthenticated,
+				onCancel: () => {
+					pendingSubmission = null;
+					pendingInlineNote = null;
+				},
+			});
 		});
 	}
 
@@ -1007,8 +1012,8 @@ function initDiscussion(root: HTMLElement) {
 
 	for (const link of [signInLink, registerLink]) {
 		link.setAttribute('aria-haspopup', 'dialog');
-		link.addEventListener('pointerenter', prefetchSiteAuthModal, { once: true, signal: route.signal });
-		link.addEventListener('focus', prefetchSiteAuthModal, { once: true, signal: route.signal });
+		link.addEventListener('pointerenter', warmAuthModal, { once: true, signal: route.signal });
+		link.addEventListener('focus', warmAuthModal, { once: true, signal: route.signal });
 		link.addEventListener('click', event => {
 			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 			event.preventDefault();
@@ -1020,7 +1025,7 @@ function initDiscussion(root: HTMLElement) {
 	}
 
 	input.addEventListener('focus', () => {
-		if (!viewer) prefetchSiteAuthModal();
+		if (!viewer) warmAuthModal();
 	}, { signal: route.signal });
 
 	input.addEventListener('input', () => {

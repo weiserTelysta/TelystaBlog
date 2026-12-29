@@ -38,7 +38,7 @@ for (const width of [390, 1440])
 			await page.setViewportSize({ width, height: 1000 });
 			await page.emulateMedia({ reducedMotion: 'reduce' });
 			await page.goto('https://telysta.com/console/');
-			await expect(page.locator('body > .site-header .site-header__brand')).toHaveAttribute('href', '/prologue/');
+			await expect(page.locator('body > .site-header .site-header__brand')).toHaveAttribute('href', '/');
 			await page.getByRole('link', { name: '创建账户', exact: true }).click();
 			await expect(page).toHaveURL(/view=register/);
 			await expect(page.locator('#login-title')).toHaveText('创建账户');
@@ -57,7 +57,7 @@ for (const width of [390, 1440])
 			await page.getByRole('button', { name: '验证邮箱并创建账户' }).click();
 			await expect(page.locator('#identity')).toContainText('珰');
 			await ensureSidebarOpen(page);
-			await expect(page.locator('.sidebar-heading .site-header__brand')).toHaveAttribute('href', '/prologue/');
+			await expect(page.locator('.sidebar-heading .site-header__brand')).toHaveAttribute('href', '/');
 			await page.getByRole('link', { name: '账户设置', exact: true }).click();
 			await page.getByLabel('昵称', { exact: true }).fill('我的读书笔记');
 			await page.getByRole('button', { name: '保存昵称' }).click();

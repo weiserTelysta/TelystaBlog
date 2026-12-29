@@ -19,7 +19,6 @@ try {
 	for (const width of [390, 1440]) {
 		for (const route of [
 			'/',
-			'/prologue/',
 			'/essays/',
 			'/gallery/',
 			'/library/',

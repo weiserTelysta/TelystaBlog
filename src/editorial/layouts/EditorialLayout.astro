@@ -66,9 +66,9 @@ const utilityNav = SECONDARY_NAV.map((item) => ({
 const ssrPatternSize = `${ssrPatternSpec?.tilePx || 400}px`;
 const navActiveSection: SectionId = initialSection === 'series' ? 'essays' : initialSection;
 
-const isPrologue = Astro.url.pathname === '/prologue/' || Astro.url.pathname === '/prologue';
+const isPrologue = Astro.url.pathname === '/' || Astro.url.pathname === '/prologue/' || Astro.url.pathname === '/prologue';
 const showBrandEntry = SITE_VISIBILITY.brandEntry;
-const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与每日藏书 · Telysta' : `${title} · Telysta`;
+const pageTitle = isPrologue ? 'Telysta — Vademecum Telystae · 序章、近期随笔与每日藏书' : `${title} · Telysta`;
 ---
 
 <!doctype html>
@@ -162,7 +162,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 			<MobileNavigationLinks items={PRIMARY_NAV} utilities={utilityNav} current={navActiveSection}>
 				<div slot="heading" class:list={['mobile-drawer__head', !showBrandEntry && 'mobile-drawer__head--brandless']}>
 					{showBrandEntry && (
-						<a href="/prologue/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 序章"><BrandLogo /></a>
+						<a href="/" data-astro-prefetch="false" class="mobile-drawer__brand" aria-label="Telysta 序章"><BrandLogo /></a>
 					)}
 					<button type="button" class="ui-control ui-control--text" data-mobile-close aria-label="Close navigation" autofocus>Close</button>
 				</div>
@@ -175,7 +175,7 @@ const pageTitle = isPrologue ? 'Vademecum Telystae · 序章、近期随笔与�
 				<div>
 					<div class="sidebar__header">
 						{showBrandEntry && (
-							<a href="/prologue/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 序章">
+							<a href="/" data-astro-prefetch="false" class="sidebar__brand-link sidebar__home" aria-label="Telysta 序章">
 								<BrandLogo />
 							</a>
 						)}

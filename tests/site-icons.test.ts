@@ -32,20 +32,12 @@ test('收藏页使用正式人物头像，标签页不再随机抽选旧角色�
 	assert.deepEqual(pngSize('public/favicon-192x192.png'), [192, 192]);
 
 	const icons = fs.readFileSync('src/components/site/SiteIcons.astro', 'utf8');
-	const home = fs.readFileSync('src/vespers/index.html', 'utf8');
 	assert.match(icons, /href="\/brand\/favicon\.svg\?v=telysta-camellia-3-10"/);
 	assert.match(icons, /href="\/brand\/Telysta-Camellia-32\.png\?v=telysta-camellia-3-10"/);
 	assert.match(icons, /href="\/apple-touch-icon\.png\?v=telysta-camellia-3-10"/);
 	assert.doesNotMatch(icons, /HOME_PROFILES|telysta:tab-avatar|\/favicons\/|<script/);
-	assert.match(home, /href="\/brand\/favicon\.ico\?v=telysta-camellia-3-10"/);
-	assert.match(home, /href="\/brand\/favicon\.svg\?v=telysta-camellia-3-10"/);
-	assert.match(home, /href="\/brand\/Telysta-Camellia-32\.png\?v=telysta-camellia-3-10"/);
-	assert.match(home, /rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=telysta-camellia-3-10"/);
-	assert.doesNotMatch(home, /favicon\.png|data:image\/png/);
-	for (const source of [icons, home]) {
-		for (const match of source.matchAll(/href="(\/[^"?]+)(?:\?[^"]*)?"/g)) {
-			if (!match[1].startsWith('/brand/') && match[1] !== '/apple-touch-icon.png') continue;
-			assert.ok(fs.existsSync('public' + match[1]), `Missing icon asset: ${match[1]}`);
-		}
+	for (const match of icons.matchAll(/href="(\/[^"?]+)(?:\?[^"]*)?"/g)) {
+		if (!match[1].startsWith('/brand/') && match[1] !== '/apple-touch-icon.png') continue;
+		assert.ok(fs.existsSync('public' + match[1]), `Missing icon asset: ${match[1]}`);
 	}
 });

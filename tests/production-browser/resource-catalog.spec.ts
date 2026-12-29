@@ -41,7 +41,7 @@ test('多页目录按检索结果分页，刷新仍定位到原页', async ({ pa
 	expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('样式预加载未通知完成时仍能从舞台进入序章', async ({page}) => {
+test('样式预加载未通知完成时仍能从手记无刷新返回首页序章', async ({page}) => {
 	await page.addInitScript(() => {
 		for (const name of ['load', 'error']) {
 			document.addEventListener(name, event => {
@@ -51,37 +51,22 @@ test('样式预加载未通知完成时仍能从舞台进入序章', async ({pag
 			}, true);
 		}
 	});
-	await page.goto('/');
+	await page.goto('/essays/');
 	const started = await page.evaluate(() => performance.timeOrigin);
-	await page.getByRole('link', { name: 'Telysta 序章' }).click();
-	await expect(page).toHaveURL(/\/prologue\/$/);
+	await page.locator('#editorial-sidebar [data-nav-section="prologue"]').click();
+	await expect(page).toHaveURL(/\/$/);
 	await expect(page.locator('.prologue-page')).toBeVisible();
 	expect(await page.evaluate(() => performance.timeOrigin)).toEqual(started);
-});
-
-test('舞台截图回调失效时依然可以进入序章', async ({page}) => {
-	await page.addInitScript(() => {
-		if (location.pathname !== '/') return;
-		const pending = new Promise<void>(() => {});
-		Object.defineProperty(document, 'startViewTransition', {
-			configurable: true,
-			value: () => ({ready: pending, updateCallbackDone: pending, finished: pending, skipTransition() {}}),
-		});
-	});
-	await page.goto('/#scene=gallery&sky=candle');
-	await page.getByRole('link', {name:'Telysta 序章'}).click();
-	await expect(page).toHaveURL(/\/prologue\/$/);
-	await expect(page.locator('.prologue-page')).toBeVisible();
 });
 
 test('各栏目共用版心，资源并排，手记首节紧接署名', async ({ page }) => {
 	await page.setViewportSize({width:1320,height:830});
 	let frame;
-	for (const section of ['prologue','library','gallery','essays','links','resources']) {
-		await page.goto('/' + section + '/');
+	for (const route of ['/', '/library/', '/gallery/', '/essays/', '/links/', '/resources/']) {
+		await page.goto(route);
 		const {x,y,width} = (await page.locator('main .lab-stage').first().boundingBox())!;
 		frame ??= {x,y,width};
-		expect({x,y,width}, section).toEqual(frame);
+		expect({x,y,width}, route).toEqual(frame);
 	}
 	const cards = page.locator('[data-resource-card]');
 	const first = (await cards.first().boundingBox())!;
