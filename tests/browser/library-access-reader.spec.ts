@@ -239,7 +239,7 @@ test('站主在控制台用户管理中可查看分级说明、筛选角色并�
   await fixture.startOwnerSession(page.context());
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(host + '/telysta-console/');
+  await page.goto(host + '/console/');
   const usersLink = page.getByRole('link', { name: '用户与权限', exact: true });
   if (!(await usersLink.isVisible())) await page.locator('#menu-trigger').click();
   await usersLink.click();

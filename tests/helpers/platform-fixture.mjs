@@ -84,14 +84,14 @@ export async function createPlatformFixture({publicationEnabled=false}={}){
  },useFixtureCookies(context){
   seededContexts.add(context);
  },async ownerLink(){
-  const token=randomBytes(32).toString('hex');await db.prepare("INSERT INTO owner_initialization(id,token_hash,expires_at) VALUES('owner',?1,?2) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,used_at=NULL").bind(createHash('sha256').update(token).digest('hex'),Math.floor(Date.now()/1000)+300).run();return 'https://telysta.com/telysta-console/#setup='+token;
+  const token=randomBytes(32).toString('hex');await db.prepare("INSERT INTO owner_initialization(id,token_hash,expires_at) VALUES('owner',?1,?2) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,used_at=NULL").bind(createHash('sha256').update(token).digest('hex'),Math.floor(Date.now()/1000)+300).run();return 'https://telysta.com/console/#setup='+token;
  },async login(page,email){
   const password='Browser fixture library passphrase 2026!';
   const existing=await db.prepare('SELECT password_hash FROM users WHERE email=?1').bind(email).first();
   const owner=email==='weiser@telysta.com';
   if(owner&&!existing?.password_hash){
    const token=randomBytes(32).toString('hex');await db.prepare("INSERT INTO owner_initialization(id,token_hash,expires_at) VALUES('owner',?1,?2) ON CONFLICT(id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,used_at=NULL").bind(createHash('sha256').update(token).digest('hex'),Math.floor(Date.now()/1000)+300).run();
-   await page.goto('https://telysta.com/telysta-console/#setup='+token);await page.getByLabel('用户名',{exact:true}).fill('telysta');await page.getByLabel('密码',{exact:true}).fill(password);await page.getByLabel('确认密码',{exact:true}).fill(password);await page.getByRole('button',{name:'保存并进入控制台'}).click();return;
+   await page.goto('https://telysta.com/console/#setup='+token);await page.getByLabel('用户名',{exact:true}).fill('telysta');await page.getByLabel('密码',{exact:true}).fill(password);await page.getByLabel('确认密码',{exact:true}).fill(password);await page.getByRole('button',{name:'保存并进入控制台'}).click();return;
   }
   if(existing?.password_hash){await page.getByLabel('用户名或邮箱').fill(email);await page.getByLabel('密码',{exact:true}).fill(password);await page.getByRole('button',{name:'登录',exact:true}).click();return;}
   await page.goto('https://telysta.com/console/?view='+(existing?'reset':'register'));

@@ -156,13 +156,17 @@ test('按类型流式备份跨页完整导出并带完成标记，不混入其�
  assert.equal(backup.documents.length,27);assert.equal(new Set(backup.documents.map(row=>row.id)).size,27);assert.equal(backup.completed,true);assert.equal(backup.binaryFilesIncluded,false);assert.ok(backup.documents.every(row=>row._cursor===undefined));
 });
 
-test('专属入口提供首次设置状态且不暴露站主邮箱与用户名，固定邮箱不可由公共注册或匿名初始化接管',async t=>{
+test('统一入口提供首次设置状态且不暴露站主邮箱与用户名，固定邮箱不可由公共注册或匿名初始化接管',async t=>{
  const{mf,request,login,ownerSetup}=await fixture(t),adminBase=origin+'/telysta-console';
- const context=await(await mf.dispatchFetch(adminBase+'/api/auth/session')).json();
- assert.equal(context.user,null);assert.equal(context.entry.admin,true);assert.equal(context.entry.email,undefined);assert.equal(context.entry.username,undefined);assert.equal(context.entry.setupRequired,true);
+ const context=await(await request('/api/auth/session')).json();
+ assert.equal(context.user,null);assert.equal(context.entry.email,undefined);assert.equal(context.entry.username,undefined);assert.equal(context.entry.setupRequired,true);
  assert.equal((await ownerSetup({username:'telysta',password:'Owner passphrase for test 2026!'})).status,403);
+ assert.equal((await request('/api/auth/owner-setup','POST',{username:'telysta',password:'Owner passphrase for test 2026!'})).status,403);
  assert.equal((await request('/api/auth/register','POST',{email:'weiser@telysta.com',username:'takeover',password:'Owner passphrase for test 2026!',code:'123456'})).status,403);
- const ordinary=await login('reader@example.com');assert.equal((await mf.dispatchFetch(adminBase+'/',{headers:{Cookie:ordinary.cookie},redirect:'manual'})).status,302);
+ const ordinary=await login('reader@example.com');
+ const legacyHop=await mf.dispatchFetch(adminBase+'/',{headers:{Cookie:ordinary.cookie},redirect:'manual'});
+ assert.equal(legacyHop.status,308);
+ assert.equal(legacyHop.headers.get('Location'),origin+'/console/');
 });
 test('注册参数不能提升权限，只有固定超级管理员能授予正式或审核管理员身份',async t=>{
  const{db,request,login}=await fixture(t),owner=await login('weiser@telysta.com'),reviewer=await login('moderator@example.com'),target=await login('new@example.com');
@@ -192,26 +196,40 @@ test('版本记录只向超级管理员开放，读取旧文不会覆盖当前�
  assert.equal((await db.prepare('SELECT revision FROM documents WHERE id=?1').bind(id).first()).revision,2);
 });
 
-test('已登录站主访问 /console/ 在服务端直接 302 跳转至 /telysta-console/，并支持带刷新令牌的免闪屏启动标记',async t=>{
- const{mf,db,login}=await fixture(t),admin=await login('weiser@telysta.com'),reader=await login('reader@example.com');
- // Admin visiting /console/ redirects directly to /telysta-console/ at the edge
- const adminHop=await mf.dispatchFetch(origin+'/console/',{headers:{Cookie:admin.cookie},redirect:'manual'});
- assert.equal(adminHop.status,302);
- assert.equal(adminHop.headers.get('Location'),origin+'/telysta-console/');
- // With returnTo query param, preserve returnTo flow instead of redirecting away
- const withReturn=await mf.dispatchFetch(origin+'/console/?returnTo=%2Flibrary%2F',{headers:{Cookie:admin.cookie},redirect:'manual'});
- assert.equal(withReturn.status,200);
- // Reader visiting /telysta-console/ redirects directly to /console/
- const readerHop=await mf.dispatchFetch(origin+'/telysta-console/',{headers:{Cookie:reader.cookie},redirect:'manual'});
- assert.equal(readerHop.status,302);
- assert.equal(readerHop.headers.get('Location'),origin+'/console/');
- // Even if short access token expired, valid refresh token still redirects admin at the edge
- const adminRefreshCookies=await mf.dispatchFetch(origin+'/console/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identifier:'weiser@telysta.com',password:'Fixture library passphrase 2026!'})});
- const refreshCookie=adminRefreshCookies.headers.getSetCookie().find(c=>c.startsWith('__Host-telysta-refresh=')).split(';')[0];
+test('统一入口 /console/ 内联 0ms Bootstrap 并按管理员身份动态放行 CSP，旧 /telysta-console/ 永久 308 重定向',async t=>{
+ const{mf,db,login}=await fixture(t,{bindings:{PUBLISH_ENABLED:'true',TURNSTILE_PUBLICATION_SITE_KEY:'site-key',TURNSTILE_PUBLICATION_SECRET:'secret'}});
+ const admin=await login('weiser@telysta.com'),reader=await login('reader@example.com');
+ // Legacy /telysta-console/ permanently redirects to /console/ preserving query params
+ const legacyHop=await mf.dispatchFetch(origin+'/telysta-console/?view=login',{headers:{Cookie:admin.cookie},redirect:'manual'});
+ assert.equal(legacyHop.status,308);
+ assert.equal(legacyHop.headers.get('Location'),origin+'/console/?view=login');
+ // Admin visiting /console/ gets 200 directly with inline bootstrap, no-store, data-boot, and Turnstile CSP
+ const adminDoc=await mf.dispatchFetch(origin+'/console/',{headers:{Cookie:admin.cookie},redirect:'manual'});
+ assert.equal(adminDoc.status,200);
+ assert.equal(adminDoc.headers.get('Cache-Control'),'private, no-store');
+ assert.match(adminDoc.headers.get('Content-Security-Policy')||'',/challenges\.cloudflare\.com/);
+ const adminHtml=await adminDoc.text();
+ assert.match(adminHtml,/<body data-boot="checking">/);
+ const adminBoot=JSON.parse(adminHtml.match(/<script id="console-bootstrap" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(adminBoot.user.role,'admin');
+ assert.equal(adminBoot.adminCsp,true);
+ // Reader visiting /console/ gets bootstrap without Turnstile CSP
+ const readerDoc=await mf.dispatchFetch(origin+'/console/',{headers:{Cookie:reader.cookie},redirect:'manual'});
+ assert.equal(readerDoc.status,200);
+ assert.doesNotMatch(readerDoc.headers.get('Content-Security-Policy')||'',/challenges\.cloudflare\.com/);
+ const readerBoot=JSON.parse((await readerDoc.text()).match(/<script id="console-bootstrap" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(readerBoot.user.role,'viewer');
+ // Expired short access token with valid refresh token marks refreshAvailable=true & data-boot="checking"
+ const adminLogin=await mf.dispatchFetch(origin+'/console/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identifier:'weiser@telysta.com',password:'Fixture library passphrase 2026!'})});
+ const refreshCookie=adminLogin.headers.getSetCookie().find(c=>c.startsWith('__Host-telysta-refresh=')).split(';')[0];
  await db.prepare('UPDATE sessions SET expires_at=0').run();
- const refreshHop=await mf.dispatchFetch(origin+'/console/',{headers:{Cookie:refreshCookie},redirect:'manual'});
- assert.equal(refreshHop.status,302);
- assert.equal(refreshHop.headers.get('Location'),origin+'/telysta-console/');
+ const refreshDoc=await mf.dispatchFetch(origin+'/console/',{headers:{Cookie:refreshCookie},redirect:'manual'});
+ assert.equal(refreshDoc.status,200);
+ const refreshHtml=await refreshDoc.text();
+ assert.match(refreshHtml,/<body data-boot="checking">/);
+ const refreshBoot=JSON.parse(refreshHtml.match(/<script id="console-bootstrap" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(refreshBoot.user,null);
+ assert.equal(refreshBoot.refreshAvailable,true);
 });
 
 test('调整用户权限自动发送邮件通知且发信失败不回滚权限；SMTP 拒收返回 400 EMAIL_REJECTED',async t=>{

@@ -16,17 +16,17 @@ export async function cleanupAuth(env: ConsoleEnv) {
   env.DB.prepare('DELETE FROM totp_challenges WHERE expires_at<?1').bind(now-600),
  ]);
 }
-export async function handleAuth(request: Request, env: ConsoleEnv, path: string, adminEntry = false) {
+export async function handleAuth(request: Request, env: ConsoleEnv, path: string) {
  const cookies = request.headers.get('Cookie');
  if (path === '/api/auth/session' && request.method === 'GET') {
   const session = await authenticatedSession(env, cookies);
   return json({
    ...sessionView(session?.user ?? null),
    refreshAvailable: !!refreshToken(cookies) && (!session || session.accessExpiresAt <= nowSeconds() + 60),
-   entry: adminEntry ? await ownerEntry(env) : {admin:false}
+   entry: await ownerEntry(env)
   });
  }
- if (path === '/api/auth/username' && request.method === 'GET') return usernameAvailability(request,env,new URL(request.url).searchParams.get('value') || '',adminEntry);
+ if (path === '/api/auth/username' && request.method === 'GET') return usernameAvailability(request,env,new URL(request.url).searchParams.get('value') || '');
  if (path === '/api/auth/2fa' && request.method === 'GET') return handleTotpManagement(request, env, path);
  if (request.method !== 'POST') throw new HttpError(405, '方法不支持。');
  if (path === '/api/auth/refresh') {
@@ -51,9 +51,9 @@ export async function handleAuth(request: Request, env: ConsoleEnv, path: string
  const limited = await env.AUTH_LIMITER.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'});
  if (!limited.success) throw new HttpError(429, '尝试较多，请稍后重试。');
  const input = await body(request);
- if (path === '/api/auth/owner-setup') { if(!adminEntry)throw new HttpError(404,'未找到接口。');return initializeOwner(request,env,input); }
- if (path === '/api/auth/code') return sendChallenge(request,env,input,adminEntry);
+ if (path === '/api/auth/owner-setup') return initializeOwner(request,env,input);
+ if (path === '/api/auth/code') return sendChallenge(request,env,input);
  if (path.startsWith('/api/auth/2fa/')) return handleTotpManagement(request, env, path, input);
- if (path !== '/api/auth/verify') return handleCredentials(request,env,path,input,adminEntry);
+ if (path !== '/api/auth/verify') return handleCredentials(request,env,path,input);
  throw new HttpError(410,'请使用用户名与密码登录。','PASSWORD_LOGIN_REQUIRED');
 }

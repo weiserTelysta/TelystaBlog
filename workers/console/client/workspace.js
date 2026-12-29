@@ -18,9 +18,21 @@ import {
 import { createConsoleApi } from './console-api.js';
 import { mountAccountMenu } from './account-menu.js';
 import { DISCUSSION_AUTH_PARAM, DISCUSSION_AUTH_COMPLETE, DISCUSSION_AUTH_CANCEL } from '../../../shared/contracts/discussionAuth';
+import { broadcastAuthEvent, subscribeAuthEvent } from '../../../shared/authBroadcast';
 const $ = (selector) => document.querySelector(selector),
-	adminEntry = location.pathname.startsWith('/telysta-console'),
-	embeddedAuth = !adminEntry && window.parent !== window && new URLSearchParams(location.search).get(DISCUSSION_AUTH_PARAM) === '1';
+	embeddedAuth = window.parent !== window && new URLSearchParams(location.search).get(DISCUSSION_AUTH_PARAM) === '1';
+
+function readBootstrap() {
+	const node = document.getElementById('console-bootstrap');
+	if (!node?.textContent) return null;
+	try {
+		const parsed = JSON.parse(node.textContent);
+		return parsed && typeof parsed === 'object' ? parsed : null;
+	} catch {
+		return null;
+	}
+}
+const bootstrap = readBootstrap();
 
 if (embeddedAuth) {
 	document.documentElement.dataset.discussionAuth = '';
@@ -624,14 +636,11 @@ bind($('#logout'), ['退出登录', 'Sign out']);
 window.addEventListener('console-locale-change', () => {
 	if (user) display();
 });
-function changed() {
-	try {
-		localStorage.setItem('telysta.account.event', String(Date.now()));
-	} catch {}
+function changed(kind = 'login') {
+	broadcastAuthEvent(kind);
 }
 const authentication = initAuthentication({
 	api,
-	adminEntry,
 	embeddedAuth,
 	notify: tell,
 	async authenticated(next) {
@@ -641,16 +650,13 @@ const authentication = initAuthentication({
 			return;
 		}
 		const returnTo=commentReturnTo(new URLSearchParams(location.search).get('returnTo'));
-		if(returnTo){changed();location.replace(returnTo);return;}
-		if (user.role === 'admin' && !adminEntry) {
-			location.replace('/telysta-console/');
+		if(returnTo){changed('login');location.replace(returnTo);return;}
+		if (user.role === 'admin' && bootstrap?.needsAdminCsp && !bootstrap.adminCsp) {
+			changed('login');
+			location.reload();
 			return;
 		}
-		if (user.role !== 'admin' && adminEntry) {
-			location.replace('/console/');
-			return;
-		}
-		changed();
+		changed('login');
 		display();
 		const allowed =
 			user.role === 'admin'
@@ -658,7 +664,7 @@ const authentication = initAuthentication({
 				: [
 						'profile',
 						'sessions',
-						...(user.role === 'superuser' ? ['uploads', 'comments'] : [])
+						...(user.role === 'superuser' ? ['ebook', 'uploads', 'comments'] : [])
 					];
 		const requested = location.hash.slice(1);
 		await navigate(
@@ -675,6 +681,7 @@ const authentication = initAuthentication({
 	profileUpdated(next, accountId) {
 		if (user?.id !== accountId) return;
 		user = { ...user, ...next };
+		changed('profile');
 		display();
 	}
 });
@@ -682,7 +689,7 @@ $('#logout').addEventListener('click', async () => {
 	if (!(await leave())) return;
 	try {
 		await api('auth/logout', { method: 'POST', body: '{}' });
-		changed();
+		changed('logout');
 		endSession();
 	} catch (error) {
 		tell(authError(error));
@@ -721,18 +728,43 @@ async function loadSession() {
 	}
 }
 sessionRetry.addEventListener('click', () => { void loadSession(); });
-await loadSession();
+if (bootstrap && !bootstrap.refreshAvailable) {
+	authentication.configure(bootstrap.entry);
+	user = bootstrap.user || null;
+	sessionRetry.hidden = true;
+	display();
+	if (user) {
+		await authentication.resume(user);
+	} else {
+		authentication.notifyReady?.();
+	}
+} else {
+	await loadSession();
+	if (!user) authentication.notifyReady?.();
+}
+subscribeAuthEvent((kind) => {
+	if (embeddedAuth) return;
+	if (kind === 'logout' && user) {
+		endSession(false);
+		return;
+	}
+	void updateSession();
+});
 let refreshing = false;
 async function updateSession() {
-	if (!user || document.hidden || refreshing) return;
+	if (document.hidden || refreshing) return;
 	const session = user;
 	refreshing = true;
 	try {
 		const data = await api('auth/session');
 		if (user !== session) return;
-		if (!data.user || data.user.id !== session.id) {
+		if (!session && data.user) {
+			user = data.user;
+			display();
+			await authentication.resume(user);
+		} else if (session && (!data.user || data.user.id !== session.id)) {
 			endSession(true);
-		} else if (data.user.role !== user.role) {
+		} else if (session && data.user && data.user.role !== user.role) {
 			user = data.user;
 			await navigate('profile', true);
 		}

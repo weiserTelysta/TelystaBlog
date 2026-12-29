@@ -73,7 +73,7 @@ test('Links 表单可重试，提交后进入站主友链收件区', async ({ pa
 		await expect(trigger).toBeFocused();
 
 		await fixture.startOwnerSession(page.context());
-		await page.goto(site + '/telysta-console/#link-exchange');
+		await page.goto(site + '/console/#link-exchange');
 		await expect(page.getByRole('heading', { name: '友链申请' })).toBeVisible();
 		const record = page.locator('.records > li').filter({ hasText: '独立书斋' });
 		await expect(record.getByRole('link', { name: '独立书斋' })).toHaveAttribute('href', 'https://example.org/');
@@ -99,10 +99,10 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 		await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', './icon.png?v=iii10');
 		await page.locator('#main').focus();
 		await expect(page.locator('#main')).toHaveCSS('outline-style', 'none');
-		await expect(page.getByRole('link', { name: '创建账户', exact: true })).toBeVisible();
-		await page.goto(site + '/telysta-console/');
 		await expect(page.getByRole('link', { name: '创建账户', exact: true })).toHaveAttribute('href', '/console/?view=register');
-		await page.goto(site + '/console/');
+		const legacyAdminRedirect = await fixture.mf.dispatchFetch(site + '/telysta-console/', { redirect: 'manual' });
+		expect(legacyAdminRedirect.status).toBe(308);
+		expect(legacyAdminRedirect.headers.get('location')).toBe(site + '/console/');
 		const wordmark = await loginBrand.evaluate(async node => {
 			const [font] = await document.fonts.load('26px "Telysta Wordmark"', 'Telysta');
 			return { fontReady: font?.status === 'loaded', family: getComputedStyle(node).fontFamily };
@@ -187,10 +187,12 @@ test('讨论弹窗在原文章内登录与注册，账户嵌入限定为同源�
 		const modalResponse = await fixture.mf.dispatchFetch(site + '/console/?discussion-auth=1');
 		expect(modalResponse.headers.get('x-frame-options')).toBe('SAMEORIGIN');
 		expect(modalResponse.headers.get('content-security-policy')).toContain("frame-ancestors 'self'");
-		for (const route of ['/console/', '/telysta-console/?discussion-auth=1', '/console/api/auth/session?discussion-auth=1']) {
+		for (const route of ['/console/', '/console/api/auth/session?discussion-auth=1']) {
 			const response = await fixture.mf.dispatchFetch(site + route);
 			expect(response.headers.get('x-frame-options')).toBe('DENY');
 		}
+		const legacyRedirect = await fixture.mf.dispatchFetch(site + '/telysta-console/?discussion-auth=1', { redirect: 'manual' });
+		expect(legacyRedirect.status).toBe(308);
 	} finally {
 		await fixture.close();
 	}
@@ -204,6 +206,12 @@ test('Console 登录保留慢网状态、失败重试、可见焦点和 200% 文
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await page.route('**/console/brand.png', route => route.abort());
+		await page.route('**/console/', async route => {
+			if (route.request().resourceType() !== 'document') { await route.fallback(); return; }
+			const response = await route.fetch();
+			const html = (await response.text()).replace(/<script id="console-bootstrap"[\s\S]*?<\/script>/, '');
+			await route.fulfill({ response, body: html });
+		}, { times: 1 });
 		await page.route('**/console/api/auth/session', async route => {
 			await pending;
 			await route.fulfill({ status: 503, json: { error: 'Fixture unavailable' } });
@@ -217,6 +225,7 @@ test('Console 登录保留慢网状态、失败重试、可见焦点和 200% 文
 		await expect(page.locator('#login-status')).toContainText('暂时无法读取登录状态');
 		await page.getByRole('button', { name: '重试', exact: true }).click();
 		await expect(page.getByRole('button', { name: '重试', exact: true })).not.toBeVisible();
+		await expect(page.locator('#remember-text')).toHaveText('保持登录');
 		const identifier = page.getByLabel('用户名或邮箱', { exact: true });
 		const size = await identifier.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
 		await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -225,7 +234,9 @@ test('Console 登录保留慢网状态、失败重试、可见焦点和 200% 文
 		await page.keyboard.press('Tab');
 		const password = page.getByLabel('密码', { exact: true });
 		await expect(password).toBeFocused();
-		await expect(password).toHaveCSS('outline-style', 'solid');
+		// Focus indicator lives cleanly on the wrapper (.password-field:focus-within) so it never overlaps the eye toggle button
+		await expect(password).toHaveCSS('outline-style', 'none');
+		await expect(page.locator('#password-field .password-field')).toHaveCSS('border-bottom-color', 'rgb(188, 16, 54)');
 		await expect(page.locator('#login-form')).toHaveAttribute('method', 'post');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await page.screenshot({ path: info.outputPath('login-200-percent.png') });
@@ -293,7 +304,7 @@ test('Console 工作台空状态、未保存保护与延迟请求不覆盖当前
 	const pending = new Promise<void>(resolve => { release = resolve; });
 	try {
 		await fixture.startOwnerSession(page.context());
-		await page.goto(site + '/telysta-console/');
+		await page.goto(site + '/console/');
 		await expect(page.locator('#workspace')).toContainText('没有匹配的内容');
 		await page.getByRole('button', { name: '新建文章' }).click();
 		await page.getByLabel('文章标题', { exact: true }).fill('工作台测试');
@@ -307,7 +318,7 @@ test('Console 工作台空状态、未保存保护与延迟请求不覆盖当前
 		await expect(page.getByLabel('标题', { exact: true })).toHaveValue('尚未保存');
 		await page.getByRole('button', { name: '保存草稿', exact: true }).click();
 		await expect(page.locator('.editor-save-status')).toContainText('草稿已保存');
-		await page.route('**/telysta-console/api/documents?*', async route => {
+		await page.route('**/console/api/documents?*', async route => {
 			await pending;
 			try {
 				await route.fulfill({ json: { records: [], total: { count: 0 } } });
@@ -336,7 +347,7 @@ test('Console 草稿保存途中继续输入时保留后续修改和表单焦点
 	const fixture = await fixtureFor(page, pause.beforeDispatch);
 	try {
 		await fixture.startOwnerSession(page.context());
-		await page.goto(site + '/telysta-console/');
+		await page.goto(site + '/console/');
 		await page.getByRole('button', { name: '新建文章' }).click();
 		await page.getByLabel('文章标题', { exact: true }).fill('写作初稿');
 		await page.getByRole('button', { name: '创建草稿' }).click();
@@ -370,7 +381,7 @@ test('Console 设置保存完成后保留同一字段在请求期间的新值', 
 			'const untouched = () => 42;\nexport const HOME_SECTIONS = [{id:"about",title:"见我",description:"Intro",href:"/about/"}];\nexport const HOME_ARCHIVE_INTRO = "Intro text";\nexport const HOME_SOCIAL_LINKS = [];\nexport const HOME_QR_CONTACTS = [];',
 		).run();
 		await fixture.startOwnerSession(page.context());
-		await page.goto(site + '/telysta-console/');
+		await page.goto(site + '/console/');
 		await (await openAccountMenu(page)).getByRole('link', { name: '站点设置', exact: true }).click();
 		await page.getByRole('button', { name: '首页内容与导航', exact: true }).click();
 		const title = page.getByLabel('标题', { exact: true });
@@ -397,7 +408,7 @@ test('Console 书室内置电子书上传与待入库队列、发布与同步卡
 	try {
 		await fixture.startOwnerSession(page.context());
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto(site + '/telysta-console/');
+		await page.goto(site + '/console/');
 
 		// 1. Ebook library built-in upload & queue tab
 		await (await openAccountMenu(page)).getByRole('link', { name: '书室', exact: true }).click();

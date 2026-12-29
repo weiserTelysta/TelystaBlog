@@ -99,7 +99,7 @@ test('站主入口不预填邮箱与用户名，找回密码邮箱可自由编�
 	const fixture = await createPlatformFixture();
 	try {
 		await fixture.attach(page.context());
-		await page.goto('https://telysta.com/telysta-console/');
+		await page.goto('https://telysta.com/console/');
 		await expect(page.locator('#identifier')).toHaveValue('');
 		await page.getByRole('link', { name: '找回密码', exact: true }).click();
 		await expect(page.locator('#email')).toHaveValue('');
@@ -187,7 +187,7 @@ test('超级管理员在账户设置中启用 TOTP 2FA、生成恢复码并通�
 		await fixture.attach(page.context());
 		await fixture.startOwnerSession(page.context());
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('https://telysta.com/telysta-console/');
+		await page.goto('https://telysta.com/console/');
 		await expect(page.locator('#account')).toBeVisible();
 		await page.getByRole('link', { name: '账户设置', exact: true }).click();
 		await expect(page.locator('.profile-totp')).toContainText('两步验证（TOTP 2FA）');
