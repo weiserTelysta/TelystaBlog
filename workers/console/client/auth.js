@@ -420,7 +420,7 @@ export function initAuthentication({
 				method: 'POST',
 				body: JSON.stringify({ email, purpose })
 			});
-			$('#login-status').textContent = authText().sent;
+			$('#login-status').textContent = authText().sentTo(email);
 		} catch (error) {
 			if (sentTimes.get(key) === startedAt) sentTimes.delete(key);
 			failure(error);
@@ -595,6 +595,7 @@ export function initAuthentication({
 		resume: accept,
 		show,
 		unavailable() {
+			document.body.removeAttribute('data-boot');
 			$('#loading').hidden = true;
 			$('#login').hidden = false;
 			$('#login-status').textContent =

@@ -3,6 +3,7 @@ import { avatarUrlFor } from './avatars';
 import { body, HttpError, json } from './http';
 import { ADMIN_EMAIL, can, publicDisplayName, ROLES, type Role, type User } from './permissions';
 import { displayNameInput } from './usernames';
+import { sendAccessChangeNotice } from './smtp';
 
 const ROLE_RANK: Record<Role, number> = { viewer: 0, member: 1, superuser: 2, admin: 3 };
 
@@ -57,6 +58,7 @@ export async function handleUsers(request: Request, env: ConsoleEnv, user: User,
   ROLE_RANK[role] < ROLE_RANK[target.role] ||
   (target.restricted_access === 1 && !restrictedAccess)
  );
+ let notified = false;
  if (changed) {
   const statements = [
    env.DB.prepare('UPDATE users SET role=?1,status=?2,restricted_access=?3,updated_at=?4 WHERE id=?5').bind(role, status, restrictedAccess ? 1 : 0, nowSeconds(), id),
@@ -64,7 +66,26 @@ export async function handleUsers(request: Request, env: ConsoleEnv, user: User,
   if (shouldRevoke) statements.push(env.DB.prepare('DELETE FROM sessions WHERE user_id=?1').bind(id));
   await env.DB.batch(statements);
   await audit(env, user.id, 'users.update', id);
+  if (env.SMTP_PASSWORD) {
+   try {
+    await sendAccessChangeNotice(env, {
+     recipient: target.email,
+     displayName: publicDisplayName(target),
+     oldRole: target.role,
+     newRole: role,
+     oldStatus: target.status,
+     newStatus: status,
+     oldRestricted: target.restricted_access === 1,
+     newRestricted: restrictedAccess,
+     sessionsRevoked: shouldRevoke,
+    });
+    notified = true;
+   } catch {
+    // Email notification failure must never revert or break an already-applied permission change.
+    notified = false;
+   }
+  }
  }
  const updated: UserRow = { ...target, role, status, restricted_access: restrictedAccess ? 1 : 0 };
- return json({ ok: true, sessionsRevoked: shouldRevoke, user: view(updated) });
+ return json({ ok: true, sessionsRevoked: shouldRevoke, notified, user: view(updated) });
 }

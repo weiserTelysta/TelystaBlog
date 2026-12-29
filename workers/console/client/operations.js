@@ -213,7 +213,7 @@ async function users(c) {
 							}
 							toggleStatusBtn.disabled = true;
 							try {
-								await patchUser(userState, { status: nextStatus }, () => {
+								await patchUser(userState, { status: nextStatus }, (res) => {
 									syncRow();
 									bind(statusVal, userState.status === 'suspended' ? ['已停用', 'Suspended'] : ['正常', 'Active']);
 									bind(
@@ -221,10 +221,12 @@ async function users(c) {
 										userState.status === 'suspended' ? ['恢复账号', 'Reactivate account'] : ['停用账号', 'Suspend account'],
 									);
 									toggleStatusBtn.className = userState.status === 'suspended' ? 'secondary' : 'danger-button';
+									const mailZh = res.notified ? '，已邮件通知对方。' : '。';
+									const mailEn = res.notified ? ' Email notice sent.' : '';
 									c.tell(
 										userState.status === 'suspended'
-											? ['已停用该账户并撤销全部会话。', 'Account suspended and sessions revoked.']
-											: ['已恢复该账户。', 'Account reactivated.'],
+											? [`已停用该账户并撤销全部会话${mailZh}`, `Account suspended and sessions revoked.${mailEn}`]
+											: [`已恢复该账户${mailZh}`, `Account reactivated.${mailEn}`],
 										'success',
 									);
 								});
@@ -389,10 +391,12 @@ async function users(c) {
 				try {
 					const res = await patchUser(user, { role: nextRole }, syncRow);
 					const roleLabel = word(roles[nextRole]);
+					const mailZh = res.notified ? '，已邮件通知对方。' : '。';
+					const mailEn = res.notified ? ' Email notice sent.' : '';
 					c.tell(
 						res.sessionsRevoked
-							? [`已将 ${user.displayName || user.email} 调整为「${roleLabel}」并退出其现有登录。`, `Updated to ${roleLabel} and revoked sessions.`]
-							: [`已将 ${user.displayName || user.email} 升级为「${roleLabel}」，立即生效。`, `Upgraded to ${roleLabel}. Effective immediately.`],
+							? [`已将 ${user.displayName || user.email} 调整为「${roleLabel}」并退出其现有登录${mailZh}`, `Updated to ${roleLabel} and revoked sessions.${mailEn}`]
+							: [`已将 ${user.displayName || user.email} 升级为「${roleLabel}」，立即生效${mailZh}`, `Upgraded to ${roleLabel}. Effective immediately.${mailEn}`],
 						'success',
 					);
 				} catch (error) {
@@ -411,12 +415,14 @@ async function users(c) {
 					input.disabled = true;
 					try {
 						const res = await patchUser(user, { restrictedAccess: checked }, syncRow);
+						const mailZh = res.notified ? '，已邮件通知对方。' : '。';
+						const mailEn = res.notified ? ' Email notice sent.' : '';
 						c.tell(
 							checked
-								? ['已开通受邀私密藏书访问，立即生效。', 'Invited private access enabled.']
+								? [`已开通受邀私密藏书访问，立即生效${mailZh}`, `Invited private access enabled.${mailEn}`]
 								: res.sessionsRevoked
-									? ['已收回受邀私密权限并退出对方登录。', 'Private access revoked and sessions cleared.']
-									: ['已收回受邀私密权限。', 'Private access revoked.'],
+									? [`已收回受邀私密权限并退出对方登录${mailZh}`, `Private access revoked and sessions cleared.${mailEn}`]
+									: [`已收回受邀私密权限${mailZh}`, `Private access revoked.${mailEn}`],
 							'success',
 						);
 					} catch (error) {

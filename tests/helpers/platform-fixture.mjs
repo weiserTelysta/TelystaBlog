@@ -101,14 +101,14 @@ export async function createPlatformFixture({publicationEnabled=false}={}){
    await page.getByLabel('密码',{exact:true}).fill(password);
    await page.getByLabel('确认密码',{exact:true}).fill(password);
    await page.getByRole('button',{name:'获取验证码',exact:true}).click();
-   await page.locator('#login-status').getByText('验证码已发送，五分钟内有效。').waitFor();
+   await page.locator('#login-status').getByText('验证码已发送至').waitFor();
    const{code}=await db.prepare('SELECT code FROM test_outbox WHERE email=?1 ORDER BY rowid DESC LIMIT 1').bind(email).first();
    await page.getByLabel('六位验证码').fill(code);
    await page.locator('#sign-in').click();
   }else{
    await page.getByLabel('邮箱',{exact:true}).fill(email);
    await page.getByRole('button',{name:'获取验证码',exact:true}).click();
-   await page.locator('#login-status').getByText('验证码已发送，五分钟内有效。').waitFor();
+   await page.locator('#login-status').getByText('验证码已发送至').waitFor();
    const{code}=await db.prepare('SELECT code FROM test_outbox WHERE email=?1 ORDER BY rowid DESC LIMIT 1').bind(email).first();
    await page.getByLabel('六位验证码').fill(code);
    await page.locator('#sign-in').click();

@@ -1,6 +1,6 @@
 /// <reference path="../worker-configuration.d.ts" />
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { authenticatedSession, handleAuth, sessionUser, cleanupAuth } from './auth';
+import { authenticatedSession, cookieSessionRole, handleAuth, cleanupAuth } from './auth';
 import { handleAvatarPublic, handleProfileAvatar } from './avatars';
 import { can } from './permissions';
 import { handleManagement } from './content';
@@ -152,11 +152,25 @@ export default {
 			else if (api) response = await dispatchApi(request, env, ctx, url, admin);
 			else {
 				if (!safeMethods.has(request.method)) throw new HttpError(405, '方法不支持。');
-				if (admin && url.pathname === '/') {
-					const user = await sessionUser(env, request.headers.get('Cookie'));
-					if (user && user.role !== 'admin') return Response.redirect(env.CONSOLE_ORIGIN + env.BASE_PATH + '/', 302);
+				let bootAuthenticated = false;
+				if ((url.pathname === '/' || url.pathname === '/index.html') && !embeddedAuth) {
+					const hint = await cookieSessionRole(env, request.headers.get('Cookie'));
+					if (admin && hint && hint.role !== 'admin') {
+						return Response.redirect(env.CONSOLE_ORIGIN + env.BASE_PATH + '/', 302);
+					}
+					if (!admin && hint && hint.role === 'admin' && !hint.needsSetup && !url.searchParams.get('returnTo')) {
+						return Response.redirect(env.CONSOLE_ORIGIN + env.ADMIN_PATH + '/', 302);
+					}
+					if (hint && !hint.needsSetup) bootAuthenticated = true;
 				}
 				response = await env.ASSETS.fetch(new Request(url, request));
+				if (bootAuthenticated && response.ok && (response.headers.get('Content-Type') || '').includes('text/html')) {
+					const html = (await response.text()).replace('<body>', '<body data-boot="checking">');
+					const headers = new Headers(response.headers);
+					headers.set('Cache-Control', 'private, no-store');
+					headers.delete('Content-Length');
+					response = new Response(html, { status: response.status, headers });
+				}
 			}
 		} catch (error) {
 			response = errorResponse(error);

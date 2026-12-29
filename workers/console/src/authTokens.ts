@@ -71,6 +71,29 @@ export async function sessionUser(env: ConsoleEnv, cookies: string | null, audie
 	return (await authenticatedSession(env, cookies, audience))?.user ?? null;
 }
 
+export async function cookieSessionRole(env: ConsoleEnv, cookies: string | null) {
+	const active = await authenticatedSession(env, cookies);
+	if (active) return { role: active.user.role, needsSetup: !active.user.username || !active.user.has_password };
+	const refresh = refreshToken(cookies);
+	if (!refresh) return null;
+	const row = await env.DB.prepare(
+		`SELECT u.email,u.role,u.status,u.username,u.email_verified_at,(u.password_hash IS NOT NULL) AS has_password
+		  FROM sessions s JOIN users u ON u.id=s.user_id
+		  WHERE s.refresh_hash=?1 AND s.absolute_expires_at>?2 AND s.credential_version=u.credential_version`,
+	).bind(await refreshHash(refresh), nowSeconds()).first<{
+		email: string;
+		role: string;
+		status: string;
+		username: string | null;
+		email_verified_at: number | null;
+		has_password: number;
+	}>();
+	if (!row || row.status !== 'active' || row.email_verified_at == null) return null;
+	const role = row.email === ADMIN_EMAIL ? 'admin' : ['viewer', 'member', 'superuser'].includes(row.role) ? row.role : null;
+	if (!role) return null;
+	return { role, needsSetup: !row.username || !row.has_password };
+}
+
 export function sessionView(user: User | null) {
 	return {
 		user: user ? {

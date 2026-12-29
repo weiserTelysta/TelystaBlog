@@ -112,6 +112,7 @@ function startView() {
 	};
 }
 function display() {
+	document.body.removeAttribute('data-boot');
 	$('#loading').hidden = true;
 	$('#login').hidden = !!user;
 	$('#account').hidden = !user;
@@ -710,8 +711,8 @@ async function loadSession() {
 		user = data.user;
 		sessionRetry.hidden = true;
 		if ($('#login-status').textContent) $('#login-status').textContent = '';
-		display();
 		if (user) await authentication.resume(user);
+		else display();
 	} catch {
 		authentication.unavailable();
 		sessionRetry.hidden = false;

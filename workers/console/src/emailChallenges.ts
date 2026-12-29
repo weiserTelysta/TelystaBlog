@@ -1,7 +1,38 @@
 import { HttpError, json } from './http';
 import { ADMIN_EMAIL, normalizeEmail } from './permissions';
 import { hex, nowSeconds } from './authTokens';
-import { sendCode } from './smtp';
+import { sendCode, SmtpRejectedError } from './smtp';
+
+async function checkEmailDomainDeliverable(env: ConsoleEnv, email: string): Promise<boolean> {
+ if (String(env.SMTP_HOST) === 'smtp.fixture') return true;
+ const domain = email.split('@')[1];
+ if (!domain) return false;
+ const controller = new AbortController();
+ const timer = setTimeout(() => controller.abort(), 2500);
+ try {
+  const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=MX`, {
+   headers: { Accept: 'application/dns-json' },
+   signal: controller.signal,
+  });
+  if (!res.ok) return true;
+  const data = await res.json<{ Status?: number; Answer?: Array<{ type?: number }> }>();
+  if (data.Status === 3) return false; // NXDOMAIN: domain does not exist
+  if (Array.isArray(data.Answer) && data.Answer.length > 0) return true;
+  // Fallback per RFC 5321 §5.1: domain without MX may still accept mail via A record.
+  const aRes = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=A`, {
+   headers: { Accept: 'application/dns-json' },
+   signal: controller.signal,
+  });
+  if (!aRes.ok) return true;
+  const aData = await aRes.json<{ Status?: number; Answer?: Array<{ type?: number }> }>();
+  if (aData.Status === 3) return false;
+  return Array.isArray(aData.Answer) && aData.Answer.length > 0;
+ } catch {
+  return true; // Fail open on DNS timeout/network error so real users are never blocked.
+ } finally {
+  clearTimeout(timer);
+ }
+}
 
 export type Purpose = 'login' | 'register' | 'reset';
 export type Challenge = { email: string; challenge_id: string; digest: string; purpose: Purpose; digest_version: number };
@@ -49,6 +80,9 @@ export async function sendChallenge(request: Request, env: ConsoleEnv, input: Re
  if (!['register','reset'].includes(String(purpose))) throw new HttpError(400, '验证用途无效。');
  if (adminEntry && email !== ADMIN_EMAIL) throw new HttpError(403, '请使用站主邮箱验证。');
  if (!env.SMTP_PASSWORD) throw new HttpError(503, '邮件服务暂未就绪。');
+ if (!(await checkEmailDomainDeliverable(env, email))) {
+  throw new HttpError(400, '该邮箱域名不存在或无法接收邮件，请检查拼写。', 'EMAIL_DOMAIN_INVALID', 'email');
+ }
  const now = nowSeconds(), code = generateEmailCode(), challenge = crypto.randomUUID();
  const digest = await signEmailCode(env, `${purpose}:${email}:${challenge}:${code}`);
  const buckets = emailRateBuckets(email, now);
@@ -60,11 +94,14 @@ export async function sendChallenge(request: Request, env: ConsoleEnv, input: Re
  ]);
  if (!reserved[0].results.length) throw new HttpError(429, '发送较频繁，请稍后再试。');
  try { await sendCode(env, email, code, purpose as Purpose); }
- catch {
+ catch (error) {
   await env.DB.batch([
    env.DB.prepare('DELETE FROM email_codes WHERE email=?1 AND challenge_id=?2').bind(email,challenge),
    ...buckets.map(({key}) => env.DB.prepare('UPDATE auth_limits SET count=max(0,count-1) WHERE key=?1').bind(key)),
   ]);
+  if (error instanceof SmtpRejectedError) {
+   throw new HttpError(400, '收件邮箱地址无效或拒收邮件，请核对后重试。', 'EMAIL_REJECTED', 'email');
+  }
   throw new HttpError(503, '验证码暂时无法发送，请稍后重试。');
  }
  // The same response and email delivery for new and existing addresses avoids account enumeration.
