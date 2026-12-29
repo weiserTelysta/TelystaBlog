@@ -4,7 +4,6 @@ const article = '/blog/portraits/sylvaena/2026-9-24-コクノコ委托/';
 const imageSelector = '[data-article-content] img';
 
 async function openArticle(page: Page) {
-	await page.route('https://giscus.app/**', route => route.abort());
 	await page.goto(article, { waitUntil: 'domcontentloaded' });
 	const image = page.locator(imageSelector).first();
 	await image.scrollIntoViewIfNeeded();
@@ -141,7 +140,6 @@ test('图片仍在加载时点击也留在正文，加载完成后原位放大',
 
 test('Skeb 参考图和正文中的直接图片链接使用原位查看器', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.route('https://giscus.app/**', route => route.abort());
 	await page.goto('/blog/WEISERa234f883ebff/', { waitUntil: 'domcontentloaded' });
 	const url = page.url();
 	const necklace = page.locator('[data-article-content] img[src$="layered-necklace-reference-2026-11-15.webp"]');

@@ -26,15 +26,13 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 	<div data-library-catalog data-public-library="" data-invited-library={invited ? '' : undefined} style="display: contents">
 		<div class="lab-stage section-index lib-wrap">
 			<header class="lib-head">
-				{invited ? (
+				<h1 class="lab-visually-hidden">{invited ? '受邀藏书' : '书室'}</h1>
+				{invited && (
 					<div class="lib-invited-head">
-						<h1>受邀藏书</h1>
+						<span class="lib-invited-head__label">受邀藏书</span>
 						<a class="section-action" href="/library/" data-astro-prefetch="false">返回公开藏书</a>
 					</div>
-				) : <div class="shelf-heading">
-					<h1><img width="34" height="34" src="/brand/Emblem.svg" alt="" />书室</h1>
-					<span>藏书 {catalog?.publicBooks.toLocaleString('zh-CN')} 册</span>
-				</div>}
+				)}
 
 				<div class="section-toolbar" data-lib-toolbar hidden={invited}>
 					<div class="lib-classification" hidden={invited}>
@@ -72,12 +70,13 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 						{['EPUB','PDF','MOBI','AZW3'].map(format => <option value={format}>{format}</option>)}
 					</select>
 					<SectionSearch id="lib-search-input" label="搜索书名、作者、出版社或格式" placeholder="搜索藏书" />
+					{!invited && <span class="section-toolbar__aside lib-toolbar__count">{catalog?.publicBooks.toLocaleString('zh-CN')} 册</span>}
 				</div>
 			</header>
 			{invited && (
 				<div class="section-empty" data-lib-access>
 					<p role="status" data-lib-access-status>请使用受邀账户登录。<noscript>查看受邀书目需要 JavaScript。</noscript></p>
-					<a class="section-action" href="/console/" data-astro-reload target="_blank" rel="noopener" data-astro-prefetch="false">登录账户（新标签页）</a>
+					<a class="section-action" href="/console/?returnTo=%2Flibrary%2Finvited%2F" data-lib-login data-astro-reload data-astro-prefetch="false">登录账户</a>
 					<button type="button" class="section-action" data-lib-access-retry hidden>重新检查</button>
 				</div>
 			)}
@@ -191,15 +190,22 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 	.lib-invited-head {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 8px 24px;
-		margin-bottom: 16px;
+		padding-block: 12px;
 	}
 
-	.lib-invited-head h1 {
-		margin: 0;
-		font: 500 1.25rem/1.4 var(--font-editorial-title);
+	.lib-invited-head__label {
+		color: var(--ink-secondary);
+		font: 500 14px/1.55 var(--font-editorial-title);
+		letter-spacing: 0.08em;
+	}
+
+	.lib-toolbar__count {
+		margin-inline-start: 0;
+		flex-shrink: 0;
+		white-space: nowrap;
 	}
 
 	.section-toolbar[hidden], .lib-classification[hidden], [data-lib-access][hidden] {
@@ -503,11 +509,6 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 		color: var(--ink-muted);
 	}
 
-	.shelf-heading,.shelf-heading h1 {display:flex;align-items:center;gap:1rem}
-	.shelf-heading {margin-bottom:1.4rem;color:var(--accent)}
-	.shelf-heading {justify-content:space-between}
-	.shelf-heading h1 {margin:0;font:500 1.8rem var(--font-editorial-title);letter-spacing:.16em}
-	.shelf-heading span {order:1;font:400 .98rem var(--font-prose);letter-spacing:.08em}
 	.lib-grid {
 		list-style:none;margin:0;padding:0;display:grid;
 		grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,3.8vw,64px);
@@ -736,7 +737,6 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 	@media (max-width: 735px) {
 		.lib-grid {grid-template-columns:1fr}
 		.lib-grid :global(.book-card) {padding:18px 0;gap:24px}
-		.shelf-heading {margin-bottom:.8rem}
 	}
 	@media (max-width: 820px) {
 		.clc-drawer__panel {
@@ -762,9 +762,18 @@ const initialPageNumbers = shelfPageNumbers(1, initialPageCount);
 
 <script>
 	import { mountLibrary } from '../features/library/libraryView';
+	import { checkLibrarySession } from '@site/lib/ebooks/libraryAccess';
+	import { bindSiteAuthTrigger } from '@site/lib/siteAuthModal';
 	import { onPage } from '@site/editorial/scripts/page';
-	onPage('[data-library-catalog]', () => {
+	onPage('[data-library-catalog]', (signal) => {
 		const library = document.querySelector<HTMLElement>('[data-library-catalog]');
 		if (library) mountLibrary(library);
+		const loginLink = library?.querySelector<HTMLAnchorElement>('[data-lib-login]');
+		if (loginLink) {
+			bindSiteAuthTrigger(loginLink, {
+				title: '登录账户',
+				onAuthenticated: () => { void checkLibrarySession(true); },
+			}, signal);
+		}
 	});
 </script>

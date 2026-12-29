@@ -29,34 +29,29 @@ const inputId = `comment-${kind}-${id}`;
 	<button class="cloud-comments__more" type="button" data-comments-more hidden>更早的评论</button>
 	<div class="cloud-comments__foot">
 		<p class="cloud-comments__status" role="status" data-comments-status></p>
-		<div data-comments-sign-in>
-			<blockquote class="cloud-comment__quote" data-comments-guest-quote hidden></blockquote>
-			<a class="cloud-comments__login" href={loginHref} rel="nofollow" data-comments-login data-astro-prefetch="false">登录参与</a>
-			<a class="cloud-comments__login cloud-comments__register" href={registerHref} rel="nofollow" data-comments-register data-astro-prefetch="false">注册</a>
-		</div>
 	</div>
 	<div data-comments-composer-home>
-		<form class="cloud-comments__composer" data-comments-form hidden>
-			<label for={inputId} data-comments-label>写评论</label>
-			<blockquote class="cloud-comment__quote" data-comments-composer-quote hidden></blockquote>
-			<textarea id={inputId} data-comments-input maxlength="4000" rows="3" required placeholder="分享阅读感受或提出问题…"></textarea>
+		<form class="cloud-comments__composer" data-comments-form>
+			<div class="cloud-comments__composer-head" data-comments-composer-head hidden>
+				<label for={inputId} class="cloud-comments__label" data-comments-label>写评论</label>
+				<button type="button" class="cloud-comments__cancel" data-comments-cancel hidden>取消回复</button>
+			</div>
+			<div class="cloud-comments__composer-quote" data-comments-composer-quote hidden></div>
+			<textarea id={inputId} data-comments-input maxlength="4000" rows="3" required placeholder="分享阅读感受或提出问题…" aria-label="写评论"></textarea>
 			<div class="cloud-comments__actions">
-				<span class="cloud-comments__identity" data-comments-identity></span>
-				<span data-comments-count hidden></span>
-				<button type="button" data-comments-cancel hidden>取消回复</button>
-				<button type="submit" data-comments-submit>发表评论</button>
+				<div class="cloud-comments__sign-in" data-comments-sign-in>
+					<a class="cloud-comments__login" href={loginHref} rel="nofollow" data-comments-login data-astro-prefetch="false">登录参与</a>
+					<span class="cloud-comments__sep" aria-hidden="true">·</span>
+					<a class="cloud-comments__login cloud-comments__register" href={registerHref} rel="nofollow" data-comments-register data-astro-prefetch="false">注册</a>
+				</div>
+				<span class="cloud-comments__identity" data-comments-identity hidden></span>
+				<span class="cloud-comments__count" data-comments-count hidden></span>
+				<button type="submit" class="cloud-comments__submit" data-comments-submit>登录并发表</button>
 			</div>
 			<p class="cloud-comments__status" role="status" data-comments-form-status></p>
 		</form>
 	</div>
-	<dialog class="discussion-auth" data-comments-auth aria-labelledby={`${inputId}-auth-label`}>
-		<header class="discussion-auth__header">
-			<h2 id={`${inputId}-auth-label`}>参与讨论</h2>
-			<button type="button" data-comments-auth-close autofocus>关闭</button>
-		</header>
-		<iframe title="登录或注册"></iframe>
-	</dialog>
-	<noscript>启用 JavaScript 后可以读取此处的讨论。</noscript>
+	<noscript><p class="cloud-comments__noscript">启用 JavaScript 后可以读取或参与讨论。</p></noscript>
 </section>
 
 <script>

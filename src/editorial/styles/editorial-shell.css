@@ -925,6 +925,7 @@ html[data-clean='1']:not([data-editorial-article]) .back-to-top {
 
 html.is-page-scroll-locked {
 	overflow: hidden;
+	padding-inline-end: var(--scrollbar-compensation, 0px);
 }
 
 html.has-modal-open .page-scroll-indicator {

@@ -1,5 +1,6 @@
 import { checkLibrarySession, getLibraryCatalog, initLibraryAccess, isLibraryUnlocked } from './libraryAccess';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from './readerLinks';
+import { bindSiteAuthTrigger } from '../siteAuthModal';
 export { readerHref } from './readerLinks';
 export function initProtectedBookView() {
 	const root = document.querySelector<HTMLElement>('[data-library-book]'); if (!root) return;
@@ -51,6 +52,13 @@ export function initProtectedBookView() {
 			copy.append(header, list, reading, el('h2', '下载'), files); detail.append(copy); content.append(detail);
 			content.hidden = false; state.hidden = true; unlock.hidden = true; lockedTitle.hidden = true;
 		} catch { if (request === revision) state.textContent = '书目暂时无法加载，请稍后重试。'; }
+	}
+	const loginLink = unlock.querySelector<HTMLAnchorElement>('a[href^="/console/"]');
+	if (loginLink) {
+		bindSiteAuthTrigger(loginLink, {
+			title: '登录账户',
+			onAuthenticated: () => { void checkLibrarySession(true).then(render); },
+		});
 	}
 	window.addEventListener('library-access-change', () => { void render(); });
 	initLibraryAccess();

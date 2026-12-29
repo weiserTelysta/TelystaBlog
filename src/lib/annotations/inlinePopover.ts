@@ -24,8 +24,8 @@ export type InlinePopoverOptions = {
 	getApplause: (quote: QuoteSelector) => PassageApplauseState;
 	onToggleApplause: (quote: QuoteSelector) => Promise<PassageApplauseState | null>;
 	onSubmitComment: (quote: QuoteSelector, body: string) => Promise<string | null>;
-	onOpenAuth: (href: string, quote: QuoteSelector) => void;
-	onJumpToDiscussion: () => void;
+	onGuestSubmitComment?: (quote: QuoteSelector, body: string, trigger: HTMLElement) => void;
+	onOpenAuth: (href: string, quote: QuoteSelector, trigger?: HTMLElement | null) => void;
 };
 
 const ICON_HEART = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5 3.9 10.7C1.5 8.3 3.2 4.2 6.5 4.2c1.45 0 2.65.8 3.5 1.95.85-1.15 2.05-1.95 3.5-1.95 3.3 0 5 4.1 2.6 6.5L10 16.5Z"/></svg>';
@@ -83,25 +83,6 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 	notesList.className = 'passage-popover__list';
 	notesList.dataset.inlinePassageList = '';
 
-	const guestBox = document.createElement('div');
-	guestBox.className = 'passage-popover__guest';
-	const guestHint = document.createElement('p');
-	guestHint.textContent = zh ? '登录后即可就地评注这段文字。' : 'Sign in to add an inline note on this passage.';
-	const guestActions = document.createElement('div');
-	guestActions.className = 'passage-popover__guest-actions';
-	const loginBtn = document.createElement('a');
-	loginBtn.className = 'passage-popover__auth-link';
-	loginBtn.href = options.loginHref;
-	loginBtn.rel = 'nofollow';
-	loginBtn.textContent = zh ? '登录参与' : 'Sign in';
-	const registerBtn = document.createElement('a');
-	registerBtn.className = 'passage-popover__auth-link passage-popover__auth-link--muted';
-	registerBtn.href = options.registerHref;
-	registerBtn.rel = 'nofollow';
-	registerBtn.textContent = zh ? '注册' : 'Register';
-	guestActions.append(loginBtn, registerBtn);
-	guestBox.append(guestHint, guestActions);
-
 	const form = document.createElement('form');
 	form.className = 'passage-popover__form';
 	const inputId = 'inline-passage-input-' + Math.random().toString(36).slice(2, 8);
@@ -115,36 +96,56 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 	textarea.maxLength = options.maxLength;
 	textarea.required = true;
 	textarea.placeholder = zh ? '写下对这段文字的想法…' : 'Write a note on this passage…';
+
 	const formFooter = document.createElement('div');
 	formFooter.className = 'passage-popover__form-foot';
+
+	const guestLinks = document.createElement('div');
+	guestLinks.className = 'passage-popover__guest-links';
+	const loginBtn = document.createElement('a');
+	loginBtn.className = 'passage-popover__auth-link';
+	loginBtn.href = options.loginHref;
+	loginBtn.rel = 'nofollow';
+	loginBtn.textContent = zh ? '登录' : 'Sign in';
+	const registerBtn = document.createElement('a');
+	registerBtn.className = 'passage-popover__auth-link passage-popover__auth-link--muted';
+	registerBtn.href = options.registerHref;
+	registerBtn.rel = 'nofollow';
+	registerBtn.textContent = zh ? '注册' : 'Register';
+	guestLinks.append(loginBtn, registerBtn);
+
 	const counter = document.createElement('span');
 	counter.className = 'passage-popover__counter';
 	counter.hidden = true;
+
 	const submitBtn = document.createElement('button');
 	submitBtn.type = 'submit';
 	submitBtn.className = 'passage-popover__submit';
 	submitBtn.textContent = zh ? '发表评论' : 'Post comment';
-	formFooter.append(counter, submitBtn);
+
+	formFooter.append(guestLinks, counter, submitBtn);
+
 	const statusEl = document.createElement('p');
 	statusEl.className = 'passage-popover__status';
 	statusEl.setAttribute('role', 'status');
 	form.append(label, textarea, formFooter, statusEl);
 
-	const foot = document.createElement('div');
-	foot.className = 'passage-popover__foot';
-	const jumpBtn = document.createElement('button');
-	jumpBtn.type = 'button';
-	jumpBtn.className = 'passage-popover__jump';
-	jumpBtn.textContent = zh ? '查看底部全部讨论 ↓' : 'View full discussion ↓';
-	foot.append(jumpBtn);
-
-	panel.append(header, notesList, guestBox, form, foot);
+	panel.append(header, notesList, form);
 	document.body.append(panel);
 
 	let activeQuote: QuoteSelector | null = null;
 	let submitting = false;
 	let applaudBusy = false;
 	let copyTimer = 0;
+
+	function syncSubmitLabel() {
+		if (submitting) return;
+		const signedIn = Boolean(options.getViewer());
+		guestLinks.hidden = signedIn;
+		submitBtn.textContent = signedIn
+			? (zh ? '发表评论' : 'Post comment')
+			: (zh ? '登录并发表' : 'Sign in & post');
+	}
 
 	function updateCounter() {
 		const remaining = textarea.maxLength - textarea.value.length;
@@ -179,7 +180,7 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 			rect = range ? range.getBoundingClientRect() : null;
 		}
 		const panelWidth = Math.min(392, window.innerWidth - 24);
-		const panelHeight = panel.offsetHeight || 260;
+		const panelHeight = panel.offsetHeight || 220;
 		const left = rect
 			? Math.max(12, Math.min(rect.left + (rect.width - panelWidth) / 2, window.innerWidth - panelWidth - 12))
 			: Math.max(12, (window.innerWidth - panelWidth) / 2);
@@ -209,6 +210,7 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 	function renderBody() {
 		if (!activeQuote) return;
 		quoteEl.textContent = activeQuote.exact;
+		quoteEl.title = activeQuote.exact;
 		syncApplause(options.getApplause(activeQuote));
 
 		const comments = options.getCommentsForQuote(activeQuote);
@@ -232,9 +234,7 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 			notesList.append(card);
 		}
 
-		const viewer = options.getViewer();
-		form.hidden = !viewer;
-		guestBox.hidden = !!viewer;
+		syncSubmitLabel();
 	}
 
 	function saveDraft() {
@@ -256,10 +256,8 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 		renderBody();
 		highlightActiveQuote(selector);
 		positionNear(anchorRect);
-		if (focusInput && options.getViewer()) {
+		if (focusInput) {
 			textarea.focus({ preventScroll: true });
-		} else if (!options.getViewer()) {
-			loginBtn.focus({ preventScroll: true });
 		}
 	}
 
@@ -278,6 +276,20 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 		positionNear();
 	}
 
+	function notifyPosted(errorMessage: string | null) {
+		if (panel.hidden || !activeQuote) return;
+		if (errorMessage) {
+			statusEl.textContent = errorMessage;
+		} else {
+			drafts.delete(quoteSignature(activeQuote));
+			textarea.value = '';
+			updateCounter();
+			statusEl.textContent = zh ? '评论已发表。' : 'Comment posted.';
+			renderBody();
+			positionNear();
+		}
+	}
+
 	function cleanup() {
 		clearTimeout(copyTimer);
 		lifecycle.abort();
@@ -286,10 +298,6 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 	}
 
 	closeBtn.addEventListener('click', close);
-	jumpBtn.addEventListener('click', () => {
-		close();
-		options.onJumpToDiscussion();
-	});
 
 	applaudBtn.addEventListener('click', async () => {
 		if (!activeQuote || applaudBusy) return;
@@ -300,6 +308,11 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 			const next = await options.onToggleApplause(target);
 			if (next && activeQuote && quoteSignature(activeQuote) === quoteSignature(target)) {
 				syncApplause(next);
+				if (next.count === 0 && !next.liked && options.getCommentsForQuote(target).length === 0) {
+					highlightActiveQuote(null);
+				} else if (next.count > 0 || next.liked) {
+					highlightActiveQuote(target);
+				}
 			}
 		} finally {
 			applaudBusy = false;
@@ -324,7 +337,7 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 		link.addEventListener('click', event => {
 			if (!activeQuote || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 			event.preventDefault();
-			options.onOpenAuth(link.href, activeQuote);
+			options.onOpenAuth(link.href, activeQuote, link);
 		});
 	}
 
@@ -335,33 +348,32 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 
 	form.addEventListener('submit', async event => {
 		event.preventDefault();
-		if (submitting || !activeQuote || !options.getViewer()) return;
+		if (submitting || !activeQuote) return;
 		if (!textarea.value.trim()) {
 			textarea.setCustomValidity(zh ? '请先填写评论内容。' : 'Enter a comment first.');
 			textarea.reportValidity();
 			return;
 		}
 		const target = activeQuote;
+		if (!options.getViewer()) {
+			if (options.onGuestSubmitComment) {
+				options.onGuestSubmitComment(target, textarea.value, submitBtn);
+			} else {
+				options.onOpenAuth(options.loginHref, target, submitBtn);
+			}
+			return;
+		}
 		submitting = submitBtn.disabled = true;
 		textarea.readOnly = true;
 		submitBtn.textContent = zh ? '正在发表…' : 'Posting…';
 		statusEl.textContent = '';
 		try {
 			const errorMessage = await options.onSubmitComment(target, textarea.value);
-			if (errorMessage) {
-				statusEl.textContent = errorMessage;
-			} else {
-				drafts.delete(quoteSignature(target));
-				textarea.value = '';
-				updateCounter();
-				statusEl.textContent = zh ? '评论已发表。' : 'Comment posted.';
-				renderBody();
-				positionNear();
-			}
+			notifyPosted(errorMessage);
 		} finally {
 			submitting = submitBtn.disabled = false;
 			textarea.readOnly = false;
-			submitBtn.textContent = zh ? '发表评论' : 'Post comment';
+			syncSubmitLabel();
 		}
 	});
 
@@ -377,7 +389,7 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 		const target = event.target as Node | null;
 		if (!target) return;
 		if (panel.contains(target)) return;
-		if (target instanceof Element && target.closest('.quote-toolbar, .discussion-auth')) return;
+		if (target instanceof Element && target.closest('.quote-toolbar, .site-auth-modal')) return;
 		close();
 	}, { signal: lifecycle.signal });
 
@@ -388,10 +400,11 @@ export function createInlinePassagePopover(options: InlinePopoverOptions) {
 		open,
 		close,
 		refresh,
+		notifyPosted,
 		isOpen: () => !panel.hidden,
 		activeQuote: () => activeQuote,
 		focusComposer: () => {
-			if (!panel.hidden && options.getViewer()) textarea.focus({ preventScroll: true });
+			if (!panel.hidden) textarea.focus({ preventScroll: true });
 		},
 		destroy: cleanup,
 	};

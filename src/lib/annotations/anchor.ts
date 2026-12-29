@@ -162,10 +162,34 @@ export function buildQuoteCitationUrl(quote: QuoteSelector, baseUrl = window.loc
 	return `${url.origin}${url.pathname}${url.search}${encodeQuoteHash(quote)}`;
 }
 
+let focusHighlightTimer = 0;
+let focusHighlightAbort: AbortController | null = null;
+
+function clearFocusHighlight() {
+	window.clearTimeout(focusHighlightTimer);
+	focusHighlightTimer = 0;
+	focusHighlightAbort?.abort();
+	focusHighlightAbort = null;
+	if (document.querySelector('[data-passage-popover]:not([hidden])')) return;
+	if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
+		CSS.highlights.delete('discussion-quote');
+	}
+}
+
 export function focusQuote(location: QuoteLocation, quote: QuoteSelector, behavior: ScrollBehavior = 'smooth') {
 	const range = rangeFromLocation(location, quote);
 	if (range && typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined') {
+		window.clearTimeout(focusHighlightTimer);
+		focusHighlightAbort?.abort();
 		CSS.highlights.set('discussion-quote', new Highlight(range));
+		const controller = new AbortController();
+		focusHighlightAbort = controller;
+		focusHighlightTimer = window.setTimeout(clearFocusHighlight, 3200);
+		document.addEventListener('pointerdown', (event) => {
+			const target = event.target as Element | null;
+			if (target?.closest('.cloud-comment__quote--link, [data-passage-popover]')) return;
+			clearFocusHighlight();
+		}, { capture: true, once: true, signal: controller.signal });
 	} else {
 		location.block.classList.add('is-quote-target');
 		window.setTimeout(() => location.block.classList.remove('is-quote-target'), 2600);

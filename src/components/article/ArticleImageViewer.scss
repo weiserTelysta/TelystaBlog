@@ -8,28 +8,152 @@
 	outline: 2px solid var(--color-focus);
 	outline-offset: 4px;
 }
+.prose a[aria-haspopup='dialog'][aria-busy='true'] {
+	opacity: 0.62;
+	cursor: progress;
+	transition: opacity 160ms ease;
+}
+
 .article-lightbox {
-	--pswp-bg: var(--color-background);
+	--pswp-bg: color-mix(in srgb, var(--bg, var(--color-background, #faf5ec)) 95%, #fff);
 	--pswp-placeholder-bg: transparent;
-	--pswp-icon-color: var(--color-text);
-	--pswp-icon-color-secondary: var(--color-background);
+	--pswp-icon-color: var(--ink, var(--color-text, #29211f));
+	--pswp-icon-color-secondary: var(--bg, var(--color-background, #faf5ec));
 	font-family: var(--font-body);
 }
+
+.article-lightbox .pswp__bg {
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+}
+
+/* Explicit close cursor on empty backdrop outside the image */
+.article-lightbox .pswp__bg,
+.article-lightbox .pswp__scroll-wrap,
+.article-lightbox .pswp__item,
+.article-lightbox .pswp__zoom-wrap {
+	cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11.5' fill='%23faf5ec' fill-opacity='0.92' stroke='%23700724' stroke-opacity='0.48' stroke-width='1.1'/%3E%3Cpath d='M9.5 9.5l7 7M16.5 9.5l-7 7' stroke='%23700724' stroke-width='1.55' stroke-linecap='round'/%3E%3C/svg%3E") 13 13, pointer;
+}
+
+/* Explicit zoom cursor over the image itself */
+.article-lightbox .pswp__img {
+	cursor: zoom-in;
+	border-radius: 4px;
+	box-shadow: 0 24px 64px -22px rgb(34 24 20 / 0.24), 0 4px 16px rgb(34 24 20 / 0.08);
+}
+
+.article-lightbox.is-zoomed .pswp__img {
+	cursor: zoom-out;
+}
+
+/* Smooth scale + fade entrance/exit when opened from an inline text image link */
+.article-lightbox--inline .pswp__zoom-wrap {
+	transform-origin: center center;
+}
+
+.article-lightbox--inline .pswp__img {
+	opacity: 0;
+	transform: scale(0.92);
+	transition:
+		transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 210ms ease;
+}
+
+.article-lightbox--inline.is-inline-entered .pswp__img {
+	opacity: 1;
+	transform: scale(1);
+}
+
+.article-lightbox--inline.is-closing .pswp__img {
+	opacity: 0;
+	transform: scale(0.95);
+	transition:
+		transform 190ms cubic-bezier(0.4, 0, 1, 1),
+		opacity 170ms ease;
+}
+
+.article-lightbox .pswp__top-bar {
+	padding: 8px 12px;
+	pointer-events: none;
+}
+
 .article-lightbox .pswp__button {
-	width: 48px;
-	height: 48px;
-	margin: 6px;
+	pointer-events: auto;
+	width: 42px;
+	height: 42px;
+	margin: 4px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--bg-elevated, #fcf8f1) 84%, transparent);
+	border: 1px solid color-mix(in srgb, var(--rule, #d8cfc3) 65%, transparent);
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+	opacity: 0.88;
+	cursor: pointer;
+	transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
+
+.article-lightbox .pswp__button:hover {
+	opacity: 1;
+	border-color: color-mix(in srgb, var(--accent, #700724) 45%, transparent);
+	background: var(--bg-elevated, #fcf8f1);
+}
+
 .article-lightbox .pswp__icn {
-	width: 28px;
-	height: 28px;
-	left: 10px;
-	top: 10px;
+	width: 22px;
+	height: 22px;
+	left: 9px;
+	top: 9px;
 }
+
 .article-lightbox .pswp__button:focus-visible {
-	outline: 2px solid var(--color-focus);
-	outline-offset: -4px;
+	outline: 2px solid var(--accent, var(--color-focus, #700724));
+	outline-offset: 2px;
 }
+
+.article-lightbox__hint {
+	position: absolute;
+	left: 50%;
+	bottom: 16px;
+	z-index: 20;
+	transform: translateX(-50%);
+	max-width: min(560px, calc(100vw - 32px));
+	padding: 5px 14px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--bg-elevated, #fcf8f1) 86%, transparent);
+	border: 1px solid color-mix(in srgb, var(--rule, #d8cfc3) 62%, transparent);
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+	color: var(--ink-muted, #6a5b53);
+	font-size: 0.76rem;
+	line-height: 1.4;
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	pointer-events: none;
+	opacity: 0.88;
+	transition: opacity 180ms ease;
+}
+
+.article-lightbox.is-closing .article-lightbox__hint {
+	opacity: 0;
+}
+
+@media (max-width: 640px) {
+	.article-lightbox__hint {
+		bottom: 12px;
+		font-size: 0.72rem;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.article-lightbox *, .prose .article-image-link { transition: none !important; animation: none !important; }
+	.article-lightbox *,
+	.prose .article-image-link {
+		transition: none !important;
+		animation: none !important;
+	}
+	.article-lightbox--inline .pswp__img {
+		opacity: 1;
+		transform: none;
+	}
 }

@@ -26,8 +26,9 @@ for (const { path, width } of [
   await expect(discussion.locator('[data-comments-status]')).toBeEmpty();
   await expect(discussion.getByRole('heading').locator('.discussion-icon__petal')).toHaveCount(1);
   await expect(login).toHaveCSS('text-decoration-line', 'none');
-  await expect(discussion.locator('form')).toBeHidden();
-  await discussion.getByRole('button', { name: '刷新' }).focus();
+  await expect(discussion.locator('form')).toBeVisible();
+  await expect(discussion.getByRole('button', { name: '登录并发表' })).toBeVisible();
+  await discussion.locator('[data-comments-input]').focus();
   await page.keyboard.press('Tab');
   await expect(login).toBeFocused();
   await expect(login).toBeInViewport();
@@ -67,7 +68,7 @@ test('匿名读者加载较早的主评论后，回复会归入原讨论', async
  const discussion = page.locator('#discussion');
  await expect(discussion.getByText(reply.body)).toBeVisible();
  await expect(discussion.getByText('回复 读者甲')).toBeVisible();
- await expect(discussion.getByRole('textbox')).toBeHidden();
+ await expect(discussion.getByRole('textbox')).toBeVisible();
  await discussion.getByRole('button', { name: '更早的评论' }).click();
  const thread = discussion.locator('.cloud-comment-thread').filter({ hasText: parent.body });
  await expect(thread.locator('.cloud-comment-thread__replies')).toContainText(reply.body);
@@ -88,7 +89,8 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await fixture.attach(context);await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});
   await fixture.db.prepare("INSERT INTO documents(id,kind,title,source,state,access,updated_at,imported_at) VALUES(?1,'ebook','Fixture book','{}','published','public',0,0)").bind('ebook_'+book).run();
   await page.goto('https://telysta.com/ebooks/'+book+'/');const discussion=page.locator('[data-cloud-comments]');
-  await expect(discussion.getByRole('link',{name:'登录参与'})).toBeVisible();await expect(discussion.locator('form')).toBeHidden();
+  await expect(discussion.getByRole('link',{name:'登录参与'})).toBeVisible();await expect(discussion.locator('form')).toBeVisible();
+  await expect(discussion.getByRole('button',{name:'登录并发表'})).toBeVisible();
   const loginHref=await discussion.getByRole('link',{name:'登录参与'}).getAttribute('href');expect(loginHref).toContain('returnTo=');
   await fixture.login(page,'discussion@example.com');await expect(page.locator('#account')).toBeVisible();
   await page.goto('https://telysta.com/ebooks/'+book+'/#discussion');await expect(discussion.locator('form')).toBeVisible();await expect(discussion.getByRole('link',{name:'登录参与'})).toBeHidden();
@@ -109,6 +111,14 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await expect(replyInput).toHaveValue('我也读到了这里。');
   await replies.getByRole('button',{name:'发表评论',exact:true}).click();
   await expect(replies.locator('article')).toContainText('我也读到了这里。');
+  // Verify 2nd-level reply button works and renders "回复 <author>"
+  const secondLevelReplyBtn = replies.locator('article').first().getByRole('button', { name: '回复', exact: true });
+  await expect(secondLevelReplyBtn).toBeVisible();
+  await secondLevelReplyBtn.click();
+  const secondLevelInput = replies.getByRole('textbox', { name: /^回复 / });
+  await secondLevelInput.fill('二级回复也能无缝续聊。');
+  await replies.getByRole('button', { name: '发表评论', exact: true }).click();
+  await expect(replies.locator('article').filter({ hasText: '二级回复也能无缝续聊。' })).toContainText('回复 ');
   await expect(text).toHaveValue('另一个还没写完的问题');
   const mainComment = discussion.locator('article').filter({ hasText: '阅读中的一个问题' });
   await mainComment.getByRole('button',{name:'编辑',exact:true}).click();await mainComment.getByRole('button',{name:'取消',exact:true}).click();await expect(mainComment.getByRole('button',{name:'编辑',exact:true})).toBeFocused();
@@ -116,10 +126,12 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await discussion.screenshot({path:info.outputPath('discussion-'+width+'.png')});
   await context.clearCookies();
   await page.reload();
-  await expect(replies.locator('article')).toContainText('我也读到了这里。');
-  await expect(discussion.getByRole('textbox')).toBeHidden();
+  await expect(replies).toContainText('我也读到了这里。');
+  await expect(discussion.getByRole('textbox')).toBeVisible();
   await discussion.screenshot({path:info.outputPath('anonymous-thread-'+width+'.png')});
-  await discussion.getByRole('link',{name:'登录参与'}).click();
+  // Guest write-first -> click "登录并发表" -> modal login -> auto-submit!
+  await discussion.getByRole('textbox', { name: '写评论', exact: true }).fill('先写后登自动发表测试。');
+  await discussion.getByRole('button', { name: '登录并发表', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '参与讨论' });
   const frame = dialog.frameLocator('iframe');
   await expect(dialog).toBeVisible();
@@ -129,6 +141,7 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await frame.getByRole('button',{name:'登录',exact:true}).click();
   await expect(dialog).not.toBeVisible();
   await expect(page).toHaveURL('https://telysta.com/ebooks/'+book+'/#discussion');
+  await expect(discussion.locator('article').filter({ hasText: '先写后登自动发表测试。' })).toBeVisible();
   await expect(discussion.locator('form')).toBeVisible();
   await context.clearCookies();await fixture.login(page,'weiser@telysta.com');await expect(page.locator('#account')).toBeVisible();
   const navOpen = page.getByRole('button',{name:'打开导航',exact:true});
@@ -141,7 +154,7 @@ for(const width of [390,1440])test('云端讨论匿名登录入口、键盘焦�
   await page.locator('#console-language').click();await expect(page.getByRole('button',{name:'Hide',exact:true}).first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath('moderation-'+width+'.png')});
   await page.getByRole('button',{name:'Hide',exact:true}).first().click();await expect(page.getByRole('button',{name:'Restore',exact:true})).toBeVisible();expect(errors).toEqual([]);
- }finally{await fixture.mf.dispose();}
+ }finally{await context.unrouteAll({behavior:'wait'});await fixture.mf.dispose();}
 });
 
 test('短令牌过期后讨论自动续期：首屏续期、发表 401 自动重试且瞬时故障保留草稿', async ({ page }) => {

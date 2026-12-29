@@ -1,5 +1,6 @@
 import { canReadLibraryBooks, checkLibrarySession, initLibraryAccess, isLibrarySessionFresh, isLibrarySignedIn } from './libraryAccess';
 import { BOOK_FILE_LINK_REL, fileDownloadHref, readingLink } from './readerLinks';
+import { bindSiteAuthTrigger } from '../siteAuthModal';
 import type { Ebook } from './ebooks';
 
 type EbookFile = Ebook['files'][number];
@@ -179,12 +180,20 @@ export function initPublicBookAccess(root: HTMLElement) {
 			loginBtn.dataset.astroReload = '';
 			loginBtn.dataset.astroPrefetch = 'false';
 			loginBtn.textContent = '登录账户';
+			bindSiteAuthTrigger(loginBtn, {
+				title: '登录账户',
+				onAuthenticated: () => { void checkLibrarySession(true).then(sync); },
+			}, controller.signal);
 			const registerBtn = document.createElement('a');
 			registerBtn.className = 'ui-control ui-control--text';
 			registerBtn.href = registerHref;
 			registerBtn.dataset.astroReload = '';
 			registerBtn.dataset.astroPrefetch = 'false';
 			registerBtn.textContent = '注册账户';
+			bindSiteAuthTrigger(registerBtn, {
+				title: '创建账户',
+				onAuthenticated: () => { void checkLibrarySession(true).then(sync); },
+			}, controller.signal);
 			const mailBtn = document.createElement('a');
 			mailBtn.className = 'ui-control ui-control--text';
 			mailBtn.href = mailHref;
