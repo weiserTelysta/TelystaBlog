@@ -125,7 +125,7 @@ test('登录页与工作台使用相同的站点字标和独立打包字体', as
 		const workspaceBrand = page.locator('.console-sidebar .sidebar-wordmark');
 		await expect(workspaceBrand).toBeVisible();
 		await expect(page.locator('.console-sidebar .telysta-lockup__art')).toHaveCount(0);
-		await expect(page.locator('.sidebar-heading .site-header__brand')).toHaveAttribute('href', '/prologue/');
+		await expect(page.locator('.sidebar-heading .site-header__brand')).toHaveAttribute('href', '/');
 		await expect(workspaceBrand).toHaveCSS('font-family', /Telysta Wordmark/);
 		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 		const texture = await fixture.mf.dispatchFetch(site + '/console/rococo-filigree.webp');
@@ -159,6 +159,7 @@ test('讨论弹窗在原文章内登录与注册，账户嵌入限定为同源�
 		const registration = page.locator('#discussion').getByRole('link', { name: '注册', exact: true });
 		const login = page.getByRole('link', { name: '登录参与' });
 		await login.click();
+		await expect(dialog).toHaveCSS('border-radius', '12px');
 		await expect(frame.getByRole('heading', { name: '登录', exact: true })).toBeVisible();
 		await page.screenshot({ path: info.outputPath('discussion-login.png') });
 		await frame.getByLabel('用户名或邮箱').press('Escape');

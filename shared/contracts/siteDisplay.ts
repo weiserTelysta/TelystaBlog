@@ -1,6 +1,6 @@
 /** Single source for the static shell, publication snapshots and owner controls. */
 export const SITE_SECTIONS = [
-	{ id: 'prologue', label: 'Prologue', name: '序章', shortCode: 'Pr', href: '/prologue/' },
+	{ id: 'prologue', label: 'Prologue', name: '序章', shortCode: 'Pr', href: '/' },
 	{ id: 'essays', label: 'Essays', name: '手记', shortCode: 'Es', href: '/essays/' },
 	{ id: 'gallery', label: 'Gallery', name: '画廊', shortCode: 'Ga', href: '/gallery/' },
 	{ id: 'library', label: 'Library', name: '书室', shortCode: 'Li', href: '/library/' },

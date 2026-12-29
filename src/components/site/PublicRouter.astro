@@ -7,7 +7,7 @@ import { ClientRouter } from 'astro:transitions';
 	// Never cache account pages, book files, redirects, forms or URL parameters.
 	const native = (url: URL) => /^\/(?:library\/invited|ebooks\/read|(?:telysta-)?console|login|auth)(?:\/|$)/.test(url.pathname);
 	const section = (url: URL) => url.origin === location.origin && !url.search &&
-		/^\/(?:prologue|essays|gallery|library|links|about|series|resources(?:\/color)?)\/$/.test(url.pathname);
+		/^\/(?:(?:essays|gallery|library|links|about|series|resources(?:\/color)?)\/)?$/.test(url.pathname);
 	const pages = new Map<string, { until: number; result: Promise<Document | null> }>();
 	const revision = () => document.querySelector<HTMLMetaElement>('meta[name="telysta-commit"]')?.content;
 	async function prepare(url: URL) {
@@ -63,7 +63,6 @@ import { ClientRouter } from 'astro:transitions';
 		return result;
 	}
 	function warm(event: Event) {
-		if (document.documentElement.hasAttribute('data-sky')) return;
 		const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
 		if (!link || link.target || link.hasAttribute('download') || link.hasAttribute('data-astro-reload') ||
 			link.dataset.astroPrefetch === 'false') return;
@@ -83,21 +82,6 @@ import { ClientRouter } from 'astro:transitions';
 	});
 	document.addEventListener('astro:before-preparation', (event) => {
 		if (native(event.to)) return event.preventDefault();
-		// The full-screen SVG stage can stall the browser's snapshot step. If the
-		// original stage is still showing, follow the actual link. A later click,
-		// history traversal or a completed swap must never trigger this fallback.
-		if (document.documentElement.hasAttribute('data-sky') && event.navigationType === 'push'
-			&& !event.formData && section(event.to)) {
-			const stage = document.body;
-			const target = event.to.href;
-			const timeout = window.setTimeout(() => {
-				if (document.body === stage && !event.signal.aborted && !event.defaultPrevented
-					&& location.pathname === event.from.pathname) location.assign(target);
-			}, 1500);
-			const clear = () => clearTimeout(timeout);
-			document.addEventListener('astro:before-swap', clear, { once: true, signal: event.signal });
-			event.signal.addEventListener('abort', clear, { once: true });
-		}
 		const load = event.loader;
 		event.loader = async () => {
 			const root = document.documentElement;
@@ -142,13 +126,11 @@ import { ClientRouter } from 'astro:transitions';
 		html:is([data-static="1"],[data-naked="1"])::view-transition-new(root),
 		html:is([data-static="1"],[data-naked="1"])::view-transition-old(telysta-rail),
 		html:is([data-static="1"],[data-naked="1"])::view-transition-new(telysta-rail) {animation:none}
-		html[data-sky]::view-transition-new(root) {animation-duration:.28s}
 		@keyframes page-progress {from{transform:scaleX(.04)}to{transform:scaleX(.88)}}
 		@keyframes page-out {from{opacity:1}to{opacity:0}}
 		@keyframes page-in {from{opacity:0}to{opacity:1}}
 	}
 	@media (prefers-reduced-motion:reduce) {
-		html[data-sky] { view-transition-name: none; }
 		::view-transition-group(*), ::view-transition-new(*), ::view-transition-old(*) {animation:none!important}
 	}
 </style>
