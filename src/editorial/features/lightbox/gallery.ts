@@ -37,7 +37,7 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 	boundGalleryContainers.set(container, record);
 
 	let selection = 0;
-	async function openEntry(item: LightboxEntry, trigger: HTMLElement) {
+	async function openEntry(item: LightboxEntry, trigger: HTMLElement, byKeyboard = false) {
 		const request = ++selection;
 		const { default: PhotoSwipe } = await import('photoswipe');
 		if (request !== selection || containerAbort.signal.aborted || !trigger.isConnected) return;
@@ -45,6 +45,8 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 
 		const thumbnail = trigger.querySelector('img');
 		const loadedThumbnail = thumbnail?.complete && thumbnail.naturalWidth ? thumbnail.currentSrc : undefined;
+		const thumbRect = thumbnail?.getBoundingClientRect();
+		const hasVisibleThumb = Boolean(thumbnail && loadedThumbnail && thumbRect && thumbRect.width > 12 && thumbRect.height > 12);
 
 		// Scoped strictly to THIS artwork's own series/plates (1 for single work, N for series/set)
 		const slides: SlideItem[] = item.plates.map((p, idx) => ({
@@ -52,6 +54,7 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 			msrc: idx === 0 && p.thumbSrc === item.coverSrc && loadedThumbnail
 				? loadedThumbnail
 				: p.thumbSrc || (idx === 0 ? item.coverSrc : undefined),
+			element: idx === 0 && hasVisibleThumb ? thumbnail ?? undefined : undefined,
 			width: p.width,
 			height: p.height,
 			alt: p.alt || (item.plates.length > 1 ? `${item.title} · ${idx + 1}` : item.title),
@@ -96,10 +99,11 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 				left: vp.x < 640 ? 12 : 48,
 				right: vp.x < 640 ? 12 : 48,
 			}),
-			showHideAnimationType: reduced ? 'none' : 'fade',
-			showAnimationDuration: reduced ? 0 : 180,
-			hideAnimationDuration: reduced ? 0 : 160,
+			showHideAnimationType: reduced ? 'none' : hasVisibleThumb ? 'zoom' : 'fade',
+			showAnimationDuration: reduced ? 0 : hasVisibleThumb ? 210 : 180,
+			hideAnimationDuration: reduced ? 0 : 180,
 			zoomAnimationDuration: reduced ? 0 : 200,
+			easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
 			imageClickAction: 'zoom',
 			doubleTapAction: 'zoom',
 			bgClickAction: () => closeViewer(),
@@ -127,7 +131,7 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 			},
 		});
 
-		const session = trackLightbox(pswp, container, trigger, abort);
+		const session = trackLightbox(pswp, container, trigger, abort, byKeyboard);
 		const closeViewer = session.close;
 
 		function navigate(delta: number) {
@@ -170,6 +174,7 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 			const slide = pswp.currSlide;
 			if (!zoomBtn || !slide) return;
 			const isZoomed = slide.currZoomLevel > slide.zoomLevels.initial + 0.02;
+			pswp.element?.classList.toggle('is-zoomed', isZoomed);
 			zoomBtn.innerHTML = isZoomed ? ICONS.zoomOut : ICONS.zoomIn;
 			zoomBtn.title = isZoomed ? '还原大小' : '放大查看';
 			zoomBtn.setAttribute('aria-label', isZoomed ? '还原大小' : '放大查看');
@@ -403,7 +408,7 @@ export function bindGalleryLightbox(element: HTMLElement | null, entries: Lightb
 			const item = record.entries.find((entry) => entry.id === id);
 			if (!item?.plates.length) return;
 			event.preventDefault();
-			openEntry(item, trigger).catch(() => {
+			openEntry(item, trigger, event.detail === 0).catch(() => {
 				if (trigger.isConnected && !containerAbort.signal.aborted && trigger instanceof HTMLAnchorElement)
 					location.assign(trigger.href);
 			});

@@ -39,6 +39,8 @@ for (const width of [390, 1440]) {
 		await page.keyboard.press('Escape');
 		await expect(dialog).toHaveCount(0);
 		await expect(trigger).toBeFocused();
+		await expect(trigger).toHaveAttribute('data-pointer-return-focus', '');
+		await expect(trigger).toHaveCSS('outline-style', 'none');
 		expect(await page.evaluate(() => scrollY)).toBeCloseTo(scroll, 0);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		expect(errors).toEqual([]);
@@ -198,6 +200,6 @@ test('无 JavaScript 时正文与图片仍可阅读', async ({ browser, baseURL 
 		const image = page.locator(imageSelector).first();
 		await image.scrollIntoViewIfNeeded();
 		await expect(image).toBeVisible();
-		await expect(page.locator(imageSelector)).toHaveCount(4);
+		await expect(page.locator(imageSelector)).toHaveCount(5);
 	} finally { await context.close(); }
 });

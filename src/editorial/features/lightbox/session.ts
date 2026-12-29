@@ -13,7 +13,24 @@ export function disposeLightbox(owner: HTMLElement) {
 	if (active?.owner === owner) active.viewer.destroy();
 }
 
-export function trackLightbox(viewer: PhotoSwipe, owner: HTMLElement, trigger: HTMLElement, abort: AbortController) {
+function restoreTriggerFocus(trigger: HTMLElement, byKeyboard: boolean) {
+	if (!trigger.isConnected) return;
+	if (!byKeyboard) {
+		trigger.setAttribute('data-pointer-return-focus', '');
+		const clear = () => trigger.removeAttribute('data-pointer-return-focus');
+		trigger.addEventListener('blur', clear, { once: true });
+		trigger.addEventListener('keydown', clear, { once: true });
+	}
+	trigger.focus({ preventScroll: true });
+}
+
+export function trackLightbox(
+	viewer: PhotoSwipe,
+	owner: HTMLElement,
+	trigger: HTMLElement,
+	abort: AbortController,
+	byKeyboard = false,
+) {
 	active = { viewer, owner };
 	let pendingClose = false;
 	let release: (() => void) | undefined;
@@ -56,7 +73,7 @@ export function trackLightbox(viewer: PhotoSwipe, owner: HTMLElement, trigger: H
 		abort.abort();
 		if (active?.viewer === viewer) active = undefined;
 		release?.();
-		if (trigger.isConnected) trigger.focus({ preventScroll: true });
+		restoreTriggerFocus(trigger, byKeyboard);
 	});
 
 	return { close, useDialog, isClosing: () => pendingClose };

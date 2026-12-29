@@ -3,6 +3,8 @@ type ModalEnvironment = {
 	owners: HTMLElement[];
 	isolated: Map<HTMLElement, OriginalIsolation>;
 	overflow: string;
+	hadScrollLock: boolean;
+	compensation: string;
 };
 
 const environments = new WeakMap<Document, ModalEnvironment>();
@@ -21,6 +23,12 @@ function updateIsolation(body: HTMLElement, environment: ModalEnvironment) {
 	const top = environment.owners.at(-1);
 	if (!top) {
 		body.style.overflow = environment.overflow;
+		const docEl = body.ownerDocument.documentElement;
+		if (!environment.hadScrollLock) {
+			docEl.classList.remove('is-modal-scroll-locked');
+			if (environment.compensation) docEl.style.setProperty('--scrollbar-compensation', environment.compensation);
+			else docEl.style.removeProperty('--scrollbar-compensation');
+		}
 		environments.delete(body.ownerDocument);
 		return;
 	}
@@ -34,14 +42,27 @@ function updateIsolation(body: HTMLElement, environment: ModalEnvironment) {
 
 export function acquireModalEnvironment(root: HTMLElement) {
 	const { ownerDocument: doc } = root;
-	const { body } = doc;
-	const environment: ModalEnvironment = environments.get(doc) ?? {
+	const { body, documentElement: docEl } = doc;
+	const existing = environments.get(doc);
+	const environment: ModalEnvironment = existing ?? {
 		owners: [],
 		isolated: new Map<HTMLElement, OriginalIsolation>(),
 		overflow: body.style.overflow,
+		hadScrollLock: docEl.classList.contains('is-page-scroll-locked') || docEl.classList.contains('is-modal-scroll-locked'),
+		compensation: docEl.style.getPropertyValue('--scrollbar-compensation'),
 	};
 	environments.set(doc, environment);
-	body.style.overflow = 'hidden';
+	if (!existing) {
+		const beforeWidth = docEl.clientWidth;
+		if (!environment.hadScrollLock) docEl.classList.add('is-modal-scroll-locked');
+		body.style.overflow = 'hidden';
+		if (!environment.hadScrollLock) {
+			const delta = Math.max(0, docEl.clientWidth - beforeWidth);
+			if (delta > 0) docEl.style.setProperty('--scrollbar-compensation', `${delta}px`);
+		}
+	} else {
+		body.style.overflow = 'hidden';
+	}
 	environment.owners.push(root);
 	updateIsolation(body, environment);
 

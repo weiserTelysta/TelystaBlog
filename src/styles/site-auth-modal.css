@@ -4,14 +4,14 @@
 	max-height: calc(100dvh - 32px);
 	margin: auto;
 	padding: 0;
-	border: 1px solid color-mix(in srgb, var(--rule, #d8cfc3) 82%, transparent);
-	border-top: 2.5px solid var(--accent, var(--color-accent, #700724));
+	border: 1px solid var(--telysta-rule, #d8cfc3);
+	border-top: 2px solid var(--camellia-wine, var(--accent, #700724));
 	border-radius: 12px;
-	background: var(--telysta-paper, #f7f2e9);
+	background: var(--camellia-porcelain, #fcf7ef);
 	color: var(--telysta-ink, #29211f);
 	box-shadow:
-		0 28px 68px -20px rgb(34 24 20 / 0.34),
-		0 6px 18px -6px rgb(34 24 20 / 0.12);
+		0 24px 60px -20px rgb(34 24 20 / 0.28),
+		0 4px 14px -4px rgb(34 24 20 / 0.08);
 	overflow: hidden;
 	opacity: 0;
 	transform: translateY(12px) scale(0.982);
@@ -47,8 +47,8 @@
 	justify-content: space-between;
 	gap: 1rem;
 	padding: 0.72rem 0.9rem 0.68rem 1.35rem;
-	border-bottom: 1px solid color-mix(in srgb, var(--rule, #d8cfc3) 64%, transparent);
-	background: color-mix(in srgb, var(--telysta-paper-raised, #fcf8f1) 70%, var(--telysta-paper, #f7f2e9));
+	border-bottom: 1px solid var(--telysta-rule, #d8cfc3);
+	background: color-mix(in srgb, var(--camellia-pearl, #fcf2e2) 55%, var(--camellia-porcelain, #fcf7ef));
 }
 
 .site-auth-modal__title {
@@ -85,7 +85,7 @@
 
 .site-auth-modal__body {
 	position: relative;
-	background: var(--telysta-paper, #f7f2e9);
+	background: var(--camellia-porcelain, #fcf7ef);
 	overflow-y: auto;
 	max-height: calc(100dvh - 88px);
 }

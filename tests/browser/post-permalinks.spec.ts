@@ -22,10 +22,10 @@ test('所有公开文章、搜索与 sitemap 使用短编号，全部旧文件�
 		expect(response.status(), post.file).toBe(200);
 		const html = await response.text();
 		const sourceHash = createHash('sha256').update(normalizePublicationSource(readFileSync(post.file, 'utf8'))).digest('hex');
-		expect(html).toContain(`data-telysta-post="${post.href.split('/')[2]}" data-post-source="${sourceHash}"`);
+		const postId = post.href.split('/')[2];
+		expect(html).toContain(`data-telysta-post="${postId}" data-post-source="${sourceHash}"`);
 		expect(html).toContain(`rel="canonical" href="https://telysta.com${post.href}"`);
-		expect(html).toContain('data-mapping="specific"');
-		expect(html).toContain(`data-term="${encodeURI(post.data.commentId ?? post.id)}"`);
+		expect(html).toContain(`data-cloud-comments data-thread-kind="post" data-thread-id="${postId}"`);
 		expect(sitemap).toContain(`https://telysta.com${post.href}`);
 		expect(search.some((item: { href: string }) => item.href === post.href)).toBe(true);
 	}

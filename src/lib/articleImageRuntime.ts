@@ -15,7 +15,7 @@ function imageUrl(image: HTMLImageElement) {
 	} catch { return undefined; }
 }
 
-async function openImage(image: HTMLImageElement, trigger: HTMLAnchorElement) {
+async function openImage(image: HTMLImageElement, trigger: HTMLAnchorElement, byKeyboard = false) {
 	if (pending || viewer || document.querySelector('.pswp, dialog[open]')) return;
 	const request = new AbortController();
 	pending = request;
@@ -34,7 +34,7 @@ async function openImage(image: HTMLImageElement, trigger: HTMLAnchorElement) {
 			trigger.title = ARTICLE_PAGE_CONFIG.imageViewer.errorLabel;
 			return;
 		}
-		viewer = openArticleImage(image, trigger, () => { viewer = undefined; });
+		viewer = openArticleImage(image, trigger, () => { viewer = undefined; }, byKeyboard);
 	} catch {
 		// Keep the ordinary image link usable if the optional viewer chunk fails.
 		if (!request.signal.aborted && trigger.isConnected) window.location.assign(trigger.href);
@@ -72,7 +72,7 @@ function bindImageTrigger(image: HTMLImageElement, trigger: HTMLAnchorElement) {
 		// click stays in the article while a lazy or linked image is loading.
 		if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 		event.preventDefault();
-		void openImage(image, trigger);
+		void openImage(image, trigger, event.detail === 0);
 	});
 }
 
@@ -121,7 +121,7 @@ export function initArticleImageRuntime() {
 				linkedImage.alt = trigger.textContent?.trim() || '';
 				linkedImage.src = src;
 			}
-			void openImage(linkedImage, trigger);
+			void openImage(linkedImage, trigger, event.detail === 0);
 		});
 		imageTriggers.add(trigger);
 	});
