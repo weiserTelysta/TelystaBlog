@@ -9,7 +9,7 @@ interface Props {
 const { resource, number } = Astro.props;
 const headingId = `resource-title-${resource.slug}`;
 const dateId = `resource-date-${resource.slug}`;
-const detailHref = `/resources/${resource.slug}/`;
+const detailHref = resource.externalHref ?? `/resources/${resource.slug}/`;
 const MONTHS_AP = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 function formatPublishDate(iso?: string): string | null {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso?.trim() ?? '');
@@ -27,7 +27,8 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 	<a class="resource-card" href={detailHref} aria-labelledby={headingId} aria-describedby={dateId}>
 		<em aria-hidden="true">{String(number).padStart(2, '0')}</em>
 		<div>
-			<h2 class="resource-card__title" id={headingId}>{resource.title}</h2>
+			<h2 class="resource-card__title" id={headingId}>{resource.title}{resource.externalHref && <span aria-hidden="true"> ↗</span>}</h2>
+			{resource.externalHref && <p>{resource.description}</p>}
 			<div class="resource-meta">
 				<span>{resource.format || resource.category}</span>
 				<time class="resource-card__date" id={dateId} datetime={dateTime}>{dateText}</time>
@@ -61,6 +62,7 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 		color:var(--ink-muted);
 		font: .88rem/1.5 var(--font-editorial-title);
 	}
+	p { margin:.35rem 0 0; color:var(--ink-secondary); font-size:.94rem; line-height:1.6; }
 	time { font-style:italic }
 	.resource-card:is(:hover,:focus-visible) h2 { color:var(--accent) }
 </style>

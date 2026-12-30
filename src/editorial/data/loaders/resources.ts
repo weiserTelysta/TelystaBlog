@@ -41,6 +41,12 @@ export function getAllResources(): ResourceCatalogItem[] {
 // Standalone tools have their own Astro routes. Only archive records generate volume pages.
 export function getResourceDirectory(): ResourceCatalogItem[] {
 	return [{
+		slug: 'telystascribe', title: 'TelystaScribe', category: '工具', format: 'macOS · Windows',
+		year: '2026', updatedAt: '2026-12-30',
+		description: '对照扫描原页校正 OCR 文字，排成横版或竖版 EPUB。',
+		externalHref: 'https://weisertelysta.github.io/TelystaScribe/zh/',
+		tags: ['电子书', 'OCR', 'PDF', 'EPUB', '校对', '排版'], detailContent: { kind: 'collection', sections: [] },
+	}, {
 		slug: 'color', title: 'Telysta 色板', category: '设计资源', format: 'HEX · CSS',
 		year: '2026', updatedAt: '2026-12-21',
 		description: '取自山茶花徽的五种颜色，可复制色值或下载样式表。',

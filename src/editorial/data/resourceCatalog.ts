@@ -43,6 +43,7 @@ export type ResourceDetailContent =
 	  };
 
 export interface ResourceCatalogItem {
+	externalHref?: string;
 	slug: string;
 	title: string;
 	subtitle?: string;
