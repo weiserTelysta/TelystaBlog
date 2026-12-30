@@ -285,7 +285,7 @@ test('移动端点击左上文字标打开导航，不显示 Menu 按钮，并�
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveJSProperty('open', false);
 	await expect(menu).toBeFocused();
-	await expect(page.locator('[data-resource-card]')).toHaveCount(2);
+	await expect(page.locator('[data-resource-card]')).toHaveCount(3);
 });
 
 test('文章和档案的阅读与目录保留正式地址', async ({ page }) => {
