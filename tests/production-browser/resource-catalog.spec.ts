@@ -15,7 +15,10 @@ test('分类、检索和重访保留目录状态与元数据', async ({ page }) 
 	await page.getByRole('searchbox').fill('DOCX');
 	await expect(page.locator('[data-compact-empty]')).toBeVisible();
 	await page.locator('[data-compact-reset]').click();
-	await expect(page.locator('[data-compact-item]:visible')).toHaveCount(2);
+	await expect(page.locator('[data-compact-item]:visible')).toHaveCount(3);
+	await page.locator('[data-compact-category="工具"]').click();
+	await expect(page.locator('[data-compact-item]:visible')).toHaveCount(1);
+	await expect(page.getByRole('link', { name: 'TelystaScribe' })).toHaveAttribute('href', 'https://weisertelysta.github.io/TelystaScribe/zh/');
 });
 
 test('多页目录按检索结果分页，刷新仍定位到原页', async ({ page }) => {
