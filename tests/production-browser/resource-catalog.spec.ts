@@ -34,6 +34,17 @@ test('资源按章直接展示，快捷搜索与旧分类链接均可使用', as
 	await expect(archive).toBeHidden();
 });
 
+test('侧栏切换断点前后保留双列工具，章名用正体', async ({ page }) => {
+	await page.goto('/resources/');
+	for (const width of [885, 901, 1050]) {
+		await page.setViewportSize({ width, height: 760 });
+		const tools = page.locator('#tools');
+		const positions = await tools.getByRole('link').evaluateAll(links => links.map(a => a.getBoundingClientRect().top));
+		expect(positions[1]).toBeCloseTo(positions[0]);
+		await expect(tools.locator('h2 span')).not.toHaveCSS('font-family', /MonteCarlo|cursive/i);
+	}
+});
+
 test('窄屏无脚本也能访问两章，序号不拆行', async ({ browser }) => {
 	const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
 	await page.goto('/resources/');
