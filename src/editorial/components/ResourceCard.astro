@@ -8,7 +8,7 @@ interface Props {
 
 const { resource, number } = Astro.props;
 const headingId = `resource-title-${resource.slug}`;
-const dateId = `resource-date-${resource.slug}`;
+const metaId = `resource-meta-${resource.slug}`;
 const detailHref = resource.externalHref ?? `/resources/${resource.slug}/`;
 const MONTHS_AP = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 function formatPublishDate(iso?: string): string | null {
@@ -24,14 +24,13 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 ---
 
 <article data-resource-card={resource.slug}>
-	<a class="resource-card" href={detailHref} aria-labelledby={headingId} aria-describedby={dateId}>
-		<em aria-hidden="true">{String(number).padStart(2, '0')}</em>
+	<a class="resource-card" href={detailHref} aria-labelledby={headingId} aria-describedby={metaId}>
+		<span class="number" aria-hidden="true">{String(number).padStart(2, '0')}</span>
 		<div>
-			<h2 class="resource-card__title" id={headingId}>{resource.title}{resource.externalHref && <span aria-hidden="true"> ↗</span>}</h2>
-			{resource.externalHref && <p>{resource.description}</p>}
-			<div class="resource-meta">
+			<h3 class="resource-card__title" id={headingId}>{resource.title}{resource.externalHref && <span aria-hidden="true">↗</span>}</h3>
+			<div class="resource-meta" id={metaId}>
 				<span>{resource.format || resource.category}</span>
-				<time class="resource-card__date" id={dateId} datetime={dateTime}>{dateText}</time>
+				<time class="resource-card__date" datetime={dateTime}>{dateText}</time>
 			</div>
 		</div>
 	</a>
@@ -39,30 +38,41 @@ const dateTime = /^\d{4}-\d{2}-\d{2}$/.test(resource.updatedAt ?? '') ? resource
 
 <style>
 	.resource-card {
-		display: flex;
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
 		align-items: baseline;
-		gap: 1.1rem;
-		padding-block: .65rem;
+		gap: .85rem;
+		padding-block: .525rem;
 		text-decoration: none;
-		overflow-wrap: anywhere;
 	}
-	em { color:var(--accent); font:italic 1.25rem Georgia,serif; }
-	h2 {
-		margin:0;
-		font:500 clamp(1.28rem,1.75vw,1.6rem)/1.4 var(--font-editorial-title);
-		color:var(--ink);
-		letter-spacing:.04em;
-		transition:color .2s;
+	.number {
+		white-space: nowrap;
+		color: var(--accent);
+		font: 400 .875rem/1.5 var(--font-editorial-title);
+		font-variant-numeric: lining-nums tabular-nums;
+	}
+	h3 {
+		margin: 0;
+		font: 400 1.1875rem/1.45 var(--font-editorial-title);
+		color: var(--ink);
+		letter-spacing: .035em;
+		overflow-wrap: anywhere;
+		transition: color .2s;
+	}
+	h3 span {
+		display: inline-block;
+		margin-inline-start: .4em;
+		font: 400 .66em/1 var(--font-sans);
+		vertical-align: .22em;
 	}
 	.resource-meta {
-		display:flex;
-		flex-wrap:wrap;
-		gap:.35rem 1.1rem;
-		margin-top:.6rem;
-		color:var(--ink-muted);
-		font: .88rem/1.5 var(--font-editorial-title);
+		display: flex;
+		flex-wrap: wrap;
+		gap: .15rem .875rem;
+		margin-top: .25rem;
+		color: var(--ink-muted);
+		font: .875rem/1.5 var(--font-editorial-title);
 	}
-	p { margin:.35rem 0 0; color:var(--ink-secondary); font-size:.94rem; line-height:1.6; }
-	time { font-style:italic }
-	.resource-card:is(:hover,:focus-visible) h2 { color:var(--accent) }
+	time { font-variant-numeric: lining-nums; }
+	.resource-card:is(:hover, :focus-visible) h3 { color: var(--accent); }
 </style>

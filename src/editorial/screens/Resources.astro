@@ -2,25 +2,19 @@
 import EditorialLayout from '@editorial-layout';
 import '../styles/resource-folio.css';
 import ResourceCard from '../components/ResourceCard.astro';
-import { getResourceMetadata, type ResourceCatalogItem } from '../data/resourceCatalog';
+import type { getResourceDirectory } from '../data/loaders/resources';
+import { getResourceMetadata } from '../data/resourceCatalog';
 
 interface Props {
-	resources: ResourceCatalogItem[];
+	chapters: ReturnType<typeof getResourceDirectory>;
 }
 
-const { resources } = Astro.props;
-const collator = new Intl.Collator('zh-Hans');
-const options = (values: (string | undefined)[]) =>
-	[...new Set(values.filter((value): value is string => Boolean(value)))].sort(collator.compare);
-const categories = new Map<string, number>();
-for (const { category } of resources) categories.set(category, (categories.get(category) ?? 0) + 1);
-const series = options(resources.map((item) => item.series));
-const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.some((item) => !item.series));
+const { chapters } = Astro.props;
 ---
 
 <EditorialLayout
-	title="资源目录 · Telysta 色板与数字文献"
-	description="Telysta 色板、公开数字文献与参考资料目录，系统收录经史料核对与可检索全文转录的早期互联网文化档案（含《元素法典》四卷完整归档、历史评述与原件校验下载）。"
+	title="资源目录 · 工具与档案"
+	description="TelystaScribe 电子书 OCR 校对与排版工具、Telysta 山茶色板，以及《元素法典》四卷全文、原件与史料。"
 	initialPalette="warm"
 	initialSection="resources"
 	initialPattern="auto"
@@ -35,303 +29,224 @@ const hasSeriesFilter = series.length > 1 || (series.length === 1 && resources.s
 	</script>
 	<div class="lab-stage section-index resources-compact resource-folio" data-compact-directory>
 		<h1 class="lab-visually-hidden">资源目录</h1>
-		<header class="resources-head">
-			<div class="section-toolbar resources-toolbar">
-				<nav class="section-toolbar__filters resources-filters" aria-label="资源分类" data-compact-categories class:list={{ extensive: categories.size > 4 }}>
-					{[['', resources.length] as const, ...categories].map(([category, count]) => (
-						<button type="button" class="section-filter" data-compact-category={category} aria-pressed={!category}>
-							{category || '全部'}<small>{count}</small>
-						</button>
-					))}
-				</nav>
-				<div class="compact-toolbar" data-compact-toolbar>
-					<label class="compact-search">
-						<svg class="compact-search__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-							<circle cx="7" cy="7" r="4.5" />
-							<path d="m10.5 10.5 3 3" stroke-linecap="round" />
-						</svg>
-						<input type="search" aria-label="搜索资源" placeholder="搜索名称、标签或格式" autocomplete="off" data-compact-search />
-					</label>
-					{hasSeriesFilter && (
-						<select aria-label="资源系列" data-compact-series>
-							<option value="">全部系列</option>
-							{series.map((name) => <option value={name}>{name}</option>)}
-						</select>
-					)}
-					<span class="section-toolbar__aside compact-toolbar__count" role="status" data-compact-count>{resources.length} 项资源</span>
-				</div>
-			</div>
-		</header>
-		<div class="folio-leaf">
-			<ul class="compact-grid" data-resources-grid role="list">
-				{resources.map((resource, index) => (
-					<li
-						data-compact-item={resource.slug}
-						data-category={resource.category}
-						data-series={resource.series}
-						data-search={[
-							resource.title, resource.subtitle, getResourceMetadata(resource),
-							resource.year, resource.format, resource.series, resource.description, ...resource.tags,
-						].filter(Boolean).join(' ')}
-					>
-						<ResourceCard resource={resource} number={index+1} />
-					</li>
-				))}
-			</ul>
-
-			<p class="compact-empty" data-compact-empty hidden>
-				未寻到相关资源。 <button type="button" data-compact-reset>恢复全部</button>
-			</p>
-			<nav class="compact-paging" aria-label="资源目录分页" data-compact-paging hidden>
-				<button type="button" data-compact-prev>上一页</button>
-				<span data-compact-page></span>
-				<button type="button" data-compact-next>下一页</button>
-			</nav>
-
+		<div class="compact-toolbar" data-compact-toolbar hidden>
+			<input type="search" aria-label="搜索资源" placeholder="搜索名称、标签或格式" autocomplete="off" data-compact-search />
+			<span role="status" data-compact-count></span>
 		</div>
+		{chapters.map(({ id, title, label, items }) => items.length > 0 && (
+			<section id={id} aria-labelledby={`heading-${id}`} data-resource-chapter>
+				<h2 id={`heading-${id}`}><span lang="en">{title}</span>{label}</h2>
+				<ul class="compact-grid" role="list">
+					{items.map((resource, index) => (
+						<li
+							data-compact-item={resource.slug}
+							data-search={[
+								title, label, resource.title, resource.subtitle, getResourceMetadata(resource),
+								resource.series, resource.description, ...resource.tags,
+							].filter(Boolean).join(' ')}
+						>
+							<ResourceCard resource={resource} number={index + 1} />
+						</li>
+					))}
+				</ul>
+				<nav class="compact-paging" aria-label={`${label}分页`} data-compact-paging hidden>
+					<button type="button" data-compact-prev>上一页</button>
+					<span data-compact-page></span>
+					<button type="button" data-compact-next>下一页</button>
+				</nav>
+			</section>
+		))}
+		<p class="section-empty" data-compact-empty hidden>
+			未寻到相关资源。 <button type="button" class="section-action" data-compact-reset>恢复全部</button>
+		</p>
 	</div>
 </EditorialLayout>
 
 <style>
 	.resources-compact.resource-folio {
 		display: block;
-		padding-block: 0 4rem;
+		container-type: inline-size;
+		padding-block: var(--space-3) 4rem;
 	}
-	.folio-leaf { display: block; }
-	.resources-head {
-		margin-bottom: 24px;
+	section:not([hidden]) {
+		display: grid;
+		grid-template-columns: clamp(8rem, 13%, 10rem) minmax(0, 1fr);
+		align-items: baseline;
+		column-gap: 1.75rem;
+		scroll-margin-block-start: 5rem;
 	}
-	.resources-toolbar {
-		justify-content: space-between;
-		gap: 8px 20px;
+	section:not([hidden]) ~ section:not([hidden]) {
+		margin-block-start: 1.25rem;
+		padding-block-start: 1.25rem;
+		border-block-start: 1px solid var(--rule);
 	}
-	.resources-filters {
-		gap: 4px 10px;
-	}
-	.resources-filters button {
-		padding-inline: 4px;
-	}
-	.resources-filters small {
-		font: italic 0.82rem Georgia, serif;
-		margin-left: 0.35rem;
-		opacity: 0.78;
-	}
-	.compact-toolbar {
-		margin-inline-start: auto;
-		display: inline-flex;
-		flex-wrap: nowrap;
-		align-items: center;
-		gap: 14px;
-		min-width: 0;
-		color: var(--ink-secondary);
-		font: 400 13.5px/1.5 var(--font-sans);
-	}
-	.compact-search {
-		display: inline-flex;
-		align-items: center;
-		gap: 7px;
-		padding: 0 2px;
-		min-block-size: 36px;
-		border-bottom: 1px solid transparent;
+	h2 {
+		display: flex;
+		align-items: baseline;
+		gap: .75rem;
+		margin: 0;
 		color: var(--ink-muted);
-		transition: border-color 160ms ease, color 160ms ease;
+		font: 400 .8125rem/1.5 var(--font-prose);
+		letter-spacing: .12em;
 	}
-	.compact-search:focus-within {
-		border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent);
-		color: var(--ink);
+	h2 span {
+		color: var(--accent);
+		font: 400 1.1875rem/1.4 var(--font-editorial-title);
+		letter-spacing: .035em;
 	}
-	.compact-search__icon {
-		flex-shrink: 0;
-		opacity: 0.75;
-	}
-	.compact-toolbar :is(input, select) {
-		border: 0;
-		color: inherit;
-		background: transparent;
-		font: inherit;
-		min-width: 0;
-		min-height: 36px;
-	}
-	.compact-toolbar input {
-		width: 14.5rem;
-		max-width: 100%;
-		font: 400 13.5px/1.5 var(--font-prose);
-		color: var(--ink);
-	}
-	.compact-toolbar input:focus {
-		outline: none;
-	}
-	.compact-toolbar input::placeholder {
-		color: var(--ink-muted);
-	}
-	.compact-toolbar__count {
-		margin-inline-start: 0;
-		flex-shrink: 0;
-		white-space: nowrap;
-	}
-	.resources-compact button { min-height: 36px; }
-	.resources-compact button:is(:hover, [aria-pressed='true']) { color: var(--accent); }
-	.resources-compact :focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 	.compact-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-		gap: 1.65rem 2rem;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+		gap: .625rem 1.5rem;
 		padding: 0;
 		margin: 0;
 		list-style: none;
 	}
-	.compact-paging {
+	.compact-toolbar:not([hidden]), .compact-paging:not([hidden]) {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
+		gap: 1.25rem;
+		color: var(--ink-muted);
+		font: 400 .9rem/1.5 var(--font-editorial-title);
+	}
+	.compact-toolbar {
+		margin-bottom: 1.25rem;
+		justify-content: space-between;
+	}
+	.compact-toolbar input {
+		flex: 1;
+		min-width: 0;
+		max-width: 22rem;
+		min-height: 36px;
+		background: transparent;
+		border: 0;
+		border-bottom: 1px solid var(--rule);
+		color: var(--ink);
+		font: inherit;
+	}
+	.compact-paging {
+		grid-column: 2;
 		justify-content: center;
-		gap: 0.45rem 1.35rem;
-		margin-top: 2rem;
-		color: var(--ink-secondary);
+		margin-top: .75rem;
 	}
-	.compact-paging[hidden] { display: none; }
-	@media (max-width: 900px) {
-		.resources-toolbar { gap: 8px 14px; }
-		.compact-toolbar {
-			margin-inline-start: 0;
-			width: 100%;
-			flex-wrap: wrap;
-			justify-content: space-between;
-		}
-		.compact-search { flex: 1 1 12rem; }
-		.compact-toolbar input { width: 100%; }
-		.resources-filters.extensive:not([hidden]) {
-			flex-wrap: nowrap;
-			overflow: auto;
-			white-space: nowrap;
-		}
+	button { min-height: 36px; }
+	button:disabled { opacity: .55; }
+	button:enabled:hover { color: var(--accent); }
+	/* Keep two columns when the sidebar reduces the available width. */
+	@container (max-width: 47rem) {
+		section:not([hidden]) { display: block; }
+		h2 { margin-bottom: .5rem; }
+		h2 span { font-size: 1.125rem; }
 	}
-	@media (scripting: none) {
-		.resources-filters:not([hidden]), .compact-toolbar[data-compact-toolbar] { display: none; }
+	@container (max-width: 36.5rem) {
+		.compact-grid { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+		section:not([hidden]) ~ section:not([hidden]) {
+			margin-block-start: .875rem;
+			padding-block-start: 1rem;
+		}
 	}
 </style>
 
 <script>
 	import { onPage } from '@site/editorial/scripts/page';
-	onPage('[data-compact-toolbar]', (signal) => {
-		const toolbar = document.querySelector<HTMLElement>('[data-compact-toolbar]');
+	onPage('[data-compact-directory]', (signal) => {
+		const directory = document.querySelector<HTMLElement>('[data-compact-directory]')!;
+		const toolbar = directory.querySelector<HTMLElement>('[data-compact-toolbar]')!;
+		const search = toolbar.querySelector<HTMLInputElement>('[data-compact-search]')!;
+		const count = toolbar.querySelector<HTMLElement>('[data-compact-count]')!;
+		const empty = directory.querySelector<HTMLElement>('[data-compact-empty]')!;
+		const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim();
+		const pageSize = 12;
+		const chapters = Array.from(directory.querySelectorAll<HTMLElement>('[data-resource-chapter]'), section => {
+			const paging = section.querySelector<HTMLElement>('[data-compact-paging]')!;
+			return {
+				section, paging, page: 1, key: `${section.id}-page`,
+				prev: paging.querySelector<HTMLButtonElement>('[data-compact-prev]')!,
+				next: paging.querySelector<HTMLButtonElement>('[data-compact-next]')!,
+				pageLabel: paging.querySelector<HTMLElement>('[data-compact-page]')!,
+				items: Array.from(section.querySelectorAll<HTMLElement>('[data-compact-item]'), element => ({
+					element, text: normalize(element.dataset.search ?? ''),
+				})),
+			};
+		});
+		const smallDirectory = chapters.reduce((total, chapter) => total + chapter.items.length, 0) <= 6;
 
-		if (toolbar) {
-			const search = toolbar.querySelector<HTMLInputElement>('[data-compact-search]')!;
-			const nav = document.querySelector<HTMLElement>('[data-compact-categories]')!;
-			const categories = Array.from(nav.querySelectorAll<HTMLButtonElement>('[data-compact-category]'));
-			let category = '';
-			const series = toolbar.querySelector<HTMLSelectElement>('[data-compact-series]');
-			const count = toolbar.querySelector<HTMLElement>('[data-compact-count]')!;
-			const empty = document.querySelector<HTMLElement>('[data-compact-empty]')!;
-			const paging = document.querySelector<HTMLElement>('[data-compact-paging]')!;
-			const prev = paging.querySelector<HTMLButtonElement>('[data-compact-prev]')!;
-			const next = paging.querySelector<HTMLButtonElement>('[data-compact-next]')!;
-			const pageLabel = paging.querySelector<HTMLElement>('[data-compact-page]')!;
-			const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim();
-			const items = Array.from(document.querySelectorAll<HTMLElement>('[data-compact-item]'), (element) => ({
-				element,
-				text: normalize(element.dataset.search ?? ''),
-			}));
-			const pageSize = 12;
-			let page = 1;
+		function update(mode: 'replaceState' | 'pushState') {
+			const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+			const url = new URL(location.href);
+			for (const key of ['category', 'series', 'q', 'page']) url.searchParams.delete(key);
+			if (search.value.trim()) url.searchParams.set('q', search.value.trim());
 
-			function update(mode: 'replaceState' | 'pushState') {
-				const terms = normalize(search.value).split(/\s+/).filter(Boolean);
-				const matches = items.filter(({ element, text }) =>
-					(!category || category === element.dataset.category) &&
-					(!series?.value || series.value === element.dataset.series) &&
-					terms.every((term) => text.includes(term)),
-				);
-				for (const button of categories) {
-					const active = category === button.dataset.compactCategory;
-					button.setAttribute('aria-pressed', String(active));
-					if (active && nav.scrollWidth > nav.clientWidth) {
-						nav.scrollLeft += button.getBoundingClientRect().left - nav.getBoundingClientRect().left;
-					}
-				}
+			let total = 0;
+			for (const chapter of chapters) {
+				const matches = chapter.items.filter(({ text }) => terms.every(term => text.includes(term)));
+				total += matches.length;
+				chapter.section.hidden = matches.length === 0;
 				const pages = Math.max(1, Math.ceil(matches.length / pageSize));
-				page = Math.min(page, pages);
-				const visible = new Set(matches.slice((page - 1) * pageSize, page * pageSize));
-				for (const item of items) item.element.hidden = !visible.has(item);
-				count.textContent = matches.length === items.length ? `${items.length} 项资源` : `${matches.length} / ${items.length} 项资源`;
-				empty.hidden = matches.length !== 0;
-				paging.hidden = pages === 1;
-				prev.disabled = page === 1;
-				next.disabled = page === pages;
-				pageLabel.textContent = `${page} / ${pages}`;
-
-				const url = new URL(location.href);
-				for (const [key, value] of Object.entries({
-					q: search.value.trim(), category, series: series?.value, page: page > 1 ? String(page) : '',
-				})) {
-					if (value) url.searchParams.set(key, value);
-					else url.searchParams.delete(key);
-				}
-				if (url.href !== location.href) history[mode](history.state, '', url);
-				return matches[(page - 1) * pageSize]?.element;
+				chapter.page = Math.min(chapter.page, pages);
+				const visible = matches.slice((chapter.page - 1) * pageSize, chapter.page * pageSize);
+				for (const item of chapter.items) item.element.hidden = !visible.includes(item);
+				chapter.paging.hidden = pages === 1;
+				chapter.prev.disabled = chapter.page === 1;
+				chapter.next.disabled = chapter.page === pages;
+				chapter.pageLabel.textContent = `${chapter.page} / ${pages}`;
+				if (chapter.page > 1) url.searchParams.set(chapter.key, String(chapter.page));
+				else url.searchParams.delete(chapter.key);
 			}
-
-			function restore() {
-				const params = new URLSearchParams(location.search);
-				search.value = params.get('q') ?? '';
-				const requested = params.get('category');
-				category = categories.find(button => button.dataset.compactCategory === requested)?.dataset.compactCategory ?? '';
-				if (series) {
-					series.value = params.get('series') ?? '';
-					if (series.selectedIndex < 0) series.selectedIndex = 0;
-				}
-				page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
-				update('replaceState');
-			}
-
-			search.addEventListener('input', () => {
-				page = 1;
-				update('replaceState');
-			});
-			for (const button of categories) {
-				button.addEventListener('click', () => {
-					category = button.dataset.compactCategory ?? '';
-					if (series) series.value = '';
-					page = 1;
-					update('pushState');
-				});
-			}
-			series?.addEventListener('change', () => {
-				page = 1;
-				update('pushState');
-			});
-			empty.querySelector('button')?.addEventListener('click', () => {
-				search.value = '';
-				category = '';
-				if (series) series.value = '';
-				page = 1;
-				update('pushState');
-				search.focus();
-			});
-			for (const [button, step] of [[prev, -1], [next, 1]] as const) {
-				button.addEventListener('click', () => {
-					page += step;
-					update('pushState')?.querySelector('a')?.focus();
-				});
-			}
-			document.addEventListener('keydown', (event) => {
-				if (event.isComposing) return;
-				if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' &&
-					!document.querySelector('dialog[open]')) {
-					event.preventDefault();
-					search.focus();
-					search.select();
-				}
-				if (event.target === search && event.key === 'Escape') {
-					search.value = '';
-					page = 1;
-					update('replaceState');
-				}
-			}, { signal });
-			window.addEventListener('popstate', restore, { signal });
-			restore();
-
+			count.textContent = `${total} 项资源`;
+			empty.hidden = total !== 0;
+			if (url.href !== location.href) history[mode](history.state, '', url);
 		}
+
+		function restore() {
+			const params = new URLSearchParams(location.search);
+			// Old category and series bookmarks open as editable searches.
+			search.value = ['category', 'series', 'q'].map(key => params.get(key)).filter(Boolean).join(' ');
+			toolbar.hidden = smallDirectory && !search.value;
+			for (const chapter of chapters) {
+				chapter.page = Math.max(1, Math.trunc(Number(params.get(chapter.key))) || 1);
+			}
+			update('replaceState');
+		}
+
+		search.addEventListener('input', () => {
+			for (const chapter of chapters) chapter.page = 1;
+			update('replaceState');
+		});
+		empty.querySelector('button')?.addEventListener('click', () => {
+			search.value = '';
+			update('pushState');
+			search.focus();
+		});
+		for (const chapter of chapters) {
+			for (const [button, step] of [[chapter.prev, -1], [chapter.next, 1]] as const) {
+				button.addEventListener('click', () => {
+					chapter.page += step;
+					update('pushState');
+					chapter.section.querySelector<HTMLAnchorElement>('[data-compact-item]:not([hidden]) a')?.focus();
+				});
+			}
+		}
+		document.addEventListener('keydown', event => {
+			if (event.isComposing) return;
+			if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k' &&
+				!document.querySelector('dialog[open]')) {
+				event.preventDefault();
+				toolbar.hidden = false;
+				search.focus();
+				search.select();
+			}
+			if (event.target === search && event.key === 'Escape') {
+				search.value = '';
+				for (const chapter of chapters) chapter.page = 1;
+				update('replaceState');
+				if (smallDirectory) {
+					toolbar.hidden = true;
+					directory.querySelector('a')?.focus();
+				}
+			}
+		}, { signal });
+		window.addEventListener('popstate', restore, { signal });
+		restore();
 	});
 </script>
